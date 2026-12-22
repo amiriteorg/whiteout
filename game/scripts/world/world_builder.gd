@@ -22,6 +22,12 @@ class World:
 	var secrets: Array = []
 	var paths := {}  # manta, walker, serpent
 	var moth_trails := {}
+	var ground: Wilds.Ground  # the landscape beyond the rim
+	var trunks := {}  # model -> how thick and tall it is, for the same trees beyond the rim
+	var wilds: Wilds
+	var wilds_root: Node3D
+	var valley_lifts: Array[Array] = []
+	var detail := 1.0
 	var near_nodes: Array[MultiMeshInstance3D] = []
 	var far_nodes: Array[MeshInstance3D] = []
 	var grass_nodes: Array[MultiMeshInstance3D] = []
@@ -57,12 +63,14 @@ static func build(parent: Node, visual: bool) -> World:
 	var updrafts: Array[Array] = []
 	for u: Array in layout.updrafts:
 		updrafts.append([Vector3(u[0], u[1], u[2]), float(u[3]), float(u[4])])
+	world.valley_lifts = updrafts
 	PlayerMotor.updrafts = updrafts
+	PlayerMotor.reach = Wilds.REACH
 
 	_place(world.root, "terrain", Transform3D.IDENTITY, visual)
 	_place(world.root, "ice", Transform3D.IDENTITY, visual)
+	_place_outer(world, visual)
 	if visual:
-		_place(world.root, "outer", Transform3D.IDENTITY, visual)
 		_place(world.root, "backdrop", Transform3D.IDENTITY, visual)
 	for item: Dictionary in layout.static:
 		var basis := Basis(Vector3.UP, item.yaw).scaled(Vector3.ONE * float(item.scale))
@@ -78,16 +86,11 @@ static func build(parent: Node, visual: bool) -> World:
 		var entry: Dictionary = layout.scatter[model]
 		if entry.collider != null:
 			_scatter_colliders(colliders, entry)
+			if entry.collider.shape == "cylinder":
+				world.trunks[model] = entry.collider
 		if visual:
-			_scatter_visuals(world, model, entry.items, far)
-	for key: Vector2i in far:
-		var node := MeshInstance3D.new()
-		node.name = "far_%d_%d" % [key.x, key.y]
-		node.mesh = far[key].commit()
-		node.material_override = load("res://assets/materials/paint.tres")
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		world.root.add_child(node)
-		world.far_nodes.append(node)
+			_scatter_visuals(world, world.root, model, entry.items, far, CELL, TREE_NEAR)
+	_far_nodes(world, world.root, far, TREE_NEAR)
 	for key: String in layout.get("seals", {}):
 		var at: Array = layout.seals[key]
 		var door := _place(world.root, "seal_door", Transform3D(Basis(Vector3.UP, at[3]), Vector3(at[0], at[1], at[2])), visual)
@@ -102,6 +105,130 @@ static func points(list: Array) -> Array[Vector3]:
 	for p: Array in list:
 		out.append(Vector3(p[0], p[1], p[2]))
 	return out
+
+
+static func _far_nodes(world: World, root: Node3D, far: Dictionary, near: float) -> void:
+	for key: Vector2i in far:
+		var node := MeshInstance3D.new()
+		node.name = "far_%d_%d" % [key.x, key.y]
+		node.mesh = far[key].commit()
+		node.material_override = load("res://assets/materials/paint.tres")
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.set_meta(&"near", near)
+		root.add_child(node)
+		world.far_nodes.append(node)
+
+
+## The landscape round the valley: scenery on the horizon, and solid ground for whoever gets there.
+static func _place_outer(world: World, visual: bool) -> void:
+	var scene: Node3D = (load(MODELS % "outer") as PackedScene).instantiate()
+	var mesh: Mesh = (scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	scene.free()
+	world.ground = Wilds.Ground.new(mesh)
+	var node := _place(world.root, "outer", Transform3D.IDENTITY, visual)
+	var body := StaticBody3D.new()
+	body.name = "OuterGround"
+	body.collision_layer = Config.LAYER_WORLD
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var faces := ConcavePolygonShape3D.new()
+	faces.set_faces(mesh.get_faces())
+	shape.shape = faces
+	body.add_child(shape)
+	node.add_child(body)
+
+
+## Grows the country beyond the rim from this game's seed. Called again when a new game starts.
+static func grow(world: World, with_seed: int, visual: bool) -> void:
+	if world.wilds != null and world.wilds.seed_ == with_seed:
+		return
+	if world.wilds_root != null:
+		world.near_nodes = world.near_nodes.filter(func(n: Node) -> bool: return not world.wilds_root.is_ancestor_of(n))
+		world.far_nodes = world.far_nodes.filter(func(n: Node) -> bool: return not world.wilds_root.is_ancestor_of(n))
+		world.wilds_root.free()
+	world.wilds = Wilds.grow(with_seed, world.ground)
+	world.wilds_root = Node3D.new()
+	world.wilds_root.name = "Wilds"
+	world.root.add_child(world.wilds_root)
+	PlayerMotor.updrafts = world.valley_lifts + world.wilds.lifts
+	var bodies := {}
+	for model: String in world.wilds.trees:
+		var size: Dictionary = world.trunks.get(model, {"r": 0.3, "h": 4.0})
+		var trunk := CylinderShape3D.new()
+		trunk.radius = float(size.r) * 1.1
+		trunk.height = float(size.h) * 1.1
+		_solid(world, bodies, world.wilds.trees[model], trunk, trunk.height * 0.5)
+	for model: String in ["rock_a", "rock_b"]:
+		var block := BoxShape3D.new()
+		block.size = Vector3(2.3, 1.5, 1.8) if model == "rock_a" else Vector3(1.4, 2.4, 1.3)
+		_solid(world, bodies, world.wilds.rocks[model], block, block.size.y * 0.5)
+	if visual:
+		var far := {}
+		var near := TREE_NEAR + Wilds.CELL * 0.35
+		for model: String in world.wilds.trees:
+			_scatter_visuals(world, world.wilds_root, model, world.wilds.trees[model], far, Wilds.CELL, near)
+		for model: String in world.wilds.rocks:
+			_scatter_visuals(world, world.wilds_root, model, world.wilds.rocks[model], far, Wilds.CELL, near)
+		_far_nodes(world, world.wilds_root, far, near)
+	for site in world.wilds.sites:
+		_build_site(world, site, visual)
+	set_detail(world, world.detail)
+
+
+## Thousands of trunks: one body per cell and one shared shape per kind, straight into the physics server.
+static func _solid(world: World, bodies: Dictionary, items: Array, shape: Shape3D, lift: float) -> void:
+	for i: Array in items:
+		var key := Vector2i(floori(i[0] / Wilds.CELL), floori(i[2] / Wilds.CELL))
+		if not bodies.has(key):
+			var body := StaticBody3D.new()
+			body.collision_layer = Config.LAYER_WORLD
+			body.collision_mask = 0
+			body.set_meta(&"shapes", [])
+			world.wilds_root.add_child(body)
+			bodies[key] = body
+		bodies[key].get_meta(&"shapes").append(shape)  # keeps the shared shape alive as long as the body
+		PhysicsServer3D.body_add_shape((bodies[key] as StaticBody3D).get_rid(), shape.get_rid(), Transform3D(Basis(Vector3.UP, i[3]), Vector3(i[0], i[1] + lift, i[2])))
+
+
+static func _build_site(world: World, site: Dictionary, visual: bool) -> void:
+	var turn := Basis(Vector3.UP, site.yaw)
+	var pieces: Array = []  # [model, offset, turn, scale, collider size or null]
+	match site.kind:
+		"arch":
+			pieces = [["arch", Vector3.ZERO, 0.0, 1.35, null]]
+		"house":
+			pieces = [["hamlet_house_a", Vector3(0, 0, -5), 0.0, 1.0, null], ["fence", Vector3(-3, 0, 1.6), 0.0, 1.0, null], ["fence", Vector3(-5.2, 0, 1.6), 0.0, 1.0, null],
+				["woodpile", Vector3(5.4, 0, -4), 1.6, 1.0, Vector3(1.8, 1.15, 0.95)], ["lantern", Vector3(1.9, 0, 0.6), 0.4, 1.0, null]]
+		"camp":
+			pieces = [["tent", Vector3(-0.6, 0, -3.0), 0.25, 1.0, Vector3(2.0, 1.3, 3.2)], ["firepit", Vector3(0.9, 0, 0.6), 0.0, 1.0, null],
+				["banner", Vector3(-3.6, 0, -2.6), 0.3, 1.0, null], ["crate", Vector3(2.6, 0, -1.8), 0.5, 1.0, Vector3(0.95, 0.95, 0.95)],
+				["crate", Vector3(2.9, 0, -0.6), 1.2, 0.8, Vector3(0.95, 0.95, 0.95)], ["barrel", Vector3(1.9, 0, -2.9), 0.0, 1.0, null],
+				["woodpile", Vector3(-3.4, 0, 0.4), 1.2, 0.7, Vector3(1.8, 1.15, 0.95)], ["snowbank_a", Vector3(0, -0.1, -6.0), 0.1, 1.3, null],
+				["lantern", Vector3(1.9, 0, 2.2), 2.0, 1.0, null], ["scarf_branch", Vector3(5.2, 0, -4.2), 1.1, 1.0, Vector3(0.5, 5.0, 0.5)]]
+		"stones":
+			for k in 7:
+				var a := k * TAU / 7.0
+				pieces.append(["rock_b", Vector3(sin(a), 0, cos(a)) * 6.5 + Vector3.DOWN * 0.4, a * 2.7, 1.5 + 0.35 * sin(k * 2.3), Vector3(1.4, 2.4, 1.3)])
+	for p: Array in pieces:
+		var at: Vector3 = site.pos + turn * p[1]
+		var here := world.ground.at(at.x, at.z)
+		if not here.is_empty():
+			at.y = here[0] + p[1].y
+		var where := Transform3D((turn * Basis(Vector3.UP, p[2])).scaled(Vector3.ONE * float(p[3])), at)
+		if visual or p[4] == null and p[0] in ["arch", "hamlet_house_a"]:
+			_place(world.wilds_root, p[0], where, visual)
+		if p[4] != null:
+			var body := StaticBody3D.new()
+			body.collision_layer = Config.LAYER_WORLD
+			body.collision_mask = 0
+			var shape := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = p[4] * float(p[3])
+			shape.shape = box
+			shape.position.y = box.size.y * 0.5
+			body.add_child(shape)
+			body.transform = Transform3D(turn * Basis(Vector3.UP, p[2]), at)
+			world.wilds_root.add_child(body)
 
 
 ## Swings the two leaves of an ancient door; 1 is fully open. The colliders hang on the leaves, so they go along.
@@ -143,10 +270,11 @@ static func can_reach(space: PhysicsDirectSpaceState3D, feet: Vector3, at: Vecto
 
 ## Moves the near/far switch and the grass distance; called by the quality governor.
 static func set_detail(world: World, amount: float) -> void:
+	world.detail = amount
 	for node in world.near_nodes:
-		node.visibility_range_end = TREE_NEAR * amount
+		node.visibility_range_end = float(node.get_meta(&"near")) * amount
 	for node in world.far_nodes:
-		node.visibility_range_begin = TREE_NEAR * amount
+		node.visibility_range_begin = float(node.get_meta(&"near")) * amount
 	for node in world.grass_nodes:
 		node.visibility_range_end = RANGES.grass * amount
 
@@ -213,7 +341,7 @@ static func _scatter_colliders(body: StaticBody3D, entry: Dictionary) -> void:
 		body.add_child(node)
 
 
-static func _scatter_visuals(world: World, model: String, items: Array, far: Dictionary) -> void:
+static func _scatter_visuals(world: World, root: Node3D, model: String, items: Array, far: Dictionary, size: float, near: float) -> void:
 	if items.is_empty():
 		return
 	var source := _first_mesh(model)
@@ -229,7 +357,7 @@ static func _scatter_visuals(world: World, model: String, items: Array, far: Dic
 			reach = RANGES[prefix]
 	var cells := {}
 	for i: Array in items:
-		var key := Vector2i(floori(i[0] / CELL), floori(i[2] / CELL))
+		var key := Vector2i(floori(i[0] / size), floori(i[2] / size))
 		cells.get_or_add(key, []).append(_item_transform(i))
 	for key: Vector2i in cells:
 		# The node sits at the cell's centre so visibility ranges measure from there.
@@ -254,13 +382,14 @@ static func _scatter_visuals(world: World, model: String, items: Array, far: Dic
 		node.position = middle
 		node.material_override = source.material_override
 		if tree:
+			node.set_meta(&"near", near)
 			world.near_nodes.append(node)
 		elif reach > 0.0:
-			node.visibility_range_end = reach
+			node.visibility_range_end = reach + (size - CELL) * 0.7
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if model.begins_with("rock") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if model.begins_with("grass"):
 				world.grass_nodes.append(node)
-		world.root.add_child(node)
+		root.add_child(node)
 	source.free()
 
 

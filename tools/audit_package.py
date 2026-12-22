@@ -15,7 +15,7 @@ for f in case["facts"].values():
     secrets += [f["title"], f["text"]]
 for npc in case["npcs"].values():
     secrets += [t["text"] for t in npc["topics"]] + [g["text"] for g in npc["greeting"]]
-secrets += [x["text"] for x in case["secrets"]] + [x["text"] for x in case["echoes"].values()]
+secrets += [x["text"] for x in case["secrets"] + case["wilds"]] + [x["text"] for x in case["echoes"].values()]
 secrets += [e["text"] for e in case["endings"].values()] + list(case["resolution"]["hints"].values())
 secrets += [case["resolution"][k] for k in ("solved", "unsolved", "wrong_suspect", "wrong_motive")]
 secrets += [s for row in case["chain"] for s in (row if isinstance(row, list) else [row]) if isinstance(s, str)]

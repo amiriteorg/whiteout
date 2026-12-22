@@ -148,6 +148,22 @@ func _wilds() -> void:
 					f.set_meta("off", not on)
 					f._legs = f._legs if on else ([] as Array[Array])
 				client.input.pitch = -0.02)
+	for k in 3:
+		await _scene("wilds_%d" % k, 1.6, func() -> void:
+			var a := k * 2.1 + 0.4
+			_place(Vector3(sin(a) * 420.0, 150.0, cos(a) * 420.0), a + PI + k * 1.2)
+			seat.motor.flying = true
+			seat.motor.vel = Vector3.FORWARD.rotated(Vector3.UP, client.input.yaw) * 15.0
+			client.input.pitch = -0.22
+			_hold(Vector2(0, -1), 0))
+	for kind: String in ["camp", "stones", "procession", "arch", "house"]:
+		await _scene("site_" + kind, 1.4, func() -> void:
+			for s in room.world.wilds.sites:
+				if s.kind == kind:
+					_look_at(s.pos, 14.0 if kind != "arch" else 24.0, s.yaw + 0.5)
+					if kind == "procession":
+						_look_at(s.pos, 16.0, s.yaw + 0.9)
+					break)
 	await _scene("elk_bow", 1.6, func() -> void:
 		_put("lake", Vector3(60, 0, 34), 0.0)
 		_spirit("elk", 5.5, 0.35).trust[0] = 0.9)

@@ -36,6 +36,7 @@ func _run() -> void:
 	other = room.join("Two", "", 1).seat
 	room.send.connect(_on_send)
 	await _ticks(5)
+	_beyond()
 	_open = _find_open()
 	check(_open != Vector3.INF, "there is open ground to test on")
 	for h in room.hostiles:
@@ -49,6 +50,7 @@ func _run() -> void:
 	await _residents()
 	await _protectors()
 	await _hunt()
+	await _the_edge()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
 
@@ -74,6 +76,66 @@ func _same_seed() -> void:
 	room._populate()
 	check(shape.call(room) == first, "a seed always makes the same valley")
 	check(first != second, "and another seed makes another")
+
+
+## The country past the rim: the same for everybody, standing on real ground, and telling nobody anything.
+func _beyond() -> void:
+	var told := room.welcome(seat)
+	var known: int = int(JSON.parse_string(told).wilds)
+	check(known == room.tonight, "whoever joins is told tonight's seed")
+	var mine := Wilds.grow(known, room.world.ground)
+	var w := room.world.wilds
+	check(mine.trees == w.trees and mine.rocks == w.rocks and mine.sites == w.sites and mine.lifts == w.lifts, "and grows the same wilds from it")
+	check(Wilds.grow(known + 1, room.world.ground).trees != w.trees, "another seed grows others")
+	check(room.rng.seed != known and room.rng.seed != hash(known), "that seed isn't the one that deals private objectives")
+	var loose: Array = room.case.data.wilds.filter(func(n: Dictionary) -> bool: return told.contains(n.text) or told.contains(n.title))
+	check(loose.is_empty(), "nothing hidden out there is in the welcome")
+	check(w.sites.size() == Wilds.SITES.size() and w.secrets.size() == 8 and w.lifts.size() == Wilds.LIFTS, "every place found room (%d sites, %d secrets, %d lifts)" % [w.sites.size(), w.secrets.size(), w.lifts.size()])
+	var space := room.get_world_3d().direct_space_state
+	var worst := 0.0
+	for at: Vector3 in w.sites.map(func(s: Dictionary) -> Vector3: return s.pos):
+		var math: Array = room.world.ground.at(at.x, at.z)
+		var q := PhysicsRayQueryParameters3D.create(Vector3(at.x + 0.01, at.y + 40.0, at.z), Vector3(at.x + 0.01, at.y - 5.0, at.z), Config.LAYER_WORLD)
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty() and hit.position.y - math[0] < 1.0:  # above that it's the roof or the arch
+			worst = maxf(worst, absf(hit.position.y - math[0]))
+		elif hit.is_empty():
+			worst = INF
+	check(worst < 0.1, "the ground they were placed on is the ground you stand on (%.3f m off)" % worst)
+	var count := 0
+	var inside := 0
+	var crowding := 0
+	var solid := 0
+	var tried := 0
+	for model: String in w.trees:
+		for t: Array in w.trees[model]:
+			count += 1
+			inside += int(maxf(absf(t[0]), absf(t[2])) < Wilds.INNER)
+			crowding += int(not w._clear(Vector3(t[0], t[1], t[2]), 14.9))
+			if count % 40 == 0:
+				tried += 1
+				var trunk := Vector3(t[0], t[1] + 1.5, t[2])
+				solid += int(not space.intersect_ray(PhysicsRayQueryParameters3D.create(trunk + Vector3(1.2, 0, 0), trunk, Config.LAYER_WORLD)).is_empty())
+	check(count > 1200 and inside == 0 and crowding == 0, "%d trees, none in the valley or on top of a site" % count)
+	check(solid == tried, "and you can't walk through them (%d of %d)" % [solid, tried])
+	var afloat := room.animals.filter(func(a: Animal) -> bool:
+		return not a is Spirit and maxf(absf(a.pos.x), absf(a.pos.z)) > Wilds.INNER and absf(a.pos.y - room.world.ground.at(a.pos.x, a.pos.z)[0]) > 0.6)
+	check(afloat.is_empty(), "its herds stand on it (%s)" % [afloat.map(func(a: Animal) -> Array: return [a.kind, a.pos])])
+
+
+## Fly straight out and the wind brings you back; nobody is snatched to the lodge for it.
+func _the_edge() -> void:
+	room.animals.clear()
+	_put(seat, Vector3(Wilds.REACH - 40.0, 110.0, 0.0), -PI / 2.0)
+	seat.motor.flying = true
+	seat.motor.vel = Vector3(20, 0, 0)
+	heard.clear()
+	var far := 0.0
+	for i in 60 * 20:
+		await _ticks(1, Vector2(0, -1))
+		far = maxf(far, seat.motor.pos.x)
+	check(far > Wilds.REACH and far < Wilds.REACH + 80.0, "the wind stops you at the edge (%.0f m out)" % far)
+	check(not heard.has("respawn"), "without a respawn")
 
 
 func _find_open() -> Vector3:

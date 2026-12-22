@@ -82,7 +82,7 @@ const FLAP_LIFT := 6.5
 const FLAP_THRUST := 3.5
 const LIFT_MAX := 11.0
 const UPDRAFT_LIFT := 9.0
-const CEILING := 105.0
+const CEILING := 135.0
 
 # What happened during a step, for animation, sound and particles.
 const FX_JUMP := 1
@@ -100,6 +100,8 @@ const FX_DISMOUNT := 2048
 
 ## Columns of rising air: [centre at the base, radius, height]. Set once by the world builder on both sides.
 static var updrafts: Array[Array] = []
+## Half the width of the world a player may roam, or 0 for no edge. Past it the wind blows back toward the lake.
+static var reach := 0.0
 ## The same, for air that moves: it rises under the Sky Mantas. Both sides refresh it before stepping.
 static var moving_air: Array[Array] = []
 
@@ -417,7 +419,7 @@ static func _fly_owl(s: MotorState, move: Vector2, yaw: float, pitch: float, but
 		want = FLY_MIN
 	speed = move_toward(speed, want, (9.0 if move.y > 0.3 else 3.0) * Config.DT)
 	s.lift = move_toward(s.lift, _rising_air(s, 0.0), 6.0 * Config.DT)
-	if s.pos.y > CEILING * 1.6:
+	if s.pos.y > CEILING * 1.5:
 		s.lift = minf(s.lift, -2.0)
 	s.vel = heading * clampf(speed, FLY_MIN, OWL_MAX) + Vector3.UP * s.lift
 
@@ -555,6 +557,11 @@ static func _slide(body: CharacterBody3D, s: MotorState, flat: Vector3, wish: Ve
 static func _move(body: CharacterBody3D, s: MotorState, leaving: bool) -> void:
 	var start := s.pos
 	var was_grounded := s.grounded and not leaving
+	if reach > 0.0:
+		for axis: int in [0, 2]:
+			var past := absf(s.pos[axis]) - reach
+			if past > 0.0:
+				s.vel[axis] -= signf(s.pos[axis]) * minf(past * 0.05, 1.6)
 	body.global_position = start
 	body.velocity = s.vel
 	body.floor_snap_length = 0.0

@@ -155,7 +155,7 @@ async function main() {
   console.log("keeping secrets");
   const truth = JSON.parse(readFileSync(path.join(root, "server_content/cases/silent_relay.json"), "utf8"));
   const seen = [a, b, c, d, c2, d2, late, e, thief].map((p) => p.raw).join("\n");
-  const secrets = [...Object.values(truth.facts).flatMap((f) => [f.title, f.text]), ...truth.chain.flat().filter((s) => typeof s === "string"),
+  const secrets = [...[...truth.secrets, ...truth.wilds].map((s) => s.text), ...Object.values(truth.facts).flatMap((f) => [f.title, f.text]), ...truth.chain.flat().filter((s) => typeof s === "string"),
     ...Object.values(truth.resolution.hints), truth.resolution.solved, ...Object.values(truth.endings).map((x) => x.text)];
   const leaked = secrets.filter((s) => s && s.length > 8 && seen.includes(JSON.stringify(s).slice(1, -1)));
   check(leaked.length === 0, `none of ${secrets.length} clue, solution and ending texts was sent before anyone earned it`, leaked.length ? leaked[0].slice(0, 60) : "");

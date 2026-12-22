@@ -29,6 +29,7 @@ var sky := Atmosphere.new()
 var sound := Sound.new()
 var creatures := Creatures.new()
 var magic := Magic.new()
+var procession := Procession.new()
 var quality := Quality.new()
 var hud := Hud.new()
 var touch := TouchPad.new()
@@ -80,7 +81,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		get_tree().quit(1)
 		return
-	for n: Node in [net, input, sky, fx, sound, creatures, magic, rig, player, quality]:
+	for n: Node in [net, input, sky, fx, sound, creatures, magic, procession, rig, player, quality]:
 		add_child(n)
 	if world.root.has_node("backdrop"):
 		sky.adopt(world)
@@ -325,6 +326,9 @@ func _on_welcome(m: Dictionary) -> void:
 	for id: int in roster:
 		_ensure_avatar(id)
 	creatures.reset(m.hostiles, m.fauna)
+	WorldBuilder.grow(world, int(m.get("wilds", 1)), DisplayServer.get_name() != "headless" or options.has("visual"))
+	magic.rebuild_air()
+	procession.rebuild(world.wilds.sites)
 	magic.reset()
 	for key: String in m.get("seals", []):
 		magic.open_seal(key, true)
@@ -711,6 +715,9 @@ func _process(delta: float) -> void:
 	Footing.eye = rig.camera.global_position
 	Footing.wind = sky.wind
 	magic.moving_air(PlayerMotor.moving_air)
+	if _started:
+		procession.update(rig.camera, player.view_position)
+		_mind_the_edge()
 	magic.update(delta, _hand_of, _started and player.motor.flying)
 	_update_suspects(delta)
 	_update_glints()
@@ -762,6 +769,18 @@ func _seat(a: Avatar, id: int, mount: int, delta: float, at: Vector3, vel: Vecto
 		return
 	a.steed = steed.node
 	creatures.carry(steed, delta, at, vel, facing, grounded, flying)
+
+
+var _edge_told := false
+
+
+func _mind_the_edge() -> void:
+	var out := maxf(absf(player.view_position.x), absf(player.view_position.z))
+	if out > PlayerMotor.reach and not _edge_told:
+		_edge_told = true
+		hud.toast("The wind turns you back")
+	elif out < PlayerMotor.reach - 40.0:
+		_edge_told = false
 
 
 func _hand_of(id: int) -> Vector3:

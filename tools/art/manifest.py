@@ -14,7 +14,7 @@ TREES = ["spruce_a", "spruce_b", "spruce_c", "birch_a", "birch_b", "birch_c"]
 KIT = TREES + [t + "_lod" for t in TREES] + ["rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "shrub_a", "berry_a", "grass_tuft", "fence", "rail_fence", "crate",
                                             "barrel", "woodpile", "lantern", "banner", "scarf_branch"]
 PROPS = ["journal", "ledger", "radio", "tape", "satchel", "map_note", "crystal_prism"]
-WORLD = {"terrain": "terrain.py", "ice": "terrain.py", "outer": "outer.py", "backdrop": "backdrop.py"}
+WORLD = {"terrain": "terrain.py", "ice": "terrain.py", "outer": "outer.py", "backdrop": "backdrop.py", "tent": "camp.py", "firepit": "camp.py"}
 MATS = ["painterly.gdshader", "ice.gdshader", "backdrop.gdshader", "sky.gdshader", "paint.tres", "snow_terrain.tres", "character.tres", "spruce.tres", "birch.tres", "grass.tres",
         "ice.tres", "backdrop.tres", "winter_environment.tres", "winter_light.tscn"]
 LAYOUT = "game/public_content/world_metadata/valley_layout.json"

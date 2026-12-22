@@ -35,6 +35,9 @@ for n in kit.KIT:
     step(n, lambda: kit.build(n, mp(n)))
 for n in st.STRUCTURES:
     step(n, lambda: st.build(n, mp(n)))
+cp = importlib.import_module("camp")
+for n in cp.CAMP:
+    step(n, lambda: cp.build(n, mp(n)))
 step("terrain", lambda: importlib.import_module("terrain").build(mp("terrain"), mp("ice")))
 step("outer", lambda: importlib.import_module("outer").build(mp("outer")))
 step("backdrop", lambda: importlib.import_module("backdrop").build(mp("backdrop")))

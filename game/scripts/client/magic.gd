@@ -20,6 +20,7 @@ var _strip: PlaneMesh
 var _streaks: MultiMesh
 var _lit_trail := ""
 var _air_shown := 0.38
+var _fixed := 0  # columns that stay put
 
 
 func setup(built: WorldBuilder.World, effects: Fx, sounds: Sound) -> void:
@@ -42,8 +43,7 @@ func setup(built: WorldBuilder.World, effects: Fx, sounds: Sound) -> void:
 	for i in _streaks.instance_count:
 		_streaks.set_instance_transform(i, Transform3D.IDENTITY)
 		_streaks.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
-	for u in PlayerMotor.updrafts:
-		_column(u[0], u[1], u[2])
+	rebuild_air()
 	for key: String in world.moth_trails:
 		_build_moths(key, WorldBuilder.points(world.moth_trails[key]), rng)
 
@@ -282,9 +282,19 @@ func _wind(at: Vector3, radius: float, height: float) -> MultiMeshInstance3D:
 	return node
 
 
+## The wilds bring their own rising air, so the columns are made anew when they grow.
+func rebuild_air() -> void:
+	for node in _air:
+		node.queue_free()
+	_air.clear()
+	for u in PlayerMotor.updrafts:
+		_column(u[0], u[1], u[2])
+	_fixed = _air.size()
+
+
 ## Keeps one column of visible air under every manta.
 func moving_air(columns: Array[Array]) -> void:
-	var fixed := PlayerMotor.updrafts.size()
+	var fixed := _fixed
 	while _air.size() - fixed < columns.size():
 		_column(Vector3.ZERO, columns[0][1], columns[0][2])
 	for i in _air.size() - fixed:

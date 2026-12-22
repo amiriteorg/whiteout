@@ -50,9 +50,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "134089762f5cef556e43b0efe7bcbb1da1329a7ad8c6400ce6b06c87d2628720",
-   "bytes": 595968,
-   "triangles": 13900,
+   "sha256": "e39c882a1baee89b21ab9d9953aaa9b247990faca368c777ff6ebb152a2ef460",
+   "bytes": 525768,
+   "triangles": 13120,
    "materials": 1,
    "material_override": "res://assets/materials/snow_terrain.tres"
   },
@@ -68,6 +68,32 @@
    "triangles": 4313,
    "materials": 1,
    "material_override": "res://assets/materials/backdrop.tres"
+  },
+  {
+   "id": "tent",
+   "path": "game/assets/models/tent.glb",
+   "generator": "tools/art/camp.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "5d02cb5c103b7e552e409b866c02e036c5c914e93cc7527f24e991449b339a38",
+   "bytes": 30708,
+   "triangles": 497,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "firepit",
+   "path": "game/assets/models/firepit.glb",
+   "generator": "tools/art/camp.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "ee2b534e67a1081eb0c6f6848289dcb201f1f3591ece4ff8fd6a0dac3ae39ab3",
+   "bytes": 16728,
+   "triangles": 257,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
   },
   {
    "id": "lodge",
@@ -700,8 +726,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "bf9be6fd8113c32a2da6d52eab598a1e7c805691fa665f36fc2c6ed3ad2fd046",
-   "bytes": 3330
+   "sha256": "53c731f8bc17a959f90290151919bd9f04e8a92f1e32cdfad6686d492babacca",
+   "bytes": 3522
   },
   {
    "id": "ice_gdshader",

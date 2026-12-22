@@ -88,6 +88,7 @@ var _next_id := 1000
 var _unsettled := true  # animals still have to be put on the ground, which needs a running physics space
 var _wave_at := 0
 var _escape_deadline := 0
+var tonight := 0  # the seed this game grew from; clients need it to grow the same wilds
 var valley_seed := 0  # 0: a new one every game. Tests set it.
 var residents: Array[Resident] = []
 var blooms: Array[Dictionary] = []  # {id, pos, yaw, until, body}
@@ -108,7 +109,11 @@ func _ready() -> void:
 
 
 func _populate() -> void:
-	rng.seed = valley_seed if valley_seed != 0 else Crypto.new().generate_random_bytes(4).decode_u32(0)
+	# Two seeds that say nothing about each other: clients are told the first, and the second deals the private objectives.
+	var dice := Crypto.new().generate_random_bytes(12)
+	tonight = valley_seed if valley_seed != 0 else maxi(dice.decode_u32(0), 1)
+	rng.seed = hash([valley_seed, "private"]) if valley_seed != 0 else dice.decode_s64(4)
+	WorldBuilder.grow(world, tonight, false)
 	case = CaseEngine.from_file(case_path)
 	if case == null:
 		return
@@ -141,6 +146,15 @@ func _populate() -> void:
 			var moved: Array = [area[0] + rng.randf_range(-9, 9), area[1], area[2] + rng.randf_range(-9, 9), area[3]]
 			for k in maxi(usual + rng.randi_range(-1, 1), 1):
 				animals.append(Animal.new(n, kind, moved, rng))
+				n += 1
+	for kind: String in world.wilds.herds:
+		for area: Array in world.wilds.herds[kind]:
+			if Spirit.KINDS.has(kind):
+				animals.append(Spirit.new(n, kind, area, rng))
+				n += 1
+				continue
+			for k in {"reindeer": 6, "musk_ox": 5, "ptarmigan": 5, "wolf": 3}.get(kind, 1):
+				animals.append(Animal.new(n, kind, area, rng))
 				n += 1
 	_populate_spirits(n)
 
@@ -203,6 +217,7 @@ func welcome(seat: Seat) -> String:
 	for a in animals:
 		fauna.append([a.id, a.kind])
 	return Protocol.encode("welcome", {
+		"wilds": tonight,
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
@@ -299,7 +314,7 @@ func _step_seat(seat: Seat) -> void:
 			events.append(["veil", seat.id, _r(seat.motor.pos.x), _r(seat.motor.pos.y), _r(seat.motor.pos.z), VEIL_TIME / 60.0])
 	if seat.steed != null and seat.motor.mount == PlayerMotor.NO_MOUNT:
 		_unseat(seat)
-	if seat.motor.pos.y < -30.0 or absf(seat.motor.pos.x) > world.bounds + 12.0 or absf(seat.motor.pos.z) > world.bounds + 12.0:
+	if seat.motor.pos.y < -30.0 or absf(seat.motor.pos.x) > Wilds.REACH + 90.0 or absf(seat.motor.pos.z) > Wilds.REACH + 90.0:
 		_spawn(seat)
 		events.append(["respawn", seat.id])
 	if tick % 30 == seat.id:
@@ -522,6 +537,15 @@ func _populate_spirits(n: int) -> void:
 		var pick: Dictionary = texts.pop_at(rng.randi() % texts.size())
 		var at: Array = world.secrets[i]
 		secrets.append({"pos": Vector3(at[0], at[1], at[2]), "title": pick.title, "text": pick.text, "found": false})
+	texts = case.data.get("wilds", []).duplicate()
+	for at in world.wilds.secrets:
+		if texts.is_empty():
+			break
+		var pick: Dictionary = texts.pop_at(rng.randi() % texts.size())
+		secrets.append({"pos": at, "title": pick.title, "text": pick.text, "found": false})
+	for site in world.wilds.sites:
+		if site.kind == "stones":
+			add.call("wisp", [site.pos.x, site.pos.y, site.pos.z, 0.0])
 
 var _born := 0
 
