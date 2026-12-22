@@ -8,7 +8,7 @@ render_mode specular_disabled;
 uniform vec3 snow : source_color = vec3(0.925, 0.918, 0.945);
 uniform vec3 sky_tint : source_color = vec3(0.80, 0.78, 0.92);
 uniform vec3 sun_tint : source_color = vec3(1.0, 0.76, 0.70);
-uniform float fresnel_max = 0.42;
+uniform float fresnel_max = 0.24;
 uniform float streak = 0.55;
 uniform float drift = 0.10;
 uniform vec3 to_sun = vec3(-0.80661, 0.40674, -0.42888);
@@ -77,7 +77,7 @@ void fragment() {
 	float f = pow(1.0 - up, 4.0) * fresnel_max * (1.0 - s);
 	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-v, NORMAL), 0.0)).xyz;
 	float g = pow(clamp(dot(normalize(vec3(r.x, r.y * 0.3, r.z)), normalize(vec3(to_sun.x, to_sun.y * 0.3, to_sun.z))), 0.0, 1.0), 20.0);
-	vec3 ice = pigment(min(COLOR.rgb * vec3(1.22, 1.14, 1.16) + vec3(0.05, 0.03, 0.05), vec3(1.0)), b, 0.26);
+	vec3 ice = pigment(min(COLOR.rgb * vec3(1.05, 1.04, 1.12) + vec3(0.13, 0.06, 0.06), vec3(1.0)), b, 0.26);
 	ice = mix(ice, ice * vec3(0.66, 0.80, 0.86), deep * near * 0.85);
 	ice = mix(ice, vec3(0.86, 0.95, 0.97), clamp(vein + bubble * 0.7, 0.0, 1.0) * near * 0.7);
 	ALBEDO = mix(ice, pigment(snow, b, 0.12) * laid.tone * mix(vec3(1.0), vec3(0.92, 0.94, 0.98), smoothstep(0.45, 0.70, n3)), s) * (1.0 - f);

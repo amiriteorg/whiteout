@@ -30,7 +30,7 @@ float vn(vec2 p) {
 }
 
 float bank(vec2 at) {
-	return texture(snow_detail, at * vec2(0.034, 0.075)).a * 0.60 + texture(snow_detail, at * vec2(0.098, 0.190) + 0.37).a * 0.28 + texture(snow_detail, at * vec2(0.31, 0.52) + 0.71).a * 0.12;
+	return texture(snow_detail, at * vec2(0.046, 0.088)).a * 0.54 + texture(snow_detail, at * vec2(0.130, 0.215) + 0.37).a * 0.34 + texture(snow_detail, at * vec2(0.31, 0.52) + 0.71).a * 0.12;
 }
 
 void sky() {
@@ -79,19 +79,19 @@ void sky() {
 		float n = bank(at + bend * 1.5) + (dabs.g - 0.5) * 0.050 + (dabs.r - 0.5) * 0.085;
 		float n2 = bank(at + bend * 1.5 - normalize(s.xz) * mat2(vec2(0.94, 0.34), vec2(-0.34, 0.94)) * 0.30);
 		float low = smoothstep(0.015, 0.10, y) * smoothstep(0.80, 0.30, y);
-		m = smoothstep(0.520, 0.560, n + (low - 1.0) * 0.10) * low * cloud_amount;
-		float edge = smoothstep(0.66, 0.54, n);                       // thin towards the rim, where the light comes through
+		m = smoothstep(0.572, 0.602, n + (low - 1.0) * 0.10) * low * cloud_amount;
+		float edge = smoothstep(0.70, 0.59, n);                       // thin towards the rim, where the light comes through
 		float facing = clamp(0.5 + (n - n2) * 5.0 + (dabs.r - 0.5) * 0.5, 0.0, 1.0);
 		vec3 lit = mix(cloud_lit, sun_col, az * az * 0.45 * (1.0 - night));
 		c = mix(c, mix(cloud_shade, lit, clamp(facing * 0.75 + edge * 0.45, 0.0, 1.0)), m * mix(0.86, 0.62, edge));
 		// High, thin streaks above them.
 		float wisp = texture(snow_detail, at * vec2(0.030, 0.190) + bend * 0.12 + 0.63).a * 0.6 + texture(snow_detail, at * vec2(0.085, 0.46) + 0.11).a * 0.4;
-		c = mix(c, mix(cloud_lit, vec3(1.0), 0.35), smoothstep(0.54, 0.74, wisp) * smoothstep(0.16, 0.42, y) * (1.0 - m) * 0.42 * cloud_amount * (1.0 - 0.8 * night));
+		c = mix(c, mix(cloud_lit, vec3(1.0), 0.35), smoothstep(0.54, 0.74, wisp) * smoothstep(0.16, 0.42, y) * (1.0 - m) * 0.22 * cloud_amount * (1.0 - 0.8 * night));
 	}
 	// A pale disc in a coral haze.
 	float core = max(sd, 0.0);
-	c += vec3(1.0, 0.50, 0.36) * (pow(core, 260.0) * 0.17 + pow(core, 40.0) * 0.06) * glow * (1.0 - night);
-	c = mix(c, sun_col, smoothstep(0.99900, 0.99918, sd) * (1.0 - night) * min(glow, 1.0) * (1.0 - 0.6 * m));
+	c += vec3(1.0, 0.50, 0.36) * (pow(core, 700.0) * 0.20 + pow(core, 60.0) * 0.13) * glow * (1.0 - night);
+	c = mix(c, sun_col, smoothstep(0.99975, 0.99981, sd) * (1.0 - night) * min(glow, 1.0) * (1.0 - 0.6 * m));
 	if (night > 0.01 && sd > 0.98) {
 		// The moon: larger than life, cold, with its seas.
 		vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), s));

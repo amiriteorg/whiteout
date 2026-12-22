@@ -4,11 +4,11 @@ extends Node3D
 
 const MOODS := {
 	"clear": {
-		"zenith": Color(0.66, 0.66, 0.86), "body": Color(0.78, 0.70, 0.84), "band": Color(0.96, 0.74, 0.74), "band_sun": Color(1.0, 0.80, 0.70),
-		"ground": Color(0.71, 0.70, 0.85), "cloud_lit": Color(1.0, 0.83, 0.79), "cloud_shade": Color(0.86, 0.68, 0.78), "sun_col": Color(1.0, 0.93, 0.80),
+		"zenith": Color(0.64, 0.63, 0.83), "body": Color(0.76, 0.67, 0.81), "band": Color(0.95, 0.72, 0.74), "band_sun": Color(0.99, 0.74, 0.68),
+		"ground": Color(0.66, 0.67, 0.84), "cloud_lit": Color(1.0, 0.75, 0.72), "cloud_shade": Color(0.84, 0.66, 0.77), "sun_col": Color(1.0, 0.91, 0.76),
 		"cloud_amount": 1.0, "glow": 1.0, "night": 0.0, "aurora": 0.0,
-		"sun": Color(1.00, 0.69, 0.25), "sun_energy": 0.168, "ambient": Color(0.590, 0.630, 0.845), "ambient_energy": 1.0,
-		"fog": Color(0.71, 0.71, 0.88), "fog_begin": 30.0, "fog_end": 1400.0, "fog_density": 0.82, "toward": 0.62, "mist": 0.0045, "mist_top": 5.0, "clouds": 0.55, "snow": 0.22, "wind": Vector3(1.6, 0, 0.6)},
+		"sun": Color(1.00, 0.66, 0.24), "sun_energy": 0.172, "ambient": Color(0.560, 0.610, 0.845), "ambient_energy": 1.0,
+		"fog": Color(0.62, 0.65, 0.86), "fog_begin": 40.0, "fog_end": 1700.0, "fog_density": 0.72, "toward": 0.30, "mist": 0.0032, "mist_top": 4.0, "clouds": 0.55, "snow": 0.22, "wind": Vector3(1.6, 0, 0.6)},
 	"haze": {
 		"zenith": Color(0.60, 0.62, 0.84), "body": Color(0.80, 0.70, 0.84), "band": Color(1.0, 0.70, 0.64), "band_sun": Color(1.0, 0.77, 0.58),
 		"ground": Color(0.74, 0.69, 0.83), "cloud_lit": Color(1.0, 0.76, 0.70), "cloud_shade": Color(0.76, 0.60, 0.77), "sun_col": Color(1.0, 0.91, 0.74),
@@ -248,7 +248,7 @@ func _apply() -> void:
 	var veil: float = clampf(1.0 - now.fog_end / 1500.0, 0.0, 1.0) * now.fog_density
 	_far.set_shader_parameter("veil", veil)
 	_sky.set_shader_parameter("veil", veil * veil)
-	_shafts.set_shader_parameter("strength", 0.17 * now.toward * now.glow * (1.0 - now.night) * clampf(now.fog_end / 1000.0 - 0.2, 0.0, 1.0))
+	_shafts.set_shader_parameter("strength", 0.30 * now.toward * now.glow * (1.0 - now.night) * clampf(now.fog_end / 1000.0 - 0.2, 0.0, 1.0))
 	_shafts.set_shader_parameter("tint", Vector3(warm.r, warm.g, warm.b))
 	if _ice != null:
 		_ice.set_shader_parameter("sky_tint", now.body)
