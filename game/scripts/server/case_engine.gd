@@ -243,13 +243,13 @@ func _resolve(p: Dictionary) -> void:
 				break
 	if hint == "":
 		outcome = "solved"
-		public.emit("vote", {"open": false, "result": "solved", "text": r.solved})
+		public.emit("vote", {"open": false, "result": "solved", "title": data.suspects[r.culprit], "text": r.solved})
 		_mark("solved")
 		return
 	wrong += 1
 	if wrong > int(r.max_wrong):
 		outcome = "unsolved"
-		public.emit("vote", {"open": false, "result": "unsolved", "text": r.unsolved})
+		public.emit("vote", {"open": false, "result": "unsolved", "title": "No answer", "text": r.unsolved})
 		_mark("unsolved")
 	else:
 		public.emit("vote", {"open": false, "result": "wrong", "text": hint, "left": int(r.max_wrong) + 1 - wrong})

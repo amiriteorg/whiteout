@@ -21,9 +21,13 @@ class World:
 	var grass_nodes: Array[MultiMeshInstance3D] = []
 
 
+## Returns null when the layout is missing or from another version; nothing can run without a valley.
 static func build(parent: Node, visual: bool) -> World:
-	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
-	assert(int(layout.version) == 2)
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	if not parsed is Dictionary or int(parsed.get("version", 0)) != 2:
+		push_error("no usable world layout at %s" % LAYOUT)
+		return null
+	var layout: Dictionary = parsed
 	var world := World.new()
 	world.root = Node3D.new()
 	world.root.name = "World"
@@ -74,6 +78,16 @@ static func build(parent: Node, visual: bool) -> World:
 		world.far_nodes.append(node)
 	set_detail(world, 1.0)
 	return world
+
+
+## Close enough to touch, and nothing solid in between: a clue on a desk can't be read through the wall.
+## Both sides use this, so a prompt never appears for something the server would refuse.
+static func can_reach(space: PhysicsDirectSpaceState3D, feet: Vector3, at: Vector3, distance: float) -> bool:
+	if feet.distance_to(at) > distance:
+		return false
+	var goal := at + Vector3.UP * 0.35
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 1.4, goal, Config.LAYER_WORLD))
+	return hit.is_empty() or hit.position.distance_to(goal) < 0.7
 
 
 ## Moves the near/far switch and the grass distance; called by the quality governor.

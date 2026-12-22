@@ -63,6 +63,11 @@ func _ready() -> void:
 			options.merge(parsed, true)
 	RenderingServer.set_default_clear_color(Color("a8cbe7"))
 	world = WorldBuilder.build(self, DisplayServer.get_name() != "headless" or options.has("visual"))
+	if world == null:
+		set_process(false)
+		set_physics_process(false)
+		get_tree().quit(1)
+		return
 	for n: Node in [net, input, sky, fx, sound, creatures, rig, player, quality]:
 		add_child(n)
 	if world.root.has_node("backdrop"):
@@ -408,7 +413,7 @@ func _on_vote(m: Dictionary) -> void:
 			screens.read("It doesn't hold", m.text + ("\n\nYou can try once more." if m.left == 1 else ""))
 		_:
 			_release_for_ui()
-			screens.read("Mira" if m.result == "solved" else "No answer", m.text)
+			screens.read(m.title, m.text)
 			sound.ui("wake", 0.0)
 
 
@@ -654,8 +659,8 @@ func _nearest_spot() -> String:
 			continue
 		if (key.begins_with("clue") or key == "body") and (not key in open_spots or _known_spot(key)):
 			continue
-		var d := (player.motor.pos + Vector3.UP).distance_to(_spot(key) + Vector3.UP)
-		if d < reach:
+		var d := player.motor.pos.distance_to(_spot(key))
+		if d < reach and WorldBuilder.can_reach(get_world_3d().direct_space_state, player.motor.pos, _spot(key), reach):
 			reach = d
 			best = key
 	return best

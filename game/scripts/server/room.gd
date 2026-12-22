@@ -82,7 +82,10 @@ var _escape_deadline := 0
 
 func _ready() -> void:
 	world = WorldBuilder.build(self, false)
-	_populate()
+	if world != null:
+		_populate()
+	else:
+		set_physics_process(false)
 
 
 func _populate() -> void:
@@ -512,8 +515,7 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 	# Everything below happens at a place, so the player has to be there.
 	if not world.spots.has(target):
 		return "unknown"
-	var at := _spot(target) + Vector3.UP
-	if (seat.motor.pos + Vector3.UP).distance_to(at) > INTERACT_RANGE:
+	if not WorldBuilder.can_reach(get_world_3d().direct_space_state, seat.motor.pos, _spot(target), INTERACT_RANGE):
 		return "range"
 	match action:
 		"examine":

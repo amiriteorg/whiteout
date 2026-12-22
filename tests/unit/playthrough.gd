@@ -1,0 +1,303 @@
+extends SceneTree
+## Plays the whole case against the real room server logic, on foot, in the real valley:
+##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/playthrough.gd [-- --party=1..4]
+##
+## A walkable grid is flooded from the spawn with the player's own capsule. Everything the case needs has to be in it,
+## then scripted rangers walk there, fight what gets in the way and finish the story through the public actions only.
+
+const CELL := 0.5
+const LIMIT := 60 * 60 * 25  # ticks
+
+var failures := 0
+var room: Room
+var nav := AStar3D.new()
+var cells := {}  # Vector3i(x, z, storey) -> point id
+var seats: Array[Room.Seat] = []
+var got := {}  # seat id -> {type: newest fields}
+var ended := {}
+var ticks := 0
+var walked := 0.0
+var _stands := {}  # spot -> a place on foot from which it can be touched
+var _seq := {}
+var _paths := {}
+var _stuck := {}
+var _last := {}
+var _capsule := CapsuleShape3D.new()
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func check(ok: bool, what: String) -> void:
+	print("  ok   " if ok else " FAIL  ", what)
+	if not ok:
+		failures += 1
+
+
+func _run() -> void:
+	var party := clampi(int(Args.parse().get("party", "1")), 1, 4)
+	room = Room.new()
+	room.case_path = ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json")
+	room.send.connect(_on_send)
+	root.add_child(room)
+	if room.case == null:
+		print("FAIL no world or no case")
+		quit(1)
+		return
+	for i in party:
+		seats.append(room.join("Bot %d" % i, "", i).seat)
+		_seq[i] = 0
+		room.baseline(seats[i])
+	await physics_frame
+	await physics_frame
+	var began := Time.get_ticks_msec()
+	_flood(room.world.spawns[0].origin)
+	print("walkable cells: %d (%.0f m2) in %.1f s" % [cells.size(), cells.size() * CELL * CELL, (Time.get_ticks_msec() - began) / 1000.0])
+	for key: String in room.world.spots:
+		_stands[key] = _stand_for(key)
+		check(_stands[key] != Vector3.INF, "%s can be reached on foot" % key)
+	if failures == 0:
+		await _story()
+	print("%s party of %d: %d failures" % ["PASS" if failures == 0 else "FAIL", party, failures])
+	quit(1 if failures else 0)
+
+
+func _story() -> void:
+	var s := seats[0]
+	var other := seats[seats.size() - 1]
+	await _do(s, "body", "examine")
+	check(room.case.stage_id() == "his_last_day", "finding Aksel opens the case")
+	await _do(other, "npc_ivar", "talk")
+	await _do(other, "npc_ivar", "ask", "bearing")
+	await _do(s, "clue_cabin", "examine")
+	await _do(s, "npc_runa", "talk")
+	await _do(s, "npc_runa", "ask", "channel")
+	await _do(s, "console_a", "set", str(int(room.case.data.puzzle.channel)))
+	await _do(other, "console_b", "set", str(int(room.case.data.puzzle.bearing)))
+	check(room.case.stage_id() == "station_records", "the relay speaks")
+	for key: String in ["clue_relay_a", "clue_relay_b"]:
+		await _do(s, key, "examine")
+	_share_all()
+	check(room.case.stage_id() == "observatory", "the station's records are not enough")
+	await _do(other, "clue_archive_b", "examine")
+	_share_all()
+	check(room.case.stage_id() == "accuse", "the tape is")
+	for seat in seats:
+		await _go(seat, _at("board"))
+	await _do(s, "board", "board")
+	var r: Dictionary = room.case.data.resolution
+	await _do(s, "board", "propose", "%s|%s|%s" % [r.culprit, r.motive, ",".join(PackedStringArray(room.case.facts.keys()))])
+	for seat in seats.slice(1):
+		room.act(seat, 1, "x", "vote", "yes")
+	check(room.case.outcome == "solved", "the right answer is accepted")
+	for seat in seats:
+		await _go(seat, _at("lift"))
+	await _do(s, "lift", "winch")
+	check(room.case.stage_id() == "hold", "the winch starts the last stand")
+	while room.case.stage_id() == "hold" and ticks < LIMIT:
+		for seat in seats:
+			_defend(seat)
+		await _tick()
+	check(room.case.stage_id() == "leave", "the gate opens")
+	for seat in seats:
+		await _go(seat, _at("extract"), 4.0)
+	for i in 120:
+		await _tick()
+	check(not ended.is_empty() and ended.outcome == "solved", "and the party leaves with the truth")
+	print("played %d:%02d, walked %.0f m; downs %s, falls %s" % [ticks / 3600, ticks / 60 % 60, walked,
+		seats.map(func(x: Room.Seat) -> int: return x.stats.downs), seats.map(func(x: Room.Seat) -> int: return x.stats.falls)])
+
+
+func _share_all() -> void:
+	for seat in seats:
+		for id: String in room.case.facts:
+			if room.case.facts[id].holders.has(seat.id):
+				room.act(seat, 1, "x", "share", id)
+
+
+func _do(seat: Room.Seat, target: String, action: String, arg := "") -> void:
+	for attempt in 6:
+		await _go(seat, _at(target))
+		got[seat.id].erase("res")
+		room.act(seat, 1, target, action, arg)
+		if got[seat.id].res.ok:
+			return
+		await _tick()
+	check(false, "%s %s %s: %s" % [action, target, arg, got[seat.id].res.code])
+
+
+func _go(seat: Room.Seat, to: Vector3, reach := 0.6) -> void:
+	_paths.erase(seat.id)
+	var limit := ticks + 60 * 240
+	while ticks < limit:
+		if seat.alive() and seat.motor.pos.distance_to(to) < reach:
+			return
+		for x in seats:
+			if x == seat:
+				_walk(x, to)
+			else:
+				_defend(x)
+		await _tick()
+	check(false, "%s never got to %s (at %s)" % [seat.name, to, seat.motor.pos])
+
+
+func _walk(seat: Room.Seat, to: Vector3) -> void:
+	var pos := seat.motor.pos
+	if not seat.alive():
+		_paths.erase(seat.id)
+		_send(seat, Vector2.ZERO, seat.yaw, 0.0, 0)
+		return
+	if _fight(seat, 16.0):
+		return
+	var path: PackedVector3Array = _paths.get(seat.id, PackedVector3Array())
+	if path.is_empty() or path[0].distance_to(pos) > 6.0:
+		path = nav.get_point_path(nav.get_closest_point(pos), nav.get_closest_point(to))
+	while path.size() > 1 and Vector2(path[0].x - pos.x, path[0].z - pos.z).length() < 0.7:
+		path.remove_at(0)
+	_paths[seat.id] = path
+	if path.is_empty():
+		return
+	var d := path[0] - pos
+	var yaw := atan2(-d.x, -d.z)
+	var moved := pos.distance_to(_last.get(seat.id, pos))
+	_last[seat.id] = pos
+	walked += moved
+	_stuck[seat.id] = _stuck.get(seat.id, 0) + 1 if moved < 0.02 else 0
+	var buttons := Config.B_SPRINT
+	if _stuck[seat.id] > 40:
+		buttons |= Config.B_JUMP if _stuck[seat.id] % 20 < 10 else 0
+	if _stuck[seat.id] > 240:
+		_paths.erase(seat.id)
+		_stuck[seat.id] = 0
+	_send(seat, Vector2(0, -1), yaw, 0.0, buttons)
+
+
+func _defend(seat: Room.Seat) -> void:
+	if not _fight(seat, 40.0):
+		_send(seat, Vector2.ZERO, seat.yaw + 0.03, 0.0, 0)
+
+
+## Shoots the nearest moving enemy in view while backing away from it.
+func _fight(seat: Room.Seat, reach: float) -> bool:
+	var best: Hostile = null
+	for h in room.hostiles:
+		if h.state in [Hostile.State.STILL, Hostile.State.DOWN] or not h._sees(seat.motor.pos):
+			continue
+		var d := h.global_position.distance_to(seat.motor.pos)
+		if d < reach:
+			reach = d
+			best = h
+	if best == null or not seat.alive():
+		return false
+	var chest := best.global_position + Vector3.UP * 1.2
+	var flat := chest - seat.motor.pos
+	var yaw := atan2(-flat.x, -flat.z)
+	var left := seat.buttons & Config.B_LEFT_SHOULDER != 0
+	var to := (chest - Aim.shoulder_point(room.get_world_3d().direct_space_state, seat.motor.pos, yaw, left)).normalized()
+	var buttons := Config.B_FIRE | Config.B_AIM if ticks % 3 else 0
+	if seat.weapon.ammo[0] == 0:
+		buttons = Config.B_RELOAD
+	_send(seat, Vector2(0.4, 1.0) if reach < 6.0 else Vector2.ZERO, atan2(-to.x, -to.z), asin(to.y), buttons)
+	return true
+
+
+func _send(seat: Room.Seat, move: Vector2, yaw: float, pitch: float, buttons: int) -> void:
+	_seq[seat.id] += 1
+	room.commands(seat, [[_seq[seat.id], move, wrapf(yaw, -PI, PI), pitch, buttons]], room.tick)
+
+
+func _tick() -> void:
+	ticks += 1
+	await physics_frame
+
+
+func _on_send(seat: Room.Seat, text: String) -> void:
+	var m := Protocol.parse_server(text)
+	if not got.has(seat.id):
+		got[seat.id] = {}
+	got[seat.id][m.t] = m
+	if m.t == "end":
+		ended = m
+
+
+## The nearest walkable place that satisfies the server's own reach rule, or INF.
+func _stand_for(key: String) -> Vector3:
+	var best := Vector3.INF
+	var space := room.get_world_3d().direct_space_state
+	for c: Vector3i in cells:
+		var p := nav.get_point_position(cells[c])
+		if p.distance_to(_spot(key)) < minf(best.distance_to(_spot(key)), Room.INTERACT_RANGE - 0.5) \
+				and WorldBuilder.can_reach(space, p, _spot(key), Room.INTERACT_RANGE):
+			best = p
+	return best
+
+
+func _at(key: String) -> Vector3:
+	return _stands[key]
+
+
+func _spot(key: String) -> Vector3:
+	var s: Array = room.world.spots[key]
+	return Vector3(s[0], s[1], s[2])
+
+
+func _flood(from: Vector3) -> void:
+	_capsule.radius = Config.CAPSULE_RADIUS + 0.02
+	_capsule.height = Config.CAPSULE_HEIGHT - STEP_CLEAR
+	var space := room.get_world_3d().direct_space_state
+	var start := _stand(space, roundi(from.x / CELL), roundi(from.z / CELL), from.y)
+	if start == Vector3.INF:
+		check(false, "the spawn is standable")
+		return
+	var frontier: Array[Vector3i] = [_add(start)]
+	while not frontier.is_empty():
+		var next: Array[Vector3i] = []
+		for c in frontier:
+			var here := nav.get_point_position(cells[c])
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+					Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+				var there := _stand(space, c.x + d.x, c.y + d.y, here.y)
+				if there == Vector3.INF:
+					continue
+				var run := Vector2(d).length() * CELL
+				var rise := there.y - here.y
+				if rise > maxf(run * 0.95, PlayerMotor.STEP_HEIGHT) or rise < -run * 1.2:
+					continue
+				var up := Vector3.UP * 0.75
+				if not space.intersect_ray(PhysicsRayQueryParameters3D.create(here + up, there + up, Config.LAYER_WORLD)).is_empty():
+					continue
+				var key := _key(there)
+				if not cells.has(key):
+					next.append(_add(there))
+				nav.connect_points(cells[c], cells[key], false)
+		frontier = next
+
+
+const STEP_CLEAR := 0.4
+
+
+func _stand(space: PhysicsDirectSpaceState3D, x: int, z: int, y: float) -> Vector3:
+	var top := Vector3(x * CELL, y + 1.3, z * CELL)
+	if absf(top.x) > room.world.bounds or absf(top.z) > room.world.bounds:
+		return Vector3.INF
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * 2.8, Config.LAYER_WORLD))
+	if hit.is_empty() or hit.normal.y < cos(PlayerMotor.FLOOR_ANGLE):
+		return Vector3.INF
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _capsule
+	q.collision_mask = Config.LAYER_WORLD
+	q.transform.origin = hit.position + Vector3.UP * (STEP_CLEAR + _capsule.height * 0.5)
+	return hit.position if space.intersect_shape(q, 1).is_empty() else Vector3.INF
+
+
+func _key(at: Vector3) -> Vector3i:
+	return Vector3i(roundi(at.x / CELL), roundi(at.z / CELL), roundi(at.y / 1.5))
+
+
+func _add(at: Vector3) -> Vector3i:
+	var key := _key(at)
+	var id := cells.size()
+	cells[key] = id
+	nav.add_point(id, at)
+	return key

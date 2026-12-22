@@ -53,7 +53,7 @@ func _ready() -> void:
 	add_child(space)
 	space.add_child(room)
 	if room.case == null:
-		push_error("no case at %s" % room.case_path)
+		push_error("no world, or no case at %s" % room.case_path)
 		_give_up()
 		return
 	var port := int(o.get("port", "9080"))
