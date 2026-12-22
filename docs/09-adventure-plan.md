@@ -7,7 +7,8 @@ fantastic graphics and exploratory story with enemies and mysteries to solve", t
 But optimised for 2-5 people. And a wizard/gandalf type character npc guiding the story along".
 
 Where this differs from 01-game-design.md (no classes, two weapons, no RPG layer), this file wins. What stays: the server decides, the
-evidence is authored, nobody is locked out of the case by who they picked, violence isn't graphic, and beauty comes before menace.
+evidence is authored, nobody is locked out of the case by who they picked, and beauty comes before menace. Blood, the lantern, wings and weather
+follow `04c-dark-side.md`.
 
 ## 1. The adventure in one page
 
@@ -49,12 +50,12 @@ beginning, a mystery and an end of its own, so a group can also play just one.
 **Party size.** Six seats. Fights, health and puzzle timing are tuned for three and scale from one to six: more enemies before tougher ones, and never
 more than two striking at one person. With one player the Wolf Spirit stands in for the friend who would have helped you up.
 
-## 3a. Orm, the Lamplighter
+## 3a. Orm, the Wayfarer
 
-The guide. Tall and bent, a coat sewn from old maps, bells in his beard, a storm lantern hanging from a birch staff with moths around it. He is
-funny, tired and rude about the young, and knows more than he says. He never stands in your way and never gives an order.
+The guide, as on `docs/concept/wayfarer.jpg`: weathered, long-eared, a slate-blue coat with an ivory hem, and a birch staff whose ring holds an amber
+stone that burns. He is funny, tired and rude about the young, and knows more than he says. He never stands in your way and never gives an order.
 
-- **What he does for play.** A lit lamp in the distance means Orm has been there: that's the way on, instead of an arrow. He opens each mission,
+- **What he does for play.** An amber light in the distance means Orm has been there: that's the way on, instead of an arrow. He opens each mission,
   turns up at its turning points, comments on what you did, trades relics at his fire and explains one thing at a time, when you need it.
   Ask him for help and he gives a nudge, then a hint, then the answer.
 - **What he won't do.** He never names the killer: "I can tell you what killed him. I can't tell you who. Dead men are my trade, liars are yours."
@@ -129,7 +130,7 @@ in what they hit and push it. The shooter's own view decides what was hit, up to
 | Frost staff | tap for bolts, hold for an orb | 18 a bolt; orb 55 over 3.5 m; both slow |
 | Axe and shield | three swings; aim raises the shield | 34/34/52; blocks the front half; a late block throws a lance back |
 
-Every hit does something you can see: chips and dust from stone, powder from snow, cracks across ice, a stagger, a limb thrown back. No gore.
+Every hit does something you can see: chips and dust from stone, powder from snow, cracks across ice, a stagger, a limb thrown back, blood on the snow (`04c-dark-side.md`).
 
 ## 6. Enemies
 
