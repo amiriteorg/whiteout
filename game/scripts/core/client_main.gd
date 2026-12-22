@@ -135,10 +135,15 @@ func _ready() -> void:
 	_boot_ms = Time.get_ticks_msec()
 	if options.has("solo"):
 		_start_host(options.get("name", "Ranger"), int(options.get("look", "0")), "127.0.0.1")
+	elif options.has("host"):
+		_start_host(options.get("name", "Ranger"), int(options.get("look", "0")), "*")
+		if hosting:
+			print("hosting room ", _host.code)
 	elif not options.has("join") and not options.has("bot") and _resume_seat():
 		pass
 	elif options.has("join") or (screens.web and options.has("bot")):
-		_join(options.get("name", "Ranger"), int(options.get("look", "0")), String(options.get("room", "")).to_upper(), options.get("join", ""))
+		_join(options.get("name", "Ranger"), int(options.get("look", "0")), String(options.get("room", "")).to_upper(),
+			"" if options.get("join", "") == "1" else options.get("join", ""))  # a bare --join finds the host from the code
 	else:
 		_title()
 
@@ -1139,6 +1144,7 @@ func _report(delta: float) -> void:
 	if screens.web:
 		s["ua"] = String(JavaScriptBridge.eval("navigator.userAgent", true)).left(200)
 	net.send("perf", s)
+	s["others"] = avatars.keys().filter(func(id: int) -> bool: return id != me).map(func(id: int) -> Array: return [id, avatars[id].character, str(avatars[id].position.round())])
 	if options.has("print-perf"):
 		print("perf ", JSON.stringify(s))
 	if options.has("keep-perf"):
