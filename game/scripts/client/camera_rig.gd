@@ -89,6 +89,7 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 	var jitter := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * _shake * 0.12
 	camera.global_transform = Transform3D(basis_ * Basis(Vector3.BACK, _roll), shoulder + back * _distance + basis_ * jitter)
 	camera.fov = _fov
+	RenderingServer.global_shader_parameter_set("hero", Vector4(_pivot.x, _pivot.y, _pivot.z, 0.0))
 
 
 ## Slow drift for the title screen.
@@ -98,6 +99,7 @@ func orbit(delta: float, centre: Vector3, from: Vector3, time: float) -> void:
 	camera.look_at(centre + Vector3(sin(time * 0.037) * 8.0, 0, 0))
 	camera.fov = 48.0
 	_placed = false
+	RenderingServer.global_shader_parameter_set("hero", Vector4(0, 0, 0, 1))
 
 
 ## Two people talking: from behind one shoulder, with the other's face where the light is.
@@ -122,3 +124,4 @@ func regard(from: Vector3, at: Vector3, fov: float) -> void:
 	camera.look_at(at)
 	camera.fov = fov
 	_placed = false
+	RenderingServer.global_shader_parameter_set("hero", Vector4(0, 0, 0, 1))

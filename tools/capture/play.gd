@@ -65,6 +65,7 @@ func _run() -> void:
 	await _scene("wolves", 0.8, func() -> void: _near_animal("wolf", 9.0))
 	await _scene("reindeer", 0.8, func() -> void: _near_animal("reindeer", 12.0))
 	await _scene("fox", 0.8, func() -> void: _near_animal("fox", 6.0))
+	await _vistas()
 	await _moods()
 	await _fights()
 	await _wilds()
@@ -217,6 +218,38 @@ func _foe(kind: String, ahead: float, aside := 0.0) -> Hostile:
 			h._enter(Hostile.State.AWAKE)
 			return h
 	return null
+
+
+## What a player sees from where players stand, with nothing drawn over it: the pictures to hold against docs/concept.
+## [name, who, where they stand, what they look at]
+const VISTAS := [
+	["shelter", "Kira", Vector3(-1.6, 14, 122), Vector3(18, 20, -60)],
+	["shore", "Silva", Vector3(58, 1, 52), Vector3(-54, 34, -140)],
+	["trestle", "Silva", Vector3(-134, 22, -34), Vector3(-97, 26, -88)],
+	["forest", "Eli", Vector3(-112, 9, 78), Vector3(-116, 10, 30)],
+	["cliffs", "Boden", Vector3(34, 1, -78), Vector3(40, 24, -122)],
+	["relay", "Kira", Vector3(-34, 40, -112), Vector3(-54, 46, -142)],
+	["sanctuary", "Eli", Vector3(-98.5, 30.6, -102.5), Vector3(-123, 33, -112.5)],
+	["hamlet", "Silva", Vector3(108, 4, 104), Vector3(134, 6, 80)],
+	["dome", "Boden", Vector3(84, 45, -116), Vector3(72, 50, -147)],
+]
+
+
+func _vistas() -> void:
+	for v: Array in VISTAS:
+		await _scene("vista_" + v[0], 0.9, func() -> void:
+			_become(v[1])
+			client.sky.change("clear", true)
+			_place(v[2], 0.0)
+			var to: Vector3 = v[3] - seat.motor.pos
+			client.input.yaw = atan2(-to.x, -to.z)
+			seat.motor.facing = client.input.yaw + PI
+			client.input.pitch = clampf(atan2(to.y - 1.7, Vector2(to.x, to.z).length()), -0.3, 0.25)
+			client.rig.snap()
+			for layer in client.find_children("*", "CanvasLayer", true, false):
+				layer.visible = false)
+	for layer in client.find_children("*", "CanvasLayer", true, false):
+		layer.visible = true
 
 
 ## The same places under every sky the story can bring.

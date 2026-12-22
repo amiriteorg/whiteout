@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode specular_disabled;
 #include "air.gdshaderinc"
 #include "snow.gdshaderinc"
+#include "brush.gdshaderinc"
 // Lake: painted plates, wind-laid snow with crisp edges, sky tint at grazing angles, one broad warm sun streak.
 // 1 - COLOR.a = how much snow has gathered (1 at the shore).
 uniform vec3 snow : source_color = vec3(0.925, 0.918, 0.945);
@@ -16,6 +17,7 @@ uniform float ramp_hi = 0.40;
 
 varying vec3 wpos;
 varying float glint;
+varying float ragged;
 
 // COLOR_0 is stored linear (glTF). Compatibility reads ALBEDO/EMISSION as sRGB, so encode once, per vertex.
 vec3 to_screen(vec3 c) {
@@ -46,8 +48,16 @@ void fragment() {
 	float n = vn(q * vec2(0.045, 0.16)) * 0.62 + vn(q * vec2(0.17, 0.52) + 9.1) * 0.38;
 	float n3 = vn(q * vec2(0.37, 1.9) + 4.7);
 	float far = length(VERTEX);
+	vec4 b = brush_at(q * vec2(0.8, 1.3), far);
+	ragged = b.g - 0.5;
 	vec4 grain = texture(snow_detail, q * vec2(0.055, 0.11));
-	float s = smoothstep(0.0, 0.035, n + (grain.b - 0.35) * 0.16 * smoothstep(90.0, 12.0, far) + (1.0 - COLOR.a) * 0.62 + drift - 0.80);
+	float s = smoothstep(0.0, 0.035, n + ragged * 0.045 + (grain.b - 0.35) * 0.16 * smoothstep(90.0, 12.0, far) + (1.0 - COLOR.a) * 0.62 + drift - 0.80);
+	// Pressure seams: long white veins that wander over the lake and swell where they meet.
+	vec2 wander = (texture(snow_detail, wpos.xz * 0.019).aa - 0.5) * 0.05;
+	float line_a = abs(textureLod(snow_detail, wpos.xz * 0.0053 + wander + 0.13, 0.0).a - 0.50);
+	float line_b = abs(textureLod(snow_detail, wpos.zx * 0.0088 - wander + 0.57, 0.0).a - 0.52);
+	float seam = max(smoothstep(0.020, 0.010, line_a + ragged * 0.012), smoothstep(0.012, 0.005, line_b + ragged * 0.010) * 0.9);
+	s = max(s, seam);
 	Snow laid = snow_at(wpos, far, VIEW, s);
 	NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(laid.lean, 0.0)).xyz);
 	glint = laid.glint;
@@ -67,15 +77,15 @@ void fragment() {
 	float f = pow(1.0 - up, 4.0) * fresnel_max * (1.0 - s);
 	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-v, NORMAL), 0.0)).xyz;
 	float g = pow(clamp(dot(normalize(vec3(r.x, r.y * 0.3, r.z)), normalize(vec3(to_sun.x, to_sun.y * 0.3, to_sun.z))), 0.0, 1.0), 20.0);
-	vec3 ice = min(COLOR.rgb * 1.12, vec3(1.0));
+	vec3 ice = pigment(min(COLOR.rgb * vec3(1.22, 1.14, 1.16) + vec3(0.05, 0.03, 0.05), vec3(1.0)), b, 0.26);
 	ice = mix(ice, ice * vec3(0.66, 0.80, 0.86), deep * near * 0.85);
 	ice = mix(ice, vec3(0.86, 0.95, 0.97), clamp(vein + bubble * 0.7, 0.0, 1.0) * near * 0.7);
-	ALBEDO = mix(ice, snow * laid.tone * mix(vec3(1.0), vec3(0.92, 0.94, 0.98), smoothstep(0.45, 0.70, n3)), s) * (1.0 - f);
+	ALBEDO = mix(ice, pigment(snow, b, 0.12) * laid.tone * mix(vec3(1.0), vec3(0.92, 0.94, 0.98), smoothstep(0.45, 0.70, n3)), s) * (1.0 - f);
 	EMISSION = sky_tint * f * 0.80 + sun_tint * (g * streak * (1.0 - s) * (0.2 + f));
 	ROUGHNESS = 1.0;
 	FOG = air(CAMERA_POSITION_WORLD, wpos);
 }
 
 void light() {
-	DIFFUSE_LIGHT += LIGHT_COLOR * (smoothstep(ramp_lo, ramp_hi, dot(NORMAL, LIGHT)) * ATTENUATION * (LIGHT_IS_DIRECTIONAL ? cloud_light(wpos) : 1.0) / PI) * (1.0 + glint * 6.0);
+	DIFFUSE_LIGHT += LIGHT_COLOR * (smoothstep(ramp_lo, ramp_hi, dot(NORMAL, LIGHT)) * smoothstep(0.30, 0.68, ATTENUATION + ragged * 0.6) * (LIGHT_IS_DIRECTIONAL ? cloud_light(wpos) : 1.0) / PI) * (1.0 + glint * 6.0);
 }

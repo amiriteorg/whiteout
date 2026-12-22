@@ -682,6 +682,11 @@ static func _move(body: CharacterBody3D, s: MotorState, leaving: bool) -> void:
 	body.velocity = s.vel
 	body.floor_snap_length = 0.0
 	body.move_and_slide()
+	# A capsule can come to rest a hair inside a facet, and then every direction is refused, jumping included.
+	if body.global_position.is_equal_approx(start) and s.vel.length_squared() > 0.25:
+		body.global_position = start + Vector3.UP * 0.002
+		body.velocity = s.vel
+		body.move_and_slide()
 
 	var held_up := false
 	if was_grounded:

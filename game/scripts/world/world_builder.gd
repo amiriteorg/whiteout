@@ -335,8 +335,8 @@ static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -
 ## The GLBs carry vertex colour only; the game decides which painted material each one gets.
 static func paint(node: Node, model: String) -> void:
 	var which := "paint"
-	for rule: Array in [["terrain", "snow_terrain"], ["ice", "ice"], ["spruce", "spruce"], ["birch", "birch"], ["grass", "grass"], ["shrub", "grass"],
-			["berry", "grass"], ["outer", "snow_terrain"], ["backdrop", "backdrop"]]:
+	for rule: Array in [["terrain", "snow_terrain"], ["ice_arch", "paint"], ["ice", "ice"], ["spruce", "spruce"], ["pine", "spruce"], ["sapling", "spruce"], ["birch", "birch"],
+			["grass", "grass"], ["shrub", "grass"], ["berry", "grass"], ["reeds", "grass"], ["rushes", "grass"], ["willow", "grass"], ["outer", "snow_terrain"], ["backdrop", "backdrop"]]:
 		if model.begins_with(rule[0]):
 			which = rule[1]
 			break

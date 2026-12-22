@@ -52,7 +52,14 @@ func _run() -> void:
 	while room.tick < 3:  # the room puts its animals down on its second tick
 		await physics_frame
 	var astray := room.animals.filter(func(a: Animal) -> bool:
+		if a.kind == "manta":  # flies its round, well clear of the snow
+			var under := room._ground(a.pos)
+			return under != Vector3.INF and a.pos.y - under.y < 10.0
+		if a.kind == "serpent":  # keeps under the ice of the lake
+			return a.pos.y > -1.0
 		return a.kind != "eagle" and absf(a.pos.y - room._ground(a.pos + Vector3.UP * 0.5).y) > 0.3)
+	for a: Animal in astray:
+		print("  astray: %s at %.1v, ground %.2f" % [a.kind, a.pos, room._ground(a.pos + Vector3.UP * 0.5).y])
 	check(astray.is_empty(), "every animal starts on the ground (%d of %d don't)" % [astray.size(), room.animals.size()])
 	var began := Time.get_ticks_msec()
 	_flood(room.world.spawns[0].origin)

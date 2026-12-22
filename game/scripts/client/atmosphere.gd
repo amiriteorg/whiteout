@@ -4,23 +4,23 @@ extends Node3D
 
 const MOODS := {
 	"clear": {
-		"zenith": Color(0.55, 0.64, 0.85), "body": Color(0.72, 0.69, 0.87), "band": Color(0.98, 0.74, 0.72), "band_sun": Color(1.0, 0.83, 0.70),
-		"ground": Color(0.71, 0.71, 0.86), "cloud_lit": Color(1.0, 0.82, 0.78), "cloud_shade": Color(0.80, 0.68, 0.82), "sun_col": Color(1.0, 0.95, 0.82),
+		"zenith": Color(0.66, 0.66, 0.86), "body": Color(0.78, 0.70, 0.84), "band": Color(0.96, 0.74, 0.74), "band_sun": Color(1.0, 0.80, 0.70),
+		"ground": Color(0.71, 0.70, 0.85), "cloud_lit": Color(1.0, 0.83, 0.79), "cloud_shade": Color(0.86, 0.68, 0.78), "sun_col": Color(1.0, 0.93, 0.80),
 		"cloud_amount": 1.0, "glow": 1.0, "night": 0.0, "aurora": 0.0,
-		"sun": Color(1.00, 0.73, 0.32), "sun_energy": 0.130, "ambient": Color(0.650, 0.675, 0.875), "ambient_energy": 1.0,
-		"fog": Color(0.80, 0.73, 0.87), "fog_begin": 35.0, "fog_end": 1500.0, "fog_density": 0.8, "toward": 0.55, "mist": 0.0035, "mist_top": 5.0, "clouds": 0.55, "snow": 0.22, "wind": Vector3(1.6, 0, 0.6)},
+		"sun": Color(1.00, 0.69, 0.25), "sun_energy": 0.168, "ambient": Color(0.590, 0.630, 0.845), "ambient_energy": 1.0,
+		"fog": Color(0.71, 0.71, 0.88), "fog_begin": 30.0, "fog_end": 1400.0, "fog_density": 0.82, "toward": 0.62, "mist": 0.0045, "mist_top": 5.0, "clouds": 0.55, "snow": 0.22, "wind": Vector3(1.6, 0, 0.6)},
 	"haze": {
 		"zenith": Color(0.60, 0.62, 0.84), "body": Color(0.80, 0.70, 0.84), "band": Color(1.0, 0.70, 0.64), "band_sun": Color(1.0, 0.77, 0.58),
 		"ground": Color(0.74, 0.69, 0.83), "cloud_lit": Color(1.0, 0.76, 0.70), "cloud_shade": Color(0.76, 0.60, 0.77), "sun_col": Color(1.0, 0.91, 0.74),
 		"cloud_amount": 1.0, "glow": 1.2, "night": 0.0, "aurora": 0.0,
-		"sun": Color(1.00, 0.63, 0.29), "sun_energy": 0.145, "ambient": Color(0.675, 0.636, 0.855), "ambient_energy": 0.94,
-		"fog": Color(0.90, 0.71, 0.78), "fog_begin": 25.0, "fog_end": 1000.0, "fog_density": 0.86, "toward": 0.8, "mist": 0.012, "mist_top": 9.0, "clouds": 0.4, "snow": 0.35, "wind": Vector3(2.2, 0, 0.9)},
+		"sun": Color(1.00, 0.63, 0.29), "sun_energy": 0.128, "ambient": Color(0.630, 0.640, 0.835), "ambient_energy": 0.94,
+		"fog": Color(0.90, 0.71, 0.78), "fog_begin": 25.0, "fog_end": 1000.0, "fog_density": 0.86, "toward": 0.6, "mist": 0.012, "mist_top": 9.0, "clouds": 0.4, "snow": 0.35, "wind": Vector3(2.2, 0, 0.9)},
 	"dusk": {
-		"zenith": Color(0.26, 0.30, 0.55), "body": Color(0.40, 0.40, 0.58), "band": Color(0.80, 0.52, 0.55), "band_sun": Color(1.0, 0.60, 0.42),
+		"zenith": Color(0.26, 0.30, 0.55), "body": Color(0.40, 0.40, 0.58), "band": Color(0.80, 0.52, 0.55), "band_sun": Color(0.98, 0.62, 0.52),
 		"ground": Color(0.36, 0.38, 0.52), "cloud_lit": Color(0.96, 0.55, 0.54), "cloud_shade": Color(0.45, 0.35, 0.58), "sun_col": Color(1.0, 0.76, 0.55),
 		"cloud_amount": 0.9, "glow": 1.1, "night": 0.35, "aurora": 0.15,
-		"sun": Color(1.00, 0.50, 0.33), "sun_energy": 0.105, "ambient": Color(0.400, 0.450, 0.640), "ambient_energy": 0.78,
-		"fog": Color(0.415, 0.430, 0.560), "fog_begin": 25.0, "fog_end": 1100.0, "fog_density": 0.84, "toward": 0.85, "mist": 0.014, "mist_top": 8.0, "clouds": 0.3, "snow": 0.4, "wind": Vector3(2.8, 0, 1.2)},
+		"sun": Color(1.00, 0.52, 0.34), "sun_energy": 0.088, "ambient": Color(0.430, 0.485, 0.720), "ambient_energy": 0.78,
+		"fog": Color(0.415, 0.430, 0.560), "fog_begin": 25.0, "fog_end": 1100.0, "fog_density": 0.84, "toward": 0.42, "mist": 0.014, "mist_top": 8.0, "clouds": 0.3, "snow": 0.4, "wind": Vector3(2.8, 0, 1.2)},
 	"night": {
 		"zenith": Color(0.035, 0.065, 0.130), "body": Color(0.075, 0.130, 0.215), "band": Color(0.155, 0.225, 0.315), "band_sun": Color(0.300, 0.390, 0.480),
 		"ground": Color(0.100, 0.150, 0.215), "cloud_lit": Color(0.26, 0.35, 0.44), "cloud_shade": Color(0.09, 0.135, 0.20), "sun_col": Color(0.90, 0.95, 1.0),
@@ -40,14 +40,16 @@ const MOODS := {
 		"sun": Color(0.90, 0.86, 0.98), "sun_energy": 0.054, "ambient": Color(0.685, 0.734, 0.895), "ambient_energy": 0.92,
 		"fog": Color(0.70, 0.75, 0.84), "fog_begin": 7.0, "fog_end": 95.0, "fog_density": 0.96, "toward": 0.3, "mist": 0.012, "mist_top": 30.0, "clouds": 0.0, "snow": 1.0, "wind": Vector3(14.0, 0, 5.0)},
 	"lull": {
-		"zenith": Color(0.42, 0.58, 0.84), "body": Color(0.74, 0.78, 0.92), "band": Color(1.0, 0.85, 0.76), "band_sun": Color(1.0, 0.92, 0.76),
-		"ground": Color(0.80, 0.80, 0.90), "cloud_lit": Color(1.0, 0.92, 0.86), "cloud_shade": Color(0.84, 0.77, 0.87), "sun_col": Color(1.0, 0.98, 0.90),
-		"cloud_amount": 0.6, "glow": 1.3, "night": 0.0, "aurora": 0.0,
-		"sun": Color(1.00, 0.81, 0.41), "sun_energy": 0.168, "ambient": Color(0.685, 0.724, 0.914), "ambient_energy": 1.02,
-		"fog": Color(0.90, 0.84, 0.90), "fog_begin": 45.0, "fog_end": 1800.0, "fog_density": 0.76, "toward": 0.6, "mist": 0.005, "mist_top": 6.0, "clouds": 0.45, "snow": 0.2, "wind": Vector3(1.2, 0, 0.4)},
+		"zenith": Color(0.36, 0.57, 0.86), "body": Color(0.56, 0.73, 0.92), "band": Color(0.86, 0.87, 0.93), "band_sun": Color(1.0, 0.92, 0.80),
+		"ground": Color(0.70, 0.78, 0.92), "cloud_lit": Color(1.0, 0.96, 0.92), "cloud_shade": Color(0.74, 0.80, 0.92), "sun_col": Color(1.0, 0.97, 0.88),
+		"cloud_amount": 0.8, "glow": 0.8, "night": 0.0, "aurora": 0.0,
+		"sun": Color(1.00, 0.76, 0.27), "sun_energy": 0.168, "ambient": Color(0.540, 0.650, 0.900), "ambient_energy": 1.0,
+		"fog": Color(0.66, 0.76, 0.91), "fog_begin": 45.0, "fog_end": 1800.0, "fog_density": 0.76, "toward": 0.35, "mist": 0.003, "mist_top": 5.0, "clouds": 0.45, "snow": 0.2, "wind": Vector3(1.2, 0, 0.4)},
 }
 const SKY_KEYS := ["zenith", "body", "band", "band_sun", "ground", "cloud_lit", "cloud_shade", "sun_col", "cloud_amount", "glow", "night", "aurora"]
 const CHANGE_TIME := 14.0
+## Beams of sun over the valley: where each lands, how wide, how long.
+const SHAFTS := [[Vector3(-28, -4, -46), 70.0, 300.0], [Vector3(14, -6, -10), 44.0, 280.0], [Vector3(-74, 0, -4), 90.0, 270.0], [Vector3(66, -6, -46), 56.0, 330.0], [Vector3(116, 0, 44), 80.0, 300.0]]
 const TO_SUN := Vector3(-0.80661, 0.40674, -0.42888)
 const SQUALL_SPEED := 17.0  # metres a second; Room uses the same number
 const SQUALL_START := -700.0
@@ -70,6 +72,7 @@ var _env := Environment.new()
 var _sky := ShaderMaterial.new()
 var _ice: ShaderMaterial
 var _far := ShaderMaterial.new()
+var _shafts := ShaderMaterial.new()
 var _lamps: Array[OmniLight3D] = []
 var _burning: Array[OmniLight3D] = []
 var _lamp_wait := 0.0
@@ -103,6 +106,16 @@ func _ready() -> void:
 	sun.directional_shadow_max_distance = 70.0
 	sun.directional_shadow_fade_start = 0.8
 	add_child(sun)
+	_shafts.shader = load("res://assets/materials/shaft.gdshader")
+	for at: Array in SHAFTS:
+		var strip := MeshInstance3D.new()
+		strip.mesh = QuadMesh.new()
+		strip.mesh.size = Vector2.ONE
+		strip.material_override = _shafts
+		strip.transform = Transform3D(Basis.from_scale(Vector3(at[1], at[2], 1)), at[0])
+		strip.custom_aabb = AABB(Vector3(-3, -1, -200), Vector3(6, 3, 400))
+		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(strip)
 	if ResourceLoader.exists("res://assets/materials/ice.tres"):
 		_ice = load("res://assets/materials/ice.tres")
 	_far.shader = load("res://assets/materials/story_backdrop.gdshader")
@@ -235,6 +248,8 @@ func _apply() -> void:
 	var veil: float = clampf(1.0 - now.fog_end / 1500.0, 0.0, 1.0) * now.fog_density
 	_far.set_shader_parameter("veil", veil)
 	_sky.set_shader_parameter("veil", veil * veil)
+	_shafts.set_shader_parameter("strength", 0.17 * now.toward * now.glow * (1.0 - now.night) * clampf(now.fog_end / 1000.0 - 0.2, 0.0, 1.0))
+	_shafts.set_shader_parameter("tint", Vector3(warm.r, warm.g, warm.b))
 	if _ice != null:
 		_ice.set_shader_parameter("sky_tint", now.body)
 		_ice.set_shader_parameter("sun_tint", now.sun)
