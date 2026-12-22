@@ -39,7 +39,7 @@ class Out(Glb):
 GEN = "WHITEOUT tools/art/characters"
 
 
-def skinned(path, name, sculpt, skel, clips, trans=("hips",), ao=None, material="character"):
+def skinned(path, name, sculpt, skel, clips, trans=("hips",), ao=None, material="character", empties=()):
     """clips: {name: {t, rot: {bone: (F,3,3) delta from rest}, pos: {bone: (F,3)}}}"""
     g = Out(GEN)
     p, n, c, tri, w = sculpt.bake(**(ao or dict(ao=True, dist=.22, rays=28, strength=.50, bias=.004, floor=.35)))
@@ -62,6 +62,8 @@ def skinned(path, name, sculpt, skel, clips, trans=("hips",), ao=None, material=
         nodes[b] = g.node(b, top if par is None else nodes[par], **kw)
     skin = g.skin([nodes[b] for b in skel.names], [skel.ibm(b) for b in skel.names], "Skin", nodes[skel.names[0]])
     g.node("Body", top, mesh=mesh, skin=skin)
+    for nm, par, pos in empties:         # par: a bone that carries the empty, or None
+        g.node(nm, top if par is None else nodes[par], translation=[float(x) for x in pos])
     for cn in clips:
         cl = clips[cn]
         tr = []
@@ -83,11 +85,18 @@ def skinned(path, name, sculpt, skel, clips, trans=("hips",), ao=None, material=
     return dict(triangles=int(len(tri)), vertices=int(len(p)), materials=1, bones=len(skel.names))
 
 
-def static(path, name, sculpt, empties=(), ao=None, material="character"):
+def static(path, name, sculpt, empties=(), ao=None, material="character", parts=()):
+    """parts: [(node, pivot, sculpt about the pivot)] are further meshes that share the material, such as a lid."""
     g = Out(GEN)
     p, n, c, tri, _ = sculpt.bake(**(ao or dict(ao=True, dist=.12, rays=28, strength=.6, bias=.003, floor=.35)))
-    r = g.node(name, mesh=g.mesh(name, p, n, c, tri, g.material(material)))
+    mat = g.material(material)
+    r = g.node(name, mesh=g.mesh(name, p, n, c, tri, mat))
+    nt, nv = len(tri), len(p)
+    for nm, pos, sc in parts:
+        p, n, c, tri, _ = sc.bake(**(ao or dict(ao=True, dist=.12, rays=28, strength=.6, bias=.003, floor=.35)))
+        g.node(nm, r, mesh=g.mesh(nm, p, n, c, tri, mat), translation=[float(x) for x in pos])
+        nt, nv = nt + len(tri), nv + len(p)
     for nm, pos in empties:
         g.node(nm, r, translation=[float(x) for x in pos])
     g.save(path)
-    return dict(triangles=int(len(tri)), vertices=int(len(p)), materials=1, bones=0)
+    return dict(triangles=int(nt), vertices=int(nv), materials=1, bones=0)

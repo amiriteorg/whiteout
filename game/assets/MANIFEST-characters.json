@@ -2,8 +2,8 @@
  "external_sources": [],
  "files": {
   "aksel": {
-   "bones": 37,
-   "bytes": 1188576,
+   "bones": 42,
+   "bytes": 1232700,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -159,17 +159,165 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "0d6b59d23b5b9c610f663887259ed4269e29cd974e72a32691bb39c13c5764aa",
+   "sha256": "a55927395c88e34259b7aaf7915571975407c1228a6c4c896a6151b1bfd0dbfc",
    "triangles": 4644,
    "vertices": 10798
   },
+  "arrow": {
+   "bones": 0,
+   "bytes": 9528,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/arrow.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "arrow",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Tip": [
+     0.0,
+     0.0,
+     0.75
+    ]
+   },
+   "sha256": "8e981fd4134454b904f3798203f57c490b058098ad6efe386a88d4bf6198b95f",
+   "triangles": 126,
+   "vertices": 270
+  },
+  "axe": {
+   "bones": 0,
+   "bytes": 39760,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/axe.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "axe",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Edge": [
+     0.012,
+     0.365,
+     0.12
+    ]
+   },
+   "sha256": "5cf37ea2fde19e693a5a9e69ba2ce4c5b5a525818ab59d88770a45fdd0e9acbe",
+   "triangles": 644,
+   "vertices": 1238
+  },
+  "bell_mace": {
+   "bones": 0,
+   "bytes": 52956,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/bell_mace.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "bell_mace",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Bell": [
+     0.012,
+     0.47,
+     -0.012
+    ]
+   },
+   "sha256": "d4420cc2660e497f264ebb409d0133ab2ef86aabe14f383d43a4ff630b872b14",
+   "triangles": 872,
+   "vertices": 1660
+  },
+  "bolt": {
+   "bones": 0,
+   "bytes": 8120,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/bolt.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "bolt",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Tip": [
+     0.0,
+     0.0,
+     0.4
+    ]
+   },
+   "sha256": "74786dd9e6195ff8f831a0ae29f76884daaa951e251030943b77fc2112bad4ab",
+   "triangles": 114,
+   "vertices": 222
+  },
+  "chest": {
+   "bones": 0,
+   "bytes": 74224,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/chest.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "chest",
+   "kind": "prop",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Lid": [
+     0.0,
+     0.36,
+     -0.268
+    ]
+   },
+   "sha256": "01e9d4ee7188e45aad1f2f3cc571dc0219f8b274b2ef46eca161f128964741c4",
+   "triangles": 1114,
+   "vertices": 2340
+  },
   "courier": {
-   "bones": 37,
-   "bytes": 1443960,
+   "bones": 42,
+   "bytes": 1799752,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
      "loop": true
+    },
+    "axe_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.3
+     },
+     "loop": false
+    },
+    "axe_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_draw": {
+     "duration": 0.65,
+     "events": {
+      "full": 0.65
+     },
+     "loop": false
+    },
+    "bow_loose": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
     },
     "cast": {
      "duration": 0.6,
@@ -178,6 +326,26 @@
     "cast_hold": {
      "duration": 1.6,
      "loop": true
+    },
+    "crossbow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "crossbow_fire": {
+     "duration": 0.4,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "crossbow_reload": {
+     "duration": 1.8,
+     "events": {
+      "bolt": 1.3667,
+      "latch": 0.9,
+      "pull": 0.5
+     },
+     "loop": false
     },
     "dash": {
      "duration": 0.35,
@@ -272,6 +440,21 @@
      "loop": true,
      "speed": 4.7
     },
+    "shield_hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "shield_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "shield_up": {
+     "duration": 2.4,
+     "loop": true
+    },
     "sit": {
      "duration": 4.0,
      "loop": true
@@ -284,6 +467,28 @@
      "duration": 0.5333333333333333,
      "loop": true,
      "speed": 6.5
+    },
+    "staff_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "staff_bolt": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.1333
+     },
+     "loop": false
+    },
+    "staff_charge": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "staff_orb": {
+     "duration": 0.5,
+     "events": {
+      "release": 0.2
+     },
+     "loop": false
     },
     "strafe_l": {
      "duration": 0.6,
@@ -349,9 +554,172 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "3d99fee70fce3016cfb8870a5946c129e24501791e30bac3c8856967c11998bc",
+   "sha256": "d8d017b805ab7faa434de1980b84797dd8484df0e660e7434b16d2922f357bd1",
    "triangles": 5886,
    "vertices": 13465
+  },
+  "crossbow": {
+   "bones": 4,
+   "bytes": 97652,
+   "clips": {
+    "reload": {
+     "duration": 1.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/crossbow.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "crossbow",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Muzzle": [
+     0.0,
+     0.066,
+     0.455
+    ]
+   },
+   "sha256": "62b52cb596fd047632fcdcf5b1be90c46f8b9895f7676a1c06eb40260ccd3ab3",
+   "triangles": 896,
+   "vertices": 1821
+  },
+  "d20": {
+   "bones": 0,
+   "bytes": 58296,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "faces": {
+    "1": [
+     -0.0,
+     -0.18142,
+     0.98341,
+     0.0
+    ],
+    "10": [
+     0.4917,
+     0.15712,
+     0.85165,
+     -0.09071
+    ],
+    "11": [
+     -0.09071,
+     0.85165,
+     -0.15712,
+     -0.4917
+    ],
+    "12": [
+     -0.43564,
+     0.79559,
+     0.14677,
+     0.3946
+    ],
+    "13": [
+     0.79559,
+     0.43564,
+     0.3946,
+     -0.14677
+    ],
+    "14": [
+     0.09071,
+     0.73953,
+     0.45066,
+     0.4917
+    ],
+    "15": [
+     -0.21318,
+     -0.14677,
+     0.79559,
+     0.54777
+    ],
+    "16": [
+     0.70488,
+     0.30389,
+     0.05606,
+     -0.63848
+    ],
+    "17": [
+     0.73953,
+     -0.09071,
+     0.4917,
+     -0.45066
+    ],
+    "18": [
+     0.40099,
+     0.58241,
+     -0.40099,
+     -0.58241
+    ],
+    "19": [
+     0.40099,
+     0.40099,
+     0.58241,
+     -0.58241
+    ],
+    "2": [
+     0.58241,
+     0.58241,
+     -0.40099,
+     0.40099
+    ],
+    "20": [
+     0.0,
+     0.98341,
+     0.18142,
+     0.0
+    ],
+    "3": [
+     0.58241,
+     -0.40099,
+     -0.58241,
+     0.40099
+    ],
+    "4": [
+     0.14677,
+     -0.3946,
+     0.43564,
+     0.79559
+    ],
+    "5": [
+     -0.05606,
+     -0.63848,
+     0.70488,
+     -0.30389
+    ],
+    "6": [
+     0.14677,
+     -0.21318,
+     -0.54777,
+     0.79559
+    ],
+    "7": [
+     -0.3946,
+     -0.14677,
+     0.79559,
+     -0.43564
+    ],
+    "8": [
+     0.45066,
+     -0.4917,
+     -0.09071,
+     0.73953
+    ],
+    "9": [
+     -0.4917,
+     -0.45066,
+     0.73953,
+     0.09071
+    ]
+   },
+   "file": "models/characters/d20.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "d20",
+   "kind": "prop",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "dac64e82f9113b88920c7bb5c8f6f3eb6e20f0d2cf090e59b196946f7fbe45ff",
+   "triangles": 1196,
+   "vertices": 1784
   },
   "eagle": {
    "bones": 18,
@@ -457,6 +825,27 @@
    "triangles": 1176,
    "vertices": 3528
   },
+  "frost_staff": {
+   "bones": 0,
+   "bytes": 53648,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/frost_staff.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "frost_staff",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Muzzle": [
+     0.012,
+     0.755,
+     0.044
+    ]
+   },
+   "sha256": "d144e6cf8143f60aebdca56ee173eb9eff867ab28c7b14a9a959eece90c5a4d7",
+   "triangles": 818,
+   "vertices": 1696
+  },
   "hare": {
    "ankle": {
     "front_foot_l": 0.015,
@@ -508,8 +897,8 @@
    "vertices": 2556
   },
   "ivar": {
-   "bones": 37,
-   "bytes": 1241936,
+   "bones": 42,
+   "bytes": 1286060,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -665,7 +1054,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "7ecfb7a957b8b68fd19e182b6d4039849dce7a0e589f6c3ec8724d4b127f88b6",
+   "sha256": "fb787a08dec5bd44de6b4af7cf9cb74e163f887695784fe44caed87b1491e5e4",
    "triangles": 5044,
    "vertices": 11860
   },
@@ -708,8 +1097,8 @@
    "vertices": 1470
   },
   "mira": {
-   "bones": 37,
-   "bytes": 1212164,
+   "bones": 42,
+   "bytes": 1256288,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -865,17 +1254,60 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "ad36aa844ec53e218639b9d57c7b0b860fdbe0e1aa502e807420780b9daa6a90",
+   "sha256": "9db776c75eb821370b018d0bc78567ac5783916787de5df74acfd2d2f5a5df48",
    "triangles": 4826,
    "vertices": 11269
   },
   "ranger": {
-   "bones": 37,
-   "bytes": 1408572,
+   "bones": 42,
+   "bytes": 1773836,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
      "loop": true
+    },
+    "axe_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.3
+     },
+     "loop": false
+    },
+    "axe_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_draw": {
+     "duration": 0.65,
+     "events": {
+      "full": 0.65
+     },
+     "loop": false
+    },
+    "bow_loose": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
     },
     "cast": {
      "duration": 0.6,
@@ -884,6 +1316,26 @@
     "cast_hold": {
      "duration": 1.6,
      "loop": true
+    },
+    "crossbow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "crossbow_fire": {
+     "duration": 0.4,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "crossbow_reload": {
+     "duration": 1.8,
+     "events": {
+      "bolt": 1.3667,
+      "latch": 0.9,
+      "pull": 0.5
+     },
+     "loop": false
     },
     "dash": {
      "duration": 0.35,
@@ -978,6 +1430,21 @@
      "loop": true,
      "speed": 4.7
     },
+    "shield_hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "shield_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "shield_up": {
+     "duration": 2.4,
+     "loop": true
+    },
     "sit": {
      "duration": 4.0,
      "loop": true
@@ -990,6 +1457,28 @@
      "duration": 0.5333333333333333,
      "loop": true,
      "speed": 6.5
+    },
+    "staff_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "staff_bolt": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.1333
+     },
+     "loop": false
+    },
+    "staff_charge": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "staff_orb": {
+     "duration": 0.5,
+     "events": {
+      "release": 0.2
+     },
+     "loop": false
     },
     "strafe_l": {
      "duration": 0.6,
@@ -1055,7 +1544,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "c4b3964558a7ebc2525420e8888b3f2cc874afc174b7f8764efa27bcfb600618",
+   "sha256": "564f9af1f10a2107d91ecadc6e924667d048a9f8604d44402d9e9d7b46b10a52",
    "triangles": 5058,
    "vertices": 12142
   },
@@ -1210,8 +1699,8 @@
    "vertices": 4473
   },
   "runa": {
-   "bones": 37,
-   "bytes": 1124752,
+   "bones": 42,
+   "bytes": 1168876,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1367,17 +1856,60 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "e19616852abe90cd814a399ef6ca38423b6f0e447e51f159d65883d1813b8cdc",
+   "sha256": "1024c446f3400c356453c6cd06431688876b38a3b0c327d66b0acf89c2528528",
    "triangles": 3975,
    "vertices": 9551
   },
   "scout": {
-   "bones": 37,
-   "bytes": 1349780,
+   "bones": 42,
+   "bytes": 1710096,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
      "loop": true
+    },
+    "axe_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.3
+     },
+     "loop": false
+    },
+    "axe_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_draw": {
+     "duration": 0.65,
+     "events": {
+      "full": 0.65
+     },
+     "loop": false
+    },
+    "bow_loose": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
     },
     "cast": {
      "duration": 0.6,
@@ -1386,6 +1918,26 @@
     "cast_hold": {
      "duration": 1.6,
      "loop": true
+    },
+    "crossbow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "crossbow_fire": {
+     "duration": 0.4,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "crossbow_reload": {
+     "duration": 1.8,
+     "events": {
+      "bolt": 1.3667,
+      "latch": 0.9,
+      "pull": 0.5
+     },
+     "loop": false
     },
     "dash": {
      "duration": 0.35,
@@ -1480,6 +2032,21 @@
      "loop": true,
      "speed": 4.7
     },
+    "shield_hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "shield_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "shield_up": {
+     "duration": 2.4,
+     "loop": true
+    },
     "sit": {
      "duration": 4.0,
      "loop": true
@@ -1492,6 +2059,28 @@
      "duration": 0.4666666666666667,
      "loop": true,
      "speed": 6.5
+    },
+    "staff_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "staff_bolt": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.1333
+     },
+     "loop": false
+    },
+    "staff_charge": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "staff_orb": {
+     "duration": 0.5,
+     "events": {
+      "release": 0.2
+     },
+     "loop": false
     },
     "strafe_l": {
      "duration": 0.5333333333333333,
@@ -1557,7 +2146,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "2030f32fc5257900be2e6d2aff7ffde72eb10ee7bd584ef3f5450a2e4611e2e4",
+   "sha256": "28640dc8a95c4a53c1f962969d226cf651825b8cdd40c310e1ee87d4f453f820",
    "triangles": 4898,
    "vertices": 11427
   },
@@ -1723,9 +2312,45 @@
    "triangles": 3095,
    "vertices": 7217
   },
+  "shield": {
+   "bones": 0,
+   "bytes": 48428,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/shield.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "shield",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {},
+   "sha256": "2d3aad0722ff143fadb3105ab13dad52e14b543614ee923d8f22afe12a502456",
+   "triangles": 764,
+   "vertices": 1524
+  },
+  "short_bow": {
+   "bones": 4,
+   "bytes": 78440,
+   "clips": {
+    "draw": {
+     "duration": 0.65,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/short_bow.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "short_bow",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {},
+   "sha256": "f9c7aed6065aee53d4fec043511a484fd1b2a45a0e60641b4dccd9e4df8132d2",
+   "triangles": 710,
+   "vertices": 1468
+  },
   "soren": {
-   "bones": 37,
-   "bytes": 1152728,
+   "bones": 42,
+   "bytes": 1196848,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1881,17 +2506,60 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "8e59c67db1dd3a8a5050f94e53d8b96b74dd1d2e734494c5fdc75d162b0a0e83",
+   "sha256": "e10ba407226a96463137735bdec8145549a2a973fbddf747e26a6735a7a3e437",
    "triangles": 4346,
    "vertices": 10155
   },
   "tracker": {
-   "bones": 37,
-   "bytes": 1350008,
+   "bones": 42,
+   "bytes": 1705532,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
      "loop": true
+    },
+    "axe_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.3
+     },
+     "loop": false
+    },
+    "axe_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_draw": {
+     "duration": 0.65,
+     "events": {
+      "full": 0.65
+     },
+     "loop": false
+    },
+    "bow_loose": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
     },
     "cast": {
      "duration": 0.6,
@@ -1900,6 +2568,26 @@
     "cast_hold": {
      "duration": 1.6,
      "loop": true
+    },
+    "crossbow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "crossbow_fire": {
+     "duration": 0.4,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "crossbow_reload": {
+     "duration": 1.8,
+     "events": {
+      "bolt": 1.3667,
+      "latch": 0.9,
+      "pull": 0.5
+     },
+     "loop": false
     },
     "dash": {
      "duration": 0.35,
@@ -1994,6 +2682,21 @@
      "loop": true,
      "speed": 4.7
     },
+    "shield_hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "shield_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "shield_up": {
+     "duration": 2.4,
+     "loop": true
+    },
     "sit": {
      "duration": 4.0,
      "loop": true
@@ -2006,6 +2709,28 @@
      "duration": 0.5333333333333333,
      "loop": true,
      "speed": 6.5
+    },
+    "staff_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "staff_bolt": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.1333
+     },
+     "loop": false
+    },
+    "staff_charge": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "staff_orb": {
+     "duration": 0.5,
+     "events": {
+      "release": 0.2
+     },
+     "loop": false
     },
     "strafe_l": {
      "duration": 0.6,
@@ -2071,7 +2796,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "8e28b04848369cf64ae77b2cb78c66a16eaccc25e588ea6150abb720d558d6eb",
+   "sha256": "e9b37f2db39e92903dbd8d893c812f2c3d13086393d13f2cfcc14a66c6170758",
    "triangles": 4944,
    "vertices": 11630
   },
@@ -2334,11 +3059,18 @@
  },
  "notes": {
   "colour": "COLOR_0 is linear, alpha = 1 - emission; Godot Compatibility needs linear-to-sRGB in the shader",
+  "events": "seconds into the clip: when the string lets go, the staff looses or the blow lands",
+  "faces": "d20: the turn (x, y, z, w) that puts this number on top, upright for a viewer who looks from +Z",
+  "hands": "short_bow and shield go on hand_socket_l, everything else on hand_socket_r; arrow and bolt go on the bone `string` of their weapon",
   "hang": "wings.glb goes on back_socket; in hang, glide and flap the fists are 0.27 m to each side, 0.60 up and 0.34 forward of it, chest axes",
+  "lid": "chest: turn the node Lid by up to -100 degrees about X to open it",
   "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
   "phase": "in every human gait the left foot lands at 0.0 and the right foot at 0.5 of the clip",
   "ride": "in ride and ride_fast the hips bone stays at (0, 0.80, 0): put the model 0.80 m under the mount's seat bone; the trousers reach 0.18 to 0.23 m below the hips bone, so the seat bone wants to be about 0.12 to 0.16 m above the back",
-  "speed": "m/s the clip was made for; play at speed/speed to keep feet planted"
+  "sockets": "hand_socket_r and hand_socket_l: Y runs along a haft through the closed fist and out at the thumb, Z the way the fingers point; X comes out of the right palm and out of the back of the left hand. Weapons attach with an identity transform",
+  "speed": "m/s the clip was made for; play at speed/speed to keep feet planted",
+  "string": "short_bow/draw runs in step with bow_draw and is linear: scrub both to the same second. It stays at 0.65 s during bow_aim and goes to 0 when bow_loose starts. crossbow/reload runs in step with crossbow_reload; its last frame is the spanned bow, its first the loosed one",
+  "upper": "bow_*, crossbow_*, staff_*, axe_* and shield_* start and end in the plain stance from the hips down; lay them over the legs with spine, chest, neck, head, both arms, hand_socket_l/r and finger_l/r_1/2"
  },
  "version": 1
 }

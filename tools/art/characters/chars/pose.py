@@ -11,7 +11,13 @@ Conventions, same for both sides so poses mirror by swapping _l and _r:
  coat.set         1 lays the coat by hand: coat.side out+ coat.fwd fwd+ for the front panels, coat.back back+ for the tail,
                   coat.side2/fwd2/back2 the same for the lower halves; coat.lap 1 lets the front panels follow the thighs
  wind.x/y/z       air speed the cloth feels, m/s
-cloth.calm       0..1, how much of the body's own jerks the cloth is spared (it is carried along instead of whipped)
+ grip_l/r.w       1 closes that fist round something. By itself (on=0) the hand goes to grip.x/y/z, arm lengths from the chest joint along the
+                  model's axes (world=1: metres from the root); with on=1 to grip.ox/oy/oz, metres in the other hand's socket frame (left on the haft, right on the string).
+                  grip.hx/hy/hz the way the thumb side points, along a haft held in the fist; grip.ex/ey/ez the way the fingers point, the edge of an axe.
+                  auto 1 takes the fingers from the forearm instead, so the wrist stays straight. face 1 is a shield arm: h is then the way
+                  the shield looks and the fist stays in line with the forearm. cx/cy/cz: what touches the target, in socket axes (SEAT)
+ fing_l/r.curl    0 the open hand as sculpted, 1 a fist
+ cloth.calm       0..1, how much of the body's own jerks the cloth is spared (it is carried along instead of whipped)
 """
 import math
 import numpy as np
@@ -21,6 +27,7 @@ SIDES = (("l", 1.0), ("r", -1.0))
 SUB = 4
 BAR = np.array([.27, .60, .34])      # left fist on the glider's bar, metres from back_socket in the chest's axes; mirror x for the right
 BAR_R = .017
+SEAT = np.array([.012, 0, -.012])      # where a haft lies in the closed right fist, metres in the socket's axes; mirror x for the left
 
 
 class Curves(dict):
@@ -179,8 +186,17 @@ def evaluate(rig, P, fps=30.0, loop=False, T=None, chains=None, autodrop=True):
             G[ha] = xf.blend(G[ha], xf.between(xf.mv(G[ha], rig.R["hand_socket_r"][:, 2]), to) @ G[ha], mw)
         joint(la, ua)
         joint(ha, la)
-    joint("hand_socket_r", "hand_r")
-    G["hand_socket_r"] = G["hand_r"]
+    if max(P.g("grip_l.w").max(), P.g("grip_r.w").max()) > 0:
+        grips(rig, P, G, X, rep)
+    for k, s in SIDES:
+        joint("hand_socket_" + k, "hand_" + k)
+        G["hand_socket_" + k] = G["hand_" + k]
+        c = np.clip(P.g("fing_%s.curl" % k) + .75 * P.g("bar.w") + (.85 if k == "r" else .35) * gw, 0, 1)
+        Ar = rig.A[k]
+        joint("finger_%s_1" % k, "hand_" + k)
+        G["finger_%s_1" % k] = G["hand_" + k] @ Ar @ xf.rz(-s * 52 * c) @ Ar.T
+        joint("finger_%s_2" % k, "finger_%s_1" % k)
+        G["finger_%s_2" % k] = G["finger_%s_1" % k] @ Ar @ xf.rz(-s * 72 * c) @ Ar.T
     # ---- legs
     for k, s in SIDES:
         p = lambda n, d=0.0: P.g("leg_%s.%s" % (k, n), d)
@@ -263,6 +279,57 @@ def evaluate(rig, P, fps=30.0, loop=False, T=None, chains=None, autodrop=True):
         p = rig.parent[b]
         out[b] = G[b] if p is None else xf.T(G[p]) @ G[b]
     return out, X["hips"], rep, G, X
+
+
+def grips(rig, P, G, X, rep):
+    """Hands on weapons: solves the arm so that the fist lies on its target and the wrist follows the forearm. See the grip.* notes above."""
+    F = P.F
+    vec = lambda n, d: np.stack([P.g(n + a, b) for a, b in zip("xyz", d)], -1)
+    sock = lambda k: "hand_socket_" + k
+    for k, s in sorted(SIDES, key=lambda q: P.g("grip_%s.on" % q[0]).max()):
+        g = "grip_%s." % k
+        w = np.clip(P.g(g + "w"), 0, 1)
+        if w.max() <= 0:
+            continue
+        o = "r" if k == "l" else "l"
+        ua, la, ha = ["%s_%s" % (n, k) for n in ("upper_arm", "lower_arm", "hand")]
+        at = X["chest"] + vec(g, (0, 0, .5)) * rig.arm
+        wo = P.g(g + "world")
+        if wo.max() > 0:
+            at = at * (1 - wo)[:, None] + vec(g, (0, 0, .5)) * wo[:, None]
+        h, e = xf.unit(vec(g + "h", (0, 1, 0))), xf.unit(vec(g + "e", (0, 0, 1)))
+        on = P.g(g + "on")
+        if on.max() > 0:
+            Q = G["hand_" + o] @ rig.R[sock(o)]
+            q = X["hand_" + o] + xf.mv(G["hand_" + o], rig.J[sock(o)] - rig.J["hand_" + o])
+            u = on[:, None]
+            at = at * (1 - u) + (q + xf.mv(Q, vec(g + "o", (0, 0, 0)))) * u
+            h, e = xf.unit(h * (1 - u) + xf.mv(Q, h) * u), xf.unit(e * (1 - u) + xf.mv(Q, e) * u)
+        face, auto = P.g(g + "face")[:, None], P.g(g + "auto")[:, None]
+        c = vec(g + "c", SEAT * [-s, 1, 1]) * (1 - face)
+        S = X[ua]
+        out, dn, bk = P.g("arm_%s.pout" % k, .55), P.g("arm_%s.pdown" % k, 1.0), P.g("arm_%s.pback" % k, .35)
+        pole = xf.mv(G["chest"], np.stack([s * out, -dn, -bk], -1))
+        f = e
+        for _ in range(6):
+            z = xf.unit(e * (1 - auto) + f * auto)
+            R1 = xf.frame_yz(h, z)                                     # fist round a haft: thumb side exactly on h
+            fx = xf.unit(h - f * np.sum(h * f, -1, keepdims=True))      # shield arm: fingers exactly along the forearm
+            R2 = np.stack([fx, np.cross(f, fx), f], -1)
+            R = np.where(face[..., None] > .5, R2, R1)
+            D = R @ rig.SOCK.T
+            W = at - xf.mv(R, c) - xf.mv(D, rig.grip)
+            u, f2, pd, ext = two_bone(S, W, rig.d["uarm"], rig.d["farm"], pole)
+            f = xf.unit(.5 * f + .5 * f2)
+        rep["grip_" + k] = float((ext * (w > .99)).max())
+        rep["wrist_" + k] = float((np.degrees(np.arccos(np.clip(np.sum(R[..., 2] * f2, -1), -1, 1))) * (w > .99)).max())
+        Ar = rig.A[k]
+        Du, Dl = xf.frame_yz(-u, -pd), xf.frame_yz(-f2, -pd)
+        Dl = xf.blend(Dl, xf.frame_yz(-f2, D[..., 2] + 1e-6), np.full(F, .4))
+        for b, M in ((ua, Du), (la, Dl), (ha, D)):
+            G[b] = xf.blend(G[b], M @ Ar.T, w)
+        X[la] = X[ua] + xf.mv(G[ua], rig.J[la] - rig.J[ua])
+        X[ha] = X[la] + xf.mv(G[la], rig.J[ha] - rig.J[la])
 
 
 def simulate(rig, G, X, P, ch, fps, loop, T):

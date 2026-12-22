@@ -1,7 +1,7 @@
 """Every human clip. Gaits are computed from speed; everything else is keyed poses with overlap.
 Shorthand in key dicts: aL aR aB = arm left/right/both, lL.. = leg, fL.. = foot, hL.. = hand target, h = hips."""
 import numpy as np
-from . import xf
+from . import xf, combat
 from .pose import Curves, evaluate
 
 RIDE_H = .80          # metres: the hips bone in every riding clip, straight above the root, whoever rides
@@ -186,6 +186,8 @@ def make(rig, st):
     B = dict({"h.y": -.012, "fL.x": .05, "fR.x": .05, "fL.yaw": 14, "fR.yaw": 16, "lB.out": 4,
               "aB.swing": -2, "aB.abd": 9, "aB.elbow": 20, "aB.hflex": 14, "aB.twist": 12, "head.pitch": -1}, **st.get("stance", {}))
     B.update(BREEZE)
+    if st.get("glider"):                # whoever carries a weapon has a fist round it; the left hand hangs half closed
+        B.update({"fing_r.curl": .88, "fing_l.curl": .5})
     st = dict(st)
     st["base"] = dict(B)
     q = st.get("tempo", 1.0)            # >1 slower and heavier
@@ -512,6 +514,7 @@ def make(rig, st):
 
     if st.get("glider"):
         extras(rig, st, B, air, rise, add)
+        combat.upper(rig, st, B, add, keyed)
 
     # ---- hostiles use these three; everyone has them
     WU = {"h.yaw": -34, "spine.yaw": -14, "chest.yaw": -22, "h.z": -.12, "h.y": -.10, "h.pitch": -6, "spine.pitch": -6, "chest.pitch": -10, "aR.swing": 150, "aR.abd": 26, "aR.elbow": 74, "aR.shup": 16, "aL.swing": 62, "aL.abd": 12, "aL.elbow": 34,
@@ -713,7 +716,7 @@ def bake(rig, st, only=None):
     return out
 
 
-BODY = ("hips", "spine", "chest", "neck", "head", "shoulder", "upper", "lower", "hand", "foot")
+BODY = ("hips", "spine", "chest", "neck", "head", "shoulder", "upper", "lower", "hand", "foot", "finger")
 
 
 def settle(rig, S, cl, names=("roll", "slide", "downed", "revive", "dead")):

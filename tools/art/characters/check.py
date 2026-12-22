@@ -17,6 +17,7 @@ except ImportError:
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 MODELS = sys.argv[sys.argv.index("--models") + 1] if "--models" in sys.argv else os.path.join(ROOT, "game/assets/models")
 SLIDE = 8.0            # percent, from the ticket
+STEP = 3.0             # the same for people, from docs/contracts/art-adventure.md
 PEOPLE = "scout tracker courier ranger mira ivar runa soren aksel sentinel warden".split()
 BONES = ("root hips spine chest neck head shoulder_l shoulder_r upper_arm_l upper_arm_r lower_arm_l lower_arm_r hand_l hand_r upper_leg_l upper_leg_r lower_leg_l lower_leg_r foot_l foot_r "
          "hand_socket_r back_socket scarf_1 scarf_2 scarf_3 scarf_4 coat_l_1 coat_l_2 coat_r_1 coat_r_2 coat_b_1 coat_b_2").split()
@@ -26,6 +27,16 @@ FIXED = {"double_jump": .45, "dash": .35, "flap": .5, "reload": 1.1, "windup": .
 PLAY = "scout tracker courier ranger".split()          # the playable four can also ride, hang from the glider and cast
 PLOOPS, PSHOTS = "ride ride_fast hang cast_hold".split(), "cast veil mount".split()
 PFIXED = {"cast": .6, "veil": .7, "mount": .6}
+# the adventure's weapons: clips for the upper body, laid by the game over running legs
+ULOOPS = "bow_aim crossbow_aim staff_aim staff_charge axe_ready shield_up".split()
+UFIXED = {"bow_draw": .65, "bow_loose": .35, "crossbow_fire": .4, "crossbow_reload": 1.8, "staff_bolt": .35, "staff_orb": .5, "axe_a": .45, "axe_b": .45, "axe_c": .7, "shield_hit": .3, "shield_parry": .35}
+NEWBONES = "hand_socket_l finger_l_1 finger_l_2 finger_r_1 finger_r_2".split()
+PENDING = "sentinel warden".split()                    # rebuilt by the enemy artist: until then they lack the new bones
+AXE_HEAD, SHIELD_MID = (.012, .375, .065), (.098, 0, -.150)
+ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axis, metres
+    "short_bow": (1200, [], ["limb_u", "limb_l", "string"], {"draw": .65}, None), "arrow": (1200, ["Tip"], [], {}, (2, .75)), "crossbow": (1200, ["Muzzle"], ["arm_l", "arm_r", "string"], {"reload": 1.8}, None),
+    "bolt": (1200, ["Tip"], [], {}, (2, .40)), "frost_staff": (1200, ["Muzzle"], [], {}, (1, 1.70)), "axe": (1200, ["Edge"], [], {}, None), "shield": (1200, [], [], {}, (1, .75)), "bell_mace": (1200, ["Bell"], [], {}, None),
+    "chest": (1200, ["Lid"], [], {}, None), "d20": (1200, [], [], {}, None)}
 SEAT, BAR = (0, .80, 0), (.27, .60, .34)               # hips bone while riding; left fist from back_socket, chest axes, right is mirrored
 SPEED = {"walk": (2.8, 0), "run": (4.7, 0), "sprint": (6.5, 0), "walk_back": (2.6, 180), "strafe_l": (2.6, 90), "strafe_r": (2.6, -90)}
 WINGS = dict(bones=["wing_%s_%d" % (s, i) for s in "lr" for i in (1, 2, 3)], clips=["fold", "unfold", "glide", "flap"], loops=["glide"], fixed={"fold": .3, "unfold": .3, "flap": .5})
@@ -35,7 +46,7 @@ WILD.update({a: "idle hop takeoff fly soar".split() for a in ("raven", "eagle")}
 WLOOPS = "idle graze sniff walk run growl fly soar".split()
 CT = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 NC = {"SCALAR": 1, "VEC3": 3, "VEC4": 4, "MAT4": 16}
-fails, rows = [], []
+fails, rows, waits = [], [], []
 
 
 def bad(m):
@@ -181,16 +192,84 @@ def rider(name, g):
     return far, off
 
 
-def common(name, path, lo, hi):
+def world(g, tr, t, node, p=(0, 0, 0)):
+    return (pose(g, tr, t)(g.id[node]) @ np.array([*p, 1.0]))[:3]
+
+
+def lower(g, tr, t):
+    """Hips and legs: where the joints are and how they are turned."""
+    f = pose(g, tr, t)
+    return np.concatenate([np.concatenate([f(g.id[b])[:3, 3] * 100, np.degrees(f(g.id[b])[:3, :3].ravel())]) for b in ("hips", "upper_leg_l", "lower_leg_l", "foot_l", "upper_leg_r", "lower_leg_r", "foot_r")])
+
+
+def armed(name, g, W):
+    """The weapon clips against the weapons themselves: stance, grip, aim and the moment of the blow. Returns the worst grip in mm."""
+    base = lower(g, g.clip("bow_aim")[1], 0)           # the plain stance, the same in every one of them and in the older clips
+    d = np.abs(base - lower(g, g.clip("cast")[1], 0)).max()
+    if d > 3:
+        bad("%s/bow_aim: stands otherwise than cast (%.1f)" % (name, d))
+    for c in ULOOPS + list(UFIXED):
+        T, tr = g.clip(c)
+        for t in (0, T):
+            d = np.abs(lower(g, tr, t) - base).max()
+            if d > .5:
+                bad("%s/%s: not in the plain stance from the hips down at %.2f s (%.1f cm or degrees)" % (name, c, t, d))
+    worst = 0.0
+    hold = lambda f, k, p: f(g.id["hand_socket_" + k]) @ np.array([*p, 1.0])
+
+    def grip(c, ts, holder, weapon, wclip, wt, node, off, touch, lim, other):
+        """How far one hand is from its place on the weapon in the other hand."""
+        nonlocal worst
+        T, tr = g.clip(c)
+        wg = W[weapon]
+        wtr = wg.clip(wclip)[1] if wclip else {}
+        for t in ts:
+            f = pose(g, tr, t)
+            q = pose(wg, wtr, wt(t))(wg.id[node]) @ np.array([*off, 1.0]) if node else np.array([*off, 1.0])
+            d = np.linalg.norm((f(g.id["hand_socket_" + holder]) @ q)[:3] - hold(f, other, touch)[:3]) * 1000
+            worst = max(worst, d)
+            if d > lim:
+                bad("%s/%s: hand is %.0f mm off the %s at %.2f s" % (name, c, d, weapon, t))
+    string = (.014, 0, .026)
+    grip("bow_draw", np.arange(20) / 30, "l", "short_bow", "draw", lambda t: t, "string", (0, 0, 0), string, 12, "r")
+    grip("bow_aim", np.linspace(0, 2.4, 9), "l", "short_bow", "draw", lambda t: .65, "string", (0, 0, 0), string, 12, "r")
+    grip("crossbow_aim", np.linspace(0, 2.4, 9), "r", "crossbow", None, None, None, (0, .012, .235), (-.012, 0, -.012), 12, "l")
+    grip("crossbow_reload", np.arange(16, 27) / 30, "r", "crossbow", "reload", lambda t: t, "string", (0, .004, 0), (-.014, 0, .024), 18, "l")
+    grip("staff_charge", np.linspace(0, 1.2, 9), "r", "frost_staff", None, None, None, (.012, -.34, -.012), (-.012, 0, -.012), 30, "l")
+    # what points where
+    for c, k, ax, lim in (("bow_aim", "l", 2, 6), ("crossbow_aim", "r", 2, 4), ("shield_up", "l", 0, 15)):
+        a = np.degrees(np.arccos(np.clip(pose(g, g.clip(c)[1], 0)(g.id["hand_socket_" + k])[2, ax], -1, 1)))
+        if a > lim:
+            bad("%s/%s: looks %.0f degrees away from straight ahead" % (name, c, a))
+    # blows land when the manifest says: the head is out in front and within a frame of its best speed
+    for c, k, p, ev in (("axe_a", "r", AXE_HEAD, "strike"), ("axe_b", "r", AXE_HEAD, "strike"), ("axe_c", "r", AXE_HEAD, "strike"), ("staff_bolt", "r", (.012, .755, .044), "release"), ("staff_orb", "r", (.012, .755, .044), "release"), ("shield_parry", "l", SHIELD_MID, "strike")):
+        T, tr = g.clip(c)
+        t0 = man["files"].get(name, {}).get("clips", {}).get(c, {}).get("events", {}).get(ev)
+        if t0 is None:
+            bad("%s/%s: manifest has no %s time" % (name, c, ev))
+            continue
+        q = np.array([world(g, tr, i / 60, "hand_socket_" + k, p) for i in range(int(round(T * 60)) + 1)])
+        v = np.linalg.norm(np.diff(q, axis=0), axis=1) * 60
+        i = int(round(t0 * 60))
+        near = v[max(i - 3, 0):i + 3].max()
+        if near < .8 * v.max():
+            bad("%s/%s: %s at %.3f s, but the fastest moment is %.3f s" % (name, c, ev, t0, (v.argmax() + .5) / 60))
+        if q[i, 2] < (.45 if c != "shield_parry" else .3) * g.nodes[g.id["hips"]]["translation"][1]:
+            bad("%s/%s: %.2f m in front at the %s" % (name, c, q[i, 2], ev))
+    return worst
+
+
+def common(name, path, lo, hi, meshes=1):
     if not os.path.exists(path):
         bad("%s: file missing" % name)
         return None
     g = G(path)
     pr, at, idx = g.mesh()
-    if len(g.j["meshes"]) != 1 or len(pr) != 1 or len(g.j["materials"]) != 1:
-        bad("%s: %d meshes, %d primitives, %d materials (want 1 each)" % (name, len(g.j["meshes"]), len(pr), len(g.j["materials"])))
-    if not lo <= len(idx) <= hi:
-        bad("%s: %d triangles outside %d-%d" % (name, len(idx), lo, hi))
+    if len(g.j["meshes"]) != meshes or max(len(m["primitives"]) for m in g.j["meshes"]) != 1 or len(g.j["materials"]) != 1:
+        bad("%s: %d meshes, %d primitives, %d materials (want %d, 1, 1)" % (name, len(g.j["meshes"]), len(pr), len(g.j["materials"]), meshes))
+    tris = sum(g.j["accessors"][m["primitives"][0]["indices"]]["count"] // 3 for m in g.j["meshes"])
+    if not lo <= tris <= hi:
+        bad("%s: %d triangles outside %d-%d" % (name, tris, lo, hi))
     if "COLOR_0" not in at:
         bad("%s: no vertex colour" % name)
     if "WEIGHTS_0" in at and np.abs(at["WEIGHTS_0"].sum(1) - 1).max() > 1e-3:
@@ -216,6 +295,48 @@ def clips(name, g, want, loops, fixed):
     return len(have), worst
 
 
+MAN = os.path.join(ROOT, "game/assets/MANIFEST-characters.json")
+man = json.load(open(MAN)) if os.path.exists(MAN) else {"files": {}}
+WG = {}
+for n, (hi, nodes, bones, cl, size) in ARMS.items():
+    r = common(n, "%s/characters/%s.glb" % (MODELS, n), 1, hi, 2 if n == "chest" else 1)
+    if not r:
+        continue
+    g, at, idx = r
+    WG[n] = g
+    P = at["POSITION"]
+    for b in nodes + bones:
+        if b not in g.id:
+            bad("%s: %s missing" % (n, b))
+    clips(n, g, list(cl), [], cl)
+    if size and abs(np.ptp(P[:, size[0]]) - size[1]) > .03 * size[1]:
+        bad("%s: %.3f m, contract says %.2f" % (n, np.ptp(P[:, size[0]]), size[1]))
+    if n not in ("chest", "d20", "shield") and np.linalg.norm(P, axis=1).min() > .05:
+        bad("%s: nothing to hold at the origin" % n)
+    note = ""
+    if n == "short_bow":                 # linear, so that code can scrub it
+        t, v = g.clip("draw")[1][(g.id["string"], "translation")]
+        off = np.abs(v[:, 2] - (v[0, 2] + (v[-1, 2] - v[0, 2]) * t / t[-1])).max() * 1000
+        note = "string comes %.0f mm, %.1f mm off a straight line" % (abs(np.ptp(v[:, 2])) * 1000, off)
+        if off > 1:
+            bad("short_bow: the draw is not linear (%.1f mm)" % off)
+    if n in ("crossbow", "frost_staff"):
+        m, ax = g.nodes[g.id["Muzzle"]]["translation"], 2 if n == "crossbow" else 1
+        if m[ax] < P[:, ax].max() - .12:
+            bad("%s: Muzzle is not at the business end" % n)
+    if n == "d20":                       # every turn in the manifest lays another face flat on top
+        seen, F = set(), man["files"].get(n, {}).get("faces", {})
+        for k, q in F.items():
+            y = P @ qmat(np.array(q, float))[1]
+            top = P[y > y.max() - 2e-4]
+            nr = np.round(qmat(np.array(q, float))[1], 2)
+            seen.add(tuple(nr))
+            if len(top) < 3 or np.linalg.matrix_rank(top - top.mean(0), 1e-3) < 2:
+                bad("d20: the turn for %s leaves no flat face on top" % k)
+        if sorted(map(int, F)) != list(range(1, 21)) or len(seen) != 20:
+            bad("d20: manifest gives %d turns for %d faces" % (len(F), len(seen)))
+        note = "%d numbers, %d different faces, %.3f m across" % (len(F), len(seen), 2 * np.linalg.norm(P, axis=1).max())
+    print("%-14s %6d  %s" % (n, sum(g.j["accessors"][m["primitives"][0]["indices"]]["count"] // 3 for m in g.j["meshes"]), note))
 print("%-14s %6s %6s %6s  %s" % ("people", "tris", "clips", "loop°", "foot-slide % mean/worst, lowest sole mm"))
 for n in PEOPLE:
     r = common(n, "%s/characters/%s.glb" % (MODELS, n), 3000, 6000)
@@ -225,8 +346,13 @@ for n in PEOPLE:
     for b in BONES:
         if b not in g.id:
             bad("%s: bone %s missing" % (n, b))
+    lack = [b for b in NEWBONES if b not in g.id]
+    if lack and n in PENDING:
+        waits.append(n)
+    elif lack:
+        bad("%s: bones %s missing" % (n, " ".join(lack)))
     pl = n in PLAY
-    k, lw = clips(n, g, LOOPS + SHOTS + (PLOOPS + PSHOTS if pl else []), LOOPS + PLOOPS, dict(FIXED, **PFIXED))
+    k, lw = clips(n, g, LOOPS + SHOTS + (PLOOPS + PSHOTS + ULOOPS + list(UFIXED) if pl else []), LOOPS + PLOOPS + ULOOPS, dict(FIXED, **PFIXED, **UFIXED))
     o = []
     for c, (s, h) in SPEED.items():
         m, w, low, per = slide(g, at, c, ["foot_l", "foot_r"], s, h)
@@ -234,12 +360,14 @@ for n in PEOPLE:
             bad("%s/%s: a foot never touches the ground %s" % (n, c, per))
             continue
         o.append("%s %.1f/%.1f %+.0f" % (c, m, w, low * 1000))
-        if w > SLIDE:
-            bad("%s/%s: planted foot off by %.1f%% (limit %.0f)" % (n, c, w, SLIDE))
+        if w > STEP:
+            bad("%s/%s: planted foot off by %.1f%% (limit %.0f)" % (n, c, w, STEP))
         if low < -.012:
             bad("%s/%s: sole %.0f mm under the ground" % (n, c, -low * 1000))
     if pl:
         o.append("seat %.1f mm, bar %.0f mm" % tuple(1000 * v for v in rider(n, g)))
+        if set(ARMS) <= set(WG):
+            o.append("grips within %.0f mm" % armed(n, g, WG))
     print("%-14s %6d %6d %6.2f  %s" % (n, len(idx), k, lw, " | ".join(o)))
 r = common("wings", MODELS + "/characters/wings.glb", 1, 1500)
 if r:
@@ -260,7 +388,6 @@ for n in ("launcher", "longbow_rifle"):
             if z < at["POSITION"][:, 2].max() - .02:
                 bad("%s: Muzzle is not at the front (+Z)" % n)
         print("%-14s %6d" % (n, len(idx)))
-man = json.load(open(os.path.join(ROOT, "game/assets/MANIFEST-characters.json"))) if os.path.exists(os.path.join(ROOT, "game/assets/MANIFEST-characters.json")) else {"files": {}}
 for n, want in WILD.items():
     r = common(n, "%s/wildlife/%s.glb" % (MODELS, n), 500, 2000)
     if not r:
@@ -288,7 +415,7 @@ for n, want in WILD.items():
             if low < -.012:
                 bad("%s/%s: foot %.0f mm under the ground" % (n, c, -low * 1000))
     print("%-14s %6d %6d %6.2f  %s" % (n, len(idx), k, lw, " | ".join(o)))
-names = set(PEOPLE) | {"wings", "launcher", "longbow_rifle"} | set(WILD)
+names = set(PEOPLE) | set(ARMS) | {"wings", "launcher", "longbow_rifle"} | set(WILD)
 if set(man["files"]) != names:
     bad("manifest lists %s" % sorted(set(man["files"]) ^ names))
 for n, e in man["files"].items():
@@ -296,6 +423,8 @@ for n, e in man["files"].items():
     if not os.path.exists(p) or hashlib.sha256(open(p, "rb").read()).hexdigest() != e["sha256"]:
         bad("manifest: hash of %s does not match" % n)
 print("manifest: %d files, hashes compared" % len(man["files"]))
+if waits:
+    print("not rebuilt yet, so without %s: %s" % (", ".join(NEWBONES), ", ".join(waits)))
 if fails:
     print("\nFAILED %d" % len(fails))
     for f in fails:

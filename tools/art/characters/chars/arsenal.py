@@ -1,0 +1,678 @@
+"""The adventure's weapons and props: short bow, arrow, crossbow, bolt, frost staff, axe, shield, bell mace, the old chest, the d20 and Orm's
+lamp staff. Grip at the origin, in the axes of the hand sockets: Y runs through the closed fist and out at the thumb, Z the way the fingers
+point, X out of the right palm. So a pistol grip looks along +Z, and hafts stand along +Y with the edge towards +Z."""
+import math
+import numpy as np
+from mathutils.geometry import tessellate_polygon
+from . import xf
+from .rig import Skel
+from .parts import *
+from .gear import BIRCH, BIRCH_D, BARKM, CORD, STEEL, STEEL_D, PALE, WOOD, WOOD_D, bar, octo
+from .kit import HIDE, HIDE_D, IRON, IRON_D, CREAM, CREAM_D, STRAP
+from .pose import SEAT
+
+ICE_, ICE_D, FROST = lin("#7FC4DE"), lin("#4C8FB4"), lin("#CDE9F2")
+BRONZE, BRONZE_D = lin("#8F6B3C"), lin("#64492B")
+HORN, HORN_D = lin("#CDBDA2"), lin("#A48F74")
+DEEP = lin("#23262F")
+SPRUCE, SPRUCE_D = lin("#34524F"), lin("#263D3C")
+BONE = lin("#D8CBB4")
+GLOW = lin("#F3B463")
+
+# ------------------------------------------------------------------ numbers the clips share with the models
+BRACE, DRAW = .150, .310        # short bow: string to grip at rest, and how much further it comes
+NOCK_Y = .042                   # height of the arrow over the middle of the grip
+BOW_T = .65
+XB_Y, XB_REST, XB_LATCH = .066, .285, .070      # crossbow: height of the string, and its z loose and latched
+XB_T, XB_PULL = 1.8, (.50, .90)                 # seconds: the left hand hauls the string between these
+XB_FORE = np.array([0, .012, .235])             # where the left hand holds the fore stock
+STAFF_LOW = -.34                # the left fist on the frost staff, metres down the haft
+SHIELD_C = np.array([.098, .0, -.150])          # middle of the shield's back in the axes of hand_socket_l
+AXE_HEAD = np.array([.012, .375, .065])         # the middle of the edge
+MACE_HEAD = np.array([.012, .40, -.012])
+
+
+def bow_nock(t):
+    """Where the string is t seconds into `draw`: metres behind the grip. Linear, so code can scrub it."""
+    return BRACE + DRAW * np.clip(np.asarray(t, float) / BOW_T, 0, 1)
+
+
+def xb_string(t):
+    """z of the crossbow's string t seconds into `reload`: a heave that starts hard and slows as the arms load up, then the catch."""
+    a, b = XB_PULL
+    u = np.clip((np.asarray(t, float) - a) / (b - a), 0, 1)
+    over = .010 * np.exp(-((np.asarray(t, float) - b) / .035) ** 2)
+    return XB_REST + (XB_LATCH - XB_REST) * (u * u * (3 - 2 * u) * .55 + .45 * u) - over
+
+
+def turns(a):
+    return np.asarray(a)[..., None, None]
+
+
+def wrap(S, a, b, r, col, n=6, w=None, k=4, flat=1.0, up=(0, 0, 1)):
+    """Leather or cord wound round a haft: a stack of short rings, each a little loose."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    pts, rad = [], []
+    for i in range(k):
+        for u, q in ((0, .90), (.5, 1.06), (1, .90)):
+            if u or i == 0:
+                pts.append(a + (b - a) * (i + u) / k), rad.append(r * q)
+    S.pole(pts, rad, col, n, w, flat=flat, up=up)
+
+
+def birch(S, pts, rad, seed, n=6, w=None):
+    rg = rnd(seed)
+    s0 = len(S.f)
+    S.pole(pts, rad, BIRCH, n, w)
+    for k in range(s0, len(S.f)):
+        idx, cs, es, sg = S.f[k]
+        if len(idx) == 4 and rg.uniform() < .22:
+            S.f[k] = (idx, [mix(BIRCH_D, BARKM, .5)] * 4, es, sg)
+
+
+# ------------------------------------------------------------------ bow and arrow
+def short_bow():
+    """A recurve of birch and horn. The string hangs from both limbs and from its own bone, so any draw bends it truly."""
+    gx = -SEAT[0]                        # held in the left fist
+    base = {1: np.array([0, .11, .000]), -1: np.array([0, -.11, .000])}
+    tip = {s: np.array([0, s * .535, -BRACE]) for s in (1, -1)}
+    nock = np.array([0, NOCK_Y, -BRACE])
+    J = {"root": (0, 0, 0), "limb_u": base[1], "limb_l": base[-1], "string": nock}
+    sk = Skel([("root", None), ("limb_u", "root"), ("limb_l", "root"), ("string", "root")], J)
+    S = Sculpt()
+    R = {"root": 1.0}
+    # the riser: wood under leather, cut away on the right above the hand so the arrow lies in the middle
+    prof = [(-.135, gx * .4, .002, .0135, .015), (-.085, gx * .8, .000, .015, .020), (-.045, gx, SEAT[2] + .002, .0135, .017), (.022, gx, SEAT[2] + .002, .0135, .017), (.034, gx * .9 - .004, -.002, .016, .022), (.046, -.021, .004, .0095, .024), (.085, -.018, .006, .0105, .021), (.135, gx * .4, .004, .0125, .015)]
+    rings = [np.array([[x + a * c, y, z + b * q] for c, q in ((1, .45), (.55, 1), (-.55, 1), (-1, .45), (-1, -.45), (-.55, -1), (.55, -1), (1, -.45))]) for y, x, z, a, b in prof]
+    S.shell(rings, [WOOD, WOOD, WOOD_D, WOOD_D, lt(WOOD, .1), WOOD, WOOD], R, True, True)
+    wrap(S, (gx, -.047, SEAT[2] + .002), (gx, .026, SEAT[2] + .002), .0185, HIDE_D, 8, R, 5)
+    S.block((-.005, .040, .002), (.020, .008, .034), HIDE, None, .002, w=R)                          # the shelf the arrow lies on
+    # limbs: horn on the belly, birch on the back, bound where they join
+    for s, b in ((1, "limb_u"), (-1, "limb_l")):
+        def w(p, b=b, s=s):
+            return nw(("root", 1 - float(xf.sm(.09, .26, s * p[1]))), (b, float(xf.sm(.09, .26, s * p[1]))))
+        P_ = [(.105, .004), (.17, -.004), (.245, -.030), (.33, -.075), (.42, -.122), (.49, -.146), (.535, -.146), (.575, -.122), (.592, -.094)]
+        wd = [.0165, .0175, .0175, .0160, .0135, .0105, .0085, .0070, .0045]
+        th = [.0100, .0085, .0075, .0068, .0060, .0056, .0060, .0056, .0040]
+        rings = []
+        for i, (y, z) in enumerate(P_):
+            a, c = P_[max(i - 1, 0)], P_[min(i + 1, len(P_) - 1)]
+            t = xf.unit(np.array([0, c[0] - a[0], c[1] - a[1]]))
+            n = np.array([0, -t[2], t[1]])                       # towards the target
+            o = np.array([gx * .4 * max(0, 1 - i / 3), y, z])
+            q = [o + [wd[i], 0, 0] + n * th[i] * .3, o + [wd[i] * .6, 0, 0] + n * th[i], o + [-wd[i] * .6, 0, 0] + n * th[i], o + [-wd[i], 0, 0] + n * th[i] * .3, o + [-wd[i] * .8, 0, 0] - n * th[i], o + [wd[i] * .8, 0, 0] - n * th[i]]
+            rings.append(np.array(q) * [1, s, 1])
+        S.shell(rings, lambda i, j: (WOOD_D if i in (0,) else (HORN if j in (3, 4, 5) else (BIRCH if i % 2 else lt(BIRCH, .08)))), w, True, True)
+        for y, z, c in ((.150, -.001, EMBER), (.485, -.145, CORD)):
+            S.pole([(gx * .1, s * (y - .012), z), (gx * .1, s * (y + .012), z - .003)], [.0200 if y < .3 else .0130] * 2, c, 6, w, flat=.72, up=(1, 0, 0))
+        # string: from the limb's groove to the nock
+        e = tip[s] + [0, 0, .001]
+        S.pole([e + [0, s * .012, .010], e, nock], [.0028, .0028, .0025], CREAM, 4, [{b: 1.0}, {b: 1.0}, {"string": 1.0}])
+    S.pole([nock + [0, .034, 0], nock, nock - [0, .034, 0]], [.0036, .0040, .0036], CORD, 5, {"string": 1.0})     # serving
+    T, F = BOW_T, 21
+    t = np.minimum(np.arange(F) / 30.0, T)
+    z = bow_nock(t)
+    rot = {}
+    for s, b in ((1, "limb_u"), (-1, "limb_l")):
+        L0 = np.linalg.norm(tip[s] - nock)
+        out = []
+        for zz in z:                     # the string does not stretch: turn the limb until it reaches
+            nk = np.array([0, NOCK_Y, -zz])
+            a, c = 0.0, 60.0
+            for _ in range(40):
+                m = (a + c) / 2
+                p = base[s] + xf.rx(-s * m) @ (tip[s] - base[s])
+                if np.linalg.norm(p - nk) > L0:
+                    a = m
+                else:
+                    c = m
+            out.append(-s * a)
+        rot[b] = xf.rx(np.array(out))
+    pos = np.stack([0 * z, 0 * z + NOCK_Y, -z], -1)
+    return sk, S, {"draw": dict(t=t, rot=rot, pos={"string": pos}, loop=False)}, []
+
+
+def shaft(S, l, r, head, fl, col, vane, vane2):
+    """Arrow or bolt: nock at the origin, point at +Z."""
+    S.pole([(0, 0, .000), (0, 0, .018), (0, 0, l - head * .7)], [r * 1.15, r, r], col, 5, up=(0, 1, 0))
+    S.pole([(0, 0, -.002), (0, 0, .014)], [r * 1.5, r * 1.35], EMBER, 5, up=(0, 1, 0))
+    for i in range(3):
+        a = math.radians(90 + 120 * i)
+        d = np.array([math.cos(a), math.sin(a), 0])
+        n = np.array([-d[1], d[0], 0]) * .0011
+        q = np.array([[d * r * .6 + [0, 0, .022], d * (r + fl[0]) + [0, 0, .016], d * (r + fl[0] * .82) + [0, 0, .016 + fl[1] * .55], d * r * .6 + [0, 0, .022 + fl[1]]]])[0]
+        S.prism(q - n, n / .0011, .0022, vane if i == 0 else vane2)
+    S.pole([(0, 0, l - head - .016), (0, 0, l - head + .006)], [r * 1.45, r * 1.25], CORD, 5, up=(0, 1, 0))
+
+
+def arrow():
+    S = Sculpt()
+    shaft(S, .75, .0048, .060, (.020, .105), BIRCH, EMBER, CREAM)
+    for a in (0, 90):                    # leaf-shaped point, crossed by a smaller one
+        n = xf.rz(a) @ np.array([0, 1.0, 0])
+        k = 1.0 if a == 0 else .55
+        for s in (1, -1):
+            S.clump([(0, 0, .686), (0, 0, .708), (0, 0, .75)], [.010 * k, .026 * k, 0], [.0025, .0045, 0], n * s, PALE if s > 0 else STEEL, back=False)
+    return S, [("Tip", (0, 0, .75))]
+
+
+def bolt():
+    S = Sculpt()
+    shaft(S, .40, .0068, .055, (.016, .075), WOOD, CREAM_D, STEEL)
+    q = [np.array([[c * a, s_ * a, z] for c, s_ in ((1, 0), (0, 1), (-1, 0), (0, -1))]) for a, z in ((.0062, .332), (.0115, .352), (.0005, .40))]
+    S.shell(q, [STEEL_D, PALE], None, True, True)
+    return S, [("Tip", (0, 0, .40))]
+
+
+# ------------------------------------------------------------------ crossbow
+def crossbow():
+    """A hunter's crossbow, heavy and plain: red-brown stock, steel bow lashed on with cord, a stirrup in front."""
+    st = lambda y0, y1, w, c=.3: octo((y0 + y1) / 2, w, abs(y1 - y0) / 2, c)
+    arms = {1: np.array([.045, .046, .345]), -1: np.array([-.045, .046, .345])}
+    nock = np.array([0, XB_Y, XB_REST])
+    J = {"root": (0, 0, 0), "arm_l": arms[1], "arm_r": arms[-1], "string": nock}
+    sk = Skel([("root", None), ("arm_l", "root"), ("arm_r", "root"), ("string", "root")], J)
+    S, B = Sculpt(), Sculpt()
+    secs = [(-.300, -.092, .046, .020), (-.200, -.062, .050, .021), (-.110, -.020, .044, .019), (-.045, -.004, .054, .021), (.030, .008, .055, .023)]
+    bar(B, -.318, -.300, st(-.094, .046, .021), st(-.094, .048, .022), STEEL_D)
+    for a, b in zip(secs[:-1], secs[1:]):
+        bar(B, a[0], b[0], st(*a[1:]), st(*b[1:]), WOOD)
+    bar(B, .030, .300, st(.008, .055, .023), st(.010, .055, .022), WOOD)
+    bar(B, .300, .392, st(.004, .055, .027), st(.012, .055, .024), WOOD_D)
+    B.block((0, -.042, -.004), (.030, .098, .040), HIDE_D, xf.rx(13), .008)                     # grip
+    B.block((0, -.092, -.016), (.035, .014, .047), STEEL_D, xf.rx(13), .003)
+    for s in (1, -1):                    # rail the bolt runs in, side plates
+        B.block((s * .0125, .0585, .175), (.010, .008, .43), PALE)
+        B.block((s * .0225, .034, .045), (.004, .030, .100), STEEL)
+    B.pole([(0, .058, XB_LATCH - .012), (0, .070, XB_LATCH - .016), (0, .076, XB_LATCH - .006)], [.010, .009, .005], STEEL_D, 5, up=(1, 0, 0))      # the nut
+    B.pole([(0, .008, .022), (0, -.030, .030), (0, -.036, .062), (0, .008, .088)], [.0045] * 4, STEEL_D, 4)
+    B.pole([(0, .006, .048), (0, -.020, .040)], [.0045, .003], STEEL_D, 4)
+    B.block((0, .064, -.030), (.014, .018, .030), STEEL_D, None, .003)                          # rear sight
+    for x in (.0, .022, -.022):
+        B.pole([(x * .8, .004, .325 + abs(x) * .3), (x, .060, .335 + abs(x) * .3)] if x else [(0, -.002, .345), (0, .010, .345)], [.0085, .0085], CORD, 4)
+    B.pole([(-.024, .030, .350), (-.034, .030, .400), (-.022, .030, .440), (.022, .030, .440), (.034, .030, .400), (.024, .030, .350)], [.0055] * 6, STEEL, 4, up=(0, 1, 0))
+    wrap(B, (0, .024, .205), (0, .024, .262), .0315, HIDE, 8, None, 3)
+    B.weigh(0, {"root": 1.0})
+    S.add(B)
+    for s, b in ((1, "arm_l"), (-1, "arm_r")):
+        def w(p, b=b):
+            k = float(xf.sm(.035, .13, abs(p[0])))
+            return nw(("root", 1 - k), (b, k))
+        P_ = [(0, .366), (.05, .366), (.12, .358), (.20, .336), (.275, .302), (.315, XB_REST + .006), (.340, XB_REST + .012)]
+        hh, tt = [.019, .019, .017, .0145, .0115, .009, .006], [.0085, .0085, .0075, .0065, .0055, .0050, .004]
+        rings = []
+        for i, (x, z) in enumerate(P_):
+            a, c = P_[max(i - 1, 0)], P_[min(i + 1, len(P_) - 1)]
+            t = xf.unit(np.array([c[0] - a[0], 0, c[1] - a[1]]))
+            n = np.array([-t[2], 0, t[0]])
+            o = np.array([x, .046, z])
+            rings.append(np.array([o + [0, hh[i] * q, 0] + n * tt[i] * k for q, k in ((1, .3), (.6, 1), (-.6, 1), (-1, .3), (-.7, -1), (.7, -1))]) * [s, 1, 1])
+        S.shell(rings, lambda i, j: STEEL_D if i == 0 else ((lt(STEEL, .10) if j in (0, 1, 5) else STEEL) if i < 5 else EMBER), w, False, True)
+        e = np.array([s * .318, .046, XB_REST])
+        S.pole([e + [s * .006, 0, .012], e, nock], [.0032, .0032, .0030], CREAM, 4, [{b: 1.0}, {b: 1.0}, {"string": 1.0}])
+    S.pole([nock + [.040, -.001, 0], nock, nock - [.040, .001, 0]], [.0040, .0044, .0040], CORD, 5, {"string": 1.0}, up=(0, 1, 0))
+    F = int(round(XB_T * 30)) + 1
+    t = np.arange(F) / 30.0
+    z = xb_string(t)
+    rot = {}
+    for s, b in ((1, "arm_l"), (-1, "arm_r")):
+        e = np.array([s * .318, .046, XB_REST])
+        L0 = np.linalg.norm(e - nock)
+        out = []
+        for zz in z:
+            a, c = 0.0, 60.0
+            for _ in range(40):
+                m = (a + c) / 2
+                p = arms[s] + xf.ry(s * m) @ (e - arms[s])
+                if np.linalg.norm(p - [0, XB_Y, zz]) > L0:
+                    a = m
+                else:
+                    c = m
+            out.append(s * a)
+        rot[b] = xf.ry(np.array(out))
+    return sk, S, {"reload": dict(t=t, rot=rot, pos={"string": np.stack([0 * z, 0 * z + XB_Y, z], -1)}, loop=False)}, [("Muzzle", None, (0, XB_Y, .455))]
+
+
+# ------------------------------------------------------------------ staff, axe, shield, mace
+def crystal(S, c, d, r, l, col, em=.35, n=5, seed=1, side=(0, 0, 1)):
+    """A six-planed ice crystal: a waist, a long point ahead and a short one behind."""
+    c, d = np.asarray(c, float), xf.unit(np.asarray(d, float))
+    M = xf.frame_yz(d, np.asarray(side, float) + 1e-3)
+    rg = rnd(seed)
+    a = (np.arange(n) + .3) * 2 * math.pi / n
+    k = rg.uniform(.88, 1.12, n)
+    ring = lambda y, q: np.stack([np.cos(a) * r * q * k, np.full(n, y) + rg.uniform(-.03, .03, n) * l, np.sin(a) * r * q * k], 1) @ M.T + c
+    s0, f0 = S.mark(), len(S.f)
+    S.shell([ring(-l * .30, .62), ring(-l * .02, 1.0), ring(l * .34, .74)], lambda i, j: (col, lt(col, .22), ICE_D)[(i + j) % 3], None, False, False)
+    a_, b_ = s0, s0 + 2 * n
+    p, q = S.add_v([c + d * l * .62]), S.add_v([c - d * l * .46])
+    for j in range(n):
+        i = (j + 1) % n
+        S.add_f([b_ + j, b_ + i, p], lt(col, .30) if j % 2 else col)
+        S.add_f([a_ + i, a_ + j, q], ICE_D)
+    S._outward(s0)
+    for i in range(f0, len(S.f)):
+        ix, cs, es, sg = S.f[i]
+        m = xf.unit(np.cross(S.v[ix[1]] - S.v[ix[0]], S.v[ix[2]] - S.v[ix[0]]))
+        if m @ (np.mean([S.v[k_] for k_ in ix], 0) - c) < 0:
+            ix, cs = ix[::-1], cs[::-1]
+        S.f[i] = (ix, cs, [em] * len(ix), sg)
+
+
+def frost_staff():
+    """Eli's staff: a pale root that has closed its fingers round a piece of the oldest ice."""
+    S = Sculpt()
+    x, z = SEAT[0], SEAT[2]
+    p = [(x, -.85, z), (x + .004, -.60, z + .006), (x - .002, -.30, z - .003), (x, -.06, z), (x, .10, z), (x - .003, .34, z - .006), (x + .002, .52, z - .012), (x, .60, z - .006)]
+    birch(S, p, [.0125, .0145, .0150, .0150, .0150, .0165, .0190, .0250], 4, 7)
+    S.pole([(x, -.862, z), (x, -.815, z + .001)], [.0125, .0175], STEEL_D, 6)
+    wrap(S, (x, -.095, z), (x, .085, z), .0175, HIDE_D, 7, None, 6)
+    wrap(S, (x + .001, -.425, z + .004), (x - .001, -.265, z), .0200, HIDE_D, 6, None, 4)
+    for y, c in ((.105, BRONZE), (-.115, BRONZE), (.545, BRONZE)):
+        S.pole([(x, y - .010, z - .010 * (y > .3)), (x, y + .010, z - .010 * (y > .3))], [.0205 if y < .3 else .0265] * 2, c, 7)
+    c = np.array([x, .735, z + .026])
+    # four roots rise round the crystal, the front one short so that it looks out towards +Z
+    for a, l, tw in ((180, .245, 12), (65, .215, -10), (-65, .220, 10), (0, .075, 0)):
+        q = math.radians(a)
+        d = np.array([math.sin(q), 0, math.cos(q)])
+        e = np.array([math.cos(q), 0, -math.sin(q)]) * tw * .001
+        o = np.array([x, .585, z - .004])
+        S.pole([o + d * .010, o + d * .044 + [0, l * .22, 0], o + d * .066 + e + [0, l * .52, .004], o + d * .056 + e * 2 + [0, l * .82, .012], o + d * .026 + e * 2.4 + [0, l, .022]], [.0145, .0130, .0105, .0080, .0025], BIRCH if a else BIRCH_D, 5)
+    crystal(S, c, (.05, 1, .16), .040, .185, ICE_, .42, 6, 3)
+    crystal(S, c + [.030, -.062, .016], (.6, .8, .5), .018, .080, ICE_, .30, 5, 8)
+    crystal(S, c + [-.032, -.050, .004], (-.7, .7, .2), .016, .072, ICE_D, .30, 5, 9)
+    # a strip of cloth and two feathers under the head
+    S.sheet(np.array([[[x + .020, .530, z - .024], [x + .024, .530, z + .010]], [[x + .034, .465, z - .030], [x + .040, .462, z + .004]], [[x + .030, .395, z - .036], [x + .036, .388, z - .004]], [[x + .042, .325, z - .030], [x + .046, .335, z - .008]]]), EMBER, .003, ref=(0, .4, 0), top=True)
+    for a, l in ((-38, .115), (-62, .090)):
+        d = xf.unit(np.array([math.sin(math.radians(a)), -1.5, .3]))
+        b = np.array([x - .020, .535, z - .010])
+        S.clump([b, b + d * l * .55, b + d * l], [.006, .020, 0], [.001, .003, 0], (-.3, 0, 1), CREAM if l > .1 else SPRUCE)
+    return S, [("Muzzle", tuple(c + [0, .02, .03]))]
+
+
+def blade(S, prof, th, col, edge, bev):
+    """Flat steel in the YZ plane, x the thickness: prof is the outline, bev the same outline drawn in where the bevel begins."""
+    x = SEAT[0]
+    n = len(prof)
+    s0 = S.mark()
+    o = [S.add_v([[x, y, z] for y, z in prof])]
+    for s in (1, -1):
+        o.append(S.add_v([[x + s * th, y, z] for y, z in bev]))
+    for s, b in ((1, o[1]), (-1, o[2])):
+        for i in range(n):
+            j = (i + 1) % n
+            f = [o[0] + i, o[0] + j, b + j, b + i]
+            S.add_f(f if s < 0 else f[::-1], edge(i))
+        f = [b + i for i in range(n)]
+        S.add_f(f if s < 0 else f[::-1], col)
+    S._outward(s0)
+
+
+def axe():
+    """Boden's axe: a bearded blade on a bent ash haft, a square poll behind."""
+    S = Sculpt()
+    x, z = SEAT[0], SEAT[2]
+    p = [(x, -.165, z - .014), (x, -.135, z - .006), (x, -.06, z), (x, .05, z + .001), (x, .17, z + .004), (x, .30, z + .002), (x, .435, z - .002)]
+    r = [.0185, .0165, .0145, .0145, .0145, .0150, .0150]
+    S.pole(p, r, WOOD, 8, flat=.82, up=(1, 0, 0))
+    wrap(S, (x, -.115, z - .003), (x, .065, z + .001), .0175, HIDE_D, 8, None, 7)
+    for y in (.078, -.128):
+        S.pole([(x, y - .007, z), (x, y + .007, z)], [.0205] * 2, EMBER, 8)
+    # eye and poll
+    S.block((x, .375, z), (.040, .072, .050), STEEL_D, None, .007)
+    S.block((x, .377, z - .044), (.034, .052, .046), STEEL, None, .006)
+    S.pole([(x, .425, z - .002), (x, .447, z - .002)], [.0155, .0115], PALE, 8, flat=.8, up=(1, 0, 0))
+    zb = z + .018
+    prof = [(.350, zb), (.402, zb), (.420, zb + .040), (.452, zb + .082), (.462, zb + .098), (.420, zb + .117), (.360, zb + .122), (.300, zb + .112), (.248, zb + .086), (.262, zb + .072), (.312, zb + .048), (.340, zb + .026)]
+    bev = [(.352, zb), (.400, zb), (.414, zb + .040), (.440, zb + .074), (.440, zb + .080), (.410, zb + .090), (.360, zb + .094), (.308, zb + .086), (.272, zb + .072), (.272, zb + .068), (.316, zb + .050), (.344, zb + .028)]
+    blade(S, prof, .0085, STEEL, lambda i: PALE if 4 <= i <= 7 else STEEL_D, bev)
+    # his mark in brass on both cheeks
+    for s in (1, -1):
+        for a, b in (((.345, zb + .030), (.372, zb + .060)), ((.372, zb + .060), (.398, zb + .030))):
+            a, b = np.array(a), np.array(b)
+            d = (b - a) / np.linalg.norm(b - a)
+            n = np.array([-d[1], d[0]]) * .0035
+            q = [np.array([x + s * .0100, *v]) for v in (a + n, b + n, b - n, a - n)]
+            i0 = S.add_v(q)
+            nr = np.cross(q[1] - q[0], q[2] - q[0])
+            f = [i0, i0 + 1, i0 + 2, i0 + 3]
+            S.add_f(f if nr[0] * s > 0 else f[::-1], BRASS)
+    S.pole([(x, -.150, z - .012), (x + .012, -.200, z - .020), (x + .004, -.245, z - .016)], [.0035, .0035, .0035], EMBER, 4)      # wrist cord
+    return S, [("Edge", tuple(AXE_HEAD + [0, -.01, .055]))]
+
+
+def shield():
+    """Round, 0.75 m, planked, with an iron rim and boss. Worn on the forearm: its back lies along the arm and it looks along +X."""
+    S = Sculpt()
+    n = 20
+    R = .375
+    c = SHIELD_C
+    a = (np.arange(n) + .5) * 2 * math.pi / n
+    # (radius, out): a shallow bowl
+    dome = lambda r: .052 * (1 - (r / R) ** 2)
+    ring = lambda r, o=0.0: np.stack([np.full(n, dome(r) + o), np.cos(a) * r, np.sin(a) * r], 1) + c
+    cols = [SPRUCE, lt(SPRUCE, .06), dk(SPRUCE, .06), SPRUCE, lt(SPRUCE, .10)]
+
+    def face(o, flip, pal, inner):
+        """Planks run up and down: strips of the bowl, each its own tone."""
+        zs = [-R + .022, -.225, -.125, -.030, .060, .155, .250, R - .022]
+        for k in range(len(zs) - 1):
+            z0, z1 = zs[k], zs[k + 1]
+            g = []
+            for u in np.linspace(-1, 1, 5):
+                row = []
+                for z in (z0, z1):
+                    y = u * math.sqrt(max((R - .012) ** 2 - z * z, 0))
+                    row.append(c + [dome(math.hypot(y, z)) + o, y, z])
+                g.append(row)
+            i0 = S.add_v(np.array(g).reshape(-1, 3))
+            for q in range(4):
+                f = [i0 + q * 2, i0 + q * 2 + 1, i0 + q * 2 + 3, i0 + q * 2 + 2]
+                nr = np.cross(S.v[f[1]] - S.v[f[0]], S.v[f[2]] - S.v[f[0]])
+                S.add_f(f if (nr[0] > 0) != flip else f[::-1], pal[k % len(pal)])
+    back = [lin("#6E4C39"), lin("#7B5740"), lin("#654534"), lin("#745038")]
+    face(.012, False, cols, False)
+    face(-.002, True, back, True)
+    # rim
+    S.shell([ring(R - .030, .018), ring(R - .004, .020), ring(R + .003, .008), ring(R - .002, -.008), ring(R - .030, -.007)], [IRON, IRON_D, IRON_D, IRON_D], None, False, False)
+    # the mark: two peaks and a sun, in cream, painted across the planks
+    C = np.array([c[0], c[1], c[2]])
+
+    def stroke_(pts, w, col, lift=.0145):
+        P_ = []
+        for p, q in zip(pts[:-1], pts[1:]):
+            k = max(1, int(np.ceil(np.linalg.norm(np.subtract(q, p)) / .06)))
+            P_ += [np.add(p, np.subtract(q, p) * i / k) for i in range(k)]
+        P_ = np.array(P_ + [pts[-1]], float)
+        L = []
+        for i, p in enumerate(P_):
+            d0, d1 = xf.unit(P_[i] - P_[i - 1]) if i else None, xf.unit(P_[i + 1] - P_[i]) if i < len(P_) - 1 else None
+            d0 = d1 if d0 is None else d0
+            d1 = d0 if d1 is None else d1
+            m = xf.unit(d0 + d1)
+            nn = np.array([-m[1], m[0]])
+            k = w / 2 / max(.45, abs(nn @ np.array([-d0[1], d0[0]])))
+            for s in (1, -1):
+                z, y = p + nn * k * s
+                L.append(C + [dome(math.hypot(y, z)) + lift, y, z])
+        i0 = S.add_v(np.array(L))
+        for i in range(len(P_) - 1):
+            f = [i0 + 2 * i, i0 + 2 * i + 1, i0 + 2 * i + 3, i0 + 2 * i + 2]
+            nr = np.cross(S.v[f[1]] - S.v[f[0]], S.v[f[2]] - S.v[f[0]])
+            S.add_f(f if nr[0] > 0 else f[::-1], col)
+    stroke_([(-.300, -.120), (-.165, .060), (-.120, .010), (.0, .225), (.120, .010), (.165, .060), (.300, -.120)], .032, CREAM)
+    stroke_([(-.225, -.190), (.225, -.190)], .024, EMBER)
+    # boss
+    b = lambda r, o: np.stack([np.full(10, o), np.cos((np.arange(10) + .5) * .2 * math.pi) * r, np.sin((np.arange(10) + .5) * .2 * math.pi) * r], 1) + c
+    S.shell([b(.090, .060), b(.086, .070), b(.064, .076), b(.050, .100), b(.022, .116)], [IRON_D, IRON, IRON_D, IRON], None, False, True)
+    for i in range(8):                   # rivets
+        t = 2 * math.pi * (i + .5) / 8
+        S.block(c + [dome(R) + .019, math.cos(t) * (R - .017), math.sin(t) * (R - .017)], (.008, .013, .013), PALE)
+    # behind: a batten, the strap over the forearm, the bar in the fist
+    S.block(c + [-.012 + dome(.12), .150, 0], (.016, .034, .56), WOOD_D, None, .003)
+    S.block(c + [-.012 + dome(.12), -.150, 0], (.016, .034, .56), WOOD_D, None, .003)
+    gx, gz = -SEAT[0], SEAT[2]
+    S.pole([(c[0] + .036, .158, gz), (gx + .030, .108, gz), (gx, .060, gz), (gx, -.060, gz), (gx + .030, -.108, gz), (c[0] + .036, -.158, gz)], [.010, .011, .013, .013, .011, .010], HIDE_D, 6, up=(1, 0, 0))
+    zc = -.235
+    arc = [(c[0] + .036, .152), (.050, .118), (-.040, .104), (-.088, .050), (-.092, -.045), (-.044, -.102), (.050, -.118), (c[0] + .036, -.152)]
+    S.pole([(x, y, zc) for x, y in arc], [(.024, .0045)] * 8, HIDE, 4, up=(0, 0, 1))
+    return S, []
+
+
+def bell_mace():
+    """Edda's: a hand bell grown heavy. The mouth looks away from the fist, ribs of iron run down it, and the clapper is a river stone."""
+    S = Sculpt()
+    x, z = SEAT[0], SEAT[2]
+    S.pole([(x, -.150, z), (x, -.05, z), (x, .10, z), (x, .275, z)], [.0150, .0145, .0145, .0170], WOOD_D, 8)
+    wrap(S, (x, -.115, z), (x, .080, z), .0178, lin("#5B4A5C"), 8, None, 7)
+    S.pole([(x, -.172, z), (x, -.158, z), (x, -.140, z)], [.014, .0235, .0185], BRONZE_D, 8)
+    S.pole([(x, .092, z), (x, .112, z)], [.0215] * 2, BRONZE, 8)
+    n = 12
+    ring = lambda y, r: np.stack([np.sin((np.arange(n) + .5) * 2 * math.pi / n) * r + x, np.full(n, y), np.cos((np.arange(n) + .5) * 2 * math.pi / n) * r + z], 1)
+    S.pole([(x, .245, z), (x, .268, z), (x, .290, z)], [.024, .031, .025], IRON_D, 8)
+    prof = [(.282, .026), (.292, .046), (.318, .060), (.365, .066), (.420, .074), (.452, .090), (.476, .106), (.488, .106)]
+    S.shell([ring(y, r) for y, r in prof], lambda i, j: (BRONZE_D if i in (3,) else (lt(BRONZE, .12) if i >= 5 else (BRONZE if (i + j) % 3 else lt(BRONZE, .07)))), None, True, False)
+    S.shell([ring(.488, .106), ring(.484, .092), ring(.430, .062), ring(.350, .050)], [lt(BRONZE, .18), BRONZE_D, DEEP], None, False, True, capcol=DEEP, flip=True)
+    S.blob((x, .452, z), (.026, .030, .026), lin("#8C93A0"), 7, 5, None, smooth=False)
+    S.pole([(x, .36, z), (x, .44, z)], [.006, .006], IRON_D, 5)
+    for i in range(4):                   # four iron ribs that take the blow
+        t = math.pi / 4 + i * math.pi / 2
+        d = np.array([math.sin(t), 0, math.cos(t)])
+        q = np.array([[x, y, z] + d * r for y, r in ((.268, .024), (.290, .056), (.330, .078), (.400, .088), (.452, .108), (.474, .118), (.470, .098), (.420, .068), (.340, .056))])
+        w = np.array([d[2], 0, -d[0]])
+        S.prism(q - w * .0065, w, .013, IRON)
+    return S, [("Bell", (x, .47, z))]
+
+
+# ------------------------------------------------------------------ chest
+def chest():
+    """An old cache: silvered planks, iron bands eaten by frost, snow along the lid. The lid is its own node, hinged at the back."""
+    W, D, H, L = .92, .56, .36, .20
+    B, T = Sculpt(), Sculpt()
+    wood = [lin("#6B4D3C"), lin("#785744"), lin("#5F4436"), lin("#71513F")]
+    ins = lin("#54403A")
+    # box: planked front, back and sides
+    for k in range(3):
+        y0, y1 = .03 + k * (H - .03) / 3, .03 + (k + 1) * (H - .03) / 3
+        for s in (1, -1):
+            B.block((0, (y0 + y1) / 2, s * (D / 2 - .014)), (W - .012, y1 - y0 - .004, .028), wood[(k + (s > 0)) % 4])
+            B.block((s * (W / 2 - .014), (y0 + y1) / 2, 0), (.028, y1 - y0 - .004, D - .058), wood[(k + 2) % 4])
+    B.block((0, .032, 0), (W - .03, .022, D - .03), wood[2])
+    # dark inside, with something that catches the light
+    i0 = B.add_v([[x, y, z] for y, k in ((H - .012, 1), (.12, 1)) for x, z in ((-W / 2 + .03, -D / 2 + .03), (W / 2 - .03, -D / 2 + .03), (W / 2 - .03, D / 2 - .03), (-W / 2 + .03, D / 2 - .03))])
+    B.add_f([i0 + 7, i0 + 6, i0 + 5, i0 + 4], ins)
+    for j in range(4):
+        k = (j + 1) % 4
+        q = [i0 + j, i0 + k, i0 + 4 + k, i0 + 4 + j]
+        c = np.mean([B.v[a] for a in q], 0) * [1, 0, 1]
+        nr = np.cross(B.v[q[1]] - B.v[q[0]], B.v[q[2]] - B.v[q[0]])
+        B.add_f(q if nr @ -c > 0 else q[::-1], dk(ins, -.3))
+    rg = rnd(5)
+    cl = np.zeros((5, 7, 3))             # old cloth lying in it
+    for i in range(5):
+        for j in range(7):
+            cl[i, j] = [(j / 6 - .5) * (W - .07), .15 + rg.uniform(0, .045), (i / 4 - .5) * (D - .07)]
+    ids = B.add_v(cl.reshape(-1, 3))
+    for i in range(4):
+        for j in range(6):
+            q = [ids + i * 7 + j, ids + (i + 1) * 7 + j, ids + (i + 1) * 7 + j + 1, ids + i * 7 + j + 1]
+            B.add_f(q, lin("#5A3A44") if (i + j) % 2 else lin("#66434D"))
+    for x, z, a in ((-.17, .05, 20), (.10, -.06, -35), (.24, .08, 60)):
+        B.pole([(x, .195, z), (x + .05 * math.cos(a), .212, z + .05 * math.sin(a))], [.020, .014], BRASS, 6)
+    # iron: corner posts, two bands, feet
+    for sx in (1, -1):
+        for sz in (1, -1):
+            B.block((sx * (W / 2 - .016), H / 2 + .004, sz * (D / 2 - .012)), (.056, H - .006, .050), IRON_D)
+            B.block((sx * (W / 2 - .040), .016, sz * (D / 2 - .036)), (.095, .032, .085), STEEL_D)
+        for sz in (1, -1):
+            B.block((sx * .235, H / 2 + .008, sz * (D / 2 + .002)), (.052, H - .02, .012), IRON_D)
+            for y in ((.07, .19, .31) if sz > 0 else ()):
+                B.block((sx * .235, y, sz * (D / 2 + .009)), (.016, .016, .010), PALE)
+        B.pole([(sx * (W / 2 + .004), .245, -.085), (sx * (W / 2 + .042), .200, -.050), (sx * (W / 2 + .042), .200, .050), (sx * (W / 2 + .004), .245, .085)], [.0085] * 4, IRON_D, 4)
+    B.block((0, H - .060, D / 2 + .006), (.120, .100, .016), STEEL, None, .004)
+    B.block((0, H - .068, D / 2 + .016), (.018, .034, .006), DEEP)
+    # lid: a five-sided vault, in the hinge's own frame
+    hinge = np.array([0, H, -D / 2 + .012])
+    prof = [(D / 2, 0), (D / 2 * .96, L * .48), (D / 2 * .52, L * .92), (-D / 2 * .52, L * .92), (-D / 2 * .96, L * .48), (-D / 2, 0)]
+    at = lambda x, k, g=0.0: np.array([x, prof[k][1] + g * (1 if 0 < k < 5 else .0), prof[k][0] * (1 + g * 3)])
+    for k in range(5):
+        c = wood[(k + 1) % 4]
+        q = [at(-W / 2, k), at(W / 2, k), at(W / 2, k + 1), at(-W / 2, k + 1)]
+        i0 = T.add_v(q)
+        nr = np.cross(q[1] - q[0], q[2] - q[0])
+        o = np.mean(q, 0) - [0, L * .3, 0]
+        T.add_f([i0, i0 + 1, i0 + 2, i0 + 3] if nr @ o > 0 else [i0 + 3, i0 + 2, i0 + 1, i0], c)
+        i0 = T.add_v([v * [.94, .84, .90] for v in q])
+        T.add_f([i0, i0 + 1, i0 + 2, i0 + 3] if nr @ o < 0 else [i0 + 3, i0 + 2, i0 + 1, i0], ins)
+    for s in (1, -1):
+        e = [at(s * W / 2, k) for k in range(6)]
+        i0 = T.add_v(e)
+        nr = np.cross(e[1] - e[0], e[2] - e[0])
+        f = [i0 + k for k in range(6)]
+        T.add_f(f if nr[0] * s > 0 else f[::-1], wood[0])
+        e = [v * [.94, .84, .90] for v in e]
+        i0 = T.add_v(e)
+        f = [i0 + k for k in range(6)]
+        T.add_f(f if nr[0] * s < 0 else f[::-1], ins)
+    for q in ([[-W / 2, 0, D / 2], [W / 2, 0, D / 2], [W * .47, 0, D * .45], [-W * .47, 0, D * .45]], [[-W / 2, 0, -D / 2], [-W * .47, 0, -D * .45], [W * .47, 0, -D * .45], [W / 2, 0, -D / 2]],
+              [[W / 2, 0, D / 2], [W / 2, 0, -D / 2], [W * .47, 0, -D * .45], [W * .47, 0, D * .45]], [[-W / 2, 0, D / 2], [-W * .47, 0, D * .45], [-W * .47, 0, -D * .45], [-W / 2, 0, -D / 2]]):
+        i0 = T.add_v(q)
+        nr = np.cross(np.subtract(q[1], q[0]), np.subtract(q[2], q[0]))
+        T.add_f([i0, i0 + 1, i0 + 2, i0 + 3] if nr[1] < 0 else [i0 + 3, i0 + 2, i0 + 1, i0], wood[2])
+    for x, w in ((-.235, .052), (.235, .052), (-W / 2 + .010, .050), (W / 2 - .010, .050)):
+        g = np.array([[np.array([x + u * w / 2, prof[k][1] + (.010 if 0 < k < 5 else .002), prof[k][0] * 1.03]) for u in (-1, 1)] for k in range(6)])
+        T.sheet(g, IRON_D, .012, ref=(x, -.1, 0))
+        for k in (0,):
+            m = (g[k].mean(0) + g[k + 1].mean(0)) / 2
+            T.block(m + xf.unit(m * [0, 1, 1]) * .003, (.017, .017, .017), PALE)
+    T.block((0, -.008, D / 2 + .016), (.074, .092, .014), IRON, None, .004)                       # hasp
+    T.torus((0, -.030, D / 2 + .030), .021, .021, .005, STEEL_D, 6, 3, xf.rx(90))
+    sn = np.zeros((4, 9, 3))             # snow that has lain a long time
+    for i in range(4):
+        for j in range(9):
+            u, v = j / 8 - .5, i / 3 - .5
+            e = 1 if 0 < i < 3 and 0 < j < 8 else 0
+            sn[i, j] = [u * (W - .03 - .05 * abs(v) * (j % 2)), L * .92 + .006 + e * (.020 + .014 * rg.uniform()), v * D * (.46 + .10 * rg.uniform())]
+    T.sheet(sn, lin("#D9DEE8"), .010, ref=(0, -1, 0), top=True, inner=lin("#B9C2D4"))
+    return B, [("Lid", hinge, T, [0, 0, -hinge[2]])], []
+
+
+# ------------------------------------------------------------------ d20
+DIGIT = {
+    "0": ([(0, 0), (.45, 0), (.6, .15), (.6, 1), (.15, 1), (0, .85)], [[(.2, .2), (.4, .2), (.4, .8), (.2, .8)]]),
+    "1": ([(.22, 0), (.44, 0), (.44, 1), (.24, 1), (.02, .76), (.22, .76)], []),
+    "2": ([(0, 0), (.6, 0), (.6, .19), (.28, .19), (.6, .58), (.6, .86), (.46, 1), (0, 1), (0, .81), (.40, .81), (.40, .64), (0, .17)], []),
+    "3": ([(0, 0), (.46, 0), (.6, .14), (.52, .5), (.6, .86), (.46, 1), (0, 1), (0, .81), (.38, .81), (.36, .59), (.14, .5), (.36, .41), (.38, .19), (0, .19)], []),
+    "4": ([(.38, 0), (.6, 0), (.6, 1), (.38, 1), (.38, .50), (.21, .50), (.21, 1), (0, 1), (0, .31), (.38, .31)], []),
+    "5": ([(0, 0), (.6, 0), (.6, .63), (.21, .63), (.21, .81), (.58, .81), (.58, 1), (0, 1), (0, .44), (.39, .44), (.39, .19), (0, .19)], []),
+    "6": ([(0, 0), (.45, 0), (.6, .15), (.6, .62), (.21, .62), (.21, .81), (.56, .81), (.56, 1), (.15, 1), (0, .85)], [[(.21, .19), (.39, .19), (.39, .44), (.21, .44)]]),
+    "7": ([(.12, 0), (.35, 0), (.6, .80), (.6, 1), (0, 1), (0, .81), (.37, .81)], []),
+    "8": ([(.12, 0), (.48, 0), (.6, .12), (.54, .5), (.6, .88), (.48, 1), (.12, 1), (0, .88), (.06, .5), (0, .12)], [[(.21, .19), (.39, .19), (.39, .41), (.21, .41)], [(.21, .59), (.39, .59), (.39, .81), (.21, .81)]])}
+DIGIT["9"] = ([(.6 - x, 1 - y) for x, y in DIGIT["6"][0]], [[(.6 - x, 1 - y) for x, y in h] for h in DIGIT["6"][1]])
+
+
+def d20():
+    """Twenty faces of dark lake ice, the numbers cut in and filled with old brass. Opposite faces add up to 21. Returns the turns as well."""
+    f_ = (1 + 5 ** .5) / 2
+    V = np.array([(0, a, b * f_) for a in (1, -1) for b in (1, -1)] + [(a, b * f_, 0) for a in (1, -1) for b in (1, -1)] + [(b * f_, 0, a) for a in (1, -1) for b in (1, -1)]) * (.05 / f_)
+    e = .1 / f_
+    F = [(i, j, k) for i in range(12) for j in range(i + 1, 12) for k in range(j + 1, 12) if all(abs(np.linalg.norm(V[a] - V[b]) - e) < 1e-6 for a, b in ((i, j), (j, k), (i, k)))]
+    F = [t if np.cross(V[t[1]] - V[t[0]], V[t[2]] - V[t[0]]) @ V[t[0]] > 0 else t[::-1] for t in F]
+    N = [xf.unit(V[list(t)].mean(0)) for t in F]
+    # numbers: walk to the face that shares nothing with the last ones, so high and low are spread
+    num, order = {}, [20, 2, 14, 8, 17, 5, 12, 10, 18, 6]
+    left = list(range(20))
+    cur = max(left, key=lambda i: N[i][1])
+    for n in order:
+        num[cur] = n
+        opp = min(left, key=lambda i: N[i] @ N[cur])
+        num[opp] = 21 - n
+        left = [i for i in left if i not in (cur, opp)]
+        if left:
+            cur = min(left, key=lambda i: abs(N[i] @ N[cur] + .33) + .001 * i)
+    S = Sculpt()
+    ICEB, IN = lin("#2E4668"), lin("#E9C98A")
+    turn = {}
+    for i, t in enumerate(F):
+        n = num[i]
+        c = V[list(t)].mean(0)
+        up = xf.unit(V[t[0]] - c)
+        rt = np.cross(up, N[i])
+        turn[n] = np.stack([rt, N[i], -up], 0)            # takes the face up, the top of the number away from a viewer at +Z
+        put = lambda p, d=0.0: c + rt * p[0] + up * p[1] - N[i] * d
+        s = str(n)
+        h = .0235 if s in ("6", "9") else (.0265 if len(s) == 1 else .0215)       # a 6 and a 9 need room for the bar that tells them apart
+        wd = [.6 if q != "1" else .5 for q in s]
+        tot = sum(wd) + .16 * (len(s) - 1)
+        x = -tot / 2
+        outs, holes = [], []
+        for q, w_ in zip(s, wd):
+            o, hs = DIGIT[q]
+            dx = x
+            m = lambda p, dx=dx: np.array([(p[0] + dx) * h, (p[1] - (.46 if s in ("6", "9") else .52)) * h])
+            outs.append([m(p) for p in o])
+            holes += [(len(outs) - 1, [m(p) for p in g]) for g in hs]
+            x += w_ + .16
+        if s in ("6", "9"):
+            outs.append([np.array([a * h, (b - .46) * h]) for a, b in ((-.30, -.22), (.30, -.22), (.30, -.09), (-.30, -.09))])
+        tri = [np.array([(V[k] - c) @ rt, (V[k] - c) @ up]) for k in t]
+        dp = .0022
+
+        def fill(loops, d, col, em=0.0):
+            pts = [p for l in loops for p in l]
+            b = S.add_v([put(p, d) for p in pts])
+            for a in tessellate_polygon([[Vector((p[0], p[1], 0)) for p in l] for l in loops]):
+                q = [b + k for k in a]
+                nr = np.cross(S.v[q[1]] - S.v[q[0]], S.v[q[2]] - S.v[q[0]])
+                if np.linalg.norm(nr) > 1e-12:
+                    S.add_f(q if nr @ N[i] > 0 else q[::-1], col, 0, em)
+        face = lt(ICEB, .10) if n == 20 else ICEB
+        fill([tri] + outs, 0, face)
+        for j, o in enumerate(outs):
+            mine = [g for k, g in holes if k == j]
+            fill([o] + mine, dp, IN, .16)
+            for g in mine:
+                fill([g], dp, face)                          # the island in a 6 or an 8 lies at the bottom of the cut: no walls to pay for
+            for loop, sg in [(o, 1)]:
+                m = len(loop)
+                b = S.add_v([put(p) for p in loop] + [put(p, dp) for p in loop])
+                mid = np.mean(loop, 0)
+                area = sum(loop[k][0] * loop[(k + 1) % m][1] - loop[(k + 1) % m][0] * loop[k][1] for k in range(m))
+                for k in range(m):
+                    l = (k + 1) % m
+                    f = [b + k, b + l, b + m + l, b + m + k]
+                    S.add_f(f if (area > 0) != (sg > 0) else f[::-1], dk(BRONZE_D, .2))
+    return S, {str(n): [round(float(v), 5) for v in xf.quat(turn[n])] for n in sorted(turn)}
+
+
+# ------------------------------------------------------------------ Orm's lamp
+LAMP_BUTT = -1.08        # metres from the fist down to the ground
+
+
+def lamp_staff():
+    """A crooked birch with a storm lantern hanging from its bend. The lantern turns on its own bone."""
+    x, z = SEAT[0], SEAT[2]
+    hang = np.array([x, .690, z + .190])
+    sk = Skel([("root", None), ("lantern", "root")], {"root": (0, 0, 0), "lantern": hang})
+    S = Sculpt()
+    R, L = {"root": 1.0}, {"lantern": 1.0}
+    p = [(x, LAMP_BUTT, z), (x + .008, -.80, z + .006), (x - .006, -.48, z - .008), (x, -.12, z), (x, .10, z), (x - .006, .36, z - .012), (x + .004, .58, z - .022), (x + .002, .72, z - .006), (x, .800, z + .052), (x, .815, z + .125), (x, .775, z + .185), (x, .735, z + .200)]
+    birch(S, p, [.0145, .0170, .0180, .0175, .0175, .0180, .0185, .0175, .0165, .0150, .0125, .0090], 9, 7, R)
+    S.pole([(x, LAMP_BUTT - .012, z), (x, LAMP_BUTT + .050, z)], [.013, .0205], STEEL_D, 6, R)
+    for a, b in (((x + .003, .56, z - .022), (.055, .085, -.030)), ((x, .70, z - .008), (-.035, .075, -.045))):      # broken twigs
+        a = np.array(a)
+        S.pole([a, a + np.array(b) * .55, a + np.array(b)], [.010, .007, .0035], BIRCH_D, 5, R)
+    wrap(S, (x, -.105, z), (x, .090, z), .0205, HIDE_D, 7, R, 6)
+    for y in (.108, -.123):
+        S.pole([(x, y - .008, z), (x, y + .008, z)], [.0235] * 2, EMBER, 7, R)
+    # a knot of small things he has been given: ribbon, a bell, a key
+    S.sheet(np.array([[[x + .018, .520, z - .034], [x + .020, .520, z + .000]], [[x + .034, .440, z - .040], [x + .038, .436, z - .006]], [[x + .028, .355, z - .046], [x + .034, .345, z - .014]], [[x + .044, .275, z - .036], [x + .046, .290, z - .016]]]), lin("#54627E"), .003, ref=(0, .4, 0), top=True, w=R)
+    S.pole([(x - .018, .515, z - .02), (x - .030, .475, z - .016)], [.0025, .0025], CORD, 4, R)
+    S.pole([(x - .030, .478, z - .016), (x - .030, .462, z - .016), (x - .030, .440, z - .016)], [.006, .012, .017], BRASS, 6, R)
+    # the lantern: ring, bail, roof, glass, base
+    h = hang
+    S.torus(h + [0, .018, 0], .014, .014, .0035, STEEL_D, 7, 4, xf.rx(90), L)
+    S.pole([h + [.052, -.110, 0], h + [.056, -.050, 0], h + [.030, -.006, 0], h + [0, .004, 0], h + [-.030, -.006, 0], h + [-.056, -.050, 0], h + [-.052, -.110, 0]], [.0038] * 7, STEEL_D, 4, L, up=(0, 0, 1))
+    ring = lambda y, r, n=6: np.stack([np.sin((np.arange(n) + .5) * 2 * math.pi / n) * r, np.full(n, float(y)), np.cos((np.arange(n) + .5) * 2 * math.pi / n) * r], 1) + h
+    S.shell([ring(-.030, .012), ring(-.040, .026), ring(-.058, .030), ring(-.066, .026), ring(-.092, .066), ring(-.104, .068)], [STEEL_D, STEEL, STEEL_D, STEEL, STEEL_D], L, True, True)
+    s0 = len(S.f)
+    S.shell([ring(-.104, .045), ring(-.155, .052), ring(-.216, .045)], [lin("#F6C98A"), lin("#F2A65A")], L, False, False)
+    for i in range(s0, len(S.f)):
+        a, b, c, d = S.f[i]
+        S.f[i] = (a, b, [.80] * len(a), d)
+    s0 = len(S.f)
+    S.clump([h + [0, -.205, 0], h + [0, -.165, 0], h + [0, -.118, 0]], [.020, .030, 0], [.012, .016, 0], (0, 0, 1), lin("#FFF0C8"), L)
+    for i in range(s0, len(S.f)):
+        a, b, c, d = S.f[i]
+        S.f[i] = (a, b, [.95] * len(a), d)
+    for i in range(6):
+        t = (i + 1) * math.pi / 3
+        d = np.array([math.sin(t), 0, math.cos(t)])
+        S.pole([h + d * .056 + [0, -.100, 0], h + d * .062 + [0, -.158, 0], h + d * .056 + [0, -.218, 0]], [.0040] * 3, STEEL_D, 4, L)
+    S.shell([ring(-.214, .062), ring(-.226, .070), ring(-.244, .070), ring(-.262, .052)], [STEEL, STEEL_D, STEEL], L, True, True)
+    S.block(h + [0, -.226, .068], (.022, .014, .016), BRASS, None, .003, w=L)
+    return sk, S, {}, [("Flame", "lantern", (0, -.165, 0))]
+
+
+STATIC = {"arrow": arrow, "bolt": bolt, "frost_staff": frost_staff, "axe": axe, "shield": shield, "bell_mace": bell_mace}
+SKINNED = {"short_bow": short_bow, "crossbow": crossbow, "lamp_staff": lamp_staff}

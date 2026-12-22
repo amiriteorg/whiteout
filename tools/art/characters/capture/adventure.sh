@@ -1,0 +1,28 @@
+#!/bin/bash
+# The review images of the adventure's people, weapons and clips: docs/captures/adventure/people-*.jpg, taken from the shipped GLBs.
+#   capture/adventure.sh [weapons,upper,moves,orm,edda,wings]   what to redo; everything when nothing is named
+set -e
+cd "$(dirname "$0")/.."
+R=$(cd ../../.. && pwd); M=$R/game/assets/models; O=$R/docs/captures/adventure; T=$(mktemp -d)
+WHAT=",${1:-weapons,upper,moves,orm,edda,wings},"
+P4=scout,tracker,courier,ranger
+on() { [[ "$WHAT" == *",$1,"* ]]; }
+shoot() { python3 capture/shots.py "$M" "$@" | grep -v "^shot" || true; }
+jpg() { magick "$1" -resize "$2x>" -strip -interlace JPEG -quality 86 -define jpeg:extent=390kb "$O/people-$3.jpg"; }
+mkdir -p "$O"
+if on weapons; then
+  shoot "$T" arms x
+  magick \( "$T"/arm_{short_bow,crossbow}.png +append \) \( "$T"/arm_{frost_staff,axe}.png +append \) \( "$T"/arm_{shield,bell_mace}.png +append \) \( "$T"/arm_{arrow,bolt}.png +append \) -append "$T/a.png"; jpg "$T/a.png" 2000 weapons
+  magick "$T"/arm_{chest,d20}.png -append "$T/a.png"; jpg "$T/a.png" 1500 chest-and-d20
+  shoot "$T" "hold:bow_draw@0+bow_aim@0+crossbow_aim@0+staff_aim@0+staff_charge@0+axe_ready@0+shield_up@0:q" $P4
+  magick "$T"/hold_{scout,tracker,courier,ranger}_q.png -append "$T/a.png"; jpg "$T/a.png" 2000 weapons-in-hand
+fi
+if on upper; then     # each weapon on another person, from behind and from the front
+  i=0
+  for s in "tracker bow_draw+bow_aim+bow_loose bow" "scout crossbow_aim+crossbow_fire+crossbow_reload crossbow" "ranger staff_aim+staff_bolt+staff_charge+staff_orb staff" "courier axe_ready+axe_a+axe_b+axe_c axe" "courier shield_up+shield_hit+shield_parry shield"; do
+    set -- $s
+    shoot "$T" "rows:$2:q:b,rows:$2:fq:f" $1
+    magick "$T/$1_b.png" "$T/$1_f.png" -append "$T/a.png"; jpg "$T/a.png" 1500 clips-$3
+  done
+fi
+rm -rf "$T"

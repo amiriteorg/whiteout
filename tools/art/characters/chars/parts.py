@@ -24,7 +24,7 @@ GLOVE = lin("#54413C")
 
 def flip(b):
     """Left bone name to right."""
-    return b[:-2] + "_r" if b.endswith("_l") else b.replace("coat_l_", "coat_r_")
+    return b[:-2] + "_r" if b.endswith("_l") else b.replace("coat_l_", "coat_r_").replace("finger_l_", "finger_r_")
 
 
 # ------------------------------------------------------------------ weights
@@ -270,11 +270,13 @@ def hand(m, rig, s=1.0, col=GLOVE, tips=None, mitt=False, cuff=None):
         m.shell([ring(-.02, -.004, .018, .016, .045, 5), ring(-.055, -.018, .020, .018, .062, 5), ring(-.085, -.028, .012, .012, .056, 5)], dk(col, .06), w, True, True)
         return
     m.shell([ring(.035, 0, .024, .028), ring(-.005, 0, .021, .028), ring(-.035, -.001, .022, .037, .001), ring(-.072, -.005, .020, .038, .001)], col, w, True, True)
-    # fingers: index apart from the other three, relaxed curl
+    # fingers: index apart from the other three, relaxed curl; two hinges close them round a haft
+    k1 = lambda t: nw(("hand_l", 1 - t), ("finger_l_1", t))
+    root_, mid_, tip_ = k1(.5), nw(("finger_l_1", .5), ("finger_l_2", .5)), {"finger_l_2": 1.0}
     for z0, hz, L in ((.0245, .0125, .070), (-.012, .0235, .066)):
         k = L / .07
-        m.shell([ring(-.064, -.005, .0165, hz, z0, 6), ring(-.064 - .030 * k, -.013, .0155, hz * .96, z0 * .97, 6)], col, w, False, tips is not None)
-        m.shell([ring(-.064 - .030 * k, -.013, .0145, hz * .92, z0 * .97, 6), ring(-.064 - .056 * k, -.030, .0125, hz * .84, z0 * .93, 6), ring(-.064 - .068 * k, -.041, .008, hz * .62, z0 * .9, 6)], t, w, False, True)
+        m.shell([ring(-.064, -.005, .0165, hz, z0, 6), ring(-.064 - .030 * k, -.013, .0155, hz * .96, z0 * .97, 6)], col, [root_, mid_], False, tips is not None)
+        m.shell([ring(-.064 - .030 * k, -.013, .0145, hz * .92, z0 * .97, 6), ring(-.064 - .056 * k, -.030, .0125, hz * .84, z0 * .93, 6), ring(-.064 - .068 * k, -.041, .008, hz * .62, z0 * .9, 6)], t, [mid_, tip_, tip_], False, True)
     m.shell([ring(-.018, -.004, .013, .012, .034, 5), ring(-.050, -.016, .012, .012, .051, 5), ring(-.078, -.027, .008, .008, .053, 5)], [col, t], w, True, True)
 
 

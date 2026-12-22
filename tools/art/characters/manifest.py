@@ -15,7 +15,7 @@ for f in glob.glob(os.path.join(sys.argv[1], ".*.json")):
     p = os.path.join(ROOT, "game", "assets", "models", info["file"])
     e = dict(id=name, kind=info["kind"], file="models/" + info["file"], generator="tools/art/characters/build.py", creator="WHITEOUT character_art (procedural, no external sources)", licence="project-owned original work",
              sha256=hashlib.sha256(open(p, "rb").read()).hexdigest(), bytes=os.path.getsize(p), triangles=info["triangles"], vertices=info["vertices"], materials=info["materials"], bones=info["bones"])
-    for k in ("clips", "speeds", "support_hand", "ankle"):
+    for k in ("clips", "speeds", "support_hand", "ankle", "nodes", "faces"):
         if k in info:
             e[k] = info[k]
     files[name] = e
@@ -25,5 +25,12 @@ json.dump({"version": 1, "external_sources": [], "notes": {
     "speed": "m/s the clip was made for; play at speed/speed to keep feet planted",
     "ride": "in ride and ride_fast the hips bone stays at (0, 0.80, 0): put the model 0.80 m under the mount's seat bone; the trousers reach 0.18 to 0.23 m below the hips bone, so the seat bone wants to be about 0.12 to 0.16 m above the back",
     "hang": "wings.glb goes on back_socket; in hang, glide and flap the fists are 0.27 m to each side, 0.60 up and 0.34 forward of it, chest axes",
+    "sockets": "hand_socket_r and hand_socket_l: Y runs along a haft through the closed fist and out at the thumb, Z the way the fingers point; X comes out of the right palm and out of the back of the left hand. Weapons attach with an identity transform",
+    "hands": "short_bow and shield go on hand_socket_l, everything else on hand_socket_r; arrow and bolt go on the bone `string` of their weapon",
+    "upper": "bow_*, crossbow_*, staff_*, axe_* and shield_* start and end in the plain stance from the hips down; lay them over the legs with spine, chest, neck, head, both arms, hand_socket_l/r and finger_l/r_1/2",
+    "string": "short_bow/draw runs in step with bow_draw and is linear: scrub both to the same second. It stays at 0.65 s during bow_aim and goes to 0 when bow_loose starts. crossbow/reload runs in step with crossbow_reload; its last frame is the spanned bow, its first the loosed one",
+    "events": "seconds into the clip: when the string lets go, the staff looses or the blow lands",
+    "faces": "d20: the turn (x, y, z, w) that puts this number on top, upright for a viewer who looks from +Z",
+    "lid": "chest: turn the node Lid by up to -100 degrees about X to open it",
     "colour": "COLOR_0 is linear, alpha = 1 - emission; Godot Compatibility needs linear-to-sRGB in the shader"}, "files": files}, open(PATH, "w"), indent=1, sort_keys=True)
 print("manifest: %d files, %.1f MB" % (len(files), sum(e["bytes"] for e in files.values()) / 1e6))

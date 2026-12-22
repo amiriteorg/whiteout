@@ -2,6 +2,7 @@
 around thigh, shin and foot. Where a leg would come through, the coat bone turns outwards until it does not."""
 import numpy as np
 from . import xf
+from .combat import UPPER          # there the legs stand still and the coat already hangs clear of them
 
 CH = ("coat_l", "coat_r", "coat_b")
 MARGIN = .017
@@ -86,7 +87,7 @@ ASTRIDE = ("ride", "ride_fast", "mount")
 
 
 def clear(rig, S, cl, skip=()):
-    skip = tuple(skip) + ASTRIDE + (LAID if rig.d.get("coat_open") else ())
+    skip = tuple(skip) + tuple(UPPER) + ASTRIDE + (LAID if rig.d.get("coat_open") else ())
     P0, W = _samples(S)
     if len(P0) == 0:
         return
