@@ -1,0 +1,2168 @@
+{
+ "external_sources": [],
+ "files": {
+  "aksel": {
+   "bones": 34,
+   "bytes": 979424,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 4.7
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 6.5
+    },
+    "strafe_l": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/aksel.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "aksel",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "af2dd5439dd5a6935644ee411cf863a82c5adecb22d4840b8918af1b1294afd6",
+   "triangles": 3132,
+   "vertices": 7300
+  },
+  "courier": {
+   "bones": 34,
+   "bytes": 1102492,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 4.7
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 6.5
+    },
+    "strafe_l": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/courier.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "courier",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "ecec687bf4b266dab78251e4cface741cbfb3312b6553852a5b3410acb81f5d6",
+   "triangles": 4134,
+   "vertices": 9735
+  },
+  "eagle": {
+   "bones": 18,
+   "bytes": 295984,
+   "clips": {
+    "fly": {
+     "duration": 0.8,
+     "loop": true,
+     "speed": 9.0
+    },
+    "graze": {
+     "duration": 1.8,
+     "loop": true
+    },
+    "hop": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "idle": {
+     "duration": 3.2,
+     "loop": true
+    },
+    "look": {
+     "duration": 1.4,
+     "loop": false
+    },
+    "soar": {
+     "duration": 3.6,
+     "loop": true,
+     "speed": 12.0
+    },
+    "takeoff": {
+     "duration": 0.7,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/wildlife/eagle.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "eagle",
+   "kind": "animal",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "387f5a762bdf235afd9a08d444b19fe08a54a412d3f3d080332a56d0faf68d4d",
+   "speeds": {
+    "fly": 9.0,
+    "soar": 12.0
+   },
+   "triangles": 1978,
+   "vertices": 4460
+  },
+  "fox": {
+   "bones": 28,
+   "bytes": 275340,
+   "clips": {
+    "graze": {
+     "duration": 3.0,
+     "loop": true
+    },
+    "idle": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "jump": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "look": {
+     "duration": 1.8,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.36666666666666664,
+     "loop": true,
+     "speed": 7.5
+    },
+    "sniff": {
+     "duration": 3.0,
+     "loop": true
+    },
+    "walk": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 1.5
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/wildlife/fox.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "fox",
+   "kind": "animal",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "1f43fdc3b4c444cdae6a7b28584426c3b29635307768c14cf57d2259412eda82",
+   "speeds": {
+    "run": 7.5,
+    "walk": 1.5
+   },
+   "triangles": 1456,
+   "vertices": 3472
+  },
+  "hare": {
+   "bones": 28,
+   "bytes": 183240,
+   "clips": {
+    "graze": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "idle": {
+     "duration": 3.0,
+     "loop": true
+    },
+    "jump": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "look": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.36666666666666664,
+     "loop": true,
+     "speed": 9.0
+    },
+    "walk": {
+     "duration": 0.5,
+     "loop": true,
+     "speed": 1.0
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/wildlife/hare.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "hare",
+   "kind": "animal",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "1ef5f715048e11a6f294d9163fa6eede9a1aa1e7f733b155d1da8b6683f6d855",
+   "speeds": {
+    "run": 9.0,
+    "walk": 1.0
+   },
+   "triangles": 856,
+   "vertices": 1980
+  },
+  "ivar": {
+   "bones": 34,
+   "bytes": 1033364,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 4.7
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 6.5
+    },
+    "strafe_l": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/ivar.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "ivar",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "7d40a6e726903690a2d3bc925b579ee40f0ba92d71e4cf8c4a77d722a35a8ba4",
+   "triangles": 3586,
+   "vertices": 8447
+  },
+  "launcher": {
+   "bones": 0,
+   "bytes": 53696,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/launcher.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "launcher",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "fe6bb79081fe363fc669503ef2230232a84d9d4f9388a410f28533dbc5fdd33c",
+   "support_hand": [
+    0,
+    0.0,
+    0.235
+   ],
+   "triangles": 846,
+   "vertices": 1692
+  },
+  "longbow_rifle": {
+   "bones": 0,
+   "bytes": 46996,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/longbow_rifle.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "longbow_rifle",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "24f14655650e6e05649bcbae1931da7a70b28befc1b7a6a43174843b39d5769c",
+   "support_hand": [
+    0,
+    0.012,
+    0.27
+   ],
+   "triangles": 764,
+   "vertices": 1470
+  },
+  "mira": {
+   "bones": 34,
+   "bytes": 993576,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 4.7
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 6.5
+    },
+    "strafe_l": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/mira.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "mira",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "d190adc3982350831a90dfb5fb4d7802471dc3fb2c8b2637f220b1ac81006622",
+   "triangles": 3362,
+   "vertices": 7752
+  },
+  "ranger": {
+   "bones": 34,
+   "bytes": 1109068,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 4.7
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 6.5
+    },
+    "strafe_l": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.7333333333333333,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/ranger.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "ranger",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "fc27fe06e006e4bdf9ff266566906b38808b6f1ea08ad2e615ba469679879b15",
+   "triangles": 4216,
+   "vertices": 9706
+  },
+  "raven": {
+   "bones": 18,
+   "bytes": 290088,
+   "clips": {
+    "fly": {
+     "duration": 0.4,
+     "loop": true,
+     "speed": 9.0
+    },
+    "graze": {
+     "duration": 1.8,
+     "loop": true
+    },
+    "hop": {
+     "duration": 0.5,
+     "loop": false,
+     "speed": 0.4
+    },
+    "idle": {
+     "duration": 3.2,
+     "loop": true
+    },
+    "look": {
+     "duration": 1.4,
+     "loop": false
+    },
+    "soar": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "takeoff": {
+     "duration": 0.7,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/wildlife/raven.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "raven",
+   "kind": "animal",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "e8eca2f2c7d7a2ff82a85acff9d1620e0cafc03a27054ca95e8a8a66be3476ad",
+   "speeds": {
+    "fly": 9.0,
+    "hop": 0.4
+   },
+   "triangles": 1942,
+   "vertices": 4360
+  },
+  "reindeer": {
+   "bones": 28,
+   "bytes": 321728,
+   "clips": {
+    "graze": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "jump": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "look": {
+     "duration": 2.0,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 8.5
+    },
+    "walk": {
+     "duration": 1.2,
+     "loop": true,
+     "speed": 1.3
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/wildlife/reindeer.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "reindeer",
+   "kind": "animal",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "6f558849048a75c1dea4027402e74969d9c2ab3243eccde6d9bda299b6965156",
+   "speeds": {
+    "run": 8.5,
+    "walk": 1.3
+   },
+   "triangles": 1866,
+   "vertices": 4411
+  },
+  "runa": {
+   "bones": 34,
+   "bytes": 969632,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 4.7
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.4666666666666667,
+     "loop": true,
+     "speed": 6.5
+    },
+    "strafe_l": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/runa.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "runa",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "5b55a7d7b3b8ec0df45b9e84053bd90fb0bd438035cf4f631205431cac4e27d0",
+   "triangles": 3046,
+   "vertices": 7278
+  },
+  "scout": {
+   "bones": 34,
+   "bytes": 1133008,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 4.7
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.4666666666666667,
+     "loop": true,
+     "speed": 6.5
+    },
+    "strafe_l": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/scout.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "scout",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "0ca3f69890fbaeb08cddd5a6f7255078220771406bed7d4e081e1765d4e67e26",
+   "triangles": 4372,
+   "vertices": 10406
+  },
+  "sentinel": {
+   "bones": 34,
+   "bytes": 974784,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 4.7
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 6.5
+    },
+    "strafe_l": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/sentinel.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "sentinel",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "7313161c355b4bafdf6e0f87a50eacd81d9468c505dd63939884f10bb1b6823c",
+   "triangles": 3095,
+   "vertices": 7217
+  },
+  "soren": {
+   "bones": 34,
+   "bytes": 959112,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 4.7
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.4666666666666667,
+     "loop": true,
+     "speed": 6.5
+    },
+    "strafe_l": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/soren.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "soren",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "d47aed5a0e30c414fa48a7d68c2599bb4be7e8bbcbdf23aa8558e3a1366da67b",
+   "triangles": 3070,
+   "vertices": 6951
+  },
+  "tracker": {
+   "bones": 34,
+   "bytes": 1088732,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.4666666666666667,
+     "loop": true,
+     "speed": 4.7
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.4666666666666667,
+     "loop": true,
+     "speed": 6.5
+    },
+    "strafe_l": {
+     "duration": 0.4666666666666667,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.4666666666666667,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.4666666666666667,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/tracker.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "tracker",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "b63c9d8e238e37e52b453a0be06317a91eecc41a7d65f58fe0dcb6b617de11f6",
+   "triangles": 4029,
+   "vertices": 9582
+  },
+  "warden": {
+   "bones": 34,
+   "bytes": 1007604,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 4.7
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 6.5
+    },
+    "strafe_l": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.8,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/warden.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "warden",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "10331b293a27f1f3f20b9987c0f922f3b320a77d8faf052b929cbff6b116c474",
+   "triangles": 3415,
+   "vertices": 7887
+  },
+  "wings": {
+   "bones": 7,
+   "bytes": 165280,
+   "clips": {
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "fold": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "unfold": {
+     "duration": 0.3,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/wings.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "wings",
+   "kind": "wings",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "6d754e2f9c4e1c9eebcbf4152c4308cf8a4da342b3bd515680d130620926fa4e",
+   "triangles": 1200,
+   "vertices": 2954
+  },
+  "wolf": {
+   "bones": 28,
+   "bytes": 317860,
+   "clips": {
+    "bite": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "graze": {
+     "duration": 3.0,
+     "loop": true
+    },
+    "growl": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "howl": {
+     "duration": 3.2,
+     "loop": false
+    },
+    "idle": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "jump": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "look": {
+     "duration": 1.8,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.4666666666666667,
+     "loop": true,
+     "speed": 8.0
+    },
+    "sniff": {
+     "duration": 3.0,
+     "loop": true
+    },
+    "walk": {
+     "duration": 1.0,
+     "loop": true,
+     "speed": 1.6
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/wildlife/wolf.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "wolf",
+   "kind": "animal",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "eecf896994642c910b8ec846ba0d0b139512cbe4e72bf970d352ba72fe938b21",
+   "speeds": {
+    "run": 8.0,
+    "walk": 1.6
+   },
+   "triangles": 1456,
+   "vertices": 3408
+  }
+ },
+ "notes": {
+  "colour": "COLOR_0 is linear, alpha = 1 - emission; Godot Compatibility needs linear-to-sRGB in the shader",
+  "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
+  "phase": "in every human gait the left foot lands at 0.0 and the right foot at 0.5 of the clip",
+  "speed": "m/s the clip was made for; play at speed/speed to keep feet planted"
+ },
+ "version": 1
+}

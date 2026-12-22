@@ -1,0 +1,93 @@
+"""Mesh and skeleton and clips to GLB."""
+import numpy as np
+from wo.glb import Glb, FLOAT
+from . import xf
+
+SHORT = 5122
+
+
+class Out(Glb):
+    def accessor(self, arr, ctype, typ, target=None, norm=False, minmax=False):
+        if ctype != SHORT:
+            return super().accessor(arr, ctype, typ, target, norm, minmax)
+        a = np.ascontiguousarray(np.clip(np.round(np.asarray(arr) * 32767), -32767, 32767), dtype="<i2")
+        self.g["accessors"].append({"bufferView": self._view(a.tobytes()), "componentType": SHORT, "count": int(a.shape[0]), "type": typ, "normalized": True})
+        return len(self.g["accessors"]) - 1
+
+    def clip(self, name, t, tracks):
+        """tracks: [(node, path, array)]; tracks that never move keep a single key."""
+        cache = {}
+
+        def tm(a):
+            k = len(a)
+            if k not in cache:
+                cache[k] = self.accessor(np.asarray(a, float), FLOAT, "SCALAR", minmax=True)
+            return cache[k]
+        an = {"name": name, "samplers": [], "channels": []}
+        for node, path, arr in tracks:
+            arr = np.asarray(arr)
+            if np.abs(arr - arr[:1]).max() < 1e-5:
+                arr, tt = arr[:1], t[:1]
+            else:
+                tt = t
+            o = self.accessor(arr, SHORT, "VEC4") if path == "rotation" else self.accessor(arr, FLOAT, "VEC3")
+            an["samplers"].append({"input": tm(tt), "output": o, "interpolation": "LINEAR"})
+            an["channels"].append({"sampler": len(an["samplers"]) - 1, "target": {"node": node, "path": path}})
+        self.g.setdefault("animations", []).append(an)
+
+
+GEN = "WHITEOUT tools/art/characters"
+
+
+def skinned(path, name, sculpt, skel, clips, trans=("hips",), ao=None, material="character"):
+    """clips: {name: {t, rot: {bone: (F,3,3) delta from rest}, pos: {bone: (F,3)}}}"""
+    g = Out(GEN)
+    p, n, c, tri, w = sculpt.bake(**(ao or dict(ao=True, dist=.22, rays=28, strength=.50, bias=.004, floor=.35)))
+    idx = {b: i for i, b in enumerate(skel.names)}
+    J = np.zeros((len(p), 4), int)
+    W = np.zeros((len(p), 4))
+    for i, d in enumerate(w):
+        for k, (b, v) in enumerate(sorted(d.items(), key=lambda a: -a[1])[:4]):
+            J[i, k], W[i, k] = idx[b], v
+    W /= W.sum(1, keepdims=True)
+    mesh = g.mesh("Body", p, n, c, tri, g.material(material), J, W)
+    top = g.node(name)
+    nodes = {}
+    for b in skel.names:
+        R, t = skel.local_rest(b)
+        kw = {"translation": [float(x) for x in t]}
+        if np.abs(R - np.eye(3)).max() > 1e-9:
+            kw["rotation"] = [float(x) for x in xf.quat(R)]
+        par = skel.parent[b]
+        nodes[b] = g.node(b, top if par is None else nodes[par], **kw)
+    skin = g.skin([nodes[b] for b in skel.names], [skel.ibm(b) for b in skel.names], "Skin", nodes[skel.names[0]])
+    g.node("Body", top, mesh=mesh, skin=skin)
+    for cn in clips:
+        cl = clips[cn]
+        tr = []
+        for b in skel.names:
+            if b not in cl["rot"]:
+                continue
+            Rl = skel.local_rest(b)[0]
+            m = cl["rot"][b]
+            if np.abs(Rl - np.eye(3)).max() > 1e-9:
+                # delta is expressed with rest-parent axes; append the bone's own rest turn
+                m = m @ Rl
+            tr.append((nodes[b], "rotation", xf.quat(m)))
+        for b, a in cl["pos"].items():
+            tr.append((nodes[b], "translation", a))
+        for b, a in cl.get("scale", {}).items():
+            tr.append((nodes[b], "scale", a))
+        g.clip(cn, cl["t"], tr)
+    g.save(path)
+    return dict(triangles=int(len(tri)), vertices=int(len(p)), materials=1, bones=len(skel.names))
+
+
+def static(path, name, sculpt, empties=(), ao=None, material="character"):
+    g = Out(GEN)
+    p, n, c, tri, _ = sculpt.bake(**(ao or dict(ao=True, dist=.12, rays=28, strength=.6, bias=.003, floor=.35)))
+    r = g.node(name, mesh=g.mesh(name, p, n, c, tri, g.material(material)))
+    for nm, pos in empties:
+        g.node(nm, r, translation=[float(x) for x in pos])
+    g.save(path)
+    return dict(triangles=int(len(tri)), vertices=int(len(p)), materials=1, bones=0)

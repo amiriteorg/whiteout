@@ -1,0 +1,123 @@
+extends Node3D
+# Renders the shots listed in the JSON file given after `--`. GLBs are loaded at run time, so no import step is needed.
+var mat := ShaderMaterial.new()
+var cache := {}
+var stage: Node3D
+var cam := Camera3D.new()
+var env := Environment.new()
+
+func _ready() -> void:
+	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
+	mat.shader = load("res://painterly.gdshader")   # snapshot of the world's material, settings of character.tres
+	mat.set_shader_parameter("ramp_lo", -0.1)
+	mat.set_shader_parameter("ramp_hi", 0.35)
+	mat.set_shader_parameter("rim", 0.55)
+	var sun := DirectionalLight3D.new()
+	sun.light_color = Color(1.0, 0.87, 0.72)
+	sun.light_energy = float(cfg.get("sun_energy", 0.30))
+	sun.rotation_degrees = Vector3(-38, float(cfg.get("sun", 38)), 0)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 30
+	add_child(sun)
+	var we := WorldEnvironment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.72, 0.735, 0.86)
+	env.ambient_light_energy = 1.0
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	we.environment = env
+	add_child(we)
+	add_child(cam)
+	for s in cfg.shots:
+		await shot(s)
+	for k in cache:
+		cache[k].free()
+	get_tree().quit()
+
+func model(path: String) -> Node3D:
+	if not cache.has(path):
+		var doc := GLTFDocument.new()
+		var st := GLTFState.new()
+		var e := doc.append_from_file(path, st)
+		assert(e == OK)
+		cache[path] = doc.generate_scene(st)      # once: a second call on the same state renames the bones
+	return cache[path].duplicate()
+
+func paint(n: Node) -> void:
+	if n is MeshInstance3D:
+		n.material_override = mat
+	for c in n.get_children():
+		paint(c)
+
+func find(n: Node, cls: String) -> Node:
+	if n.is_class(cls):
+		return n
+	for c in n.get_children():
+		var r := find(c, cls)
+		if r:
+			return r
+	return null
+
+func pose(n: Node3D, clip: String, t: float) -> void:
+	var ap: AnimationPlayer = find(n, "AnimationPlayer")
+	if ap and clip != "":
+		ap.play(clip)
+		ap.seek(t, true)
+		ap.pause()
+
+func attach(n: Node3D, a: Dictionary) -> void:
+	var sk: Skeleton3D = find(n, "Skeleton3D")      # placed by hand: the pose is frozen, so no BoneAttachment3D is needed
+	sk.force_update_all_bone_transforms()
+	var m := model(a.model)
+	paint(m)
+	stage.add_child(m)
+	m.global_transform = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(a.bone))
+	pose(m, a.get("clip", ""), float(a.get("time", 0)))
+
+func v3(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+func shot(s: Dictionary) -> void:
+	if stage:
+		stage.queue_free()
+		await get_tree().process_frame
+	stage = Node3D.new()
+	add_child(stage)
+	env.background_color = Color(s.get("bg", "#a3aeca"))
+	var sz: Array = s.size
+	get_window().size = Vector2i(sz[0], sz[1])
+	if s.get("ground", true):
+		var g := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(80, 80)
+		g.mesh = pm
+		var gm := ShaderMaterial.new()
+		gm.shader = Shader.new()
+		gm.shader.code = "shader_type spatial; render_mode specular_disabled, ambient_light_disabled; uniform vec3 c : source_color; void fragment(){ ALBEDO = c; } void light(){ DIFFUSE_LIGHT += mix(vec3(0.55, 0.60, 0.78), vec3(1.0), ATTENUATION); }"
+		gm.set_shader_parameter("c", Color(s.get("ground_color", "#a3aeca")))
+		g.material_override = gm
+		stage.add_child(g)
+	for it in s.items:
+		var n := model(it.model)
+		stage.add_child(n)
+		paint(n)
+		n.position = v3(it.get("pos", [0, 0, 0]))
+		n.rotation_degrees.y = float(it.get("yaw", 0))
+		n.scale = Vector3.ONE * float(it.get("scale", 1))
+		pose(n, it.get("clip", ""), float(it.get("time", 0)))
+		for a in it.get("attach", []):
+			attach(n, a)
+	var c: Dictionary = s.cam
+	if c.has("ortho"):
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.size = float(c.ortho)
+	else:
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		cam.fov = float(c.get("fov", 40))
+	cam.position = v3(c.pos)
+	cam.look_at(v3(c.target), Vector3.UP)
+	for i in 4:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(s.out)
+	print("shot ", s.out)

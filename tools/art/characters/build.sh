@@ -1,0 +1,19 @@
+#!/bin/bash
+# Rebuilds every person, animal, wing and weapon from nothing, writes the manifest, then checks the result.
+# build.sh [name,name] limits the build; BLENDER overrides the binary.
+set -euo pipefail
+cd "$(dirname "$0")"
+BLENDER="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}"
+OUT="$(cd ../../.. && pwd)/game/assets/models"
+ALL=scout,tracker,courier,ranger,mira,ivar,runa,soren,aksel,sentinel,warden,wings,launcher,longbow_rifle,reindeer,fox,wolf,hare,raven,eagle
+NAMES="${1:-$ALL}"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+if [ "$NAMES" = "$ALL" ]; then
+	rm -f "$OUT"/characters/*.glb "$OUT"/wildlife/*.glb
+fi
+export BLENDER OUT TMP PYTHONDONTWRITEBYTECODE=1
+echo "$NAMES" | tr ',' '\n' | xargs -P "${JOBS:-6}" -I{} bash -c \
+	'"$BLENDER" -b --python-exit-code 1 -P build.py -- --out "$OUT" --info "$TMP" --only {} > "$TMP/{}.log" 2>&1 || { cat "$TMP/{}.log"; exit 255; }; grep "^built" "$TMP/{}.log"'
+python3 manifest.py "$TMP"
+python3 check.py

@@ -1,0 +1,324 @@
+"""Turns animation curves (named parameters per frame) into bone rotations: FK spine, IK legs and hands, simulated cloth.
+
+Conventions, same for both sides so poses mirror by swapping _l and _r:
+ hips.x/y/z       offset in leg lengths        *.yaw/pitch/roll   degrees, see xf.ypr
+ head.stab        1 keeps the gaze (gaze.*) in model space whatever the body does
+ arm.swing fwd+  abd out+  twist  elbow  pron  hflex hdev; arm.ik blends to hand.x/y/z (arm lengths from the shoulder)
+ foot.x out+  foot.y up  foot.z fwd  foot.pitch toe-up+  foot.yaw toe-out+ ; leg.ik=0 uses swing/abd/twist/knee/ankle
+ gun.w            1 puts both hands on a two-handed weapon at gun.x/y/z (arm lengths from the chest) gun.yaw/pitch/roll
+ wind.x/y/z       air speed the cloth feels, m/s
+"""
+import numpy as np
+from . import xf
+
+SIDES = (("l", 1.0), ("r", -1.0))
+SUB = 4
+
+
+class Curves(dict):
+    def __init__(self, F, base=None):
+        super().__init__()
+        self.F = F
+        for k, v in (base or {}).items():
+            self[k] = np.full(F, float(v))
+
+    def g(self, k, d=0.0):
+        return self[k] if k in self else np.full(self.F, float(d))
+
+
+def two_bone(root, target, a, b, pole, maxr=0.9995):
+    """Returns the two segment directions. pole: direction the middle joint pokes towards."""
+    v = target - root
+    D = np.linalg.norm(v, axis=-1)
+    dc = np.clip(D, abs(a - b) + 1e-3, (a + b) * maxr)
+    n = v / np.maximum(D, 1e-6)[:, None]
+    pole = xf.unit(pole - n * np.sum(pole * n, -1, keepdims=True))
+    ca = np.clip((a * a + dc * dc - b * b) / (2 * a * dc), -1, 1)
+    sa = np.sqrt(1 - ca * ca)
+    u = n * ca[:, None] + pole * sa[:, None]
+    e = root + u * a
+    w = xf.unit(root + n * dc[:, None] - e)
+    return u, w, pole, D / (a + b)
+
+
+def evaluate(rig, P, fps=30.0, loop=False, T=None, chains=None, autodrop=True):
+    """-> dict(bone -> (F,3,3) local delta rotation from rest), hips translation (F,3), report"""
+    F, L, A = P.F, rig.L, rig.arm
+    J = rig.J
+    G, X = {}, {}      # global rotation (relative to rest), global joint position
+    G["root"] = np.broadcast_to(np.eye(3), (F, 3, 3))
+    X["root"] = np.zeros((F, 3))
+    rep = {}
+
+    def joint(b, p):
+        X[b] = X[p] + xf.mv(G[p], J[b] - J[p])
+
+    def e(n):
+        return xf.ypr(P.g(n + ".yaw"), P.g(n + ".pitch"), P.g(n + ".roll"))
+
+    Rh = e("hips")
+    hip = np.stack([P.g("hips.x") * L, P.g("hips.y") * L, P.g("hips.z") * L], -1)
+    # ---- feet first: they may pull the hips down so planted feet are reachable
+    foot, Rf = {}, {}
+    for k, s in SIDES:
+        yaw = P.g("foot_%s.yaw" % k)
+        ph = P.g("foot_%s.pitch" % k)
+        z, y = rig.roll(ph, 0.0)
+        Ry = xf.ry(s * yaw)
+        Rf[k] = Ry @ xf.rx(-ph) @ xf.rz(-s * P.g("foot_%s.roll" % k))
+        base = np.stack([s * (J["upper_leg_l"][0] + P.g("foot_%s.x" % k) * L), P.g("foot_%s.y" % k) * L,
+                         P.g("foot_%s.z" % k) * L], -1)
+        foot[k] = base + xf.mv(Ry, np.stack([0 * z, y, z], -1))
+    if autodrop:
+        cap = np.full(F, 9.0)
+        for k, s in SIDES:
+            off = xf.mv(Rh, J["upper_leg_" + k] - J["hips"])
+            h = J["hips"] + hip + off
+            hz = np.hypot(h[:, 0] - foot[k][:, 0], h[:, 2] - foot[k][:, 2])
+            top = foot[k][:, 1] + np.sqrt(np.maximum((0.994 * L) ** 2 - hz ** 2, 1e-4))
+            w = P.g("leg_%s.ik" % k, 1.0)
+            cap = np.minimum(cap, np.where(w > 0.5, top - (h[:, 1] - hip[:, 1]), 9.0))
+        over = np.maximum(hip[:, 1] - cap, 0.0)
+        if over.max() > 1e-5:
+            if autodrop == "const":
+                hip[:, 1] -= over.max()
+            else:
+                pad = np.concatenate([over[-9:-1], over, over[1:9]]) if loop and F > 9 else np.pad(over, 8, mode="edge")
+                w5 = np.array([1, 2, 3, 2, 1]) / 9.0
+                dil = np.max(np.stack([np.roll(pad, i) for i in range(-2, 3)]), 0)
+                hip[:, 1] -= np.convolve(dil, w5, "same")[8:-8]
+        rep["drop"] = float(over.max() / L)
+    X["hips"] = J["hips"] + hip
+    G["hips"] = Rh
+    joint("spine", "hips")
+    G["spine"] = Rh @ e("spine")
+    joint("chest", "spine")
+    G["chest"] = G["spine"] @ e("chest")
+    joint("neck", "chest")
+    fkn = G["chest"] @ e("neck")
+    fkh = fkn @ e("head")
+    st = P.g("head.stab", 0.0)
+    gaze = xf.ypr(P.g("gaze.yaw"), P.g("gaze.pitch"), P.g("gaze.roll")) @ e("head")
+    G["head"] = xf.blend(fkh, gaze, st)
+    G["neck"] = xf.blend(fkn, xf.blend(fkn, G["head"], np.full(F, 0.45)), st)
+    joint("head", "neck")
+    joint("back_socket", "chest")
+    G["back_socket"] = G["chest"]
+    # ---- weapon frame
+    gw = P.g("gun.w")
+    Gg = xf.ypr(P.g("gun.yaw"), -P.g("gun.pitch"), P.g("gun.roll"))
+    gp = X["chest"] + np.stack([P.g("gun.x"), P.g("gun.y"), P.g("gun.z")], -1) * A
+    for k, s in SIDES:
+        p = lambda n, d=0.0: P.g("arm_%s.%s" % (k, n), d)
+        sh, ua, la, ha = ["%s_%s" % (n, k) for n in ("shoulder", "upper_arm", "lower_arm", "hand")]
+        joint(sh, "chest")
+        G[sh] = G["chest"] @ xf.ry(-s * p("shfwd")) @ xf.rz(s * p("shup"))
+        joint(ua, sh)
+        Ar = rig.A[k]
+        Du = G[sh] @ xf.rx(-p("swing")) @ xf.rz(s * p("abd")) @ xf.ry(-s * p("twist"))
+        Dl = Du @ xf.rx(-p("elbow")) @ xf.ry(-s * p("pron"))
+        Dh = Dl @ xf.rz(-s * p("hflex")) @ xf.rx(-p("hdev"))
+        ik = np.clip(p("ik") + gw, 0, 1)
+        if ik.max() > 0:
+            S = X[ua]
+            hp = np.stack([s * P.g("hand_%s.x" % k), P.g("hand_%s.y" % k), P.g("hand_%s.z" % k)], -1) * A
+            W = S + xf.mv(G["chest"], hp)
+            Dh2 = G["chest"] @ xf.ry(-s * P.g("hand_%s.yaw" % k)) @ xf.rx(-P.g("hand_%s.pitch" % k)) @ xf.rz(s * P.g("hand_%s.roll" % k))
+            if gw.max() > 0:
+                if k == "r":
+                    Dg = Gg @ rig.SOCK.T
+                    Wg = gp - xf.mv(Dg, rig.grip)
+                else:
+                    fx, fy, fz = P.g("gun.fx", 0.0), P.g("gun.fy", 0.0), P.g("gun.fz", 0.30)
+                    f = xf.unit(xf.mv(Gg, np.array([-0.62, 0.10, 0.78])))
+                    y = -f
+                    x = xf.unit(-Gg[..., 1] - y * np.sum(-Gg[..., 1] * y, -1, keepdims=True))
+                    Dg = np.stack([x, y, np.cross(x, y)], -1)
+                    Wg = gp + xf.mv(Gg, np.stack([fx, fy, fz], -1)) - xf.mv(Dg, np.array([-0.03, -0.055, 0.0]))
+                W = W * (1 - gw)[:, None] + Wg * gw[:, None]
+                Dh2 = xf.blend(Dh2, Dg, gw)
+            out, dn, bk = P.g("arm_%s.pout" % k, 0.55), P.g("arm_%s.pdown" % k, 1.0), P.g("arm_%s.pback" % k, 0.35)
+            pole = xf.mv(G["chest"], np.stack([s * out, -dn, -bk], -1))
+            u, w, pd, ext = two_bone(S, W, rig.d["uarm"], rig.d["farm"], pole)
+            rep["reach_" + k] = float((ext * (ik > .99)).max())
+            Du2 = xf.frame_yz(-u, -pd)
+            Dl2 = xf.frame_yz(-w, -pd - w * 0)
+            # half of the hand's turn about the forearm goes into the forearm: no candy wrapper at the wrist
+            tw = xf.frame_yz(-w, Dh2[..., 2] + 1e-6)
+            Dl2 = xf.blend(Dl2, tw, np.full(F, 0.4))
+            Du, Dl, Dh = xf.blend(Du, Du2, ik), xf.blend(Dl, Dl2, ik), xf.blend(Dh, Dh2, ik)
+        G[ua], G[la], G[ha] = Du @ Ar.T, Dl @ Ar.T, Dh @ Ar.T
+        lw = P.g("lance.w")
+        if k == "r" and lw.max() > 0:      # a pole in the fist points where it is told: 0 up, 90 forward
+            la_, ly = np.radians(P.g("lance.pitch")), np.radians(P.g("lance.yaw"))
+            to = np.stack([np.sin(la_) * np.sin(ly), np.cos(la_), np.sin(la_) * np.cos(ly)], -1)
+            G[ha] = xf.blend(G[ha], xf.between(xf.mv(G[ha], rig.R["hand_socket_r"][:, 1]), to) @ G[ha], lw)
+        mw = P.g("muzzle.w")
+        if k == "r" and mw.max() > 0:      # a long gun swung in one hand: the muzzle keeps this heading, 0 level, 90 up
+            la_, ly = np.radians(P.g("muzzle.pitch")), np.radians(P.g("muzzle.yaw"))
+            to = np.stack([np.cos(la_) * np.sin(ly), np.sin(la_), np.cos(la_) * np.cos(ly)], -1)
+            G[ha] = xf.blend(G[ha], xf.between(xf.mv(G[ha], rig.R["hand_socket_r"][:, 2]), to) @ G[ha], mw)
+        joint(la, ua)
+        joint(ha, la)
+    joint("hand_socket_r", "hand_r")
+    G["hand_socket_r"] = G["hand_r"]
+    # ---- legs
+    for k, s in SIDES:
+        p = lambda n, d=0.0: P.g("leg_%s.%s" % (k, n), d)
+        ul, ll, ft = ["%s_%s" % (n, k) for n in ("upper_leg", "lower_leg", "foot")]
+        joint(ul, "hips")
+        Qt = Rh @ xf.rx(-p("swing")) @ xf.rz(s * p("abd")) @ xf.ry(s * p("twist"))
+        Qs = Qt @ xf.rx(p("knee"))
+        Qf = Qs @ xf.rx(-p("ankle"))
+        w = p("ik", 1.0)
+        if w.max() > 0:
+            fw = xf.mv(xf.ry(s * p("out")), xf.unit(0.5 * Rh[..., 2] + 0.5 * Rf[k][..., 2] + np.array([0, 0.0, 1e-3])))
+            u, v, pd, ext = two_bone(X[ul], foot[k], rig.d["thigh"], rig.d["shin"], fw)
+            rep["leg_" + k] = float((ext * (w > .99)).max())
+            q1, q2 = xf.frame_yz(-u, pd), xf.frame_yz(-v, pd)
+            Qt, Qs, Qf = xf.blend(Qt, q1, w), xf.blend(Qs, q2, w), xf.blend(Qf, Rf[k], w)
+        G[ul], G[ll], G[ft] = Qt, Qs, Qf
+        joint(ll, ul)
+        joint(ft, ll)
+    # ---- cloth
+    ch = []
+    thf = {}
+    for k, s in SIDES:
+        d = xf.mv(xf.T(Rh), -G["upper_leg_" + k][..., 1])      # thigh direction in hips space
+        thf[k] = np.degrees(np.arctan2(d[:, 2], np.maximum(-d[:, 1], 0.02)))
+        thf[k + "o"] = np.degrees(np.arctan2(s * d[:, 0], np.maximum(-d[:, 1], 0.2)))
+    for k, s in SIDES:
+        f = thf[k]
+        a = np.where(f > 0, 0.80 * f, 0.38 * f)
+        out = np.clip(np.maximum(thf[k + "o"], 0) + 0.17 * np.abs(f), 0, 50) * 0.8
+        lift = P.g("coat.lift")
+        ch.append(dict(name="coat_" + k, parent="hips", target=xf.rx(-a) @ xf.rz(s * (out + lift)),
+                       k=380.0, k2=170.0, damp=14.0, grav=9.0, drag=1.1, flut=0.25))
+    bk = np.maximum(-thf["l"], -thf["r"])
+    fwd = np.maximum(np.minimum(thf["l"], thf["r"]), 0)
+    b = np.maximum(bk, 0) * 0.85 - 0.55 * fwd
+    # a heel kicked up behind lifts the back panel with it, as far as the coat reaches
+    o, tip = J["coat_b_1"], rig.tips["coat_b"]
+    ln, rest = np.hypot(tip[1] - o[1], tip[2] - o[2]), np.degrees(np.arctan2(o[2] - tip[2], o[1] - tip[1]))
+    for k, s in SIDES:
+        a_ = xf.mv(xf.T(Rh), X["foot_" + k] - X["hips"]) + J["hips"] - o
+        r_ = np.hypot(a_[:, 1], a_[:, 2] - .10)
+        ang = np.degrees(np.arctan2(.15 - a_[:, 2], np.maximum(-a_[:, 1], .05))) - rest
+        w = xf.sm(ln * 1.25, ln * .95, r_) * (P.g("leg_%s.swing" % k) < 60)
+        b = np.maximum(b, np.minimum(ang, 76) * w)
+    ch.append(dict(name="coat_b", parent="hips", target=xf.rx(b + P.g("coat.lift")), k=620.0, k2=240.0, damp=20.0,
+                   grav=9.0, drag=1.7, flut=0.35))
+    ch.append(dict(name="scarf", parent="chest", target=None, **rig.d.get("scarf_sim", dict(
+        k=5.0, k2=1.5, damp=1.2, grav=9.8, drag=3.4, flut=1.0))))
+    ch.append(dict(name="hair", parent="head", target=None, **rig.d.get("hair_sim", dict(
+        k=60.0, k2=25.0, damp=4.0, grav=9.8, drag=1.6, flut=0.5))))
+    simulate(rig, G, X, P, ch, fps, loop, T)
+    # ---- locals
+    out = {}
+    for b in rig.names:
+        p = rig.parent[b]
+        out[b] = G[b] if p is None else xf.T(G[p]) @ G[b]
+    return out, X["hips"], rep, G, X
+
+
+def simulate(rig, G, X, P, ch, fps, loop, T):
+    """Damped pendulum chains with wind, integrated at SUB steps per frame. Loops run until they repeat."""
+    F = P.F
+    n = {"scarf": 4, "hair": 2}
+    dt = 1.0 / fps / SUB
+    wind = np.stack([P.g("wind.x"), P.g("wind.y"), P.g("wind.z")], -1)
+    N = F - 1 if loop else F
+    period = N / fps
+    chest_c = X["chest"]
+    for c in ch:
+        m = n.get(c["name"], 2)
+        bones = ["%s_%d" % (c["name"], i + 1) for i in range(m)]
+        joints = [rig.J[b] for b in bones] + [rig.tips[c["name"]]]
+        rest = [joints[i + 1] - joints[i] for i in range(m)]
+        ln = np.array([np.linalg.norm(r) for r in rest])
+        rdir = np.array([r / l for r, l in zip(rest, ln)])
+        par = c["parent"]
+        O = X[par] + xf.mv(G[par], joints[0] - rig.J[par])
+        B = G[par] if c["target"] is None else G[par] @ c["target"]
+        out = np.zeros((F, m, 3))
+        x = O[0] + np.cumsum(np.array([B[0] @ r for r in rest]), 0)
+        v = np.zeros_like(x)
+        kk = np.array([c["k"]] + [c["k2"]] * (m - 1))
+        reps = max(3, int(np.ceil(3.0 / period))) if loop else 0
+        pre = 0 if loop else 60 * SUB
+        total = (reps + 1) * N * SUB if loop else (F - 1) * SUB + 1
+        r_body = rig.d.get("body_r", 0.13)
+        phase = np.arange(m) * 1.15
+        scarf = c["name"] == "scarf"
+        for step in range(-pre, total):
+            tt = max(step, 0) / SUB
+            i0 = int(tt) % N if loop else min(int(tt), F - 1)
+            fr = tt - int(tt)
+            i1 = i0 + 1 if i0 + 1 < F else i0
+            o = O[i0] * (1 - fr) + O[i1] * fr
+            b = B[i0] * (1 - fr) + B[i1] * fr
+            w = wind[i0] * (1 - fr) + wind[i1] * fr
+            if step >= 0 and step % SUB == 0:
+                fi = step // SUB
+                if not loop:
+                    out[fi] = x
+                elif fi >= reps * N:
+                    out[fi - reps * N] = x
+            tm = step * dt
+            sp = np.linalg.norm(w)
+            # flutter: a wave that travels down the cloth, whole periods per loop
+            h1 = max(1, round(period * (1.3 + 0.30 * sp)))
+            h2 = max(1, round(period * (0.6 + 0.17 * sp)))
+            pw = 2 * np.pi * tm / period
+            a1 = np.sin(h1 * pw - phase * 1.3)
+            a2 = np.sin(h2 * pw - phase + 0.8)
+            fl = c["flut"] * (0.04 * sp + 0.035 * sp * min(sp, 5.0))      # a breeze only stirs it, speed makes it snap
+            wv = w + np.stack([fl * a1, fl * 0.32 * a2, 0 * a1], -1)
+            goal = np.empty_like(x)
+            # each bone aims to continue the rest shape of its parent's current direction
+            prev, Rb = o, b
+            for i in range(m):
+                goal[i] = prev + (Rb @ rdir[i]) * ln[i]
+                if i < m - 1:
+                    d = x[i] - prev
+                    d = d / (np.linalg.norm(d) + 1e-9)
+                    Rb = xf.between(Rb @ rdir[i], d) @ Rb
+                prev = x[i]
+            acc = kk[:, None] * (goal - x) + c["drag"] * (wv - v) - c["damp"] * v * (0.25 if scarf else 1)
+            acc[:, 1] -= c["grav"]
+            v = v + acc * dt
+            xn = x + v * dt
+            prev = o
+            for i in range(m):
+                q = xn[i]
+                if scarf and i >= 0:
+                    # stay out of the torso: a vertical-ish capsule from hips to neck
+                    hp, nk = X["hips"][i0], X["neck"][i0]
+                    ax = nk - hp
+                    u = np.clip(((q - hp) @ ax) / (ax @ ax), 0, 1)
+                    cc = hp + ax * u
+                    dd = q - cc
+                    l = np.linalg.norm(dd)
+                    if l < r_body:
+                        q = cc + dd / (l + 1e-9) * r_body
+                    if q[1] < 0.04:
+                        q = np.array([q[0], 0.04, q[2]])
+                d = q - prev
+                xn[i] = prev + d / (np.linalg.norm(d) + 1e-9) * ln[i]
+                prev = xn[i]
+            v = (xn - x) / dt
+            sp2 = np.linalg.norm(v, axis=1, keepdims=True)
+            v = v * np.minimum(1.0, 14.0 / np.maximum(sp2, 1e-6))
+            x = xn
+        if loop:
+            # last frame equals the first; spread the remaining drift over the cycle
+            out[F - 1] = x
+            u = np.linspace(0, 1, F)[:, None, None]
+            out = out - (out[F - 1] - out[0]) * u
+        prevp, Q = O, G[par]
+        for i, bn in enumerate(bones):
+            X[bn] = prevp
+            d = xf.unit(out[:, i] - prevp)
+            G[bn] = xf.between(xf.mv(Q, rdir[i]), d) @ Q
+            Q = G[bn]
+            prevp = prevp + d * ln[i]
