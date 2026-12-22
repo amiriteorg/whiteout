@@ -14,6 +14,7 @@ TREES = ["spruce_a", "spruce_b", "spruce_c", "birch_a", "birch_b", "birch_c", "p
 PLANTS = ["rushes_a", "heather_a", "branch_a", "moss_a", "reeds_a", "willow_a"]      # the _lod of these is a hint of a few triangles
 KIT = TREES + [t + "_lod" for t in TREES + PLANTS] + PLANTS + ["rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "shrub_a", "berry_a", "grass_tuft", "fence", "rail_fence", "crate",
                                             "barrel", "woodpile", "lantern", "banner", "scarf_branch"]
+ANCIENT = ["bloom", "shard", "seal_door", "perch"]
 PROPS = ["journal", "ledger", "radio", "tape", "satchel", "map_note", "crystal_prism"]
 BOTANY = [k for k in KIT if k.split("_")[0] in ("spruce", "pine", "trunk", "sapling", "rushes", "heather", "branch", "moss", "reeds", "willow", "shrub", "berry", "grass")]
 WORLD = {"terrain": "terrain.py", "ice": "terrain.py", "outer": "outer.py", "backdrop": "backdrop.py", "wayside": "roadside.py", "fringe": "roadside.py"}
@@ -55,10 +56,10 @@ def sha(p):
 def main():
     base = {"creator": "WHITEOUT world_art, procedural geometry written for this project", "licence": "Original work, owned by the project", "source": None}
     files = []
-    for n in list(WORLD) + STRUCT + KIT + PROPS:
+    for n in list(WORLD) + STRUCT + KIT + PROPS + ANCIENT:
         p = os.path.join(A, "models", n + ".glb")
         g = gltf(p)
-        gen = WORLD.get(n) or ("structures.py" if n in STRUCT else "botany.py" if n in BOTANY else "kit.py")
+        gen = WORLD.get(n) or ("structures.py" if n in STRUCT else "ancient.py" if n in ANCIENT else "botany.py" if n in BOTANY else "kit.py")
         files.append({"id": n, "path": "game/assets/models/%s.glb" % n, "generator": "tools/art/" + gen, **base, "sha256": sha(p), "bytes": os.path.getsize(p),
                       "triangles": triangles(g), "materials": len({pr.get("material") for q in drawn(g) for pr in g["meshes"][q["mesh"]]["primitives"]}),
                       "material_override": "res://assets/materials/%s.tres" % material_for(n)})

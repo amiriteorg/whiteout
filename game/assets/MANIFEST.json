@@ -954,6 +954,58 @@
    "material_override": "res://assets/materials/paint.tres"
   },
   {
+   "id": "bloom",
+   "path": "game/assets/models/bloom.glb",
+   "generator": "tools/art/ancient.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "5753d1cc823f0d6bf67215db5f2db312e1c6a77e8fa46a0d3d6af34e2e662dfa",
+   "bytes": 35416,
+   "triangles": 558,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "shard",
+   "path": "game/assets/models/shard.glb",
+   "generator": "tools/art/ancient.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "e7a3d4c370fd70a43f4e2014293feb0b5786a07f47dfd305739424883c8a81dd",
+   "bytes": 3880,
+   "triangles": 40,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "seal_door",
+   "path": "game/assets/models/seal_door.glb",
+   "generator": "tools/art/ancient.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "04b4f551a50557f8b0f155b50e174b10bb29f7d6472a743e09fed5be759daffc",
+   "bytes": 36612,
+   "triangles": 496,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "perch",
+   "path": "game/assets/models/perch.glb",
+   "generator": "tools/art/ancient.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "2d8ead0b207ab570c83841efef6c080f9f1509d1926800262bcecdbaf875a835",
+   "bytes": 21448,
+   "triangles": 288,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
    "id": "painterly_gdshader",
    "path": "game/assets/materials/painterly.gdshader",
    "generator": "tools/art/materials.py",

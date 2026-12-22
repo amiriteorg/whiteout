@@ -130,12 +130,12 @@ def main():
     budget = {"wayside": 16000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 64000, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, "pier": 1500, "boat": 1500,
               **{k: 450 for k in M.TREES}, **{k + "_lod": 90 for k in M.TREES}, **{k: 200 for k in ("rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "fence", "crate", "lantern")},
               "grass_tuft": 24}
-    missing = [k for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS if not os.path.exists(os.path.join(models, k + ".glb"))]
-    ok(not missing, "all %d contract models exist%s" % (len(M.WORLD) + len(M.STRUCT) + len(M.KIT) + len(M.PROPS), (" missing: %s" % missing) if missing else ""))
+    missing = [k for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS + M.ANCIENT if not os.path.exists(os.path.join(models, k + ".glb"))]
+    ok(not missing, "all %d contract models exist%s" % (len(M.WORLD) + len(M.STRUCT) + len(M.KIT) + len(M.PROPS) + len(M.ANCIENT), (" missing: %s" % missing) if missing else ""))
     if missing:
         return
     over, bad_mat, multi, nocol = [], [], [], []
-    for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS:
+    for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS + M.ANCIENT:
         g = G[k] = Glb(os.path.join(models, k + ".glb"))
         t = M.triangles(g.g)
         if t > budget.get(k, 1500):
@@ -159,6 +159,16 @@ def main():
     ok(16 <= len(tn) <= 25 and all(n.startswith("Terrain_") and n.endswith("-col") for n in tn), "terrain has %d Terrain_*-col tiles" % len(tn))
     ok(any(n["name"] == "IceLake-col" for n in G["ice"].g["nodes"]), "ice.glb has IceLake-col")
     ok(all(not n["name"].endswith(("-col", "-colonly", "-convcolonly")) for k in ("outer", "backdrop") for n in G[k].g["nodes"]), "outer and backdrop have no colliders")
+    # the pieces the game puts down itself
+    box = lambda k: [f(p[i] for n in M.drawn(G[k].g) for p in G[k].tris(n)[0]) for f in (min, max) for i in range(3)]
+    b, hulls = box("bloom"), lambda k: [n["name"] for n in G[k].g["nodes"] if n["name"].endswith("-convcolonly")]
+    ok(abs(b[3] - b[0] - 5) < .35 and abs(b[4] - 2.2) < .1 and abs(b[0] + b[3]) < .2 and not hulls("bloom"), "bloom is %.2f m wide, %.2f m high, centred, without a collider" % (b[3] - b[0], b[4]))
+    ok(M.triangles(G["shard"].g) == 40 and not hulls("shard"), "shard is one crystal of 40 triangles")
+    d = {n["name"]: n for n in G["seal_door"].g["nodes"]}
+    kids = {k: [G["seal_door"].g["nodes"][c]["name"] for c in d.get(k, {}).get("children", [])] for k in ("Left", "Right")}
+    ok(all(len(v) == 1 and v[0].endswith("-convcolonly") for v in kids.values()) and d["Left"]["translation"] == [-1.8, 0, 0] and d["Right"]["translation"] == [1.8, 0, 0],
+       "seal_door has Left and Right on their hinges at x = -1.8 and 1.8, each with its own collider")
+    ok(len(hulls("perch")) >= 1, "perch has colliders")
     nc = [k for k in M.STRUCT if not any(n["name"].endswith("-convcolonly") for n in G[k].g["nodes"])]
     ok(not nc, "every structure has -convcolonly boxes %s" % (nc or ""))
     bad = [f["path"] for f in man["files"] if not os.path.exists(os.path.join(ROOT, f["path"])) or M.sha(os.path.join(ROOT, f["path"])) != f["sha256"]]
