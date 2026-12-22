@@ -376,8 +376,12 @@
    "vertices": 4460
   },
   "fox": {
+   "ankle": {
+    "front_foot_l": 0.027,
+    "hind_foot_l": 0.027
+   },
    "bones": 28,
-   "bytes": 275340,
+   "bytes": 277200,
    "clips": {
     "graze": {
      "duration": 3.0,
@@ -405,7 +409,7 @@
      "loop": true
     },
     "walk": {
-     "duration": 0.6666666666666666,
+     "duration": 0.4,
      "loop": true,
      "speed": 1.5
     }
@@ -417,17 +421,21 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "1f43fdc3b4c444cdae6a7b28584426c3b29635307768c14cf57d2259412eda82",
+   "sha256": "21de9df4a1c492f28d5aabcfd088a7b6e199079d69a791a1df4ecbddebb92ebc",
    "speeds": {
     "run": 7.5,
     "walk": 1.5
    },
-   "triangles": 1456,
-   "vertices": 3472
+   "triangles": 1176,
+   "vertices": 3528
   },
   "hare": {
+   "ankle": {
+    "front_foot_l": 0.015,
+    "hind_foot_l": 0.0175
+   },
    "bones": 28,
-   "bytes": 183240,
+   "bytes": 212316,
    "clips": {
     "graze": {
      "duration": 2.4,
@@ -463,13 +471,13 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "1ef5f715048e11a6f294d9163fa6eede9a1aa1e7f733b155d1da8b6683f6d855",
+   "sha256": "f5f736fae8d344c584dcd44f33dca5a0a57d0b8275f640c8c4bbaac05a7bfc26",
    "speeds": {
     "run": 9.0,
     "walk": 1.0
    },
-   "triangles": 856,
-   "vertices": 1980
+   "triangles": 852,
+   "vertices": 2556
   },
   "ivar": {
    "bones": 34,
@@ -1046,8 +1054,12 @@
    "vertices": 4360
   },
   "reindeer": {
+   "ankle": {
+    "front_foot_l": 0.085,
+    "hind_foot_l": 0.085
+   },
    "bones": 28,
-   "bytes": 321728,
+   "bytes": 378076,
    "clips": {
     "graze": {
      "duration": 4.0,
@@ -1071,7 +1083,7 @@
      "speed": 8.5
     },
     "walk": {
-     "duration": 1.2,
+     "duration": 1.0,
      "loop": true,
      "speed": 1.3
     }
@@ -1083,13 +1095,63 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "6f558849048a75c1dea4027402e74969d9c2ab3243eccde6d9bda299b6965156",
+   "sha256": "3f860a9ef6cf094c5bdfdabc7f20f9893c5a13de3634b2cfeedbe5e2358481e4",
    "speeds": {
     "run": 8.5,
     "walk": 1.3
    },
-   "triangles": 1866,
-   "vertices": 4411
+   "triangles": 1867,
+   "vertices": 5601
+  },
+  "reindeer_cow": {
+   "ankle": {
+    "front_foot_l": 0.085,
+    "hind_foot_l": 0.085
+   },
+   "bones": 28,
+   "bytes": 321676,
+   "clips": {
+    "graze": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "jump": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "look": {
+     "duration": 2.0,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 8.5
+    },
+    "walk": {
+     "duration": 1.0,
+     "loop": true,
+     "speed": 1.3
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/wildlife/reindeer_cow.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "reindeer_cow",
+   "kind": "animal",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "007cd6bb28f639416725e14b65f7fcd80795fcb5635b90e311a3c678722aa580",
+   "speeds": {
+    "run": 8.5,
+    "walk": 1.3
+   },
+   "triangles": 1491,
+   "vertices": 4473
   },
   "runa": {
    "bones": 34,

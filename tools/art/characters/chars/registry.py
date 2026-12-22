@@ -46,6 +46,7 @@ def build(name, out, only=None):
         info = export.skinned(path, name, S, sk, cl)
         info["clips"] = _info(cl, speeds)
         info["speeds"] = speeds
+        info["ankle"] = {b: round(float(sk.J[b][1]), 4) for b in ("front_foot_l", "hind_foot_l", "foot_l") if b in sk.J}
         info["kind"] = "animal"
     info["file"] = "%s/%s.glb" % (sub, name)
     return info
