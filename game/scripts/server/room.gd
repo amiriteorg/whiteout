@@ -23,6 +23,7 @@ const ENEMY_WAKE_RANGE := 95.0
 
 class Seat:
 	var id := 0
+	var look := 0
 	var name := ""
 	var token := ""
 	var connected := false
@@ -111,7 +112,7 @@ func _populate() -> void:
 				n += 1
 
 
-func join(player_name: String, token: String) -> Dictionary:
+func join(player_name: String, token: String, look := 0) -> Dictionary:
 	if token != "":
 		for seat in seats:
 			if seat != null and _same_token(seat.token, token):
@@ -123,6 +124,10 @@ func join(player_name: String, token: String) -> Dictionary:
 			var seat := Seat.new()
 			seat.id = i
 			seat.name = player_name
+			var taken := seats.filter(func(s: Seat) -> bool: return s != null).map(func(s: Seat) -> int: return s.look)
+			seat.look = look
+			while seat.look in taken:
+				seat.look = (seat.look + 1) % 4
 			seat.body = PlayerMotor.make_body()
 			add_child(seat.body)
 			seats[i] = seat
@@ -421,7 +426,7 @@ func _finish() -> void:
 		if s == null:
 			continue
 		var done: bool = s.stats[s.personal.stat] >= s.personal.goal
-		party.append({"id": s.id, "name": s.name, "character": CHARACTERS[s.id], "stats": s.stats, "goal": s.personal.text,
+		party.append({"id": s.id, "name": s.name, "character": CHARACTERS[s.look], "stats": s.stats, "goal": s.personal.text,
 			"done": done, "title": s.personal.title if done else ""})
 	fields["party"] = party
 	_broadcast(Protocol.encode("end", fields))
@@ -615,7 +620,7 @@ func _attach(seat: Seat) -> void:
 	seat.token = Crypto.new().generate_random_bytes(16).hex_encode()
 	seat.queue.clear()
 	seat.idle_ticks = 0
-	events.append(["join", seat.id, seat.name, CHARACTERS[seat.id]])
+	events.append(["join", seat.id, seat.name, CHARACTERS[seat.look]])
 	case.party_changed(player_count())
 
 
@@ -623,7 +628,7 @@ func _roster() -> Array:
 	var roster := []
 	for s in seats:
 		if s != null:
-			roster.append([s.id, s.name, CHARACTERS[s.id]])
+			roster.append([s.id, s.name, CHARACTERS[s.look]])
 	return roster
 
 

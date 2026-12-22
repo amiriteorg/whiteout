@@ -1,0 +1,321 @@
+class_name Avatar
+extends Node3D
+## A person: skinned model, animation graph, wings and weapon. Fed with plain motion facts each frame, so local, remote and
+## computer-controlled people all move by the same rules.
+
+signal footstep(foot_position: Vector3, running: bool)
+
+const LOOPS := ["idle", "idle_look", "walk", "run", "sprint", "walk_back", "strafe_l", "strafe_r", "fall", "slide", "glide", "aim_idle", "talk",
+	"talk_b", "sit", "downed", "revive", "dead"]
+const STATES := ["loco", "jump", "double_jump", "fall", "slide", "glide", "dash", "downed", "roll", "windup", "strike", "throw", "talk", "sit", "dead",
+	"revive", "victory", "land_hard"]
+const UPPER := ["spine", "chest", "neck", "head", "shoulder_l", "shoulder_r", "upper_arm_l", "upper_arm_r", "lower_arm_l", "lower_arm_r", "hand_l", "hand_r",
+	"hand_socket_r"]
+const RIG := "res://assets/models/characters/%s.glb"
+
+static var _material: Material
+static var _libraries := {}
+
+var character := ""
+var speed_scale := 1.0
+var pitch := 0.0
+var skeleton: Skeleton3D
+var has := {}
+var tree: AnimationTree
+var wings: Node3D
+var weapons: Array[Node3D] = []
+var muzzle := Vector3.ZERO
+var state := ""
+var frozen := false
+var _pivot := Node3D.new()
+var _model: Node3D
+var _wing_anim: AnimationPlayer
+var _aim_weight := 0.0
+var _loco := Vector2.ZERO
+var _bank := 0.0
+var _tilt := 0.0
+var _last_facing := 0.0
+var _last_velocity := Vector3.ZERO
+var _squash := 0.0
+var _squash_speed := 0.0
+var _hold := 0.0  # seconds the current one-shot state still owns the body
+var _wing_scale := 0.0
+var _stride := 0.0
+
+
+static func create(name_: String, armed: bool) -> Avatar:
+	var a := Avatar.new()
+	a.character = name_
+	a.name = name_.capitalize()
+	a._build(armed)
+	return a
+
+
+func _build(armed: bool) -> void:
+	add_child(_pivot)
+	_model = (load(RIG % character) as PackedScene).instantiate()
+	_pivot.add_child(_model)
+	if _material == null:
+		_material = load("res://assets/materials/character.tres")
+	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = _material
+	skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
+	var player: AnimationPlayer = _model.find_children("*", "AnimationPlayer", true, false)[0]
+	for clip in player.get_animation_list():
+		has[String(clip)] = true
+		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR if String(clip) in LOOPS else Animation.LOOP_NONE
+	_build_tree(player)
+	var pose := AimPose.new()
+	pose.avatar = self
+	skeleton.add_child(pose)
+	if armed:
+		_attach_gear()
+
+
+func _clip(clip: String) -> AnimationNodeAnimation:
+	var node := AnimationNodeAnimation.new()
+	node.animation = clip if has.has(clip) else ("fall" if clip in ["jump", "double_jump", "glide"] and has.has("fall") else "idle")
+	return node
+
+
+func _build_tree(player: AnimationPlayer) -> void:
+	var graph := AnimationNodeBlendTree.new()
+	var loco := AnimationNodeBlendSpace2D.new()
+	loco.min_space = Vector2(-7, -7)
+	loco.max_space = Vector2(7, 7)
+	loco.sync_mode = AnimationNodeBlendSpace2D.SYNC_MODE_CYCLIC_MUTABLE
+	for p: Array in [["idle", 0, 0], ["walk", 0, 2.8], ["run", 0, 4.7], ["sprint", 0, 6.5], ["walk_back", 0, -2.6], ["strafe_l", -2.6, 0],
+			["strafe_r", 2.6, 0]]:
+		loco.add_blend_point(_clip(p[0]), Vector2(p[1], p[2]), -1, p[0])
+	graph.add_node("loco", loco)
+	graph.add_node("pace", AnimationNodeTimeScale.new())
+	graph.connect_node("pace", 0, "loco")
+
+	var pick := AnimationNodeTransition.new()
+	pick.xfade_time = 0.13
+	pick.input_count = STATES.size()
+	graph.add_node("state", pick)
+	for i in STATES.size():
+		pick.set_input_name(i, STATES[i])
+		pick.set_input_reset(i, STATES[i] != "loco")
+		if STATES[i] == "loco":
+			graph.connect_node("state", i, "pace")
+		else:
+			graph.add_node("s_" + STATES[i], _clip(STATES[i]))
+			graph.connect_node("state", i, "s_" + STATES[i])
+
+	var filter := _upper_tracks(player)
+	var aim := AnimationNodeBlend2.new()
+	aim.filter_enabled = true
+	for path in filter:
+		aim.set_filter_path(path, true)
+	graph.add_node("aim_clip", _clip("aim_idle"))
+	graph.add_node("aim", aim)
+	graph.connect_node("aim", 0, "state")
+	graph.connect_node("aim", 1, "aim_clip")
+	var last := "aim"
+	for shot: String in ["fire", "reload", "interact", "hit"]:
+		var one := AnimationNodeOneShot.new()
+		one.fadein_time = 0.04 if shot in ["fire", "hit"] else 0.12
+		one.fadeout_time = 0.1 if shot in ["fire", "hit"] else 0.2
+		one.filter_enabled = true
+		for path in filter:
+			one.set_filter_path(path, true)
+		graph.add_node(shot + "_clip", _clip(shot))
+		graph.add_node(shot, one)
+		graph.connect_node(shot, 0, last)
+		graph.connect_node(shot, 1, shot + "_clip")
+		last = shot
+	graph.connect_node("output", 0, last)
+
+	tree = AnimationTree.new()
+	tree.tree_root = graph
+	_model.add_child(tree)
+	tree.anim_player = tree.get_path_to(player)
+	tree.active = true
+
+
+func _upper_tracks(player: AnimationPlayer) -> Array[NodePath]:
+	var out: Array[NodePath] = []
+	for clip in player.get_animation_list():
+		var animation := player.get_animation(clip)
+		for t in animation.get_track_count():
+			var path := animation.track_get_path(t)
+			if path.get_subname_count() > 0 and String(path.get_subname(0)) in UPPER and not path in out:
+				out.append(path)
+	return out
+
+
+func _attach_gear() -> void:
+	var hand := BoneAttachment3D.new()
+	skeleton.add_child(hand)
+	hand.bone_name = "hand_socket_r"
+	for kind: Dictionary in Weapon.KINDS:
+		var path: String = RIG % kind.model
+		if not ResourceLoader.exists(path):
+			continue
+		var gun: Node3D = (load(path) as PackedScene).instantiate()
+		hand.add_child(gun)
+		weapons.append(gun)
+		for mesh: MeshInstance3D in gun.find_children("*", "MeshInstance3D", true, false):
+			mesh.material_override = _material
+	if ResourceLoader.exists(RIG % "wings"):
+		var back := BoneAttachment3D.new()
+		skeleton.add_child(back)
+		back.bone_name = "back_socket"
+		wings = (load(RIG % "wings") as PackedScene).instantiate()
+		back.add_child(wings)
+		wings.visible = false
+		for mesh: MeshInstance3D in wings.find_children("*", "MeshInstance3D", true, false):
+			mesh.material_override = _material
+		_wing_anim = wings.find_children("*", "AnimationPlayer", true, false)[0]
+		if _wing_anim.has_animation("glide"):
+			_wing_anim.get_animation("glide").loop_mode = Animation.LOOP_LINEAR
+
+
+## `m` keys: vel, facing, grounded, sliding, flying, windrun, dash, aiming, downed, pitch, slot, reload.
+func drive(delta: float, m: Dictionary) -> void:
+	pitch = lerpf(pitch, m.pitch, 1.0 - exp(-18.0 * delta))
+	rotation.y = m.facing
+	var velocity: Vector3 = m.vel
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	var speed := flat.length()
+	_hold = maxf(_hold - delta, 0.0)
+
+	var local := flat.rotated(Vector3.UP, -m.facing)
+	var want := Vector2(-local.x, local.z)
+	var top := maxf(want.length(), 0.001)
+	_loco = _loco.lerp(want * minf(1.0, 6.5 / top), 1.0 - exp(-14.0 * delta))
+	tree.set("parameters/loco/blend_position", _loco)
+	# Above sprint speed the legs turn over faster instead of sliding.
+	tree.set("parameters/pace/scale", clampf(speed / 6.5, 1.0, 1.7) * speed_scale)
+
+	var next := "loco"
+	if m.downed:
+		next = "downed"
+	elif m.flying:
+		next = "glide"
+	elif m.dash:
+		next = "dash"
+	elif m.sliding:
+		next = "slide"
+	elif not m.grounded:
+		next = state if state in ["jump", "double_jump"] and _hold > 0.0 else "fall"
+	elif _hold > 0.0 and state in ["roll", "land_hard"]:
+		next = state
+	play_state(next)
+
+	_aim_weight = move_toward(_aim_weight, 1.0 if m.aiming and not m.sliding and not m.downed else 0.0, delta * 8.0)
+	tree.set("parameters/aim/blend_amount", _aim_weight)
+
+	# Lean: into acceleration on the ground, into the turn in the air.
+	var turn := wrapf(m.facing - _last_facing, -PI, PI) / maxf(delta, 0.001)
+	_last_facing = m.facing
+	var push := (flat - _last_velocity) / maxf(delta, 0.001)
+	_last_velocity = flat
+	var forward_push := push.dot(Vector3(sin(m.facing), 0, cos(m.facing)))
+	var bank_goal := clampf(turn * speed * (0.045 if m.flying else 0.012), -0.95 if m.flying else -0.22, 0.95 if m.flying else 0.22)
+	var tilt_goal := clampf(forward_push * 0.006, -0.16, 0.16) + (0.10 if m.windrun else 0.0)
+	if m.flying:
+		tilt_goal = clampf(-atan2(velocity.y, maxf(speed, 1.0)) * 0.9, -0.7, 1.1)
+	_bank = lerpf(_bank, bank_goal, 1.0 - exp(-7.0 * delta))
+	_tilt = lerpf(_tilt, tilt_goal, 1.0 - exp(-8.0 * delta))
+	_pivot.rotation = Vector3(_tilt, 0, -_bank)
+	_pivot.position.y = 0.0
+
+	# A small spring on height gives landings and jumps weight without touching the clips.
+	_squash_speed += (-_squash * 260.0 - _squash_speed * 20.0) * delta
+	_squash += _squash_speed * delta
+	_pivot.scale = Vector3(1.0 - _squash * 0.5, 1.0 + _squash, 1.0 - _squash * 0.5)
+
+	if wings != null:
+		_wing_scale = move_toward(_wing_scale, 1.0 if m.flying else 0.0, delta * 5.0)
+		wings.visible = _wing_scale > 0.01
+		wings.scale = Vector3.ONE * maxf(_wing_scale, 0.01)
+		if m.flying and not _wing_anim.is_playing():
+			_wing_anim.play("glide", 0.15)
+	for i in weapons.size():
+		weapons[i].visible = i == m.slot and not m.downed
+	_steps(delta, speed, m.grounded and not m.sliding and not m.dash)
+
+
+func play_state(next: String, hold := 0.0) -> void:
+	if hold > 0.0:
+		_hold = hold
+	if next != state or hold > 0.0:
+		state = next
+		tree.set("parameters/state/transition_request", next)
+
+
+func shot(which: String) -> void:
+	tree.set("parameters/%s/request" % which, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
+func effect(fx: int) -> void:
+	if fx & PlayerMotor.FX_JUMP:
+		play_state("jump", 0.3)
+		_squash_speed = 2.2
+	if fx & PlayerMotor.FX_AIR_JUMP:
+		play_state("double_jump", 0.45)
+		_squash_speed = 2.6
+	if fx & PlayerMotor.FX_LAND:
+		_squash_speed = -1.7
+	if fx & PlayerMotor.FX_LAND_HARD:
+		_squash_speed = -3.4
+		play_state("roll" if _loco.length() > 3.0 else "land_hard", 0.5)
+	if fx & PlayerMotor.FX_WINGS and _wing_anim != null and _wing_anim.has_animation("unfold"):
+		_wing_anim.play("unfold", 0.05)
+	if fx & PlayerMotor.FX_FLAP and _wing_anim != null and _wing_anim.has_animation("flap"):
+		_wing_anim.stop()
+		_wing_anim.play("flap", 0.06)
+		_squash_speed = 1.2
+
+
+func muzzle_position() -> Vector3:
+	for gun in weapons:
+		if gun.visible:
+			var node := gun.find_child("Muzzle", true, false) as Node3D
+			return node.global_position if node != null else gun.global_position
+	return global_position + Vector3.UP * 1.2
+
+
+## Holds the current pose exactly, the way a statue does.
+func freeze(on: bool) -> void:
+	if on != frozen:
+		frozen = on
+		tree.active = not on
+
+
+func _steps(delta: float, speed: float, on_foot: bool) -> void:
+	if not on_foot or speed < 0.8:
+		_stride = 0.0
+		return
+	var length := 0.72 if speed < 3.4 else (1.25 if speed < 5.6 else 1.6)
+	_stride += speed * delta
+	if _stride >= length:
+		_stride -= length
+		footstep.emit(global_position, speed > 3.6)
+
+
+class AimPose:
+	extends SkeletonModifier3D
+	## Bends the spine and head toward where the player is looking.
+
+	var avatar: Avatar
+	var _bones := {}
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		var s := get_skeleton()
+		if s == null or avatar == null or avatar.state in ["downed", "dead", "glide", "roll", "double_jump"]:
+			return
+		var w := avatar._aim_weight
+		for part: Array in [["spine", 0.30 * w], ["chest", 0.45 * w], ["head", 0.2 * w + 0.35 * (1.0 - w)]]:
+			if not _bones.has(part[0]):
+				_bones[part[0]] = s.find_bone(part[0])
+			var bone: int = _bones[part[0]]
+			if bone < 0:
+				continue
+			# Rotate about the character's own left-right axis whatever the bone's local axes are.
+			var pose := s.get_bone_global_pose(bone)
+			pose.basis = Basis(Vector3.RIGHT, -avatar.pitch * part[1]) * pose.basis
+			s.set_bone_global_pose(bone, pose)

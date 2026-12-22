@@ -1,0 +1,89 @@
+class_name CameraRig
+extends Node3D
+## Shoulder camera. The view direction is immediate; only position, distance and field of view are eased.
+
+const FOV := 54.0
+
+var camera := Camera3D.new()
+var steady := false  # reduced motion: no roll, no field-of-view kicks
+var _pivot := Vector3.ZERO
+var _distance := 3.8
+var _side := Config.SHOULDER
+var _fov := FOV
+var _roll := 0.0
+var _shake := 0.0
+var _probe := SphereShape3D.new()
+var _placed := false
+
+
+func _init() -> void:
+	add_child(camera)
+	camera.near = 0.08
+	camera.far = 2600.0
+	camera.fov = FOV
+	_probe.radius = 0.2
+
+
+func kick(amount: float) -> void:
+	if not steady:
+		_shake = minf(_shake + amount, 0.6)
+
+
+func snap() -> void:
+	_placed = false
+
+
+func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorState) -> void:
+	var aiming := input.aiming() and not m.sliding
+	var pivot := feet + Vector3.UP * (Config.PIVOT_HEIGHT - (0.45 if m.sliding else 0.0))
+	if not _placed or _pivot.distance_to(pivot) > 6.0:
+		_pivot = pivot
+		_placed = true
+	# Sideways the pivot is locked to the player so aim stays honest; vertically it eases over steps and landings.
+	_pivot = Vector3(pivot.x, lerpf(_pivot.y, pivot.y, 1.0 - exp(-(24.0 if m.flying or aiming else 15.0) * delta)), pivot.z)
+	var speed := m.vel.length()
+	var want := 3.8
+	var fov := FOV
+	if m.flying:
+		want = 5.6 + clampf((speed - 12.0) * 0.12, 0.0, 1.8)
+		fov += clampf((speed - 8.0) * 0.9, 0.0, 16.0)
+	elif aiming:
+		want = 2.35
+		fov = 38.0 if input._buttons_now() & Config.B_AIM else 48.0
+	elif m.windrun or m.dash > 0:
+		want = 4.5
+		fov += 9.0
+	var side := -Config.SHOULDER if input.left_shoulder else Config.SHOULDER
+	_side = lerpf(_side, side * (0.4 if m.flying else 1.0), 1.0 - exp(-10.0 * delta))
+	_fov = lerpf(_fov, fov if not steady else (fov if aiming else FOV), 1.0 - exp(-7.0 * delta))
+	var basis_ := Basis.from_euler(Vector3(input.pitch, input.yaw, 0))
+	var shoulder := _pivot + basis_.x * _side
+	var back := basis_.z
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _probe
+	query.collision_mask = Config.LAYER_WORLD
+	query.transform.origin = _pivot
+	query.motion = shoulder - _pivot
+	var clear: float = space.cast_motion(query)[0]
+	shoulder = _pivot + (shoulder - _pivot) * clear
+	query.transform.origin = shoulder
+	query.motion = back * want
+	var free: float = space.cast_motion(query)[0] * want
+	# Pull in at once so nothing ever cuts through the view, ease back out.
+	_distance = free if free < _distance else lerpf(_distance, free, 1.0 - exp(-5.0 * delta))
+	var turn := -input.look_delta.x / maxf(delta, 0.001)
+	_roll = lerpf(_roll, clampf(turn * 0.05 + input.move.x * -0.12, -0.2, 0.2) if m.flying and not steady else 0.0, 1.0 - exp(-4.0 * delta))
+	_shake = maxf(_shake - delta * 1.8, 0.0)
+	var jitter := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * _shake * 0.12
+	camera.global_transform = Transform3D(basis_ * Basis(Vector3.BACK, _roll), shoulder + back * _distance + basis_ * jitter)
+	camera.fov = _fov
+
+
+## Slow drift for the title screen.
+func orbit(delta: float, centre: Vector3, from: Vector3, time: float) -> void:
+	var sway := Vector3(sin(time * 0.05) * 5.0, sin(time * 0.083) * 0.9, 0)
+	camera.global_position = from + sway
+	camera.look_at(centre + Vector3(sin(time * 0.037) * 8.0, 0, 0))
+	camera.fov = 48.0
+	_placed = false

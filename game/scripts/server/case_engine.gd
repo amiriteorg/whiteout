@@ -32,7 +32,8 @@ static func from_file(path: String) -> CaseEngine:
 func objective() -> Dictionary:
 	var s: Dictionary = data.stages[stage]
 	return {"stage": s.id, "text": s.objective, "marker": s.marker, "weather": s.weather, "hold": snappedf(hold_left, 0.1),
-		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome}
+		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome,
+		"open": open_spots()}
 
 
 ## Everything one player is entitled to know, for a first join or a reconnect.
@@ -68,6 +69,7 @@ func examine(player: int, spot: String) -> String:
 		private.emit(player, "read", {"title": scene.title, "text": scene.text})
 		for token: String in scene.sets:
 			_mark(token)
+		public.emit("obj", objective())
 		return ""
 	for id: String in data.facts:
 		var f: Dictionary = data.facts[id]
@@ -285,6 +287,7 @@ func _grant(player: int, id: String) -> void:
 func _announce(id: String) -> void:
 	public.emit("fact", _fact_fields(id))
 	_advance()
+	public.emit("obj", objective())
 
 
 func _send_fact(player: int, id: String) -> void:
@@ -293,7 +296,8 @@ func _send_fact(player: int, id: String) -> void:
 
 func _fact_fields(id: String) -> Dictionary:
 	var f: Dictionary = data.facts[id]
-	return {"id": id, "title": f.title, "text": f.text, "category": f.category, "shared": facts[id].shared, "finder": facts[id].finder}
+	return {"id": id, "title": f.title, "text": f.text, "category": f.category, "shared": facts[id].shared, "finder": facts[id].finder,
+		"spot": f.spot}
 
 
 func _mark(token: String) -> void:

@@ -1,0 +1,106 @@
+class_name LocalPlayer
+extends Node3D
+## Predicts the local player with the shared motor and corrects itself when the server disagrees.
+
+signal acted(fx: int)
+signal fired(from: Vector3, dir: Vector3, slot: int)
+
+const MAX_PENDING := 240
+
+var body: CharacterBody3D
+var motor := PlayerMotor.MotorState.new()
+var weapon := Weapon.WeaponState.new()
+var ready_to_play := false
+var downed := false
+var corrections := 0
+var worst_correction := 0.0
+var view_position := Vector3.ZERO  # smoothed for rendering
+var _previous := Vector3.ZERO
+var _error := Vector3.ZERO
+var _seq := 0
+var _pending: Array[Array] = []  # [command, motor after it, weapon after it]
+var _outbox: Array = []
+
+
+func _init() -> void:
+	body = PlayerMotor.make_body()
+	add_child(body)
+
+
+func begin(at_seq: int) -> void:
+	_seq = maxi(_seq, at_seq)
+	_pending.clear()
+	_outbox.clear()
+	ready_to_play = false  # the first snapshot places us
+
+
+func tick(input: InputHub, net: NetClient, render_tick: float) -> void:
+	if not ready_to_play:
+		return
+	_seq += 1
+	var move := input.move.snapped(Vector2(0.001, 0.001))
+	var yaw := snappedf(wrapf(input.yaw, -PI, PI), 0.0001)
+	var pitch := snappedf(input.pitch, 0.0001)
+	var cmd := [_seq, move.x, move.y, yaw, pitch, input.take_buttons()]
+	_previous = motor.pos
+	var fx := _apply(motor, weapon, cmd, true)
+	if fx != 0:
+		acted.emit(fx)
+	_pending.append([cmd, motor.copy(), weapon.pack()])
+	if _pending.size() > MAX_PENDING:
+		_pending.pop_front()
+	_outbox.append(cmd)
+	if _outbox.size() >= Config.INPUT_EVERY:
+		net.send("in", {"c": _outbox, "rt": snappedf(render_tick, 0.01)})
+		_outbox = []
+
+
+func reconcile(ack: int, me: Array, wp: Array) -> void:
+	var truth := PlayerMotor.MotorState.unpack(me)
+	if not ready_to_play:
+		motor = truth
+		weapon.restore(wp)
+		_previous = truth.pos
+		view_position = truth.pos
+		_error = Vector3.ZERO
+		ready_to_play = true
+		return
+	var predicted: Array = []
+	while not _pending.is_empty() and _pending[0][0][0] <= ack:
+		predicted = _pending.pop_front()
+	if not predicted.is_empty() and predicted[0][0] == ack and not truth.differs(predicted[1]) \
+			and predicted[2][0] == int(wp[0]) and predicted[2][1] == int(wp[1]) and predicted[2][2] == int(wp[2]):
+		return
+	var before := motor.pos
+	motor = truth
+	weapon.restore(wp)
+	for p in _pending:
+		_apply(motor, weapon, p[0], false)
+		p[1] = motor.copy()
+		p[2] = weapon.pack()
+	var gap := before - motor.pos
+	corrections += 1
+	worst_correction = maxf(worst_correction, gap.length())
+	_previous -= gap
+	_error = _error + gap if gap.length() < 3.0 else Vector3.ZERO
+	if gap.length() >= 3.0:
+		_previous = motor.pos
+
+
+func update_view(delta: float) -> void:
+	_error = _error.lerp(Vector3.ZERO, 1.0 - exp(-14.0 * delta))
+	view_position = _previous.lerp(motor.pos, Engine.get_physics_interpolation_fraction()) + _error
+
+
+func _apply(m: PlayerMotor.MotorState, w: Weapon.WeaponState, cmd: Array, live: bool) -> int:
+	var move := Vector2(cmd[1], cmd[2]).limit_length()
+	var buttons: int = cmd[5]
+	if downed:
+		move = Vector2.ZERO
+		buttons = 0
+	var fx := PlayerMotor.step(body, m, move, cmd[3], cmd[4], buttons)
+	if Weapon.step(w, buttons, not downed and not m.sliding) and live:
+		var left := buttons & Config.B_LEFT_SHOULDER != 0
+		var from := Aim.shoulder_point(get_world_3d().direct_space_state, m.pos, cmd[3], left)
+		fired.emit(from, Aim.direction(cmd[3], cmd[4]), w.slot)
+	return fx

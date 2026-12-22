@@ -55,7 +55,10 @@ static func _join(d: Dictionary) -> Dictionary:
 	var token: Variant = d.get("token", "")
 	if not token is String or token.length() > 64:
 		return {}
-	return {"t": "join", "room": d.room.to_upper(), "name": clean_name(d.name), "build": d.build, "token": token}
+	var look: Variant = d.get("look", 0)
+	if not _num(look, 0, 3):
+		return {}
+	return {"t": "join", "room": d.room.to_upper(), "name": clean_name(d.name), "build": d.build, "token": token, "look": int(look)}
 
 
 static func _input(d: Dictionary) -> Dictionary:

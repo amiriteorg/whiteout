@@ -1,0 +1,164 @@
+class_name InputHub
+extends Node
+## Turns keyboard, mouse, gamepad, touch or the test bot into one stick, one view direction and a button mask.
+
+signal ui_action(action: StringName)
+
+const KEYS := {
+	KEY_SPACE: Config.B_JUMP, KEY_C: Config.B_SLIDE, KEY_CTRL: Config.B_SLIDE, KEY_SHIFT: Config.B_SPRINT, KEY_ALT: Config.B_WALK,
+	KEY_Q: Config.B_DASH, KEY_F: Config.B_WINGS, KEY_R: Config.B_RELOAD, KEY_X: Config.B_SWAP,
+}
+const UI_KEYS := {KEY_E: &"interact", KEY_V: &"sight", KEY_TAB: &"notebook", KEY_ESCAPE: &"menu", KEY_J: &"notebook", KEY_G: &"share"}
+const PAD := {
+	JOY_BUTTON_A: Config.B_JUMP, JOY_BUTTON_B: Config.B_SLIDE, JOY_BUTTON_LEFT_SHOULDER: Config.B_DASH, JOY_BUTTON_Y: Config.B_SWAP,
+	JOY_BUTTON_LEFT_STICK: Config.B_SPRINT, JOY_BUTTON_RIGHT_SHOULDER: Config.B_WINGS,
+}
+const PAD_UI := {JOY_BUTTON_X: &"interact", JOY_BUTTON_DPAD_UP: &"sight", JOY_BUTTON_BACK: &"notebook", JOY_BUTTON_START: &"menu"}
+const DEAD_ZONE := 0.18
+
+var move := Vector2.ZERO
+var yaw := 0.0
+var pitch := -0.08
+var enabled := false:
+	set(v):
+		enabled = v
+		release_all()
+var touch_mode := false
+var left_shoulder := false
+var invert_y := false
+var mouse_speed := 0.0024
+var touch_speed := 0.0052
+var bot: Bot
+var touch: TouchPad
+var look_delta := Vector2.ZERO  # this frame, for aim assist
+var _held := 0
+var _latched := 0  # presses shorter than a tick still count
+var _mouse_fire := 0
+
+
+func _ready() -> void:
+	touch_mode = DisplayServer.is_touchscreen_available() and (OS.has_feature("web_ios") or OS.has_feature("web_android")
+		or OS.has_feature("mobile"))
+
+
+func _notification(what: int) -> void:
+	# A phone call or a tab switch must never leave a stick or trigger held down.
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		release_all()
+
+
+func release_all() -> void:
+	_held = 0
+	_latched = 0
+	_mouse_fire = 0
+	move = Vector2.ZERO
+	if touch != null:
+		touch.release_all()
+
+
+func capture_mouse(on: bool) -> void:
+	if touch_mode or bot != null or DisplayServer.get_name() == "headless":
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and not touch_mode:
+		touch_mode = true
+	if event is InputEventKey and not event.echo:
+		if event.pressed and UI_KEYS.has(event.physical_keycode):
+			ui_action.emit(UI_KEYS[event.physical_keycode])
+			return
+		if enabled and event.pressed and event.physical_keycode == KEY_T:
+			left_shoulder = not left_shoulder
+		_button(KEYS.get(event.physical_keycode, 0), event.pressed)
+	elif event is InputEventJoypadButton:
+		if event.pressed and PAD_UI.has(event.button_index):
+			ui_action.emit(PAD_UI[event.button_index])
+			return
+		_button(PAD.get(event.button_index, 0), event.pressed)
+	if not enabled:
+		return
+	if event is InputEventMouseButton and not touch_mode:
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			if event.pressed:
+				capture_mouse(true)
+			return
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_button(Config.B_FIRE, event.pressed)
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			_button(Config.B_AIM, event.pressed)
+		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_latched |= Config.B_SWAP
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		look(event.relative * mouse_speed * (0.55 if _held & Config.B_AIM else 1.0))
+
+
+func look(by: Vector2) -> void:
+	look_delta += by
+	yaw = wrapf(yaw - by.x, -PI, PI)
+	pitch = clampf(pitch - by.y * (-1.0 if invert_y else 1.0), Config.PITCH_MIN, Config.PITCH_MAX)
+
+
+func press(button: int) -> void:
+	_latched |= button
+
+
+func aiming() -> bool:
+	return _buttons_now() & (Config.B_AIM | Config.B_FIRE) != 0
+
+
+func _button(bit: int, down: bool) -> void:
+	if bit == 0 or not enabled:
+		return
+	if down:
+		_held |= bit
+		_latched |= bit
+	else:
+		_held &= ~bit
+
+
+func _process(delta: float) -> void:
+	look_delta = Vector2.ZERO
+	if not enabled:
+		move = Vector2.ZERO
+		return
+	if bot != null:
+		bot.drive(self, delta)
+		return
+	var stick := Vector2(
+		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
+		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+	if touch != null and touch.stick != Vector2.ZERO:
+		stick = touch.stick
+	for pad in Input.get_connected_joypads():
+		var left := Vector2(Input.get_joy_axis(pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y))
+		if left.length() > DEAD_ZONE:
+			stick = left
+		var right := Vector2(Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X), Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y))
+		if right.length() > DEAD_ZONE:
+			look(right * right.length() * 3.2 * delta)
+		_mouse_fire = (Config.B_FIRE if Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > 0.4 else 0) \
+			| (Config.B_AIM if Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT) > 0.4 else 0)
+	if touch != null:
+		look(touch.take_look() * touch_speed)
+	move = stick.limit_length()
+
+
+func _buttons_now() -> int:
+	return _held | _mouse_fire | (touch.buttons if touch != null else 0)
+
+
+func take_buttons() -> int:
+	if not enabled:
+		_latched = 0
+		return Config.B_LEFT_SHOULDER if left_shoulder else 0
+	var out := _buttons_now() | _latched
+	if touch != null:
+		out |= touch.take_taps()
+		if touch.stick.length() > 0.96:
+			out |= Config.B_SPRINT
+	_latched = 0
+	if left_shoulder:
+		out |= Config.B_LEFT_SHOULDER
+	return out & Config.B_MASK

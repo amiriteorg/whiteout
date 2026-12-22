@@ -25,7 +25,9 @@ class Client:
 
 
 var room: Room
+var options := {}  # set by a hosting client instead of the command line
 var code := ""
+var failed := false
 var perf_log := ""
 var _listener := TCPServer.new()
 var _clients: Array[Client] = []
@@ -36,6 +38,7 @@ var _step_us := PackedInt64Array()
 
 func _ready() -> void:
 	var o := Args.parse()
+	o.merge(options, true)
 	code = String(o.get("room", _make_code())).to_upper()
 	perf_log = o.get("perf-log", "")
 	room = Room.new()
@@ -43,19 +46,30 @@ func _ready() -> void:
 	room.case_path = o.get("case", ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json"))
 	room.hold_ticks = int(float(o.get("hold", "90")) * Config.TICK_RATE)
 	room.send.connect(_on_room_send)
-	add_child(room)
+	# Its own physics world, so a hosting client's copy of the valley never collides with the server's.
+	var space := SubViewport.new()
+	space.own_world_3d = true
+	space.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(space)
+	space.add_child(room)
 	if room.case == null:
 		push_error("no case at %s" % room.case_path)
-		get_tree().quit(1)
+		_give_up()
 		return
 	var port := int(o.get("port", "9080"))
 	var bind: String = o.get("bind", "127.0.0.1")
 	var err := _listener.listen(port, bind)
 	if err != OK:
 		push_error("cannot listen on %s:%d (%s)" % [bind, port, error_string(err)])
-		get_tree().quit(1)
+		_give_up()
 		return
 	print("READY ", JSON.stringify({"port": port, "room": code, "build": Config.BUILD}))
+
+
+func _give_up() -> void:
+	failed = true
+	if options.is_empty():
+		get_tree().quit(1)
 
 
 func _process(_delta: float) -> void:
@@ -145,7 +159,7 @@ func _join(client: Client, msg: Dictionary) -> void:
 	if msg.room != code:
 		_reject(client, "bad_room", 4003)
 		return
-	var result := room.join(msg.name, msg.token)
+	var result := room.join(msg.name, msg.token, msg.look)
 	if result.is_empty():
 		_reject(client, "room_full", 4004)
 		return

@@ -3,7 +3,9 @@ class_name WorldBuilder
 
 const LAYOUT := "res://public_content/world_metadata/valley_layout.json"
 const MODELS := "res://assets/models/%s.glb"
-const CELL := 50.0  # scatter is batched per cell so whole quadrants can be frustum-culled
+const CELL := 40.0  # scatter is batched per cell so what is behind the camera or far away costs nothing
+const RANGES := {"grass": 42.0, "shrub": 70.0, "berry": 70.0, "rock": 190.0, "snowbank": 150.0}  # metres; trees switch to LODs instead
+const TREE_NEAR := 62.0
 
 
 class World:
@@ -14,7 +16,9 @@ class World:
 	var spots := {}
 	var enemies: Array = []
 	var wildlife := {}
-	var trees: Array[MultiMeshInstance3D] = []
+	var near_nodes: Array[MultiMeshInstance3D] = []
+	var far_nodes: Array[MeshInstance3D] = []
+	var grass_nodes: Array[MultiMeshInstance3D] = []
 
 
 static func build(parent: Node, visual: bool) -> World:
@@ -53,18 +57,39 @@ static func build(parent: Node, visual: bool) -> World:
 	colliders.collision_layer = Config.LAYER_WORLD
 	colliders.collision_mask = 0
 	world.root.add_child(colliders)
+	var far := {}
 	for model: String in layout.scatter:
 		var entry: Dictionary = layout.scatter[model]
 		if entry.collider != null:
 			_scatter_colliders(colliders, entry)
 		if visual:
-			_scatter_visuals(world.root, model, entry.items)
+			_scatter_visuals(world, model, entry.items, far)
+	for key: Vector2i in far:
+		var node := MeshInstance3D.new()
+		node.name = "far_%d_%d" % [key.x, key.y]
+		node.mesh = far[key].commit()
+		node.material_override = load("res://assets/materials/paint.tres")
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world.root.add_child(node)
+		world.far_nodes.append(node)
+	set_detail(world, 1.0)
 	return world
+
+
+## Moves the near/far switch and the grass distance; called by the quality governor.
+static func set_detail(world: World, amount: float) -> void:
+	for node in world.near_nodes:
+		node.visibility_range_end = TREE_NEAR * amount
+	for node in world.far_nodes:
+		node.visibility_range_begin = TREE_NEAR * amount
+	for node in world.grass_nodes:
+		node.visibility_range_end = RANGES.grass * amount
 
 
 static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -> void:
 	var node: Node3D = (load(MODELS % model) as PackedScene).instantiate()
 	node.transform = at
+	node.name = model
 	root.add_child(node)
 	for body: StaticBody3D in node.find_children("*", "StaticBody3D", true, false):
 		body.collision_layer = Config.LAYER_WORLD
@@ -74,9 +99,26 @@ static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -
 	if not visual:
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			mesh.mesh = null
-	elif model in ["backdrop", "outer", "ice"]:
+	else:
+		paint(node, model)
+	if visual and model in ["backdrop", "outer", "ice"]:
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The GLBs carry vertex colour only; the game decides which painted material each one gets.
+static func paint(node: Node, model: String) -> void:
+	var which := "paint"
+	for rule: Array in [["terrain", "snow_terrain"], ["ice", "ice"], ["spruce", "spruce"], ["birch", "birch"], ["grass", "grass"], ["shrub", "grass"],
+			["berry", "grass"], ["outer", "snow_terrain"], ["backdrop", "backdrop"]]:
+		if model.begins_with(rule[0]):
+			which = rule[1]
+			break
+	var path := "res://assets/materials/%s.tres" % which
+	if ResourceLoader.exists(path):
+		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			var name_ := String(mesh.name)
+			mesh.material_override = load("res://assets/materials/ice.tres" if name_.begins_with("Ice") else ("res://assets/materials/paint.tres" if name_ == "Tracks" else path))
 
 
 static func _item_transform(i: Array) -> Transform3D:
@@ -105,28 +147,62 @@ static func _scatter_colliders(body: StaticBody3D, entry: Dictionary) -> void:
 		body.add_child(node)
 
 
-static func _scatter_visuals(root: Node3D, model: String, items: Array) -> void:
+static func _scatter_visuals(world: World, model: String, items: Array, far: Dictionary) -> void:
 	if items.is_empty():
 		return
-	var scene: Node = (load(MODELS % model) as PackedScene).instantiate()
-	var source: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
-	var small := model.begins_with("grass")
+	var source := _first_mesh(model)
+	var tree := ResourceLoader.exists(MODELS % (model + "_lod"))
+	var far_mesh: Mesh = null
+	if tree:
+		var lod := _first_mesh(model + "_lod")
+		far_mesh = lod.mesh
+		lod.free()
+	var reach := 0.0
+	for prefix: String in RANGES:
+		if model.begins_with(prefix):
+			reach = RANGES[prefix]
 	var cells := {}
 	for i: Array in items:
 		var key := Vector2i(floori(i[0] / CELL), floori(i[2] / CELL))
 		cells.get_or_add(key, []).append(_item_transform(i))
 	for key: Vector2i in cells:
+		# The node sits at the cell's centre so visibility ranges measure from there.
+		var middle := Vector3.ZERO
+		for t: Transform3D in cells[key]:
+			middle += t.origin
+		middle /= cells[key].size()
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
 		multi.mesh = source.mesh
 		multi.instance_count = cells[key].size()
 		for n in multi.instance_count:
-			multi.set_instance_transform(n, cells[key][n])
+			var t: Transform3D = cells[key][n]
+			multi.set_instance_transform(n, Transform3D(t.basis, t.origin - middle))
+			if tree:
+				if not far.has(key):
+					far[key] = SurfaceTool.new()
+				(far[key] as SurfaceTool).append_from(far_mesh, 0, t)
 		var node := MultiMeshInstance3D.new()
 		node.name = "%s_%d_%d" % [model, key.x, key.y]
 		node.multimesh = multi
+		node.position = middle
 		node.material_override = source.material_override
-		if small:
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(node)
+		if tree:
+			world.near_nodes.append(node)
+		elif reach > 0.0:
+			node.visibility_range_end = reach
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if model.begins_with("rock") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if model.begins_with("grass"):
+				world.grass_nodes.append(node)
+		world.root.add_child(node)
+	source.free()
+
+
+static func _first_mesh(model: String) -> MeshInstance3D:
+	var scene: Node = (load(MODELS % model) as PackedScene).instantiate()
+	paint(scene, model)
+	var found: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
+	found.owner = null
+	found.get_parent().remove_child(found)
 	scene.free()
+	return found

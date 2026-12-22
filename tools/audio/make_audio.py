@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Synthesises every sound in the game from noise and sine waves. Standard library only, original work, deterministic.
+Usage: python3 tools/audio/make_audio.py   (writes 22.05 kHz mono WAV files to game/assets/audio)"""
+import math
+import random
+import struct
+import wave
+from pathlib import Path
+
+RATE = 22050
+OUT = Path(__file__).resolve().parents[2] / "game" / "assets" / "audio"
+rng = random.Random(1412)
+
+
+def save(name, data, peak=0.85):
+    top = max(1e-6, max(abs(x) for x in data))
+    with wave.open(str(OUT / f"{name}.wav"), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(RATE)
+        f.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, x / top * peak)) * 32767)) for x in data))
+
+
+def noise(n):
+    return [rng.uniform(-1, 1) for _ in range(n)]
+
+
+def lowpass(x, cutoff):
+    """One-pole; cutoff is a number or a function of time in seconds."""
+    y, out = 0.0, []
+    for i, v in enumerate(x):
+        c = cutoff(i / RATE) if callable(cutoff) else cutoff
+        a = 1 - math.exp(-2 * math.pi * c / RATE)
+        y += a * (v - y)
+        out.append(y)
+    return out
+
+
+def highpass(x, cutoff):
+    return [a - b for a, b in zip(x, lowpass(x, cutoff))]
+
+
+def band(x, lo, hi):
+    return highpass(lowpass(lowpass(x, hi), hi), lo)
+
+
+def env(x, attack, decay):
+    return [v * min(1, i / RATE / attack) * math.exp(-max(0, i / RATE - attack) / decay) for i, v in enumerate(x)]
+
+
+def mix(*parts):
+    n = max(len(p) for p in parts)
+    return [sum(p[i] for p in parts if i < len(p)) for i in range(n)]
+
+
+def gain(x, g):
+    return [v * g for v in x]
+
+
+def sweep(f0, f1, dur, curve=1.0):
+    out, phase = [], 0.0
+    n = int(dur * RATE)
+    for i in range(n):
+        f = f0 + (f1 - f0) * (i / n) ** curve
+        phase += 2 * math.pi * f / RATE
+        out.append(math.sin(phase))
+    return out
+
+
+def loop(x, fade):
+    """Crossfades the tail into the head so the file loops without a seam."""
+    n = int(fade * RATE)
+    head = x[:n]
+    body = x[n:-n]
+    tail = x[-n:]
+    joint = [t * math.cos(i / n * math.pi / 2) + h * math.sin(i / n * math.pi / 2) for i, (t, h) in enumerate(zip(tail, head))]
+    return body + joint
+
+
+def reverb(x, seconds, wet=0.3):
+    out = x + [0.0] * int(seconds * RATE)
+    for delay, g in ((0.0297, 0.77), (0.0371, 0.74), (0.0411, 0.71), (0.0437, 0.69)):
+        d = int(delay * RATE)
+        line = list(x) + [0.0] * int(seconds * RATE)
+        for i in range(d, len(line)):
+            line[i] += line[i - d] * g
+        for i, v in enumerate(line):
+            out[i] += v * wet * 0.25
+    return out
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    s = lambda t: int(t * RATE)
+
+    wind = lowpass(lowpass(noise(s(13)), lambda t: 420 + 260 * math.sin(t * 0.97) + 150 * math.sin(t * 2.3)), 900)
+    whistle = band(noise(s(13)), 520, 640)
+    save("wind", loop(mix(wind, [v * 0.5 * max(0, math.sin(i / RATE * 0.6)) for i, v in enumerate(whistle)]), 2.0), 0.7)
+    save("storm", loop(mix(lowpass(noise(s(9)), lambda t: 900 + 500 * math.sin(t * 1.7) + 250 * math.sin(t * 4.1)), gain(band(noise(s(9)), 700, 900), 0.6)), 1.5), 0.8)
+    save("rush", loop(band(noise(s(5)), 250, 1500), 1.0), 0.7)
+
+    for i in range(4):  # snow: a crunch of many small grains
+        n = s(0.2)
+        grain = [v * (1 if rng.random() < 0.22 else 0.12) for v in noise(n)]
+        save(f"step_snow_{i}", env(mix(band(grain, 700 + 120 * i, 4200), gain(lowpass(noise(n), 210), 1.2)), 0.012, 0.055), 0.6)
+    for i in range(3):
+        n = s(0.16)
+        save(f"step_ice_{i}", env(mix(band(noise(n), 1700, 5200), gain(sweep(1250 + 160 * i, 900, 0.16), 0.25)), 0.002, 0.03), 0.5)
+    save("jump", env(band(noise(s(0.25)), 300, 1700), 0.02, 0.07), 0.45)
+    save("land", env(mix(lowpass(noise(s(0.35)), 260), gain(band(noise(s(0.35)), 800, 3500), 0.35)), 0.004, 0.08), 0.8)
+    save("air_jump", env(mix(band(noise(s(0.5)), 500, 2600), gain(sweep(420, 880, 0.5), 0.25)), 0.03, 0.14), 0.6)
+    save("dash", env(lowpass(noise(s(0.6)), lambda t: 5200 * math.exp(-t * 6) + 250), 0.015, 0.17), 0.75)
+    save("wings", env(mix(lowpass(noise(s(0.6)), lambda t: 300 + 2600 * min(1, t * 6)), gain(band(noise(s(0.6)), 1500, 4000), 0.3)), 0.05, 0.16), 0.7)
+    save("flap", env(lowpass(noise(s(0.45)), lambda t: 1500 * math.exp(-t * 7) + 160), 0.045, 0.11), 0.8)
+    save("slide", loop(band([v * (1 if rng.random() < 0.5 else 0.3) for v in noise(s(2.4))], 500, 3200), 0.5), 0.5)
+
+    shot = mix(env(noise(s(0.5)), 0.0008, 0.035), gain(env(sweep(260, 55, 0.5, 0.4), 0.001, 0.09), 1.3))
+    save("shot_burst", reverb(shot, 0.5, 0.25), 0.8)
+    heavy = mix(env(noise(s(0.9)), 0.0008, 0.06), gain(env(sweep(190, 32, 0.9, 0.35), 0.001, 0.2), 1.8))
+    save("shot_rifle", reverb(heavy, 1.6, 0.5), 0.95)
+    save("reload", mix(env(band(noise(s(0.8)), 1800, 5000), 0.001, 0.018), [0.0] * s(0.42) + gain(env(band(noise(s(0.2)), 900, 4000), 0.001, 0.025), 1.2)), 0.5)
+    save("hit_stone", env(mix(band(noise(s(0.3)), 900, 5000), gain(sweep(680, 420, 0.3), 0.6)), 0.001, 0.05), 0.7)
+    save("hurt", env(mix(lowpass(noise(s(0.4)), 500), sweep(150, 60, 0.4)), 0.003, 0.1), 0.85)
+    save("down", reverb(env(mix(lowpass(noise(s(1.2)), 700), gain(sweep(220, 50, 1.2, 0.5), 0.6)), 0.01, 0.35), 1.0, 0.4), 0.8)
+
+    tone = []  # the relay: two low sines beating slowly, with a throat to it
+    for i in range(s(8)):
+        t = i / RATE
+        tone.append(math.sin(2 * math.pi * 55 * t) + 0.8 * math.sin(2 * math.pi * 55.5 * t) + 0.35 * math.sin(2 * math.pi * 110.25 * t) * (0.6 + 0.4 * math.sin(2 * math.pi * 0.25 * t)) + 0.12 * math.sin(2 * math.pi * 165.5 * t))
+    save("relay_tone", loop(tone, 1.0), 0.7)
+    stare = []
+    for i in range(s(2.6)):  # something has noticed you
+        t = i / RATE
+        e = min(1, t / 0.7) * math.exp(-max(0, t - 0.7) / 0.6)
+        stare.append(e * (math.sin(2 * math.pi * (196 + 4 * math.sin(t * 9)) * t) * 0.5 + math.sin(2 * math.pi * 207.6 * t) * 0.5 + rng.uniform(-1, 1) * 0.05))
+    save("notice", reverb(stare, 1.2, 0.5), 0.6)
+    save("wake", reverb(env(mix(sweep(48, 74, 1.6), gain(band(noise(s(1.6)), 200, 900), 0.5)), 0.25, 0.5), 1.0, 0.5), 0.9)
+    save("throw", env(lowpass(noise(s(0.5)), lambda t: 700 + 3800 * math.exp(-((t - 0.12) * 12) ** 2)), 0.06, 0.12), 0.7)
+    save("shatter", env(mix(*[gain(env(sweep(f, f * 0.97, 0.7), 0.001, 0.04 + 0.1 * rng.random()), 0.5) for f in (1870, 2433, 3120, 3981, 5210)], env(highpass(noise(s(0.3)), 2500), 0.001, 0.04)), 0.001, 0.25), 0.55)
+
+    def bell(freqs, decay, dur):
+        return mix(*[[g * math.sin(2 * math.pi * f * i / RATE) * math.exp(-i / RATE / (decay / (k + 1) ** 0.6)) for i in range(s(dur))] for k, (f, g) in enumerate(freqs)])
+    save("clue", reverb(mix(bell([(587.3, 1), (1174.6, 0.3), (1763, 0.12)], 0.5, 1.4), [0.0] * s(0.14) + bell([(880, 0.8), (1760, 0.2)], 0.6, 1.4)), 1.2, 0.4), 0.55)
+    save("sight", reverb(mix(bell([(293.7, 1), (440, 0.7), (659.3, 0.4)], 1.1, 2.4), env(band(noise(s(2)), 1500, 5000), 0.4, 0.4)), 1.4, 0.5), 0.6)
+    save("ui", bell([(740, 1), (1480, 0.2)], 0.05, 0.16), 0.3)
+    save("bell", reverb(bell([(174.6, 1), (349.8, 0.6), (416, 0.45), (524, 0.3), (698, 0.18)], 2.6, 6.0), 2.5, 0.5), 0.6)
+    save("howl", reverb([math.sin(2 * math.pi * (310 + 150 * math.sin(min(1, i / RATE / 0.9) * math.pi / 2)) * i / RATE * (1 if i / RATE < 2 else 1)) * min(1, i / RATE / 0.35) * max(0, 1 - i / RATE / 2.8) for i in range(s(2.8))], 2.2, 0.8), 0.35)
+    creak = []
+    for i in range(s(1.8)):
+        t = i / RATE
+        creak.append(math.sin(2 * math.pi * (95 - 28 * t) * t + 5 * math.sin(2 * math.pi * 7 * t)) * math.exp(-t * 2.2) + rng.uniform(-1, 1) * 0.04 * math.exp(-t * 6))
+    save("ice_creak", reverb(creak, 2.0, 0.8), 0.6)
+
+    # Music: slow suspended chords in D minor, bowed-glass timbre. One calm bed and one uneasy bed of equal length.
+    def pad(chords, seconds, detune, bright):
+        total = [0.0] * s(seconds * len(chords))
+        for c, notes in enumerate(chords):
+            start = s(seconds * c)
+            length = s(seconds * 1.5)
+            for note in notes:
+                f = 440 * 2 ** ((note - 69) / 12)
+                for d in (-detune, detune):
+                    phase = rng.random() * 6.28
+                    for i in range(length):
+                        t = i / RATE
+                        e = math.sin(math.pi * i / length) ** 1.4
+                        w = 2 * math.pi * f * (1 + d) * t + phase
+                        total[(start + i) % len(total)] += e * (math.sin(w) + bright * math.sin(2 * w) + bright * 0.4 * math.sin(3 * w)) * (0.5 if note > 60 else 0.8)
+        return total
+    save("music_calm", pad([(38, 57, 62, 65), (34, 58, 62, 65), (41, 57, 60, 67), (36, 55, 62, 64)], 7.0, 0.0016, 0.16), 0.6)
+    save("music_dread", pad([(38, 50, 56, 63), (37, 49, 56, 62), (38, 50, 57, 63), (36, 48, 54, 61)], 7.0, 0.0034, 0.28), 0.6)
+
+
+if __name__ == "__main__":
+    main()
+    files = sorted(OUT.glob("*.wav"))
+    print(f"{len(files)} files, {sum(f.stat().st_size for f in files) / 1e6:.1f} MB")
