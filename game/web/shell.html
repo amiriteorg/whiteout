@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#28333e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Whiteout</title>
+<style>
+:root { color-scheme: dark; --l: env(safe-area-inset-left, 0px); --t: env(safe-area-inset-top, 0px); --r: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #28333e; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
+#insets { position: fixed; visibility: hidden; padding: var(--t) var(--r) var(--b) var(--l); }
+#cover { position: fixed; inset: 0; display: grid; align-content: end; padding: calc(8vh + var(--b)) calc(7vw + var(--r)) calc(10vh + var(--b)) calc(7vw + var(--l)); color: #fff1d8; font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif; background: linear-gradient(#5a6694 0%, #a998c4 46%, #f0b9ac 66%, #e9eaf0 66.2%, #b9c0dc 100%); transition: opacity .7s ease; }
+#cover.gone { opacity: 0; pointer-events: none; }
+#cover svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#words { position: relative; max-width: 34rem; }
+h1 { margin: 0 0 .2em; font-weight: 400; font-size: clamp(2.6rem, 9vh, 5rem); letter-spacing: .01em; color: #28333e; }
+p { margin: 0 0 1.2em; font-size: 1.1rem; line-height: 1.5; color: #28333e; }
+#track { height: 3px; background: rgba(40, 51, 62, .22); }
+#bar { height: 100%; width: 100%; background: #b6503a; transform: scaleX(0); transform-origin: left; transition: transform .2s linear; }
+#turn { display: none; position: fixed; inset: 0; place-items: center; padding: 2rem; text-align: center; color: #fff1d8; background: rgba(40, 51, 62, .94); font: 1.25rem/1.5 Palatino, Georgia, serif; }
+@media (orientation: portrait) and (pointer: coarse) { #turn { display: grid; } }
+@media (prefers-reduced-motion: reduce) { #cover, #bar { transition: none; } }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Your browser can't show this game. It needs WebGL 2.</canvas>
+<div id="insets"></div>
+<div id="cover">
+	<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+		<path d="M0 60 22 44 34 51 58 27 70 38 82 31 104 55 122 46 160 60Z" fill="#7d7fae"/>
+		<path d="M58 27 70 38 66 46 76 60H40L50 44Z" fill="#c98f7f"/>
+		<path d="M0 60C40 56 90 58 160 59V90H0Z" fill="#e4e2f0"/>
+		<path d="m128 78 6-9h-3l5-8h-2l4-8 4 8h-2l5 8h-3l6 9Z" fill="#2f4c4b"/>
+		<path d="m142 82 5-7h-2l4-7h-2l3-6 3 6h-2l4 7h-2l5 7Z" fill="#395a58"/>
+	</svg>
+	<div id="words"><h1>Whiteout</h1><p id="say" role="status">Snow is still settling.</p><div id="track"><div id="bar"></div></div></div>
+</div>
+<div id="turn">Turn your phone sideways.</div>
+<script src="$GODOT_URL"></script>
+<script>
+(() => {
+	const config = $GODOT_CONFIG;
+	const $ = (id) => document.getElementById(id);
+	const canvas = $("canvas"), say = (text) => ($("say").textContent = text);
+	const perf = (window.whiteoutPerf = { start: performance.now(), loaded: 0, playable: 0, lost: 0 });
+
+	// Safe areas, read by the game: left,top,right,bottom,width in CSS pixels.
+	window.whiteoutInsets = () => {
+		const s = getComputedStyle($("insets"));
+		return [s.paddingLeft, s.paddingTop, s.paddingRight, s.paddingBottom].map(parseFloat).concat(innerWidth).join(",");
+	};
+	// The game calls this once its first real frame is up.
+	window.whiteoutReady = () => {
+		if (perf.playable) return;
+		perf.playable = performance.now();
+		$("cover").classList.add("gone");
+		setTimeout(() => $("cover").remove(), 900);
+	};
+
+	// iOS lets a page make sound only from inside a touch; the engine's own resume can miss the first one.
+	const contexts = [];
+	for (const name of ["AudioContext", "webkitAudioContext"]) {
+		const Real = window[name];
+		if (Real) window[name] = class extends Real { constructor(...a) { super(...a); contexts.push(this); } };
+	}
+	const wake = () => contexts.forEach((c) => c.state !== "running" && c.resume().catch(() => {}));
+	for (const e of ["touchend", "pointerup", "keydown"]) addEventListener(e, wake, { passive: true });
+	document.addEventListener("visibilitychange", () => document.hidden || wake());
+
+	for (const e of ["gesturestart", "contextmenu", "dblclick"]) document.addEventListener(e, (v) => v.preventDefault());
+	document.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+	canvas.addEventListener("webglcontextlost", (e) => {
+		e.preventDefault();
+		perf.lost++;
+		// A lost context can't be repaired in place. The seat is held, so a reload walks straight back in.
+		setTimeout(() => location.reload(), 600);
+	});
+
+	const missing = Engine.getMissingFeatures({ threads: false });
+	if (missing.length) return say("This browser can't run the game: " + missing.join(", "));
+	new Engine(config).startGame({
+		onProgress(now, total) {
+			if (total > 0) $("bar").style.transform = `scaleX(${Math.min(now / total, 1)})`;
+			if (total > 0 && now >= total && !perf.loaded) { perf.loaded = performance.now(); say("Lighting the fires."); }
+		},
+	}).catch((e) => { say("The game couldn't start. Reload the page to try again."); console.error(e); });
+})();
+</script>
+</body>
+</html>

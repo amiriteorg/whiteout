@@ -52,6 +52,7 @@ var _report_in := 10.0
 var _goal := {}
 var _friend_down := -1
 var _req := 0
+var _frames := 0
 
 
 func _ready() -> void:
@@ -112,6 +113,8 @@ func _ready() -> void:
 	_boot_ms = Time.get_ticks_msec()
 	if options.has("solo"):
 		_start_host(options.get("name", "Ranger"), int(options.get("look", "0")), "127.0.0.1")
+	elif screens.web and _resume_seat():
+		pass
 	elif options.has("join") or (screens.web and options.has("bot")):
 		_join(options.get("name", "Ranger"), int(options.get("look", "0")), String(options.get("room", "")).to_upper(), options.get("join", ""))
 	else:
@@ -167,7 +170,30 @@ func _join(who: String, look: int, code: String, address: String) -> void:
 	net.open(url, code, who, look)
 
 
+## Web only: a page that reloads, or that iOS threw away, comes back to its own seat. Lasts as long as the tab.
+func _remember_seat() -> void:
+	if screens.web:
+		var seat := JSON.stringify({"room": net.room, "name": net.player_name, "look": net.look, "token": net.token})
+		JavaScriptBridge.eval("sessionStorage.setItem('whiteout-seat',%s)" % JSON.stringify(seat), true)
+
+
+func _forget_seat() -> void:
+	if screens.web:
+		JavaScriptBridge.eval("sessionStorage.removeItem('whiteout-seat')", true)
+
+
+func _resume_seat() -> bool:
+	var raw: Variant = JavaScriptBridge.eval("sessionStorage.getItem('whiteout-seat')", true)
+	var seat: Variant = JSON.parse_string(raw) if raw is String else null
+	if not seat is Dictionary or not seat.has_all(["room", "name", "look", "token"]):
+		return false
+	net.token = seat.token
+	_join(seat.name, int(seat.look), seat.room, "")
+	return true
+
+
 func _leave() -> void:
+	_forget_seat()
 	net.leave()
 	for id: int in avatars.keys():
 		avatars[id].queue_free()
@@ -189,10 +215,12 @@ func _on_status(state: NetClient.State, detail: String) -> void:
 	match state:
 		NetClient.State.JOINED:
 			hud.connection = ""
+			_remember_seat()
 		NetClient.State.RETRYING:
 			hud.connection = "Lost the others. Finding them again…" if _started else ""
 			input.release_all()
 		NetClient.State.FAILED:
+			_forget_seat()
 			_title(ERRORS.get(detail, "The connection was lost."))
 
 
@@ -537,6 +565,9 @@ func _render_tick() -> float:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_frames += 1
+	if _frames == 3 and OS.has_feature("web"):
+		JavaScriptBridge.eval("window.whiteoutReady&&window.whiteoutReady()", true)
 	_notice_wait = maxf(_notice_wait - delta, 0.0)
 	input.mouse_speed = 0.0024 * screens.settings.sensitivity
 	input.touch_speed = 0.0052 * screens.settings.sensitivity

@@ -84,7 +84,8 @@ func _process(delta: float) -> void:
 		WebSocketPeer.STATE_OPEN:
 			if not _joined_sent:
 				_joined_sent = true
-				_ws.set_no_delay(true)
+				if not OS.has_feature("web"):
+					_ws.set_no_delay(true)
 				_queue(Protocol.encode("join", {"room": room, "name": player_name, "build": Config.BUILD, "token": token, "look": look}))
 			while _ws != null and _ws.get_available_packet_count() > 0:
 				var packet := _ws.get_packet()

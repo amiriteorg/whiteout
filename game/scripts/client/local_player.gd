@@ -14,12 +14,14 @@ var ready_to_play := false
 var downed := false
 var corrections := 0
 var worst_correction := 0.0
+var trace := false  # tests: say what differed
 var view_position := Vector3.ZERO  # smoothed for rendering
 var _previous := Vector3.ZERO
 var _error := Vector3.ZERO
 var _seq := 0
 var _pending: Array[Array] = []  # [command, motor after it, weapon after it]
 var _outbox: Array = []
+var _verdict: Array = []  # newest [ack, motor, weapon] from the server, waiting for the next physics tick
 
 
 func _init() -> void:
@@ -31,10 +33,14 @@ func begin(at_seq: int) -> void:
 	_seq = maxi(_seq, at_seq)
 	_pending.clear()
 	_outbox.clear()
+	_verdict = []
 	ready_to_play = false  # the first snapshot places us
 
 
 func tick(input: InputHub, net: NetClient, render_tick: float) -> void:
+	if not _verdict.is_empty():
+		_settle(_verdict[0], _verdict[1], _verdict[2])
+		_verdict = []
 	if not ready_to_play:
 		return
 	_seq += 1
@@ -55,7 +61,13 @@ func tick(input: InputHub, net: NetClient, render_tick: float) -> void:
 		_outbox = []
 
 
+## Snapshots arrive during render frames, but replaying moves there would use the render frame's time step: move_and_slide
+## takes its delta from the engine. So the verdict waits for the next physics tick.
 func reconcile(ack: int, me: Array, wp: Array) -> void:
+	_verdict = [ack, me, wp]
+
+
+func _settle(ack: int, me: Array, wp: Array) -> void:
 	var truth := PlayerMotor.MotorState.unpack(me)
 	if not ready_to_play:
 		motor = truth
@@ -71,6 +83,8 @@ func reconcile(ack: int, me: Array, wp: Array) -> void:
 	if not predicted.is_empty() and predicted[0][0] == ack and not truth.differs(predicted[1]) \
 			and predicted[2][0] == int(wp[0]) and predicted[2][1] == int(wp[1]) and predicted[2][2] == int(wp[2]):
 		return
+	if trace:
+		print("correction at %d: %s" % [ack, "nothing pending" if predicted.is_empty() else "\n  truth %s %s\n  guess %s %s" % [me, wp, predicted[1].pack(), predicted[2]]])
 	var before := motor.pos
 	motor = truth
 	weapon.restore(wp)
