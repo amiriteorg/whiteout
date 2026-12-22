@@ -4316,7 +4316,7 @@
   },
   "wings": {
    "bones": 19,
-   "bytes": 213244,
+   "bytes": 222512,
    "clips": {
     "flap": {
      "duration": 0.5,
@@ -4342,9 +4342,169 @@
    "kind": "wings",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "d366d5e72a40cdc3bd7363b60cddf3085b90221719a17035ccd1ad864eb6ea68",
-   "triangles": 1484,
-   "vertices": 3278
+   "sha256": "a5abae66edc40fbc4d2444a05577b34c6232ca799dd6d736d54e9393c5b89c07",
+   "triangles": 1576,
+   "vertices": 3404
+  },
+  "wings_aurora": {
+   "bones": 19,
+   "bytes": 174384,
+   "clips": {
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "fold": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "unfold": {
+     "duration": 0.3,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/wings_aurora.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "wings_aurora",
+   "kind": "wings",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "dc2c5be17de4351e9b1152432a170e346032a60430ea048c216ffa5d28a273fa",
+   "triangles": 1130,
+   "vertices": 2456
+  },
+  "wings_crystal": {
+   "bones": 19,
+   "bytes": 215444,
+   "clips": {
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "fold": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "unfold": {
+     "duration": 0.3,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/wings_crystal.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "wings_crystal",
+   "kind": "wings",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "378375c533c12cd54c15d2ff8dc071954826415c50a1d2c90f962a01e7461ac4",
+   "triangles": 1332,
+   "vertices": 3286
+  },
+  "wings_moth": {
+   "bones": 19,
+   "bytes": 269460,
+   "clips": {
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "fold": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "unfold": {
+     "duration": 0.3,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/wings_moth.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "wings_moth",
+   "kind": "wings",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "3a35aada74665fc5f2dc2e5009a62bb83919822b8094518204e754e2d5cb882c",
+   "triangles": 1729,
+   "vertices": 4363
+  },
+  "wings_owl": {
+   "bones": 19,
+   "bytes": 261380,
+   "clips": {
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "fold": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "unfold": {
+     "duration": 0.3,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/wings_owl.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "wings_owl",
+   "kind": "wings",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "4be141c3a43246c3b3cca5db850f6212073d179de8766d067fb083618a611438",
+   "triangles": 1788,
+   "vertices": 4186
+  },
+  "wings_raven": {
+   "bones": 19,
+   "bytes": 230528,
+   "clips": {
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "fold": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "unfold": {
+     "duration": 0.3,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/wings_raven.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "wings_raven",
+   "kind": "wings",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "49505ca2baf969ce14417e8680f5c72dc4a6df181c829b58a9fecfebd36dd112",
+   "triangles": 1462,
+   "vertices": 3584
   },
   "wolf": {
    "bones": 28,
@@ -4415,7 +4575,7 @@
   "faces": "d20: the turn (x, y, z, w) that puts this number on top, upright for a viewer who looks from +Z",
   "flight": "glide_l, glide_r, glide_dive and glide_flare blend with glide; they bank and pitch the chest and so the wings on back_socket by themselves: about 25 degrees of bank, 47 nose down, 14 nose up. Do not add the same turn to the model",
   "hands": "short_bow, shield and lantern go on hand_socket_l, everything else on hand_socket_r; arrow and bolt go on the bone `string` of their weapon",
-  "hang": "wings.glb goes on back_socket; in hang, glide and flap the fists are 0.27 m to each side, 0.60 up and 0.34 forward of it, chest axes",
+  "hang": "a set of wings goes on back_socket; in hang, glide and flap the fists are 0.27 m to each side, 0.60 up and 0.34 forward of it, chest axes",
   "lantern": "lantern.glb hangs along -X, because the back of the left hand is up in the clip `lantern`; turn it 90 degrees about Z to stand it upright in the world. All of it hangs on the bone swing, which turns about the bail: play its clip swing in step with lantern, or drive the bone so that its -X stays plumb while the bearer runs. Flame is the place for the light and follows the bone",
   "lid": "chest: turn the node Lid by up to -100 degrees about X to open it",
   "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
@@ -4427,7 +4587,8 @@
   "speed": "m/s the clip was made for; play at speed/speed to keep feet planted",
   "staff": "lamp_staff goes on orm's hand_socket_r in every clip and is never put away: its tip stands on the snow in idle, idle_look, talk, talk_b, interact, sit, sit_fire, lean, point, laugh, downed and revive, and is set down with the left foot in walk. Bone stone: turn it to let the amber swing; Flame is where the light sits and follows it",
   "string": "short_bow/draw runs in step with bow_draw and is linear: scrub both to the same second. It stays at 0.65 s during bow_aim and goes to 0 when bow_loose starts. crossbow/reload runs in step with crossbow_reload; its last frame is the spanned bow, its first the loosed one",
-  "upper": "bow_*, crossbow_*, staff_*, axe_*, shield_* and lantern start and end in the plain stance from the hips down; lay them over the legs with spine, chest, neck, head, both arms, hand_socket_l/r and finger_l/r_1/2"
+  "upper": "bow_*, crossbow_*, staff_*, axe_*, shield_* and lantern start and end in the plain stance from the hips down; lay them over the legs with spine, chest, neck, head, both arms, hand_socket_l/r and finger_l/r_1/2",
+  "wings": "six sets with the same bones and clips: wings (birch and cloth), wings_crystal, wings_owl, wings_raven, wings_moth, wings_aurora. The last frame of fold is the shut set, worn on the back: hold it to show the wings while walking, instead of hiding them. The grips on bone grip meet the fists and are drawn in when shut"
  },
  "version": 1
 }

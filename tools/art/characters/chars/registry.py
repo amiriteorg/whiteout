@@ -1,14 +1,14 @@
 """What exists and how to build it."""
 import os
 import numpy as np
-from . import players, others, newcomers, gear, arsenal, wildlife, clips, combat, feats, elder, clearance, export
+from . import players, others, newcomers, gear, arsenal, wildlife, clips, combat, feats, elder, wingsets, clearance, export
 
 PEOPLE = {f.__name__: f for f in (players.scout, players.tracker, players.courier, players.ranger, others.mira, others.ivar, others.runa, others.soren, others.aksel, others.sentinel, others.warden, newcomers.orm, newcomers.edda, newcomers.tor)}
 WEAPONS = {"launcher": gear.launcher, "longbow_rifle": gear.longbow_rifle}
 ANIMALS = wildlife.ALL
 ARMS = dict(arsenal.STATIC, **arsenal.SKINNED)
 PROPS = ("chest", "d20")
-ALL = list(PEOPLE) + ["wings"] + list(WEAPONS) + list(ARMS) + list(PROPS) + list(ANIMALS)
+ALL = list(PEOPLE) + list(wingsets.ALL) + list(WEAPONS) + list(ARMS) + list(PROPS) + list(ANIMALS)
 
 
 def _info(cl, speeds=None, events=None, paths={}):
@@ -32,8 +32,8 @@ def build(name, out, only=None):
         info["clips"] = _info(cl, clips.GROUND_SPEED, dict(combat.EVENTS, **feats.EVENTS, **elder.EVENTS), feats.PATHS)
         info["report"] = {k: {a: round(float(b), 4) for a, b in c["rep"].items()} for k, c in cl.items()}
         info["kind"] = "person"
-    elif name == "wings":
-        sk, S, cl = gear.wings()
+    elif name in wingsets.ALL:
+        sk, S, cl = wingsets.ALL[name]()
         S.finish(seed=seed)
         info = export.skinned(path, name, S, sk, cl, ao=dict(ao=False))
         info["clips"] = _info(cl)

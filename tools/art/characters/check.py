@@ -44,7 +44,7 @@ ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axi
     "lantern": (1200, ["Flame"], ["swing"], {"swing": 2.4}, None), "chest": (1200, ["Lid"], [], {}, None), "d20": (1200, [], [], {}, None)}
 SEAT, BAR = (0, .80, 0), (.27, .60, .34)               # hips bone while riding; left fist from back_socket, chest axes, right is mirrored
 SPEED = {"walk": (2.8, 0), "run": (4.7, 0), "sprint": (6.5, 0), "walk_back": (2.6, 180), "strafe_l": (2.6, 90), "strafe_r": (2.6, -90)}
-WINGS = dict(bones=["wing_%s_%d" % (s, i) for s in "lr" for i in (1, 2, 3)], clips=["fold", "unfold", "glide", "flap"], loops=["glide"], fixed={"fold": .3, "unfold": .3, "flap": .5})
+WINGS = dict(sets="wings wings_crystal wings_owl wings_raven wings_moth wings_aurora".split(), bones=["wing_%s_%d" % (s, i) for s in "lr" for i in (1, 2, 3)], clips=["fold", "unfold", "glide", "flap"], loops=["glide"], fixed={"fold": .3, "unfold": .3, "flap": .5})
 GROUND = "idle look walk run jump".split()
 WILD = {a: GROUND + (["howl", "growl", "bite"] if a == "wolf" else []) for a in ("reindeer", "reindeer_cow", "fox", "hare", "wolf")}
 WILD.update({a: "idle hop takeoff fly soar".split() for a in ("raven", "eagle")})
@@ -360,6 +360,51 @@ def elder(name, g, staff):
     return "staff stands within %.0f mm, walks within %.1f%%, lowest %+.0f mm" % (worst, e, low * 1000)
 
 
+def winged(n, g, at):
+    """Open, a set spans 3.6 to 5 m; shut, it hangs behind the back, no wider than 1.3 m, off the snow and not over the head. Every clip begins where the
+    one before it ends, and the grips lie where the fists are."""
+    sk = g.j["skins"][0]
+    ib = g.acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
+    P = np.c_[at["POSITION"], np.ones(len(at["POSITION"]))]
+    J, Wt = at["JOINTS_0"].astype(int), at["WEIGHTS_0"] / at["WEIGHTS_0"].sum(1, keepdims=True)
+
+    def shape(c, end):
+        T, tr = g.clip(c)
+        f = posed(g, tr, T if end else 0.0)
+        A = np.array([f(j) @ b for j, b in zip(sk["joints"], ib)])
+        return np.einsum("nk,nkab,nb->na", Wt, A[J], P)[:, :3], f
+    op, f = shape("glide", 0)
+    shut, _ = shape("fold", 1)
+    for a, b in ((("fold", 0), ("glide", 0)), (("unfold", 0), ("fold", 1)), (("unfold", 1), ("glide", 0)), (("flap", 0), ("glide", 0)), (("flap", 1), ("glide", 0))):
+        d = np.abs(shape(*a)[0] - shape(*b)[0]).max()
+        if d > .004:
+            bad("%s: %s and %s do not meet, %.0f mm" % (n, a, b, d * 1000))
+    span, wide = np.ptp(op[:, 0]), np.ptp(shut[:, 0])
+    if not 3.6 <= span <= 5.0:
+        bad("%s: spans %.2f m open (want 3.6 to 5)" % (n, span))
+    if wide > 1.3 or shut[:, 1].min() < -1.15 or shut[:, 1].max() > .45 or shut[:, 2].max() > .05:
+        bad("%s: shut it is %.2f m wide, from %.2f to %.2f up and to %.2f forward of back_socket" % (n, wide, shut[:, 1].min(), shut[:, 1].max(), shut[:, 2].max()))
+    q = f(g.id["grip"])[:3, 3]
+    if np.linalg.norm(q - [0, .60, .34]) > .02:
+        bad("%s: grips at %s, not at the fists" % (n, np.round(q, 3)))
+    return "open %.2f m, shut %.2f m wide, hangs %.2f m" % (span, wide, -shut[:, 1].min())
+
+
+def posed(g, tr, t):
+    """pose(), with the scale tracks that only the wings have."""
+    M = {}
+
+    def m(i):
+        if i not in M:
+            n = g.nodes[i]
+            x = np.eye(4)
+            x[:3, :3] = qmat(key(tr, (i, "rotation"), t, n.get("rotation", [0, 0, 0, 1]))) * key(tr, (i, "scale"), t, n.get("scale", [1, 1, 1]))
+            x[:3, 3] = key(tr, (i, "translation"), t, n.get("translation", [0, 0, 0]))
+            M[i] = (m(g.par[i]) @ x) if i in g.par else x
+        return M[i]
+    return m
+
+
 def common(name, path, lo, hi, meshes=1):
     if not os.path.exists(path):
         bad("%s: file missing" % name)
@@ -474,14 +519,15 @@ for n in PEOPLE:
         if set(ARMS) <= set(WG):
             o.append("grips within %.0f mm" % armed(n, g, WG))
     print("%-14s %6d %6d %6.2f  %s" % (n, len(idx), k, lw, " | ".join(o)))
-r = common("wings", MODELS + "/characters/wings.glb", 1, 1500)
-if r:
-    g, at, idx = r
-    for b in WINGS["bones"]:
-        if b not in g.id:
-            bad("wings: bone %s missing" % b)
-    k, lw = clips("wings", g, WINGS["clips"], WINGS["loops"], WINGS["fixed"])
-    print("%-14s %6d %6d %6.2f" % ("wings", len(idx), k, lw))
+for n in WINGS["sets"]:
+    r = common(n, "%s/characters/%s.glb" % (MODELS, n), 900, 1800)
+    if r:
+        g, at, idx = r
+        for b in WINGS["bones"]:
+            if b not in g.id:
+                bad("%s: bone %s missing" % (n, b))
+        k, lw = clips(n, g, WINGS["clips"], WINGS["loops"], WINGS["fixed"])
+        print("%-14s %6d %6d %6.2f  %s" % (n, len(idx), k, lw, winged(n, g, at)))
 for n in ("launcher", "longbow_rifle"):
     r = common(n, "%s/characters/%s.glb" % (MODELS, n), 1, 1000)
     if r:
@@ -520,7 +566,7 @@ for n, want in WILD.items():
             if low < -.012:
                 bad("%s/%s: foot %.0f mm under the ground" % (n, c, -low * 1000))
     print("%-14s %6d %6d %6.2f  %s" % (n, len(idx), k, lw, " | ".join(o)))
-names = set(PEOPLE) | set(ARMS) | {"wings", "launcher", "longbow_rifle"} | set(WILD)
+names = set(PEOPLE) | set(ARMS) | set(WINGS["sets"]) | {"launcher", "longbow_rifle"} | set(WILD)
 if set(man["files"]) != names:
     bad("manifest lists %s" % sorted(set(man["files"]) ^ names))
 for n, e in man["files"].items():
