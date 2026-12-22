@@ -336,6 +336,66 @@
    "triangles": 56,
    "vertices": 168
   },
+  "musk_ox": {
+   "ankle": {
+    "front_foot_l": 0.1,
+    "hind_foot_l": 0.1
+   },
+   "bones": 28,
+   "bytes": 376160,
+   "chains": {
+    "tail": [
+     "tail_1",
+     "tail_2",
+     "tail_3"
+    ]
+   },
+   "clips": {
+    "graze": {
+     "duration": 4.4,
+     "loop": true
+    },
+    "idle": {
+     "duration": 4.8,
+     "loop": true
+    },
+    "look": {
+     "duration": 2.2,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.5,
+     "loop": true,
+     "speed": 6.0
+    },
+    "stamp": {
+     "duration": 1.9,
+     "loop": false
+    },
+    "walk": {
+     "duration": 1.0,
+     "loop": true,
+     "speed": 1.2
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/musk_ox.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 1.4,
+   "id": "musk_ox",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "stamp strikes at 0.84 s with the left forefoot, then rakes back",
+   "sha256": "b0b3ec942b2270fd43c668557a5d4ea4c2264ac1c647982d17b5f91c4bab40a0",
+   "speeds": {
+    "run": 6.0,
+    "walk": 1.2
+   },
+   "triangles": 1811,
+   "vertices": 5433
+  },
   "owl": {
    "ankle": 0.15,
    "bones": 30,
@@ -400,6 +460,46 @@
    },
    "triangles": 4944,
    "vertices": 14832
+  },
+  "ptarmigan": {
+   "ankle": 0.018,
+   "bones": 21,
+   "bytes": 155596,
+   "clips": {
+    "fly": {
+     "duration": 0.3333333333333333,
+     "loop": true,
+     "speed": 11.0
+    },
+    "hop": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "takeoff": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/ptarmigan.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 0.3,
+   "id": "ptarmigan",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "takeoff ends in the first frame of fly, 0.10 m above where it stood",
+   "sha256": "e5d9800d0d29f74ea8fd6160bd6fb3178aa7fd899792a5da2b02a2e4a1685d54",
+   "speeds": {
+    "fly": 11.0
+   },
+   "triangles": 689,
+   "vertices": 2067
   },
   "ribbon_fox": {
    "ankle": {

@@ -25,6 +25,7 @@ def quad_bones():
 class Quad(Skel):
     """g: geometry dict. Leg joints are (z, y) in the rest pose: root, mid, carpus/hock, fetlock, and toe contact (z, 0)."""
 
+    fold = {"front": .60, "hind": .72}      # smallest share of its length a lifted leg may fold to
     flex = None         # largest share of its length a lifted leg may stretch to
 
     def __init__(self, g):
@@ -81,7 +82,7 @@ class Quad(Skel):
             # a lifted leg never folds so far that the knee rides over the back
             d_ = car - X[n[0]]
             l_ = np.linalg.norm(d_, axis=1)
-            need = (.72 if e == "hind" else .60) * (a + b)
+            need = self.fold[e] * (a + b)
             up_ = xf.sm(.0, .05 * L[0][1], v(q + ".y") - .006)
             car = X[n[0]] + d_ * (1 + up_ * (np.maximum(need / np.maximum(l_, 1e-6), 1) - 1))[:, None]
             if self.flex:      # and never stretches until the knee locks
@@ -302,86 +303,16 @@ def run_body(b, flex, neck=8, tail=14, pitch=5):
 
 
 # ================================================================== REINDEER
-def reindeer():
+def _skins():
+    """The new coats use the creature kit, which itself builds on this module: loaded when needed."""
+    from . import wildlife_skins
+    return wildlife_skins
+
+
+def deer(bull):
     g = dict(hips=(0, 1.02, -.42), spine=(0, 1.03, -.08), chest=(0, 1.02, .30), neck=(0, 1.10, .52), head=(0, 1.40, .80), jaw=(0, 1.33, .84), ear=(.050, 1.448, .770), tail=((0, 1.09, -.70), (0, 1.04, -.77), (0, .98, -.81)),
-             front=[(.36, .86), (.27, .635), (.31, .36), (.285, .085)], front_x=.125, front_toe=.050, hind=[(-.44, .93), (-.32, .66), (-.565, .43), (-.52, .085)], hind_x=.125, hind_toe=.050)
-    sk = Quad(g)
-    S = Sculpt()
-    CO, CD, PALE = lin("#8D7567"), lin("#685549"), lin("#DCD0C4")
-    HF = lin("#4A3F42")
-    w = spine_w(sk, .13)
-    # barrel: pale back and rump patch, darker flank, by side of the loft
-    secs = [(-.72, 1.03, .06, .06, .09), (-.66, 1.02, .145, .115, .16), (-.50, 1.02, .180, .140, .205), (-.28, 1.01, .185, .140, .225), (-.02, 1.00, .195, .140, .245), (.22, 1.01, .185, .150, .245), (.42, 1.04, .155, .150, .235), (.56, 1.09, .110, .120, .20)]
-    pal = lambda i, j: (PALE if (i < 2 or i > 4) else mix(PALE, CO, .25)) if j in (0, 1, 8, 9) else (mix(CO, PALE, .35) if j in (2, 7) else (CO if i > 0 else PALE))
-    loft_z(S, secs, pal, w, 10, .008, 4)
-    # neck and mane
-    nk = [(.44, 1.07, .125, .145, .215), (.56, 1.16, .100, .120, .180), (.68, 1.28, .080, .095, .135), (.80, 1.395, .066, .075, .095)]
-    nw_ = lambda p: (lambda t, h: nw(("chest", 1 - t), ("neck", t * (1 - h)), ("head", h)))(float(xf.sm(.46, .62, p[2])), float(xf.sm(.74, .84, p[2])))
-    loft_z(S, nk, lambda i, j: PALE if j not in (4, 5) else lt(PALE, .2), nw_, 10, .006, 5)
-    rg = rnd(3)
-    for i in range(16):
-        u = (i % 8) / 7
-        s = -1 if i < 8 else 1
-        b = np.array([s * (.030 + .045 * (1 - u)), 1.29 - .30 * u, .690 - .20 * u])
-        tuft(S, b, (s * .10, -1, .04 - .05 * u), .15 + .09 * u + rg.uniform(-.02, .03), .075, (s * .5, 0, 1), PALE if i % 3 else lt(PALE, .25), nw_)
-    for i in range(6):
-        s = 1 if i % 2 else -1
-        tuft(S, (s * .10, 1.02 - .05 * (i // 2), .50 - .04 * (i // 2)), (s * .2, -1, .1), .22, .09, (s, 0, .6), PALE if i % 3 else CO, nw_)
-    # head
-    hw = {"head": 1.0}
-    hh = np.array(g["head"])
-    hc = lambda i, j: (lt(CO, .05) if j in (0, 9, 1, 8) else (mix(CO, PALE, .5) if i < 3 else CD)) if i < 4 else dk(CD, .15)
-    R = [(-.075, .015, .060, .055, .085), (.0, .030, .070, .060, .095), (.085, .015, .062, .052, .080), (.175, -.022, .046, .040, .052), (.255, -.055, .040, .036, .038), (.290, -.065, .028, .024, .026)]
-    m = Sculpt()
-    loft_z(m, R, hc, hw, 10, .002, 6)
-    S.add(m, xf.rx(12), hh)
-    jm = Sculpt()
-    loft_z(jm, [(.02, -.055, .034, .02, .028), (.13, -.075, .026, .018, .018), (.225, -.086, .020, .014, .010)], PALE, {"jaw": 1.0}, 6, 0, 7)
-    S.add(jm, xf.rx(12), hh)
-    eyes(S, .064, 1.418, .855, .015, hw)
-    nz = hh + xf.rx(12) @ np.array([0, -.055, .286])
-    S.block(nz, (.044, .026, .014), lin("#2E282E"), xf.rx(12), .004, w=hw)
-    for k in "lr":
-        ear(S, sk, k, .125, .062, (1, .22, -.30), CO, mix(PALE, BLUSH, .3))
-        s = 1 if k == "l" else -1
-        q = lambda x, y, z: np.array([s * x, y, z]) + hh
-        q = lambda x, y, z, s=s: np.array([s * x * 1.25, y * (.80 if y > .12 else 1), z * 1.15 - .01]) + hh       # wide and swept back, not tall
-        antler = lambda pts, rad, *a_: S.pole(pts, [r_ * 1.25 for r_ in rad], *a_)
-        AN = lin("#6E564A")
-        antler([q(.030, .075, -.015), q(.075, .18, -.075), q(.165, .33, -.155), q(.225, .52, -.135), q(.205, .70, -.045)], [.019, .018, .016, .013, .006], AN, 5, hw)
-        antler([q(.050, .120, -.035), q(.075, .17, .09), q(.060, .25, .175)], [.014, .011, .005], AN, 5, hw)
-        antler([q(.060, .25, .175) - [0, .035, .03], q(.105, .25, .20)], [.009, .003], lt(AN, .1), 4, hw)
-        antler([q(.165, .33, -.155), q(.255, .39, -.215), q(.315, .49, -.215)], [.012, .010, .004], AN, 5, hw)
-        antler([q(.215, .49, -.140), q(.30, .59, -.125), q(.325, .68, -.075)], [.012, .009, .003], lt(AN, .12), 5, hw)
-        antler([q(.222, .57, -.115), q(.150, .66, -.10), q(.130, .74, -.06)], [.010, .008, .003], AN, 4, hw)
-    # legs
-    limb(S, sk, "front", [(.070, .100), (.062, .082), (.050, .058), (.034, .038), (.032, .037), (.021, .025), (.026, .030)], [CO, CO, CD, CD, mix(CD, PALE, .2), PALE], 6, hoof(.052, HF))
-    limb(S, sk, "hind", [(.085, .150), (.080, .120), (.056, .080), (.036, .046), (.034, .042), (.022, .028), (.027, .031)], [CO, CO, CD, CD, mix(CD, PALE, .2), PALE], 6, hoof(.052, HF))
-    for i, (d, l) in enumerate((((0, -.7, -1), .15), ((.35, -1, -.8), .12), ((-.35, -1, -.8), .12))):
-        tuft(S, (.02 * (i - 1), 1.07, -.70), d, l, .075, (0, .6, -1), lt(PALE, .2), {"tail_1": 1.0})
-    # blanket and harness
-    B = Sculpt()
-    loft_z(B, secs, PALE, w, 10, 0, 4)
-    BC = [BVH_ring(secs, z, .012) for z in (-.34, -.12, .12)]
-    an = [-126, -92, -48, 0, 48, 92, 126]
-    grid = np.array([[BC[i](a, .014 if abs(a) < 120 else .030) for i in range(3)] for a in an])
-    S.sheet(np.swapaxes(grid, 0, 1), RUST, .010, ref=(0, .95, 0), w=w, top=True, edge=RUST_D)
-    for s in (1, -1):
-        pts = [(-.085, 0), (-.045, .055), (-.028, .035), (0, .085), (.030, .035), (.045, .052), (.085, 0)]
-        for a, b in zip(pts[:-1], pts[1:]):
-            a, b = np.array(a), np.array(b)
-            d = xf.unit(b - a)
-            n = np.array([-d[1], d[0]]) * .008
-            put = lambda q: BVH_side(BC, s, -.11 + q[0], .905 + q[1])
-            q = [put(a + n), put(b + n), put(b - n), put(a - n)]
-            i0 = S.add_v(q)
-            S.weigh(i0, w)
-            f = [i0, i0 + 1, i0 + 2, i0 + 3]
-            nr = np.cross(q[1] - q[0], q[2] - q[0])
-            S.add_f(f if nr[0] * s > 0 else f[::-1], FUR_D)
-    for z0, z1, wd in ((.16, .17, .036), (.40, .22, .034)):
-        path = [(a, z0 + (z1 - z0) * abs(a) / 180) for a in range(-180, 180, 24)]
-        girth(S, secs, path, wd, LEA, w)
+             front=[(.36, .86), (.27, .635), (.31, .36), (.285, .085)], front_x=.125, front_toe=.078, hind=[(-.44, .93), (-.32, .66), (-.565, .43), (-.52, .085)], hind_x=.125, hind_toe=.078)
+    sk = _skins().Beast(g)
     C = {}
     b = {"ears.roll": 0, "tail_1.pitch": 0}
     stand = {"front_l.z": .03, "front_r.z": -.03, "hind_l.z": -.04, "hind_r.z": .05}
@@ -393,75 +324,30 @@ def reindeer():
                                  (2.2, {"jaw.pitch": 2, "neck.pitch": 67, "neck.yaw": 5, "head.yaw": -5, "ear_l.yaw": 30, "tail_1.yaw": 20}), (2.5, {"jaw.pitch": 12, "ear_l.yaw": 0, "tail_1.yaw": -20}), (2.9, {"jaw.pitch": 2, "neck.yaw": -8, "tail_1.yaw": 0}), (3.4, {"jaw.pitch": 12, "head.pitch": -8}), (4.0, dict(dn, **{"jaw.pitch": 2}))], stand, True)
     C["look"] = keyed(sk, 2.0, [(0, {"neck.pitch": 0, "head.pitch": 2}), (.22, {"neck.pitch": -20, "head.pitch": 10, "ears.yaw": -20, "chest.pitch": -3, "hips.y": .004}), (.55, {"neck.yaw": 26, "head.yaw": 24, "chest.yaw": 5}), (1.25, {"neck.yaw": 26, "head.yaw": 26, "neck.pitch": -21, "ears.yaw": -24}), (1.45, {"ear_r.yaw": 20}),
                                 (2.0, {"neck.pitch": 0, "head.pitch": 2, "ears.yaw": 0, "chest.pitch": 0, "neck.yaw": 0, "head.yaw": 0, "chest.yaw": 0, "hips.y": 0})], stand)
-    C["walk"] = gait(sk, 1.3, 36, .64, (.25, .75, 0, .5), (.10, .09), walk_body(.012, 3, 2, 4, 8), (.02, -.02), base={"hips.y": -.035}, cannon={"front": ([0, .5, 1], [-16, 2, 26], [0, .4, .8, 1], [26, 62, 6, -16]), "hind": ([0, .5, 1], [-18, 4, 30], [0, .35, .75, 1], [30, 44, -4, -18])})
+    C["walk"] = gait(sk, 1.3, 30, .63, (.25, .75, 0, .5), (.10, .09), walk_body(.012, 3, 2, 4, 8), (.02, -.02), base={"hips.y": -.070}, cannon={"front": ([0, .5, 1], [-16, 2, 26], [0, .4, .8, 1], [26, 62, 6, -16]), "hind": ([0, .5, 1], [-18, 4, 30], [0, .35, .75, 1], [30, 44, -4, -18])})
     C["run"] = gait(sk, 8.5, 16, (.20, .21), (.52, .64, 0, .12), (.26, .24), run_body(.055, 15, 8, 10, 6), (.05, .02), base={"hips.y": -.11, "neck.pitch": 20, "head.pitch": -14}, cannon={"front": ([0, .5, 1], [-34, 4, 44], [0, .35, .72, 1], [44, 112, 40, -34]), "hind": ([0, .5, 1], [-40, 0, 48], [0, .3, .7, 1], [48, 74, 0, -40])})
     C["jump"] = keyed(sk, .8, [(0, {"hips.y": -.04}), (.16, {"hips.y": -.17, "hips.pitch": -4, "chest.pitch": -4, "neck.pitch": 14, "hB.cannon": -14}), (.30, {"hips.y": .10, "hips.pitch": -24, "neck.pitch": 4, "fB.y": .42, "fB.z": .20, "fB.cannon": 96, "fB.foot": 70, "hB.y": 0, "hB.z": -.10, "hB.foot": 40, "hB.cannon": 36}),
                                (.46, {"hips.y": .34, "hips.pitch": 0, "hB.y": .40, "hB.z": -.34, "hB.cannon": 60, "hB.foot": 70, "fB.y": .46, "fB.z": .24, "fB.cannon": 60}), (.62, {"hips.y": .13, "hips.pitch": 16, "fB.y": 0, "fB.z": .20, "fB.cannon": -22, "fB.foot": 0, "hB.y": .32, "hB.z": -.05, "neck.pitch": -14}),
                                (.72, {"hips.y": -.12, "hips.pitch": 5, "fB.z": .06, "fB.cannon": -4, "hB.y": 0, "hB.z": .08, "hB.cannon": -20, "hB.foot": 0}), (.8, {"hips.y": -.04, "hips.pitch": 0, "chest.pitch": 0, "neck.pitch": 0, "aB.z": 0, "aB.cannon": 0})], {})
-    return sk, S, C, {"walk": 1.3, "run": 8.5}
+    return sk, _skins().deer(sk, bull), C, {"walk": 1.3, "run": 8.5}
 
 
-def _sec(secs, z):
-    a = np.array(secs)
-    return [float(np.interp(z, a[:, 0], a[:, i])) for i in range(1, 5)]
+def reindeer():
+    return deer(True)
 
 
-def BVH_ring(secs, z, _):
-    """Point on the barrel at angle a (0 = back, + = left) with an offset."""
-    yc, rx, u, d = _sec(secs, z)
-
-    def f(a, off=.012):
-        r = math.radians(a)
-        s, c = math.sin(r), math.cos(r)
-        p = 2 / 2.2
-        return np.array([math.copysign(abs(s) ** p, s) * (rx + off), yc + math.copysign(abs(c) ** p, c) * ((u if c > 0 else d) + off), z])
-    f.z = z
-    return f
-
-
-def BVH_side(rings, s, z, y):
-    """Point on the blanket's side at (z, y)."""
-    i = 0 if z < rings[1].z else 1
-    t = (z - rings[i].z) / (rings[i + 1].z - rings[i].z)
-
-    def x(r):
-        best = min((abs(r(a, .014)[1] - y), r(a, .030)[0]) for a in np.linspace(40, 126, 60))
-        return best[1]
-    return np.array([s * (x(rings[i]) * (1 - t) + x(rings[i + 1]) * t), y, z])
-
-
-def girth(S, secs, path, wd, col, w):
-    """Strap round the barrel. path: (angle, z)."""
-    n = len(path)
-    rows = []
-    for a, z in path:
-        rows.append([BVH_ring(secs, z - wd / 2, 0)(a, .004), BVH_ring(secs, z - wd / 2, 0)(a, .016), BVH_ring(secs, z + wd / 2, 0)(a, .016), BVH_ring(secs, z + wd / 2, 0)(a, .004)])
-    m = Sculpt()
-    ids = [m.add_v(r, None) for r in rows]
-    for i in range(n):
-        k = (i + 1) % n
-        for j in range(3):
-            m.add_f([ids[i] + j, ids[k] + j, ids[k] + j + 1, ids[i] + j + 1], col if j == 1 else dk(col, .2))
-    # outward by comparing with the barrel centre
-    s = 0
-    for idx, *_ in m.f:
-        p = [m.v[k] for k in idx]
-        c = np.mean(p, 0)
-        s += np.cross(p[1] - p[0], p[2] - p[0]) @ (c - [0, _sec(secs, c[2])[0], c[2]])
-    if s < 0:
-        m.f = [(a[::-1], b, c, d) for a, b, c, d in m.f]
-    m.weigh(0, w)
-    S.add(m)
+def reindeer_cow():
+    return deer(False)
 
 
 # ================================================================== CANIDS
-def canid(k, col, dark, pale, eye, bulk=1.0, tailw=1.0, muzzle=1.0, ruff=0, speeds=(1.5, 7.5), Ns=(28, 13), legl=1.0, wolf=False):
+def canid(k, col, dark, pale, eye, bulk=1.0, tailw=1.0, muzzle=1.0, ruff=0, speeds=(1.5, 7.5), Ns=(28, 13), legl=1.0, wolf=False, rig=Quad, trot=False):
     """k: overall scale, shoulder height about 0.62 m at 1."""
     q = lambda *a: tuple(x * k for x in a)
     Ly = legl
     g = dict(hips=q(0, .56, -.30), spine=q(0, .575, -.05), chest=q(0, .57, .20), neck=q(0, .63, .35), head=q(0, .755, .50), jaw=q(0, .725, .545), ear=q(.040, .812, .470), tail=(q(0, .60, -.44), q(0, .54, -.60), q(0, .47, -.76)),
              front=[q(.25, .50), q(.185, .345), q(.215, .165), q(.225, .045)], front_x=.075 * k * bulk, front_toe=.045 * k, hind=[q(-.30, .52), q(-.21, .35), q(-.395, .195), q(-.355, .045)], hind_x=.075 * k * bulk, hind_toe=.045 * k)
-    sk = Quad(g)
+    sk = rig(g)
     S = Sculpt()
     w = spine_w(sk, .09 * k)
     B = bulk
@@ -532,7 +418,7 @@ def canid(k, col, dark, pale, eye, bulk=1.0, tailw=1.0, muzzle=1.0, ruff=0, spee
     C["look"] = keyed(sk, 1.8, [(0, {"neck.pitch": n0, "head.pitch": h0, "tail_1.pitch": t0}), (.16, {"neck.pitch": n0 - 16, "head.pitch": h0 + 8, "ears.yaw": -14, "tail_1.pitch": t0 - 10}), (.42, {"neck.yaw": 30, "head.yaw": 26, "chest.yaw": 5}), (1.0, {"neck.yaw": 30, "head.yaw": 28, "head.roll": 0}), (1.15, {"head.roll": 10}),
                                 (1.8, {"neck.pitch": n0, "head.pitch": h0, "ears.yaw": 0, "neck.yaw": 0, "head.yaw": 0, "chest.yaw": 0, "head.roll": 0, "tail_1.pitch": t0})], st)
     cw = {"front": ([0, .5, 1], [-20, 4, 34], [0, .4, .8, 1], [34, 70, 0, -20]), "hind": ([0, .5, 1], [-22, 4, 34], [0, .35, .75, 1], [34, 46, -6, -22])}
-    C["walk"] = gait(sk, speeds[0], Ns[0], .60, (.25, .75, 0, .5), (.055 * u, .05 * u), walk_body(.008 * u, 4, 2.5, 4, 9), (.01 * u, -.01 * u), base=dict(carry, **{"hips.y": -.03 * u}), cannon=cw)
+    C["walk"] = gait(sk, speeds[0], Ns[0], .52 if trot else .60, (.04, .54, .5, 0) if trot else (.25, .75, 0, .5), (.055 * u, .05 * u), walk_body(.008 * u, 4, 2.5, 4, 9), (.01 * u, -.01 * u), base=dict(carry, **{"hips.y": (-.055 if trot else -.03) * u}), cannon=cw, fps=60 if trot else FPS)
     cr = {"front": ([0, .5, 1], [-36, 4, 50], [0, .35, .72, 1], [50, 118, 30, -36]), "hind": ([0, .5, 1], [-46, 0, 52], [0, .3, .7, 1], [52, 72, -8, -46])}
     C["run"] = gait(sk, speeds[1], Ns[1] * (1 if wolf else 2), (.17, .18) if wolf else (.09, .10), (.50, .61, 0, .10), (.16 * u, .15 * u), run_body(.045 * u, 26, 10, 12, 7), (.06 * u, .05 * u), base={"hips.y": -.085 * u, "neck.pitch": 14, "head.pitch": -10, "tail_1.pitch": 26, "tail_2.pitch": 8, "ears.pitch": -20}, cannon=cr, fps=FPS if wolf else 60)
     C["jump"] = keyed(sk, .7, [(0, {"hips.y": -.03 * u}), (.15, {"hips.y": -.15 * u, "hips.pitch": -6, "chest.pitch": 2, "neck.pitch": n0 + 10, "hB.cannon": -24, "ears.pitch": -14}), (.28, {"hips.y": .08 * u, "hips.pitch": -30, "chest.pitch": 6, "fB.y": .28 * u, "fB.z": .14 * u, "fB.cannon": 90, "fB.foot": 60, "hB.y": 0, "hB.z": -.10 * u, "hB.foot": 44, "hB.cannon": 40, "neck.pitch": n0}),
@@ -550,7 +436,9 @@ def canid(k, col, dark, pale, eye, bulk=1.0, tailw=1.0, muzzle=1.0, ruff=0, spee
 
 
 def fox():
-    return canid(.60, lin("#A7A6B6"), lin("#6A6D86"), lin("#DEDADF"), lin("#B98A45"), .98, 1.35, .85, 1, (1.5, 7.5), (20, 11))
+    k = .60
+    sk, _, C, sp = canid(k, INK, INK, INK, INK, .98, speeds=(1.5, 7.5), Ns=(24, 11), rig=_skins().Beast, trot=True)
+    return sk, _skins().fox(sk, k), C, sp
 
 
 def wolf():
@@ -564,51 +452,23 @@ def hare():
     g = dict(hips=q(0, .36, -.20), spine=q(0, .39, .0), chest=q(0, .35, .20), neck=q(0, .40, .31), head=q(0, .50, .38), jaw=q(0, .47, .42), ear=q(.030, .575, .345), tail=(q(0, .37, -.37), q(0, .39, -.42), q(0, .41, -.46)),
              front=[q(.22, .29), q(.165, .20), q(.215, .10), q(.225, .030)], front_x=.058 * k, front_toe=.05 * k, hind=[q(-.20, .33), q(-.03, .22), q(-.245, .105), q(-.215, .035)], hind_x=.090 * k, hind_toe=.13 * k)
     sk = Quad(g)
-    S = Sculpt()
-    W, WD, WL = lin("#BDB4B4"), lin("#8F8791"), lin("#E8E3E2")
-    w = spine_w(sk, .09 * k)
-    z = lambda *a: tuple(x * k for x in a)
-    pat = lambda i, j: WD if j in (0, 9) else (W if j in (1, 2, 7, 8) else WL)
-    loft_z(S, [z(-.39, .345, .045, .05, .06), z(-.32, .345, .105, .10, .13), z(-.18, .355, .130, .13, .17), z(-.02, .36, .118, .125, .17), z(.13, .345, .098, .105, .14), z(.25, .35, .078, .085, .105), z(.32, .39, .055, .06, .07)], pat, w, 10, .004 * k, 3)
-    nw_ = lambda p: (lambda t, h: nw(("chest", 1 - t), ("neck", t * (1 - h)), ("head", h)))(float(xf.sm(.22 * k, .32 * k, p[2])), float(xf.sm(.34 * k, .40 * k, p[2])))
-    loft_z(S, [z(.22, .355, .080, .085, .11), z(.30, .42, .062, .065, .085), z(.37, .49, .052, .05, .06)], pat, nw_, 8, .002 * k, 4)
-    hw = {"head": 1.0}
-    m = Sculpt()
-    loft_z(m, [z(-.055, .005, .040, .040, .040), z(-.01, .012, .058, .055, .055), z(.05, .006, .054, .046, .050), z(.10, -.010, .036, .030, .036), z(.128, -.016, .018, .016, .020)], pat, hw, 10, .0005, 5)
-    S.add(m, xf.rx(14), np.array(g["head"]))
-    S.block(np.array(g["head"]) + xf.rx(14) @ (np.array([0, -.008, .128]) * k), np.array([.018, .012, .010]) * k, BLUSH, w=hw)
-    jm = Sculpt()
-    loft_z(jm, [z(.03, -.045, .026, .012, .010), z(.10, -.040, .016, .010, .006)], WL, {"jaw": 1.0}, 6, 0, 6)
-    S.add(jm, xf.rx(14), np.array(g["head"]))
-    e = np.array(g["head"]) + xf.rx(14) @ (np.array([.052, .022, .035]) * k)
-    eyes(S, e[0], e[1], e[2], .0125 * k, hw)
-    for kk in "lr":
-        ear(S, sk, kk, .27 * k, .070 * k, (.16, 1, -.38), W, mix(WL, BLUSH, .4))
-        s = 1 if kk == "l" else -1
-        j = np.array(sk.J["ear_" + kk])
-        d = xf.unit(np.array([s * .16, 1, -.38]))
-        S.clump([j + d * .20 * k, j + d * .245 * k, j + d * .285 * k], [.042 * k, .036 * k, 0], [.010 * k, .010 * k, 0], (0, .2, -1), INK, {"ear_" + kk: 1.0})
-    for s in (1, -1):
-        tuft(S, np.array([s * .045, .48, .40]) * k, (s * .6, -.6, -.5), .07 * k, .05 * k, (s, 0, .4), WL, hw)
-    limb(S, sk, "front", [z(.036, .055), z(.032, .045), z(.024, .028), z(.019, .022), z(.018, .020), z(.017, .019), z(.018, .020)], [W, W, W, WL, WL, WL], 6, paw(.025 * k, WL, 1.1))
-    limb(S, sk, "hind", [z(.075, .13), z(.072, .125), z(.052, .080), z(.030, .044), z(.024, .030), z(.022, .026), z(.022, .026)], [W, W, W, WL, WL, WL], 6, paw(.034 * k, WL, 2.4))
-    S.blob(np.array([0, .395, -.415]) * k, np.array([.050, .055, .055]) * k, WL, 6, 4, {"tail_1": 1.0}, smooth=False)
+    sk.flex, sk.fold = .975, {"front": .84, "hind": .90}
     C = {}
-    sit = {"hips.y": -.085 * k, "hips.pitch": -16, "chest.pitch": 6, "neck.pitch": 4, "hB.z": .10 * k, "hB.cannon": -52, "fB.z": -.01 * k}
-    C["idle"] = keyed(sk, 3.0, [(0, {"chest.pitch": 6, "head.pitch": 4, "ear_l.pitch": 0, "ear_r.pitch": 0, "ear_l.yaw": 0, "ear_r.yaw": 0, "hips.y": -.085 * k}), (.35, {"head.pitch": 1, "chest.pitch": 4.6}), (.5, {"head.pitch": 4, "ear_l.yaw": 34}), (.8, {"ear_l.yaw": 30, "chest.pitch": 6}), (1.0, {"ear_l.yaw": 0, "head.yaw": 0}), (1.2, {"head.pitch": 1, "head.yaw": 14}),
-                                (1.7, {"head.yaw": 16, "ear_r.yaw": 30, "chest.pitch": 4.6, "hips.y": -.080 * k}), (2.2, {"ear_r.yaw": 0, "head.yaw": -8, "head.pitch": 4, "ear_l.pitch": -14}), (2.6, {"ear_l.pitch": 0, "chest.pitch": 6}), (3.0, {})], sit, True)
+    sit = {"hips.y": -.135 * k, "hips.pitch": -21, "chest.pitch": 12, "neck.pitch": 4, "hB.z": .10 * k, "hB.cannon": -52, "fB.z": -.01 * k}
+    C["idle"] = keyed(sk, 3.0, [(0, {"chest.pitch": 12, "head.pitch": 4, "ear_l.pitch": 0, "ear_r.pitch": 0, "ear_l.yaw": 0, "ear_r.yaw": 0, "hips.y": -.135 * k}), (.35, {"head.pitch": 1, "chest.pitch": 10.6}), (.5, {"head.pitch": 4, "ear_l.yaw": 34}), (.8, {"ear_l.yaw": 30, "chest.pitch": 12}), (1.0, {"ear_l.yaw": 0, "head.yaw": 0}), (1.2, {"head.pitch": 1, "head.yaw": 14}),
+                                (1.7, {"head.yaw": 16, "ear_r.yaw": 30, "chest.pitch": 10.6, "hips.y": -.130 * k}), (2.2, {"ear_r.yaw": 0, "head.yaw": -8, "head.pitch": 4, "ear_l.pitch": -14}), (2.6, {"ear_l.pitch": 0, "chest.pitch": 12}), (3.0, {})], sit, True)
     nb = dict(sit, **{"neck.pitch": 66, "head.pitch": 6, "chest.pitch": 26, "hips.pitch": 0, "ears.pitch": -26, "jaw.pitch": 0})
     C["graze"] = keyed(sk, 2.4, [(0, {k_: v for k_, v in nb.items() if not k_.startswith(("hB", "fB"))})] + [(.15 * i, {"jaw.pitch": 9 if i % 2 else 0, "head.pitch": 6 + 3 * (i % 2)}) for i in range(1, 16)] + [(1.0, {"neck.yaw": 0, "ear_l.yaw": 0}), (1.3, {"neck.yaw": 10, "ear_l.yaw": 30}), (1.7, {"ear_l.yaw": 0}), (2.4, {"neck.yaw": 0, "jaw.pitch": 0, "head.pitch": 6})], sit, True)
-    C["look"] = keyed(sk, 1.6, [(0, {"hips.pitch": -16, "chest.pitch": 6, "neck.pitch": 4, "hips.y": -.085 * k}), (.18, {"hips.pitch": -62, "chest.pitch": -14, "neck.pitch": 44, "head.pitch": 22, "hips.y": -.03 * k, "fB.y": .34 * k, "fB.z": -.06 * k, "fB.cannon": 60, "fB.foot": 70, "ears.pitch": 14}), (.6, {"head.yaw": 24}), (.9, {"head.yaw": -26, "ear_l.yaw": 20}), (1.25, {"head.yaw": -20, "hips.pitch": -60, "ear_l.yaw": 0, "fB.y": .33 * k, "fB.cannon": 60, "fB.foot": 70}),
-                                (1.6, {"hips.pitch": -16, "chest.pitch": 6, "neck.pitch": 4, "head.pitch": 0, "head.yaw": 0, "hips.y": -.085 * k, "fB.y": 0, "fB.z": -.01 * k, "fB.cannon": 0, "fB.foot": 0, "ears.pitch": 0})], sit)
+    C["look"] = keyed(sk, 1.6, [(0, {"hips.pitch": -21, "chest.pitch": 12, "neck.pitch": 4, "hips.y": -.135 * k}), (.18, {"hips.pitch": -62, "chest.pitch": -14, "neck.pitch": 44, "head.pitch": 22, "hips.y": -.03 * k, "fB.y": .34 * k, "fB.z": -.06 * k, "fB.cannon": 60, "fB.foot": 70, "ears.pitch": 14}), (.6, {"head.yaw": 24}), (.9, {"head.yaw": -26, "ear_l.yaw": 20}), (1.25, {"head.yaw": -20, "hips.pitch": -60, "ear_l.yaw": 0, "fB.y": .33 * k, "fB.cannon": 60, "fB.foot": 70}),
+                                (1.6, {"hips.pitch": -21, "chest.pitch": 12, "neck.pitch": 4, "head.pitch": 0, "head.yaw": 0, "hips.y": -.135 * k, "fB.y": 0, "fB.z": -.01 * k, "fB.cannon": 0, "fB.foot": 0, "ears.pitch": 0})], sit)
     hop = lambda b, fl: (lambda p, C_: {"hips.y": b * C_(.34) + b * .2 * C_(.1, 2), "hips.pitch": -fl * C_(.0) - 3, "spine.pitch": fl * .7 * C_(.02), "chest.pitch": fl * .8 * C_(.06), "neck.pitch": -fl * .4 * C_(.1), "head.pitch": fl * .3 * C_(.14), "ears.pitch": -10 + 14 * C_(.45), "tail_1.pitch": 10 * C_(.2)})
     chh = {"front": ([0, .5, 1], [-26, 4, 40], [0, .4, .8, 1], [40, 90, 10, -26]), "hind": ([0, .4, 1], [-56, -20, 40], [0, .3, .7, 1], [40, 40, -40, -56])}
     ft = ([0, .5, 1], [0, 0, 50], [0, .4, .8, 1], [50, 60, 5, 0])
-    C["walk"] = gait(sk, 1.0, 15, (.42, .46), (.46, .56, .0, .02), (.035 * k * 2, .026 * k * 2), hop(.030 * k * 2, 12), (-.01 * k, .05 * k), cannon=chh, foot=ft, base={"hips.y": -.055 * k})
-    C["run"] = gait(sk, 9.0, 22, (.05, .05), (.44, .54, .0, .03), (.055 * k * 2, .045 * k * 2), hop(.055 * k * 2, 30), (.04 * k, .10 * k), cannon=chh, foot=ft, base={"hips.y": -.02 * k, "ears.pitch": -34}, fps=60)
-    C["jump"] = keyed(sk, .6, [(0, {"hips.y": -.085 * k, "hips.pitch": -16}), (.12, {"hips.y": -.15 * k, "hips.pitch": -22, "ears.pitch": -20}), (.24, {"hips.y": .30 * k, "hips.pitch": -34, "chest.pitch": 0, "hB.z": -.22 * k, "hB.cannon": 44, "hB.foot": 60, "hB.y": .06 * k, "fB.y": .36 * k, "fB.z": .06 * k, "fB.cannon": 70, "fB.foot": 50}), (.36, {"hips.y": .52 * k, "hips.pitch": 0, "hB.y": .46 * k, "hB.z": -.12 * k, "ears.pitch": -40, "fB.y": .40 * k}),
-                               (.48, {"hips.y": .16 * k, "hips.pitch": 22, "fB.y": 0, "fB.z": .06 * k, "fB.cannon": -20, "fB.foot": 0, "hB.y": .30 * k, "hB.z": .20 * k, "hB.cannon": -30, "hB.foot": 0}), (.6, {"hips.y": -.085 * k, "hips.pitch": -16, "chest.pitch": 6, "hB.y": 0, "hB.z": .10 * k, "hB.cannon": -52, "fB.z": -.01 * k, "fB.cannon": 0, "ears.pitch": 0})], sit)
-    return sk, S, C, {"walk": 1.0, "run": 9.0}
+    C["walk"] = gait(sk, 1.0, 15, (.34, .36), (.46, .56, .0, .02), (.035 * k * 2, .026 * k * 2), hop(.030 * k * 2, 12), (-.01 * k, .00 * k), cannon=chh, foot=ft, base={"hips.y": -.045 * k}, k=(.22, .05))
+    C["run"] = gait(sk, 9.0, 22, (.05, .05), (.44, .54, .0, .03), (.055 * k * 2, .045 * k * 2), hop(.052 * k * 2, 30), (-.015 * k, .10 * k), cannon=chh, foot=ft, base={"hips.y": -.055 * k, "ears.pitch": -34}, k=(.22, .10), fps=60)
+    C["jump"] = keyed(sk, .6, [(0, {"hips.y": -.135 * k, "hips.pitch": -21}), (.10, {"hips.y": -.17 * k, "hips.pitch": -24, "ears.pitch": -20, "hB.z": .10 * k, "hB.cannon": -52, "hB.foot": 0}), (.16, {"hips.y": .10 * k, "hips.pitch": -34, "hB.z": .06 * k, "hB.cannon": -14, "hB.foot": 14}), (.24, {"hips.y": .30 * k, "hips.pitch": -34, "chest.pitch": 0, "hB.z": -.22 * k, "hB.cannon": 44, "hB.foot": 60, "hB.y": .06 * k, "fB.y": .36 * k, "fB.z": .06 * k, "fB.cannon": 70, "fB.foot": 50}), (.36, {"hips.y": .52 * k, "hips.pitch": 0, "hB.y": .46 * k, "hB.z": -.12 * k, "ears.pitch": -40, "fB.y": .40 * k}),
+                               (.48, {"hips.y": .10 * k, "hips.pitch": 22, "fB.y": 0, "fB.z": .02 * k, "fB.cannon": -20, "fB.foot": 0, "hB.y": .30 * k, "hB.z": .20 * k, "hB.cannon": -30, "hB.foot": 0}), (.6, {"hips.y": -.135 * k, "hips.pitch": -21, "chest.pitch": 12, "hB.y": 0, "hB.z": .10 * k, "hB.cannon": -52, "fB.z": -.01 * k, "fB.cannon": 0, "ears.pitch": 0})], sit)
+    return sk, _skins().hare(sk, k, paw), C, {"walk": 1.0, "run": 9.0}
 
 
 # ================================================================== BIRDS
@@ -792,4 +652,4 @@ def eagle():
     return bird(1.75, lin("#6B5648"), lin("#46393A"), lin("#C9B08A"), lin("#D9A548"), lin("#5D4A42"), lin("#D9D2CC"), 1.42, True, eye=lin("#E3B552"), leg_c=lin("#D1A04C"), chunky=1.08, flap=(.80, 34))
 
 
-ALL = {f.__name__: f for f in (reindeer, fox, wolf, hare, raven, eagle)}
+ALL = {f.__name__: f for f in (reindeer, reindeer_cow, fox, wolf, hare, raven, eagle)}

@@ -30,7 +30,7 @@ SEAT, BAR = (0, .80, 0), (.27, .60, .34)               # hips bone while riding;
 SPEED = {"walk": (2.8, 0), "run": (4.7, 0), "sprint": (6.5, 0), "walk_back": (2.6, 180), "strafe_l": (2.6, 90), "strafe_r": (2.6, -90)}
 WINGS = dict(bones=["wing_%s_%d" % (s, i) for s in "lr" for i in (1, 2, 3)], clips=["fold", "unfold", "glide", "flap"], loops=["glide"], fixed={"fold": .3, "unfold": .3, "flap": .5})
 GROUND = "idle look walk run jump".split()
-WILD = {a: GROUND + (["howl", "growl", "bite"] if a == "wolf" else []) for a in ("reindeer", "fox", "hare", "wolf")}
+WILD = {a: GROUND + (["howl", "growl", "bite"] if a == "wolf" else []) for a in ("reindeer", "reindeer_cow", "fox", "hare", "wolf")}
 WILD.update({a: "idle hop takeoff fly soar".split() for a in ("raven", "eagle")})
 WLOOPS = "idle graze sniff walk run growl fly soar".split()
 CT = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}

@@ -294,6 +294,31 @@ for n in only:
     if e.get("sha256") != hashlib.sha256(open("%s/creatures/%s.glb" % (MODELS, n), "rb").read()).hexdigest():
         bad("%s: manifest hash does not match" % n)
     print("%-13s %5d/%-5d %5d %5d %6.2f %7.2f  %s" % (n, len(idx), bud, len(g.j["skins"][0]["joints"]) if "skins" in g.j else 0, len(have), worst, got, " | ".join(o)))
+# the ordinary animals next door: ../characters/check.py measures their gaits and loops, this adds what the ancient wilds contract asks
+WILD = {"reindeer": ("graze", 30), "reindeer_cow": ("graze", 30), "fox": ("sniff", 60), "hare": ("graze", 60)}
+wman = json.load(open(os.path.join(ROOT, "game/assets/MANIFEST-characters.json")))["files"]
+for n, (eat, fps) in WILD.items():
+    path = "%s/wildlife/%s.glb" % (MODELS, n)
+    if not os.path.exists(path):
+        bad("%s: file missing" % n)
+        continue
+    g = G(path)
+    for b in ["neck", "head"] + ["%s_%s_%s" % (e, q, k) for e in ("front", "hind") for q in ("upper", "lower", "cannon", "foot") for k in "lr"]:
+        if b not in g.id:
+            bad("%s: bone %s missing" % (n, b))
+    if not set("idle look walk run jump".split() + [eat]) <= set(g.tr):
+        bad("%s: clips %s" % (n, sorted(g.tr)))
+    b = {c: bends(g, c, "quad") for c in g.tr}
+    k = min(b, key=b.get)
+    if b[k] < LOCK:
+        bad("%s/%s: a leg locks straight (%.1f deg)" % (n, k, b[k]))
+    a = wman.get(n, {}).get("ankle", {})
+    for f in ("front_foot_l", "hind_foot_l"):
+        if abs(a.get(f, 0) - pose(g, {}, 0)(g.id[f])[1, 3]) > .01:
+            bad("%s: manifest ankle %s does not match the file" % (n, a))
+    if os.path.exists(path + ".import") and "animation/fps=%d" % fps not in open(path + ".import").read():
+        bad("%s: imported at the wrong key rate (want %d)" % (n, fps))
+    print("%-13s bend %.0f° (%s)" % (n, b[k], k))
 if set(man) - set(C):
     bad("manifest lists %s" % sorted(set(man) - set(C)))
 if fails:

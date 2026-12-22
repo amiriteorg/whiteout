@@ -15,7 +15,7 @@ for f in glob.glob(os.path.join(sys.argv[1], ".*.json")):
     p = os.path.join(ROOT, "game", "assets", "models", info["file"])
     e = dict(id=name, kind=info["kind"], file="models/" + info["file"], generator="tools/art/characters/build.py", creator="WHITEOUT character_art (procedural, no external sources)", licence="project-owned original work",
              sha256=hashlib.sha256(open(p, "rb").read()).hexdigest(), bytes=os.path.getsize(p), triangles=info["triangles"], vertices=info["vertices"], materials=info["materials"], bones=info["bones"])
-    for k in ("clips", "speeds", "support_hand"):
+    for k in ("clips", "speeds", "support_hand", "ankle"):
         if k in info:
             e[k] = info[k]
     files[name] = e
