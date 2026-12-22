@@ -24,6 +24,11 @@ var inset := Vector4.ZERO
 var goal := ""
 var on_target := false
 var unshared := 0
+var progress := -1.0  # a seal giving way
+var secrets := ""
+var _caption := ""
+var _caption_left := 0.0
+var _progress_seen := 0.0
 var _hit := 0.0
 var _hit_heavy := false
 var _hurt := 0.0
@@ -65,6 +70,17 @@ func remind() -> void:
 	_objective_age = 0.0
 
 
+## A line about what is being shown, held long enough to read and never in the way of play.
+func caption(text: String, seconds: float) -> void:
+	_caption = text
+	_caption_left = seconds
+
+
+func seal_progress(amount: float) -> void:
+	progress = amount
+	_progress_seen = 1.2
+
+
 func toast(text: String, seconds := 4.0) -> void:
 	for t in _toasts:
 		if t[0] == text:
@@ -102,6 +118,8 @@ func _process(delta: float) -> void:
 	_hurt = maxf(_hurt - delta * 0.9, 0.0)
 	_spread = maxf(_spread - delta * 5.0, 0.0)
 	_objective_age += delta
+	_caption_left = maxf(_caption_left - delta, 0.0)
+	_progress_seen = maxf(_progress_seen - delta, 0.0)
 	_breath_seen = 2.0 if breath < 99.5 else maxf(_breath_seen - delta, 0.0)
 	_weapon_seen = 4.0 if aiming or weapon.reload > 0 else maxf(_weapon_seen - delta, 0.0)
 	_hp_seen = 4.0 if hp < Config.MAX_HP else maxf(_hp_seen - delta, 0.0)
@@ -173,6 +191,16 @@ func _draw() -> void:
 		_centred(Vector2(middle.x, 52 + inset.y), "Gate opens in %d" % ceili(hold), Look.serif_medium, 28, Look.SUN)
 		draw_rect(Rect2(middle.x - w * 0.5, 66 + inset.y, w, 4), Color(Look.CHARCOAL, 0.4))
 		draw_rect(Rect2(middle.x - w * 0.5, 66 + inset.y, w * (1.0 - hold / 70.0), 4), Look.EMBER)
+	if _progress_seen > 0.0:
+		var c := Vector2(middle.x, middle.y + 74)
+		draw_arc(c, 24, 0, TAU, 48, Color(Look.CHARCOAL, 0.5), 7.0, true)
+		draw_arc(c, 24, -PI * 0.5, -PI * 0.5 + TAU * progress, 48, Color("8ff2dc"), 5.0, true)
+	if _caption_left > 0.0:
+		var a := clampf(_caption_left, 0.0, 1.0)
+		var words := Look.serif_italic.get_multiline_string_size(_caption, HORIZONTAL_ALIGNMENT_CENTER, 620, 23)
+		var box := Rect2(middle.x - words.x * 0.5 - 22, 104 + inset.y, words.x + 44, words.y + 24)
+		draw_style_box(Look.box(Color(Look.CHARCOAL, 0.58 * a), 4), box)
+		draw_multiline_string(Look.serif_italic, Vector2(middle.x - 310, box.position.y + 12 + Look.serif_italic.get_ascent(23)), _caption, HORIZONTAL_ALIGNMENT_CENTER, 620, 23, -1, Color(Look.SUN, a))
 	var y := size.y * 0.72
 	for t in _toasts:
 		_centred(Vector2(middle.x, y), t[0], Look.serif_medium, 22, Color(Look.SUN, clampf(t[1], 0.0, 1.0)))
@@ -232,6 +260,12 @@ func _marker(middle: Vector2) -> void:
 		at = middle * 2.0 - at
 		at.y = size.y - 90.0
 	at = at.clamp(Vector2(80 + inset.x, 110), Vector2(size.x - 80 - inset.z, size.y - 150))
+	if touch:  # never underneath a thumb: the buttons own the right-hand corner, the stick the left
+		var corner := Vector2(size.x - 430 - inset.z, size.y - 440)
+		if at.x > corner.x and at.y > corner.y:
+			at = Vector2(corner.x, at.y) if at.x - corner.x < at.y - corner.y else Vector2(at.x, corner.y)
+		if at.x < 260 + inset.x and at.y > size.y - 270:
+			at.y = size.y - 270
 	var d := 7.0
 	draw_circle(at, 15.0, Color(Look.CHARCOAL, a * 0.42))
 	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -d), at + Vector2(d, 0), at + Vector2(0, d), at + Vector2(-d, 0)]), Color(Look.SUN, a))

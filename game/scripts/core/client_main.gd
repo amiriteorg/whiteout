@@ -28,6 +28,7 @@ var fx := Fx.new()
 var sky := Atmosphere.new()
 var sound := Sound.new()
 var creatures := Creatures.new()
+var magic := Magic.new()
 var quality := Quality.new()
 var hud := Hud.new()
 var touch := TouchPad.new()
@@ -58,6 +59,11 @@ var hosting := false
 var _kept := 0
 var _req := 0
 var _frames := 0
+var _seal_near := ""
+var _steed_near := {}
+var _residents := {}  # name -> {track, act}
+var _was_mounted := 0
+var _songs := 20.0
 
 
 func _ready() -> void:
@@ -74,7 +80,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		get_tree().quit(1)
 		return
-	for n: Node in [net, input, sky, fx, sound, creatures, rig, player, quality]:
+	for n: Node in [net, input, sky, fx, sound, creatures, magic, rig, player, quality]:
 		add_child(n)
 	if world.root.has_node("backdrop"):
 		sky.adopt(world)
@@ -82,6 +88,10 @@ func _ready() -> void:
 	add_child(layer)
 	for c: Control in [hud, touch, screens]:
 		layer.add_child(c)
+	magic.setup(world, fx, sound)
+	creatures.came.connect(func(_kind: String, at: Vector3) -> void:
+		fx.puff(at + Vector3.UP * 0.5, 22, 2.6, 0.45, Color(0.93, 0.95, 1.0), 0.4, 0.5, 1.2)
+		sound.play("veil", at, -8.0, 1.5))
 	input.touch = touch
 	net.lag = float(options.get("lag", "0")) / 1000.0
 	net.message.connect(_on_message)
@@ -315,6 +325,13 @@ func _on_welcome(m: Dictionary) -> void:
 	for id: int in roster:
 		_ensure_avatar(id)
 	creatures.reset(m.hostiles, m.fauna)
+	magic.reset()
+	for key: String in m.get("seals", []):
+		magic.open_seal(key, true)
+	for b: Array in m.get("blooms", []):
+		magic.bloom(int(b[0]), Vector3(b[1], b[2], b[3]), b[4], false)
+	_residents.clear()
+	_was_mounted = 0
 	player.begin(int(m.seq))
 	screens.facts.clear()
 	screens.fact_order.clear()
@@ -351,6 +368,15 @@ func _on_snapshot(m: Dictionary) -> void:
 	player.downed = not living
 	player.reconcile(int(m.a), m.me, m.wp)
 	creatures.snapshot(tick, m.n, m.get("f"))
+	for r: Array in m.get("r", []):
+		var who := String(r[0]).trim_prefix("npc_")
+		if not _residents.has(who):
+			_residents[who] = {"track": Track.new(), "act": 0}
+		_residents[who].track.push(tick, Vector3(r[1], r[2], r[3]), r[4], [])
+		if int(r[5]) != _residents[who].act:
+			_residents[who].act = int(r[5])
+			if int(r[5]) == Resident.Act.FLINCH and suspects.has(who):
+				suspects[who].shot("hit")
 	hud.downed_for = float(m.get("dn", -1.0))
 	hud.hold = float(m.get("hold", 0.0))
 	if m.has("sr"):
@@ -417,6 +443,47 @@ func _on_event(e: Array) -> void:
 			sound.play("shatter", Vector3(e[2], e[3], e[4]), 2.0)
 		"sight":
 			_on_sight(int(e[1]), e[2], e[3])
+		"bloom":
+			magic.bloom(int(e[2]), Vector3(e[3], e[4], e[5]), e[6], true)
+		"bloom_end":
+			magic.bloom_end(int(e[1]))
+		"veil":
+			magic.veil(Vector3(e[2], e[3], e[4]), e[5])
+		"thread":
+			magic.thread(int(e[1]), e[2])
+		"seal":
+			if magic.threading(me) == e[1] or world.seals.has(e[1]) and player.view_position.distance_to(world.seals[e[1]].pos) < 20.0:
+				hud.seal_progress(e[2])
+		"opened":
+			magic.open_seal(e[1])
+			hud.toast("The seal gives way")
+			rig.kick(0.3)
+		"ride":
+			var a: Variant = creatures.animals.get(int(e[2]))
+			if a != null:
+				creatures.release(int(e[1]))
+				a.rider = int(e[1])
+				fx.puff(a.node.position + Vector3.UP, 14, 2.5, 0.3)
+				sound.play("owl" if a.kind == "owl" else "elk", a.node.position, 3.0)
+				if int(e[1]) == me:
+					hud.toast(("Space to take off. " if a.kind == "owl" else "") + "C to get off" if not input.touch_mode else ("Jump to take off" if a.kind == "owl" else "Slide button to get off"))
+		"unride":
+			creatures.release(int(e[1]))
+		"echo":
+			var line := WorldBuilder.points(world.memories.get(e[1], []))
+			if not line.is_empty() and line[0].distance_to(player.view_position) < 60.0:
+				magic.echo(e[1], e[2])
+				hud.caption(e[3], 11.0)
+		"secret":
+			var found := "%d of %d" % [e[2], e[3]]
+			hud.toast("%s found something left behind. %s" % ["You" if int(e[1]) == me else _name_of(int(e[1])), found])
+			sound.ui("clue", -8.0, 0.8)
+		"rise":
+			_creature_sound(int(e[1]), "stone", 8.0, 30.0)
+		"breach":
+			_creature_sound(int(e[1]), "breach", 14.0, 160.0)
+		"howl":
+			_creature_sound(int(e[1]), "howl", 6.0, 20.0)
 		"befriend":
 			if int(e[1]) == me:
 				hud.toast("It isn't afraid of you")
@@ -431,6 +498,7 @@ func _on_objective(m: Dictionary) -> void:
 	open_spots = m.open
 	hud.set_objective(m.text)
 	hud.marker = world.landmarks[m.marker] + Vector3.UP * 5.0 if m.marker != "" and world.landmarks.has(m.marker) else Vector3.INF
+	magic.light_trail(m.marker)
 	hud.marker_name = PLACE_NAMES.get(m.marker, "")
 	sky.change(m.weather, before == "")
 	_refresh_props()
@@ -483,7 +551,7 @@ func _on_vote(m: Dictionary) -> void:
 
 func _on_refused(code: String) -> void:
 	var text: String = {"locked": "It's dead without the relay running", "range": "Too far away", "too_early": "Not yet", "cooldown": "Your eyes need a moment",
-		"not_yours": "You don't have that"}.get(code, "")
+		"not_yours": "You don't have that", "wary": "It doesn't trust you yet. Come slowly", "mounted": "Get off first"}.get(code, "")
 	if text != "":
 		hud.toast(text, 2.0)
 
@@ -598,6 +666,7 @@ func _on_local_shot(from: Vector3, dir: Vector3, slot: int) -> void:
 func _physics_process(_delta: float) -> void:
 	if _started and net.state == NetClient.State.JOINED:
 		_server_tick += 1.0
+		PlayerMotor.moving_air = _air_now()
 		player.tick(input, net, _render_tick())
 
 
@@ -638,7 +707,9 @@ func _process(delta: float) -> void:
 	else:
 		var from: Vector3 = world.spawns[0].origin + Vector3(4, 6, 10)
 		rig.orbit(delta, world.landmarks.lake + Vector3(-12, 16, -60), from, _clock)
-	creatures.update(delta, _render_tick(), rig.camera.global_position)
+	creatures.update(delta, _render_tick(), rig.camera.global_position, player.view_position + Vector3.UP * 1.5 if _started else Vector3.INF)
+	magic.moving_air(PlayerMotor.moving_air)
+	magic.update(delta, _hand_of)
 	_update_suspects(delta)
 	_update_glints()
 	_update_sound(delta)
@@ -650,9 +721,10 @@ func _update_avatars(delta: float) -> void:
 	if avatars.has(me):
 		var a: Avatar = avatars[me]
 		a.position = player.view_position
+		_seat(a, me, m.mount, delta, a.position, m.vel, m.facing, m.grounded, m.flying)
 		a.drive(delta, {"vel": m.vel, "facing": m.facing, "grounded": m.grounded or m.coyote > 3, "sliding": m.sliding, "flying": m.flying,
 			"windrun": m.windrun, "dash": m.dash > 0, "aiming": input.aiming(), "downed": player.downed, "pitch": input.pitch,
-			"slot": player.weapon.slot, "reload": player.weapon.reload > 0})
+			"slot": player.weapon.slot, "reload": player.weapon.reload > 0, "mount": m.mount, "thread": magic.threading(me) != ""})
 		if player.weapon.reload == Weapon.KINDS[player.weapon.slot].reload - 1:
 			a.shot("reload")
 			sound.play("reload", a.position, -6.0)
@@ -669,9 +741,53 @@ func _update_avatars(delta: float) -> void:
 		a.position = now[0]
 		var bits: int = now[2][2]
 		a.visible = a.position.distance_to(rig.camera.global_position) < PLAYER_VIEW
+		_seat(a, id, bits >> 13 & 3, delta, a.position, now[2][0], now[1], bits & 1 != 0, bits & 128 != 0)
 		a.drive(delta, {"vel": now[2][0], "facing": now[1], "grounded": bits & 1 != 0, "sliding": bits & 4 != 0, "flying": bits & 128 != 0,
 			"windrun": bits & 256 != 0, "dash": bits & 512 != 0, "aiming": bits & 8 != 0, "downed": bits & 16 != 0, "pitch": now[2][1],
-			"slot": bits >> 10 & 1, "reload": bits & 64 != 0})
+			"slot": bits >> 10 & 1, "reload": bits & 64 != 0, "mount": bits >> 13 & 3, "thread": bits >> 16 & 1 != 0})
+
+
+## Puts the animal under its rider, or takes it away again.
+func _seat(a: Avatar, id: int, mount: int, delta: float, at: Vector3, vel: Vector3, facing: float, grounded: bool, flying: bool) -> void:
+	if mount == 0:
+		if a.steed != null:
+			a.steed = null
+			creatures.release(id)
+		return
+	var steed := creatures.steed_of(id, mount, at)
+	if steed.is_empty():
+		a.steed = null
+		return
+	a.steed = steed.node
+	creatures.carry(steed, delta, at, vel, facing, grounded, flying)
+
+
+func _hand_of(id: int) -> Vector3:
+	return avatars[id].hand_position() if avatars.has(id) else Vector3.ZERO
+
+
+## Where air rises under the mantas right now, as the host will see it when this command arrives.
+func _air_now() -> Array[Array]:
+	var out: Array[Array] = []
+	for a in creatures.by_kind("manta"):
+		var track: Track = a.track
+		if track.samples.is_empty():
+			continue
+		var now := track.at(_server_tick)
+		out.append([now[0] + Vector3.DOWN * 34.0, 13.0, 32.0])
+	return out
+
+
+func _creature_sound(id: int, clip: String, volume: float, reach: float) -> void:
+	var a: Variant = creatures.animals.get(id)
+	if a != null and not a.track.samples.is_empty():
+		var at: Vector3 = a.track.samples[-1][1]
+		sound.play(clip, at, volume)
+		if clip in ["stone", "breach"]:
+			fx.puff(at + Vector3.UP, 60, 7.0, 1.1, Color(0.95, 0.96, 1.0), 0.6, 1.8, 2.0)
+			if at.distance_to(player.view_position) < reach:
+				rig.kick(0.5)
+				_buzz(60)
 
 
 func _aim_assist(delta: float) -> void:
@@ -709,19 +825,39 @@ func _update_hud() -> void:
 		if down and avatars[id].position.distance_to(player.motor.pos) < 2.8:
 			_friend_down = id
 	var near := _nearest_spot()
+	_seal_near = _nearest_seal()
+	_steed_near = creatures.rideable(player.motor.pos, 4.4) if player.motor.mount == 0 else {}
+	touch.mounted = player.motor.mount != 0
 	hud.prompt = ""
 	if screens.is_open():
 		return
 	if _friend_down >= 0:
 		hud.prompt = "Help %s up" % _name_of(_friend_down)
+	elif player.motor.mount != 0:
+		pass
 	elif near != "":
 		hud.prompt = _prompt_for(near)
+	elif _seal_near != "":
+		hud.prompt = "Let go of the seal" if magic.threading(me) != "" else "Thread the seal"
+	elif not _steed_near.is_empty():
+		hud.prompt = "Climb on the owl" if _steed_near.kind == "owl" else ("Ride the elk" if _steed_near.state == Animal.State.BOW else "")
 
 
 func _prompt_for(key: String) -> String:
 	if key.begins_with("npc_"):
 		return "Talk to %s" % key.trim_prefix("npc_").capitalize()
 	return {"body": "Look at him", "board": "Accuse someone", "console_a": "Set the channel", "console_b": "Set the bearing", "lift": "Start the winch"}.get(key, "Examine")
+
+
+## The sealed door the player is looking at from within a thread's reach.
+func _nearest_seal() -> String:
+	var head := player.motor.pos + Vector3.UP * Config.PIVOT_HEIGHT
+	for key: String in world.seals:
+		var seal: Dictionary = world.seals[key]
+		var to: Vector3 = seal.pos + Vector3.UP * 1.6 - head
+		if seal.open == 0.0 and to.length() < Config.THREAD_RANGE - 0.5 and Aim.direction(input.yaw, input.pitch).angle_to(to) < 0.8:
+			return key
+	return ""
 
 
 func _nearest_spot() -> String:
@@ -734,8 +870,11 @@ func _nearest_spot() -> String:
 			continue
 		if (key.begins_with("clue") or key == "body") and (not key in open_spots or _known_spot(key)):
 			continue
-		var d := player.motor.pos.distance_to(_spot(key))
-		if d < reach and WorldBuilder.can_reach(get_world_3d().direct_space_state, player.motor.pos, _spot(key), reach):
+		var at := _spot(key)
+		if key.begins_with("npc_") and suspects.has(key.trim_prefix("npc_")):
+			at = suspects[key.trim_prefix("npc_")].position
+		var d := player.motor.pos.distance_to(at)
+		if d < reach and WorldBuilder.can_reach(get_world_3d().direct_space_state, player.motor.pos, at, reach):
 			reach = d
 			best = key
 	return best
@@ -755,8 +894,14 @@ func _on_ui(action: StringName) -> void:
 				hud.toast("Stay close…", 2.5)
 				avatars[me].play_state("revive", 2.5)
 				return
+			if player.motor.mount != 0:
+				return
 			var key := _nearest_spot()
 			if key == "":
+				if _seal_near != "":
+					_act(_seal_near, "thread", "off" if magic.threading(me) != "" else "")
+				elif not _steed_near.is_empty():
+					_act(str(_steed_near.id), "ride", "")
 				return
 			avatars[me].shot("interact")
 			if key.begins_with("npc_"):
@@ -893,12 +1038,17 @@ func _update_suspects(delta: float) -> void:
 		if not a.visible:
 			continue
 		var facing: float = world.spots["npc_" + who][3]
-		if _started and player.view_position.distance_to(a.position) < 6.0:
-			var to := player.view_position - a.position
-			facing = atan2(to.x, to.z)
-		var turned := lerp_angle(a.rotation.y, facing, 1.0 - exp(-3.0 * delta))
-		a.drive(delta, {"vel": Vector3.ZERO, "facing": turned, "grounded": true, "sliding": false, "flying": false, "windrun": false, "dash": false,
-			"aiming": false, "downed": false, "pitch": 0.0, "slot": 0, "reload": false})
+		var velocity := Vector3.ZERO
+		if _residents.has(who):
+			var now: Array = _residents[who].track.at(_render_tick() - 8.0)
+			if not now.is_empty():
+				a.position = now[0]
+				facing = now[1]
+				velocity = now[3]
+		var turned := lerp_angle(a.rotation.y, facing, 1.0 - exp(-7.0 * delta))
+		a.drive(delta, Avatar.motion(velocity, turned))
+		var close := _started and player.view_position.distance_to(a.position) < 9.0
+		a.footing.gaze = player.view_position + Vector3.UP * 1.55 if close else Vector3.INF
 		if _talking == who:
 			a.play_state("talk")
 

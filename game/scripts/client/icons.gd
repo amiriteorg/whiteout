@@ -40,6 +40,16 @@ static func draw(on: CanvasItem, which: StringName, c: Vector2, r: float, colour
 				lid[i].y = 2.0 * c.y - lid[i].y
 			on.draw_polyline(lid, colour, w, true)
 			on.draw_circle(c, r * 0.26, colour)
+		&"magic":
+			for i in 6:
+				var d := Vector2.UP.rotated(i * TAU / 6.0)
+				on.draw_line(c, c + d * r, colour, w, true)
+				for side: float in [-1.0, 1.0]:
+					on.draw_line(c + d * r * 0.55, c + d * r * 0.55 + d.rotated(side * 0.8) * r * 0.36, colour, w, true)
+		&"dismount":
+			_path(on, c, r, [Vector2(0, -0.8), Vector2(0, 0.35)], colour, w)
+			_path(on, c, r, [Vector2(-0.45, -0.1), Vector2(0, 0.38), Vector2(0.45, -0.1)], colour, w)
+			_path(on, c, r, [Vector2(-0.8, 0.75), Vector2(0.8, 0.75)], colour, w)
 		&"book":
 			_path(on, c, r, [Vector2(0, -0.5), Vector2(-0.8, -0.7), Vector2(-0.8, 0.55), Vector2(0, 0.75), Vector2(0.8, 0.55), Vector2(0.8, -0.7), Vector2(0, -0.5), Vector2(0, 0.75)], colour, w)
 		&"menu":

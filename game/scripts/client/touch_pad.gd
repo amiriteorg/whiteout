@@ -15,13 +15,16 @@ const BUTTONS := [
 	[&"slide", Vector2(-374, -70), 36.0, Config.B_SLIDE],
 	[&"swap", Vector2(-62, -296), 34.0, Config.B_SWAP],
 	[&"sight", Vector2(-62, -384), 34.0, 0],
+	[&"magic", Vector2(-158, -384), 36.0, 0],
 ]
+const HOLD := 0.32  # seconds: a tap on the magic button is Ice Bloom, holding it is White Veil
 
 var stick := Vector2.ZERO
 var buttons := 0
 var inset := Vector4.ZERO  # left, top, right, bottom safe area
 var aim_toggle := true
 var wings_out := false
+var mounted := false
 var _taps := 0
 var _look := Vector2.ZERO
 var _fingers := {}  # index -> {"kind", "origin", "last", "bit", "name"}
@@ -89,6 +92,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _begin(index: int, at: Vector2) -> void:
 	for b: Array in BUTTONS:
 		if at.distance_to(centre(b)) < b[2] + 12.0:
+			if b[0] == &"magic":
+				_fingers[index] = {"kind": "magic", "origin": at, "last": at, "bit": 0, "name": b[0], "held": 0.0}
+				queue_redraw()
+				return
 			if b[3] == 0:
 				ui_action.emit(b[0])
 				return
@@ -112,8 +119,19 @@ func _end(index: int) -> void:
 	if _fingers.has(index):
 		if _fingers[index].kind == "stick":
 			stick = Vector2.ZERO
+		elif _fingers[index].kind == "magic" and _fingers[index].held < HOLD:
+			_taps |= Config.B_BLOOM
 		_fingers.erase(index)
 		_refresh()
+
+
+func _process(delta: float) -> void:
+	for f: Dictionary in _fingers.values():
+		if f.kind == "magic" and f.held < HOLD:
+			f.held += delta
+			if f.held >= HOLD:
+				_taps |= Config.B_VEIL
+			queue_redraw()
 
 
 func _refresh() -> void:
@@ -142,4 +160,12 @@ func _draw() -> void:
 		var at := centre(b)
 		draw_circle(at, b[2], Color(Look.PORCELAIN, 0.42) if down else Color(Look.CHARCOAL, 0.26))
 		draw_arc(at, b[2], 0, TAU, 48, line, 2.0, true)
-		Icons.draw(self, &"wings" if b[0] == &"jump" and wings_out else b[0], at, b[2] * 0.5, Look.PORCELAIN)
+		for f: Dictionary in _fingers.values():
+			if f.kind == "magic" and b[0] == &"magic":
+				draw_arc(at, b[2] + 5.0, -PI * 0.5, -PI * 0.5 + TAU * minf(f.held / HOLD, 1.0), 40, Look.SUN, 4.0, true)
+		var icon: StringName = b[0]
+		if icon == &"jump" and wings_out:
+			icon = &"wings"
+		elif icon == &"slide" and mounted:
+			icon = &"dismount"
+		Icons.draw(self, icon, at, b[2] * 0.5, Look.PORCELAIN)

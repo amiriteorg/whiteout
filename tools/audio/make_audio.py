@@ -170,6 +170,37 @@ def main():
     save("music_calm", pad([(38, 57, 62, 65), (34, 58, 62, 65), (41, 57, 60, 67), (36, 55, 62, 64)], 7.0, 0.0016, 0.16), 0.6)
     save("music_dread", pad([(38, 50, 56, 63), (37, 49, 56, 62), (38, 50, 57, 63), (36, 48, 54, 61)], 7.0, 0.0034, 0.28), 0.6)
 
+    # The old powers and the creatures that have them.
+    freeze = mix(*[[0.0] * s(0.03 * k) + gain(env(sweep(900 + 310 * k, 1500 + 420 * k, 0.5), 0.004, 0.09), 0.5 - 0.04 * k) for k in range(8)],
+                 env(band(noise(s(0.9)), 1200, 6000), 0.01, 0.16), gain(env(lowpass(noise(s(0.9)), 240), 0.02, 0.2), 1.6))
+    save("bloom", reverb(freeze, 1.0, 0.4), 0.7)
+    save("veil", reverb([v * math.sin(math.pi * min(1, i / RATE / 1.9)) for i, v in enumerate(lowpass(noise(s(1.9)), lambda t: 500 + 2600 * math.sin(math.pi * min(1, t / 1.9)) ** 2))], 0.8, 0.3), 0.7)
+    save("thread", reverb(env(mix(*[gain(sweep(f, f * 1.006, 3.0), g) for f, g in ((293.7, 0.8), (440, 0.6), (587.3, 0.5), (880.9, 0.25), (1318.5, 0.12))]), 0.8, 0.9), 1.4, 0.5), 0.45)
+    save("seal", reverb(mix(env(lowpass(noise(s(3.4)), lambda t: 130 + 60 * math.sin(t * 17)), 0.3, 1.3), gain(env(sweep(52, 41, 3.4), 0.2, 1.4), 0.7), [0.0] * s(0.3) + gain(bell([(146.8, 1), (293.7, 0.5), (440, 0.35)], 1.8, 3.0), 0.5)), 1.8, 0.5), 0.85)
+    whisper = []
+    for i, v in enumerate(band(noise(s(3.2)), 1400, 4200)):  # voices with the words taken out
+        t = i / RATE
+        whisper.append(v * max(0, math.sin(t * 9.1) * math.sin(t * 2.3 + 1)) * math.sin(math.pi * t / 3.2))
+    save("echo", reverb(mix(whisper, gain(env(sweep(233, 220, 3.2), 1.0, 0.8), 0.12)), 1.6, 0.7), 0.5)
+    save("owl", reverb(mix(*[[0.0] * s(at) + env([math.sin(2 * math.pi * (232 - 14 * i / s(d)) * i / RATE) + 0.25 * math.sin(4 * math.pi * 232 * i / RATE) for i in range(s(d))], 0.07, d * 0.45) for at, d in ((0.0, 0.32), (0.45, 0.2), (0.72, 0.9))]), 1.6, 0.6), 0.6)
+    bugle = []
+    phase = 0.0
+    for i in range(s(2.6)):
+        t = i / RATE
+        phase += 2 * math.pi * (240 + 620 * min(1, t / 0.7) ** 1.5 - 260 * max(0, t - 1.7)) / RATE
+        bugle.append((math.sin(phase) + 0.3 * math.sin(2 * phase)) * min(1, t / 0.1) * max(0, 1 - t / 2.6))
+    save("elk", reverb(bugle, 2.0, 0.7), 0.45)
+    song = []
+    phase = 0.0
+    for i in range(s(5.0)):
+        t = i / RATE
+        phase += 2 * math.pi * (98 + 26 * math.sin(t * 1.25) + 8 * math.sin(t * 3.7)) / RATE
+        song.append((math.sin(phase) + 0.45 * math.sin(2.01 * phase) + 0.2 * math.sin(3.02 * phase)) * math.sin(math.pi * t / 5.0))
+    save("manta", reverb(song, 2.4, 0.8), 0.6)
+    save("stone", reverb(mix(env(lowpass([v * (1 if rng.random() < 0.3 else 0.1) for v in noise(s(2.8))], 600), 0.2, 1.0), gain(env(sweep(64, 38, 2.8), 0.1, 0.9), 0.9)), 1.4, 0.5), 0.9)
+    save("breach", reverb(mix(env(lowpass(noise(s(4.0)), lambda t: 260 + 1800 * math.exp(-((t - 0.9) * 2.2) ** 2)), 0.5, 1.4), gain(env(sweep(36, 92, 4.0, 0.6), 0.6, 1.3), 1.2)), 2.2, 0.6), 0.95)
+    save("growl", env([math.sin(2 * math.pi * 74 * i / RATE + 2.2 * math.sin(2 * math.pi * 23 * i / RATE)) * (0.7 + 0.3 * rng.random()) for i in range(s(1.4))], 0.2, 0.5), 0.6)
+
 
 if __name__ == "__main__":
     main()

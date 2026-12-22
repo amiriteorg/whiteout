@@ -7,11 +7,13 @@ signal ui_action(action: StringName)
 const KEYS := {
 	KEY_SPACE: Config.B_JUMP, KEY_C: Config.B_SLIDE, KEY_CTRL: Config.B_SLIDE, KEY_SHIFT: Config.B_SPRINT, KEY_ALT: Config.B_WALK,
 	KEY_Q: Config.B_DASH, KEY_F: Config.B_WINGS, KEY_R: Config.B_RELOAD, KEY_X: Config.B_SWAP,
+	KEY_1: Config.B_BLOOM, KEY_2: Config.B_VEIL,
 }
 const UI_KEYS := {KEY_E: &"interact", KEY_V: &"sight", KEY_TAB: &"notebook", KEY_ESCAPE: &"menu", KEY_J: &"notebook", KEY_G: &"share"}
 const PAD := {
 	JOY_BUTTON_A: Config.B_JUMP, JOY_BUTTON_B: Config.B_SLIDE, JOY_BUTTON_LEFT_SHOULDER: Config.B_DASH, JOY_BUTTON_Y: Config.B_SWAP,
 	JOY_BUTTON_LEFT_STICK: Config.B_SPRINT, JOY_BUTTON_RIGHT_SHOULDER: Config.B_WINGS,
+	JOY_BUTTON_DPAD_LEFT: Config.B_BLOOM, JOY_BUTTON_DPAD_RIGHT: Config.B_VEIL,
 }
 const PAD_UI := {JOY_BUTTON_X: &"interact", JOY_BUTTON_DPAD_UP: &"sight", JOY_BUTTON_BACK: &"notebook", JOY_BUTTON_START: &"menu"}
 const DEAD_ZONE := 0.18
@@ -95,6 +97,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_button(Config.B_FIRE, event.pressed)
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			_button(Config.B_AIM, event.pressed)
+		elif event.button_index == MOUSE_BUTTON_XBUTTON1:
+			_button(Config.B_BLOOM, event.pressed)
+		elif event.button_index == MOUSE_BUTTON_XBUTTON2:
+			_button(Config.B_VEIL, event.pressed)
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			_latched |= Config.B_SWAP
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:

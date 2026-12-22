@@ -481,11 +481,11 @@ func menu(room: String, hosting := false) -> void:
 	across.add_child(keys)
 	keys.add_child(Look.label("Controls", Look.serif_medium, 30, Look.CHARCOAL))
 	var lines := [["Move, look", "WASD, mouse"], ["Fire, aim", "Left, right button"], ["Jump, again in the air, then wings", "Space"], ["Beat wings", "Space in flight"],
-		["Dash, hold on to wind-run", "Q"], ["Slide", "C"], ["Sprint", "Shift"], ["Snowsight", "V"], ["Swap weapon, reload", "X, R"], ["Examine, talk, help up", "E"],
+		["Dash, hold on to wind-run", "Q"], ["Slide", "C"], ["Sprint", "Shift"], ["Echo Sight", "V"], ["Ice Bloom, a wall you can climb", "1"], ["White Veil, hide", "2"], ["Swap weapon, reload", "X, R"], ["Examine, talk, ride, open", "E"], ["Get off", "C"],
 		["Evidence", "Tab"], ["Swap shoulder", "T"]]
 	if touch:
 		lines = [["Move", "Left thumb, push far to sprint"], ["Look", "Drag on the right"], ["Fly", "Jump three times, then beat"], ["Dash", "Hold on to wind-run"],
-			["Fire and track", "Hold fire and drag"], ["Snowsight", "Eye button"], ["Evidence", "Book button"]]
+			["Fire and track", "Hold fire and drag"], ["Echo Sight", "Eye button"], ["Ice Bloom, White Veil", "Tap or hold the snowflake"], ["Get off a mount", "The slide button"], ["Evidence", "Book button"]]
 	for l: Array in lines:
 		var r := Look.row(20)
 		var what := Look.label(l[0], Look.sans, 18, Look.CHARCOAL)

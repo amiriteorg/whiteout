@@ -35,8 +35,8 @@ func snap() -> void:
 
 func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorState) -> void:
 	var aiming := input.aiming() and not m.sliding
-	var pivot := feet + Vector3.UP * (Config.PIVOT_HEIGHT - (0.45 if m.sliding else 0.0))
-	if not _placed or _pivot.distance_to(pivot) > 6.0:
+	var pivot := feet + Vector3.UP * (Aim.pivot_height(m.mount) - (0.45 if m.sliding else 0.0))
+	if not _placed or _pivot.distance_to(pivot) > 8.0:
 		_pivot = pivot
 		_placed = true
 	# Sideways the pivot is locked to the player so aim stays honest; vertically it eases over steps and landings.
@@ -44,7 +44,13 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 	var speed := m.vel.length()
 	var want := 3.8
 	var fov := FOV
-	if m.flying:
+	if m.mount == PlayerMotor.OWL:
+		want = 11.0 + clampf((speed - 14.0) * 0.12, 0.0, 2.4)
+		fov += clampf((speed - 12.0) * 0.9, 0.0, 18.0)
+	elif m.mount == PlayerMotor.ELK:
+		want = 4.2 if aiming else 6.6 + clampf((speed - 8.0) * 0.12, 0.0, 1.0)
+		fov = 46.0 if aiming else FOV + clampf((speed - 8.0) * 1.3, 0.0, 10.0)
+	elif m.flying:
 		want = 5.6 + clampf((speed - 12.0) * 0.12, 0.0, 1.8)
 		fov += clampf((speed - 8.0) * 0.9, 0.0, 16.0)
 	elif aiming:

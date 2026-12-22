@@ -43,3 +43,4 @@ const PIVOT_HEIGHT := 1.5
 const SHOULDER := 0.45
 const PITCH_MIN := -1.2
 const PITCH_MAX := 1.0
+const THREAD_RANGE := 14.0  # metres an Aurora Thread reaches

@@ -22,7 +22,6 @@ const ENEMY_WAKE_RANGE := 95.0
 const BLOOM_TIME := 9 * Config.TICK_RATE
 const VEIL_TIME := 8 * Config.TICK_RATE
 const VEIL_RADIUS := 6.0
-const THREAD_RANGE := 14.0
 const THREAD_TIME := 4.5  # seconds for one person
 const MEMORY_RANGE := 24.0
 const SECRET_RANGE := 3.0
@@ -633,7 +632,7 @@ func _can_thread(s: Seat, key: String) -> bool:
 		return false
 	var at: Vector3 = world.seals[key].pos + Vector3.UP * 1.6
 	var head := s.motor.pos + Vector3.UP * Config.PIVOT_HEIGHT
-	if head.distance_to(at) > THREAD_RANGE or Aim.direction(s.yaw, s.pitch).angle_to(at - head) > 0.9:
+	if head.distance_to(at) > Config.THREAD_RANGE or Aim.direction(s.yaw, s.pitch).angle_to(at - head) > 0.9:
 		return false
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head, at, Config.LAYER_WORLD))
 	return hit.is_empty() or hit.position.distance_to(at) < 1.6
@@ -761,7 +760,7 @@ func _shoot(seat: Seat) -> void:
 	var kind := seat.weapon.kind()
 	var space := get_world_3d().direct_space_state
 	var left := seat.buttons & Config.B_LEFT_SHOULDER != 0
-	var from := Aim.shoulder_point(space, seat.motor.pos, seat.yaw, left)
+	var from := Aim.shoulder_point(space, seat.motor.pos, seat.yaw, left, seat.motor.mount)
 	var dir := Aim.direction(seat.yaw, seat.pitch)
 	if kind.spread > 0.0:
 		dir = (dir + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * kind.spread).normalized()

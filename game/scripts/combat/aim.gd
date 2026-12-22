@@ -7,8 +7,13 @@ static func direction(yaw: float, pitch: float) -> Vector3:
 	return Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
 
 
-static func shoulder_point(space: PhysicsDirectSpaceState3D, pos: Vector3, yaw: float, left: bool) -> Vector3:
-	var pivot := pos + Vector3.UP * Config.PIVOT_HEIGHT
+## Riders look and shoot from the saddle.
+static func pivot_height(mount: int) -> float:
+	return Config.PIVOT_HEIGHT + [0.0, 1.9, 1.7][mount]
+
+
+static func shoulder_point(space: PhysicsDirectSpaceState3D, pos: Vector3, yaw: float, left: bool, mount := 0) -> Vector3:
+	var pivot := pos + Vector3.UP * pivot_height(mount)
 	var side := Vector3.RIGHT.rotated(Vector3.UP, yaw) * (-Config.SHOULDER if left else Config.SHOULDER)
 	var query := PhysicsRayQueryParameters3D.create(pivot, pivot + side * 1.4, Config.LAYER_WORLD)
 	var hit := space.intersect_ray(query)

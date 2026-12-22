@@ -115,6 +115,6 @@ func _apply(m: PlayerMotor.MotorState, w: Weapon.WeaponState, cmd: Array, live: 
 	var fx := PlayerMotor.step(body, m, move, cmd[3], cmd[4], buttons)
 	if Weapon.step(w, buttons, not downed and not m.sliding) and live:
 		var left := buttons & Config.B_LEFT_SHOULDER != 0
-		var from := Aim.shoulder_point(get_world_3d().direct_space_state, m.pos, cmd[3], left)
+		var from := Aim.shoulder_point(get_world_3d().direct_space_state, m.pos, cmd[3], left, m.mount)
 		fired.emit(from, Aim.direction(cmd[3], cmd[4]), w.slot)
 	return fx

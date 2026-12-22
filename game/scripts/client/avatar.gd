@@ -6,11 +6,13 @@ extends Node3D
 signal footstep(foot_position: Vector3, running: bool)
 
 const LOOPS := ["idle", "idle_look", "walk", "run", "sprint", "walk_back", "strafe_l", "strafe_r", "fall", "slide", "glide", "aim_idle", "talk",
-	"talk_b", "sit", "downed", "revive", "dead"]
+	"talk_b", "sit", "downed", "revive", "dead", "ride", "ride_fast", "hang", "cast_hold"]
 const STATES := ["loco", "jump", "double_jump", "fall", "slide", "glide", "dash", "downed", "roll", "windup", "strike", "throw", "talk", "sit", "dead",
-	"revive", "victory", "land_hard"]
+	"revive", "victory", "land_hard", "ride", "ride_fast", "cast_hold", "mount"]
 const UPPER := ["spine", "chest", "neck", "head", "shoulder_l", "shoulder_r", "upper_arm_l", "upper_arm_r", "lower_arm_l", "lower_arm_r", "hand_l", "hand_r",
 	"hand_socket_r"]
+const INSTEAD := {"jump": "fall", "double_jump": "fall", "glide": "fall", "ride": "sit", "ride_fast": "ride", "cast_hold": "aim_idle", "cast": "interact",
+	"veil": "interact", "mount": "jump"}
 const RIG := "res://assets/models/characters/%s.glb"
 
 static var _material: Material
@@ -41,6 +43,10 @@ var _squash_speed := 0.0
 var _hold := 0.0  # seconds the current one-shot state still owns the body
 var _wing_scale := 0.0
 var _stride := 0.0
+var footing: Footing
+var steed: Node3D  # what carries this person; has a bone `seat`
+var _seat: Array = []  # [skeleton, bone] of the steed
+var _hips := -1
 
 
 static func create(name_: String, armed: bool) -> Avatar:
@@ -68,13 +74,19 @@ func _build(armed: bool) -> void:
 	var pose := AimPose.new()
 	pose.avatar = self
 	skeleton.add_child(pose)
+	footing = Footing.attach(skeleton, self, 1.0)
+	_hips = skeleton.find_bone("hips")
 	if armed:
 		_attach_gear()
 
 
 func _clip(clip: String) -> AnimationNodeAnimation:
 	var node := AnimationNodeAnimation.new()
-	node.animation = clip if has.has(clip) else ("fall" if clip in ["jump", "double_jump", "glide"] and has.has("fall") else "idle")
+	if clip == "glide" and has.has("hang"):
+		clip = "hang"
+	while not has.has(clip):
+		clip = INSTEAD.get(clip, "idle")
+	node.animation = clip
 	return node
 
 
@@ -114,7 +126,7 @@ func _build_tree(player: AnimationPlayer) -> void:
 	graph.connect_node("aim", 0, "state")
 	graph.connect_node("aim", 1, "aim_clip")
 	var last := "aim"
-	for shot: String in ["fire", "reload", "interact", "hit"]:
+	for shot: String in ["fire", "reload", "interact", "hit", "cast", "veil"]:
 		var one := AnimationNodeOneShot.new()
 		one.fadein_time = 0.04 if shot in ["fire", "hit"] else 0.12
 		one.fadeout_time = 0.1 if shot in ["fire", "hit"] else 0.2
@@ -173,7 +185,13 @@ func _attach_gear() -> void:
 			_wing_anim.get_animation("glide").loop_mode = Animation.LOOP_LINEAR
 
 
-## `m` keys: vel, facing, grounded, sliding, flying, windrun, dash, aiming, downed, pitch, slot, reload.
+## Motion facts for somebody who only stands or walks.
+static func motion(vel: Vector3, facing: float) -> Dictionary:
+	return {"vel": vel, "facing": facing, "grounded": true, "sliding": false, "flying": false, "windrun": false, "dash": false, "aiming": false,
+		"downed": false, "pitch": 0.0, "slot": 0, "reload": false, "mount": 0, "thread": false}
+
+
+## `m` keys: see `motion`.
 func drive(delta: float, m: Dictionary) -> void:
 	pitch = lerpf(pitch, m.pitch, 1.0 - exp(-18.0 * delta))
 	rotation.y = m.facing
@@ -193,6 +211,10 @@ func drive(delta: float, m: Dictionary) -> void:
 	var next := "loco"
 	if m.downed:
 		next = "downed"
+	elif m.mount != 0:
+		next = "ride_fast" if speed > 9.0 else "ride"
+	elif m.thread and speed < 0.6:
+		next = "cast_hold"
 	elif m.flying:
 		next = "glide"
 	elif m.dash:
@@ -221,7 +243,10 @@ func drive(delta: float, m: Dictionary) -> void:
 	_bank = lerpf(_bank, bank_goal, 1.0 - exp(-7.0 * delta))
 	_tilt = lerpf(_tilt, tilt_goal, 1.0 - exp(-8.0 * delta))
 	_pivot.rotation = Vector3(_tilt, 0, -_bank)
-	_pivot.position.y = 0.0
+	_pivot.position = Vector3.ZERO
+	footing.weight = 1.0 if next in ["loco", "cast_hold", "talk", "revive"] and visible else 0.0
+	if m.mount != 0 and steed != null:
+		_sit()
 
 	# A small spring on height gives landings and jumps weight without touching the clips.
 	_squash_speed += (-_squash * 260.0 - _squash_speed * 20.0) * delta
@@ -229,14 +254,30 @@ func drive(delta: float, m: Dictionary) -> void:
 	_pivot.scale = Vector3(1.0 - _squash * 0.5, 1.0 + _squash, 1.0 - _squash * 0.5)
 
 	if wings != null:
-		_wing_scale = move_toward(_wing_scale, 1.0 if m.flying else 0.0, delta * 5.0)
+		_wing_scale = move_toward(_wing_scale, 1.0 if m.flying and m.mount == 0 else 0.0, delta * 5.0)
 		wings.visible = _wing_scale > 0.01
 		wings.scale = Vector3.ONE * maxf(_wing_scale, 0.01)
-		if m.flying and not _wing_anim.is_playing():
+		if m.flying and m.mount == 0 and not _wing_anim.is_playing():
 			_wing_anim.play("glide", 0.15)
 	for i in weapons.size():
 		weapons[i].visible = i == m.slot and not m.downed
-	_steps(delta, speed, m.grounded and not m.sliding and not m.dash)
+	_steps(delta, speed, m.grounded and not m.sliding and not m.dash and m.mount == 0)
+
+
+## Puts the hips where the saddle is, turned the way the animal's back is turned.
+func _sit() -> void:
+	if _seat.is_empty() or _seat[0] == null or not steed.is_ancestor_of(_seat[0]):
+		_seat = [null, -1]
+		for s: Skeleton3D in steed.find_children("*", "Skeleton3D", true, false):
+			_seat = [s, s.find_bone("seat")]
+	var at := steed.global_transform.translated_local(Vector3.UP * 1.6)
+	if _seat[0] != null and _seat[1] >= 0:
+		at = (_seat[0] as Skeleton3D).global_transform * (_seat[0] as Skeleton3D).get_bone_global_pose(_seat[1])
+	# The bone's own axes are whatever the exporter made them; only its position and the animal's attitude count.
+	var turn := steed.global_transform.basis.orthonormalized()
+	_pivot.global_transform = Transform3D(turn, _pivot.global_position)
+	var hips := _pivot.global_transform.affine_inverse() * (skeleton.global_transform * skeleton.get_bone_global_pose(_hips)).origin
+	_pivot.global_position = at.origin - turn * hips
 
 
 func play_state(next: String, hold := 0.0) -> void:
@@ -258,9 +299,13 @@ func effect(fx: int) -> void:
 	if fx & PlayerMotor.FX_AIR_JUMP:
 		play_state("double_jump", 0.45)
 		_squash_speed = 2.6
+	if fx & PlayerMotor.FX_BLOOM:
+		shot("cast")
+	if fx & PlayerMotor.FX_VEIL:
+		shot("veil")
 	if fx & PlayerMotor.FX_LAND:
 		_squash_speed = -1.7
-	if fx & PlayerMotor.FX_LAND_HARD:
+	if fx & PlayerMotor.FX_LAND_HARD and steed == null:
 		_squash_speed = -3.4
 		play_state("roll" if _loco.length() > 3.0 else "land_hard", 0.5)
 	if fx & PlayerMotor.FX_WINGS and _wing_anim != null and _wing_anim.has_animation("unfold"):
@@ -277,6 +322,10 @@ func muzzle_position() -> Vector3:
 			var node := gun.find_child("Muzzle", true, false) as Node3D
 			return node.global_position if node != null else gun.global_position
 	return global_position + Vector3.UP * 1.2
+
+
+func hand_position() -> Vector3:
+	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("hand_r")).origin
 
 
 ## Holds the current pose exactly, the way a statue does.
@@ -306,7 +355,7 @@ class AimPose:
 
 	func _process_modification_with_delta(_delta: float) -> void:
 		var s := get_skeleton()
-		if s == null or avatar == null or avatar.state in ["downed", "dead", "glide", "roll", "double_jump"]:
+		if s == null or avatar == null or avatar.state in ["downed", "dead", "glide", "roll", "double_jump", "sit"]:
 			return
 		var w := avatar._aim_weight
 		for part: Array in [["spine", 0.30 * w], ["chest", 0.45 * w], ["head", 0.2 * w + 0.35 * (1.0 - w)]]:
