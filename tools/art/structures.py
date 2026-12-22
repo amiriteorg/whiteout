@@ -408,7 +408,11 @@ def trestle():
         w = W * b.rnd.uniform(.93, 1.05)
         b.m.box((b.rnd.uniform(-.06, .06), -.11, z), (w, .16, .46), P.mix(P.WOOD, P.WOOD_DARK, b.rnd.random() * .8), rot("y", b.rnd.uniform(-2, 2)))
     for x in (-.72, .72):
-        b.beam((x, .035, -L / 2), (x, .035, L / 2), .09, .13, P.lin("#7B5A58"))
+        # the last metres of deck lie under the bank: the rails go down into it instead of showing through
+        e = L / 2 - 3.6
+        b.beam((x, .035, -e), (x, .035, e), .09, .13, P.lin("#7B5A58"))
+        for s_ in (-1, 1):
+            b.beam((x, .035, s_ * e), (x, -.30, s_ * (e + 1.5)), .09, .13, P.lin("#7B5A58"))
     # snow between the sleepers
     for i in range(26):
         z = b.rnd.uniform(-L / 2 + 1, L / 2 - 1)

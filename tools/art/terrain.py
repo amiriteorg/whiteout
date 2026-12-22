@@ -12,7 +12,7 @@ from wo.glb import Glb
 from wo.mesh import Mesh
 from wo.noise import fbm, value, sstep
 
-TARGET = 54000
+TARGET = 51000
 STEP = 1.2
 TILES = 4
 
@@ -25,6 +25,11 @@ def decimate(verts, faces, target):
     md = ob.modifiers.new("d", "DECIMATE")
     md.ratio = min(1.0, target / sum(len(f) - 2 for f in faces))
     md.use_collapse_triangulate = True
+    # building ground keeps its shape: a corner lost there tilts a floor
+    v = np.asarray(verts)
+    keep = ob.vertex_groups.new(name="keep")
+    keep.add([int(i) for i in np.where(W.level(v[:, 0], v[:, 2], 1.6))[0]], 1.0, "REPLACE")
+    md.vertex_group, md.invert_vertex_group, md.vertex_group_factor = "keep", True, 1.0
     ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
     m2 = ev.to_mesh()
     v = np.empty(len(m2.vertices) * 3)
@@ -234,7 +239,19 @@ def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0):
     rc = P.STONE_COOL + (P.STONE_LIGHT - P.STONE_COOL) * (.5 + .5 * st)[:, None]
     dk = np.clip(.45 - fu[:, 1] * .6 + .25 * value(c[:, 0] / rock_scale, c[:, 2] / rock_scale, 4.0, 12), 0, .7)[:, None]
     rc = rc * (1 - dk) + P.STONE_DARK * dk
-    rc = rc * .82 + P.STONE * .18
+    # provinces: no two stretches of wall are the same rock. Iron-warm, slate, and pale; dark beds run through all of them
+    land = value(c[:, 0], c[:, 2], 62.0, 301) + .35 * value(c[:, 0], c[:, 2], 19.0, 302)
+    warm, slate = sstep(.02, .42, land)[:, None], sstep(-.12, -.50, land)[:, None]
+    rc = rc * (1 - .52 * warm) + P.lin("#9C7C6A") * .52 * warm
+    rc = rc * (1 - .50 * slate) + P.lin("#626C8C") * .50 * slate
+    bed = value(c[:, 1] * 1.0 + 1.6 * value(c[:, 0], c[:, 2], 26.0, 303) * 3, np.zeros(len(c)), 4.2, 304)
+    rc = rc * (1 - .26 * sstep(.25, .55, bed))[:, None] * (1 + .10 * value(c[:, 0] * 7.1, c[:, 1] * 7.7 + c[:, 2] * 6.3, 3.0, 305))[:, None]
+    # rime clings to whatever is not sheer; meltwater has frozen down the steepest clefts
+    rime = (.42 * sstep(.30, .62, fu[:, 1]))[:, None]
+    rc = rc * (1 - rime) + P.SNOW_DEEP * rime
+    seep = sstep(.50, .66, value(c[:, 0], c[:, 2], 7.5, 306)) * sstep(.0, .3, value(c[:, 0], c[:, 2], 45.0, 307)) * sstep(.42, .20, fu[:, 1])
+    seep = (.85 * seep)[:, None]
+    rc = rc * (1 - seep) + P.lin("#8CCBDD") * seep
     A = 1 - strength * (1 - ao)
     tint = P.SHADOW / P.SHADOW.max()
     q = (.6 * (1 - A))[:, None]

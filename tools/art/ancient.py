@@ -678,11 +678,11 @@ def camel(n):
     return "".join(s.capitalize() for s in n.split("_"))
 
 
-def write(path, parts, **bake):
+def write(path, parts, gen=GEN, **bake):
     """parts: (node name, Part, origin). Colliders are children of their mesh, so a leaf carries its own."""
     kw = dict(dist=1.4, strength=.62, rays=32, ground=0.0)
     kw.update(bake)
-    g = Glb(GEN)
+    g = Glb(gen)
     mat = g.material("vertex_paint")
     n = 0
     for name, p, o in parts:

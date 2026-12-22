@@ -31,6 +31,7 @@ const VIEWS := {
 	"eyrie": [Vector3(61.5, 51.2, -148.5), Vector3(54, 53, -162)],
 	"eyrie_in": [Vector3(56.6, 51.7, -160.4), Vector3(51, 52.4, -166)],
 	"eyrie_air": [Vector3(26, 66, -140), Vector3(54, 52, -162)],
+	"arch": [Vector3(-108, 25, -77), Vector3(-97, 24, -88)],
 	"dome": [Vector3(80, 47, -121), Vector3(72, 50, -147)],
 }
 

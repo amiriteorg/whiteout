@@ -27,7 +27,7 @@ ROUTES = {
     "woods_lake": [(-112, 64, 8), (-94, 48, 6), (-76, 30, 3), (-60, 14, .6)],
     "lake_notch": [(16, -50, .3), (12, -78, 3), (14, -108, 7), (15, -140, 6.6), (17, -172, 6)],
     "arch_sanctuary": [(-93, -94.5, 22.9), (-99, -99, 25), (-105, -103.5, 27.6), (-109, -106, 28)],
-    "archive_eyrie": [(72, -137, 44), (64, -137.5, 44), (59.4, -145, 44.6), (60.4, -152, 46.8), (57.8, -159.2, 49.5)],
+    "archive_eyrie": [(72, -137, 44), (64, -137.5, 44), (59.4, -145, 45.0), (60.4, -152, 48.0), (57.8, -159.2, 49.5)],
 }
 # the two sealed places: x, z, ground height, yaw of the way in (+Z of the model)
 SITES = {"sanctuary": (-123.0, -113.0, 28.0, 1.22), "eyrie": (53.0, -164.0, 49.5, math.pi / 4)}
@@ -299,13 +299,13 @@ def height(x, z):
     return r * (1 - k) + (v + plug - .1 * np.exp(-(d / 1.5) ** 2)) * k
 
 
-def level(x, z):
+def level(x, z, grow=0.0):
     """True on ground that something is built on."""
     r = np.zeros(np.shape(x), bool)
     for px, pz, _, rx, rz, _s in PADS:
-        r |= (np.abs(x - px) < rx + .6) & (np.abs(z - pz) < rz + .6)
+        r |= (np.abs(x - px) < rx + .6 + grow) & (np.abs(z - pz) < rz + .6 + grow)
     for px, pz, _, rad, _s in ROUND_PADS:
-        r |= np.hypot(x - px, z - pz) < rad
+        r |= np.hypot(x - px, z - pz) < rad + grow
     return r
 
 
