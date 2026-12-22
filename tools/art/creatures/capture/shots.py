@@ -18,7 +18,7 @@ OUT, WANT = os.path.abspath(a[0]), a[1].split(",")
 os.makedirs(OUT, exist_ok=True)
 #        look height, frame height for the views, spacing in a frame sheet (side), frame height of that sheet
 SIZE = {"elk": (2.35, 5.8, 5.6, 5.6), "owl": (1.35, 3.6, 10.0, 7.0), "manta": (0, 15, 17, 9), "ribbon_fox": (.55, 1.8, 2.6, 1.7), "wisp": (.0, .95, 1.0, .9), "moth": (0, .24, .3, .24), "lynx": (.75, 2.2, 2.7, 1.9),
-        "spirit_wolf": (.85, 2.5, 3.2, 2.3), "guardian": (2.5, 6.4, 6.5, 6.4), "branchwalker": (9, 22, 14, 21), "serpent": (0, 14, 50, 12), "musk_ox": (.8, 2.4, 3.0, 2.0), "ptarmigan": (.16, .5, .6, .46),
+        "spirit_wolf": (.85, 2.5, 3.2, 2.3), "guardian": (2.5, 6.4, 6.5, 6.4), "branchwalker": (9, 22, 14, 21), "serpent": (4, 46, 52, 34), "musk_ox": (.8, 2.4, 3.0, 2.0), "ptarmigan": (.16, .5, .6, .46),
         "reindeer": (1.1, 2.9, 2.8, 2.7), "reindeer_cow": (.9, 2.3, 2.4, 2.0), "fox": (.3, .95, 1.2, .8), "hare": (.25, .7, .9, .6), "wolf": (.5, 1.5, 2.0, 1.3), "raven": (.2, .7, 1.4, .8), "eagle": (.4, 1.4, 3.0, 1.6)}
 AIR = {"manta", "wisp", "moth", "serpent"}
 YAW = {"side": 90, "back": 180, "front": 0, "q": 140, "fq": 38}
