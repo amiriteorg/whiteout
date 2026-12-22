@@ -5,7 +5,7 @@ from . import xf
 from .rig import Human
 from .parts import *
 from .kit import *
-from .players import dims, line, tail
+from .players import dims, line, tail, scalp
 
 # the Wayfarer's sheet, a step darker than it should read
 SLATE, SLATE_D = lin("#40425A"), lin("#2E3044")
@@ -368,3 +368,163 @@ FOX, FOX_D = lin("#A2572C"), lin("#7C3F22")
 ASH, ASH_D = lin("#A58E6C"), lin("#7C6649")
 THATCH = lin("#54443A")
 WIRE = lin("#A7A19A")
+
+
+def snowshoe(S, c, M, h, wid, w):
+    """A bent ash hoop with a tail, two crossbars and its lacing."""
+    m = Sculpt()
+    pts = [(0, -h * .50), (.10, -h * .40), (.34, -h * .16), (.50, h * .10), (.47, h * .30), (.26, h * .46), (0, h * .50)]
+    loop = [np.array([x * wid, y, 0]) for x, y in pts] + [np.array([-x * wid, y, 0]) for x, y in pts[-2:0:-1]]
+    for a, b in zip(loop, loop[1:] + loop[:1]):
+        e = xf.unit(b - a) * .004
+        m.pole([a - e, b + e], [.0115, .0115], ASH, 4)
+    m.pole([(0, -h * .48, 0), (0, -h * .64, 0)], [.012, .008], ASH_D, 4)
+    at = lambda y: np.interp(y, [q[1] for q in pts], [q[0] * wid for q in pts])
+    for y in (h * .22, -h * .10):
+        m.block((0, y, 0), (2 * at(y), .024, .014), ASH_D)
+    lace = mix(CREAM_D, HIDE, .15)
+    for y0, y1 in ((-h * .38, -h * .12), (-h * .08, h * .10), (h * .04, h * .21), (h * .24, h * .45)):
+        for s in (1, -1):
+            a, b = np.array([s * at(y0) * .94, y0, 0]), np.array([-s * at(y1) * .94, y1, 0])
+            u = xf.unit(np.cross(b - a, [0, 0, 1.0])) * .0050
+            i = m.add_v([a - u, a + u, b + u, b - u])
+            m.add_f([i, i + 1, i + 2, i + 3], lace), m.add_f([i + 3, i + 2, i + 1, i], lace)
+    m.weigh(0, w)
+    S.add(m, M, c)
+
+
+def coil(S, c, M, R, r, w, col=WIRE, turns=3, n=10):
+    """Snare wire wound in a ring: a few loose turns, tied with leather."""
+    m = Sculpt()
+    for i in range(turns):
+        k = R * (1 - .10 * i)
+        m.torus((.004 * i, -.003 * i, (i - (turns - 1) / 2) * r * 1.5), k, k * .97, r, lt(col, .10) if i % 2 else col, n, 3, xf.rx(90) @ xf.rz(7 * i))
+    for a in (40, 215):
+        d = np.array([math.sin(math.radians(a)), math.cos(math.radians(a)), 0])
+        m.block(d * R * .90, (R * .20, R * .42, r * turns * 2.6), HIDE, xf.rz(-a))
+    m.weigh(0, w)
+    S.add(m, M, c)
+
+
+def tor():
+    """Tor, the trapper: long and lean, moss-green anorak, snowshoes crossed on his back, wire at the hip, goggles pushed up into sandy hair."""
+    sc = [(.098, 1.080, -.215), (.106, 1.000, -.232), (.113, .915, -.242), (.118, .825, -.248), (.120, .735, -.248)]        # a fox's brush hangs from the pack
+    d = dims(.090, .420, .448, .086, 1.050, 1.215, 1.478, 1.550, .158, 1.405, .266, .246, 11, (-.064, .084, .158, .022), (0, 1.235, -.120), sc, 1.095, .745, .215, .140,
+             hand_s=1.06, calm=.32, scarf_sim=dict(k=20.0, k2=12.0, damp=3.2, grav=9.8, drag=1.1, quad=.30, flut=.7, r=.17),
+             hair_1=(0, 1.690, -.120), hair_2=(0, 1.640, -.150), hair_tip=(0, 1.575, -.165))
+    rig = Human(d)
+    S = Sculpt()
+    gw, tw = garment_w(rig, 1.062, .745), torso_w(rig)
+    T = Sculpt()
+    torso(T, [(1.045, .124, .102, .104, 0), (1.095, .117, .096, .098, 0), (1.160, .136, .110, .114, 0), (1.260, .156, .116, .122, -.004), (1.345, .164, .102, .114, -.008), (1.420, .118, .076, .090, -.01), (1.480, .060, .054, .060, -.01)], MOSS, gw, 12, 8, .005)
+    ph = [p + (4 if (p // 24) % 2 else 0) for p in range(0, 360, 24)]
+    K = Sculpt()
+    K.sheet(skirt(1.100, polar([(0, .102), (90, .121), (180, .104), (270, .121)]), polar([(0, .800), (90, .785), (180, .755), (270, .785)]), polar([(0, .192), (45, .205), (90, .206), (140, .196), (180, .190), (270, .206), (315, .205)]), ph, 5, .008, 15), lambda i, j: MOSS_D if i == 3 else (MOSS if (i + j) % 3 else lt(MOSS, .06)), .011, inner=dk(MOSS, .5), closed=True, w=gw)
+    KC, TC = Cast(K), Cast(T)
+    # an anorak: one big pocket over the belly, a short laced opening at the throat
+    P_ = np.array([[TC.ring(p, y, .012 if abs(p) < 40 else .003)[0] for p in (-42, -30, -10, 10, 30, 42)] for y in (1.300, 1.240, 1.175)])
+    S.sheet(P_, lambda i, j: lt(MOSS, .05) if (i + j) % 2 else MOSS, .009, ref=(0, 1.24, 0), w=tw, top=True)
+    strap(S, TC, [(-40, 1.292), (0, 1.300), (40, 1.292)], .044, .008, MOSS_D, .018)
+    for a in (-20, 20):
+        p, n, w_ = TC.ring(a, 1.285, .030)
+        S.block(p, (.020, .020, .010), WIRE, xf.ry(a), w=w_)
+    strap(S, TC, line((0, 1.425), (0, 1.325), 4), .016, .006, dk(MOSS, .35), .004)
+    for y in (1.395, 1.365, 1.335):
+        strap(S, TC, [(-7, y), (7, y + .012)], .008, .005, CREAM_D, .009)
+    strap(S, KC, [(a, .818 if a else .824) for a in (-40, -20, 0, 20, 40)], .012, .005, dk(MOSS, .3), .003)
+    # belt, knife, the coil on his hip and a bundle of snares
+    strap(S, TC, [(a, 1.095) for a in range(0, 360, 30)], .046, .012, STRAP, .006, closed=True)
+    buckle(S, TC, 3, 1.095, .056, WIRE, {"hips": .5, "spine": .5}, .024)
+    hw = lambda k: {"hips": .80, "coat_%s_1" % k: .20}
+    p, n, _ = KC.ring(-128, .965, .026)
+    coil(S, p + [0, -.012, 0], xf.ry(-128) @ xf.rx(-6), .112, .0085, dict(hw("r"), hips=.75, coat_b_1=.05))
+    S.pole([p + [.012, .125, .008], p + [0, .080, 0]], [.012, .012], HIDE, 5, hw("r"))
+    p, n, _ = KC.ring(70, 1.060, .018)
+    a_ = xf.ry(70)
+    S.block(p + [0, -.105, 0], (.040, .165, .022), HIDE_D, a_ @ xf.rz(5), .006, w=hw("l"))        # sheath
+    S.pole([p + a_ @ [-.007, -.020, 0], p + a_ @ [-.014, .068, 0]], [.0125, .0145], ASH_D, 6, hw("l"))
+    p, n, _ = KC.ring(40, 1.040, .022)
+    for i, (dx, l, r) in enumerate(((-.018, .115, .030), (.012, .150, .034), (.034, .100, .028))):        # snares: a loop on a line each
+        c = p + xf.ry(40) @ np.array([dx, -l, .004 * i])
+        S.pole([p + xf.ry(40) @ np.array([dx * .4, 0, 0]), c + [0, r, 0]], [.0032, .0032], WIRE, 3, hw("l"))
+        S.torus(c, r, r * 1.15, .0042, WIRE, 8, 3, xf.ry(40) @ xf.rx(90), hw("l"))
+    braces(S, TC, 42, 1.425, 36, 1.130, .034, STRAP, WIRE, 1.325)
+    S.add(T); S.add(K)
+    # on the back: a flat canvas pack, the snowshoes crossed over it, a fox's brush
+    pack(S, (0, 1.235, -.180), (.215, .250, .105), TWILL, lt(TWILL, .06), STRAP, WIRE, fl=.44)
+    for s in (1, -1):
+        snowshoe(S, (s * .004, 1.262, -.262 - .012 * (s > 0)), xf.rz(25 * s) @ xf.rx(-3), .640, .235, BACK)
+    S.pole([(-.060, 1.245, -.250), (.060, 1.280, -.290)], [.016, .016], HIDE, 5, BACK)
+    S.pole([(.060, 1.245, -.250), (-.060, 1.280, -.290)], [.016, .016], HIDE_D, 5, BACK)
+    ch = [np.array(d["scarf_%d" % i]) for i in (1, 2, 3, 4)] + [np.array(d["scarf_tip"])]
+    cw = chain_w([p[1] for p in ch[:4]], "scarf")
+    S.pole([ch[0] + [.012, .055, .010], ch[0] + [0, -.015, 0]], [.007, .007], HIDE, 4, lambda p: BACK if p[1] > ch[0][1] + .02 else {"scarf_1": 1.0})
+    rings = []
+    rg = rnd(17)
+    ks = ((-.02, .012), (.35, .030), (1.1, .046), (2.0, .058), (2.9, .056), (3.6, .040), (4.15, .004))
+    for t, r in ks:
+        c = np.array([np.interp(t, range(5), [q[k] for q in ch]) for k in range(3)]) - [0, max(t - 4, 0) * .09 - max(-t, 0) * .05, 0]
+        rings.append(oval(c[1], r, r * .92, r * .92, 7, cx=c[0], cz=c[2]) + rg.uniform(-.004, .004, (7, 3)))
+    S.shell(rings, lambda i, j: (CREAM if i == 5 else lt(CREAM_D, .05)) if i >= 4 + (j % 2) else (FOX if (i + j) % 3 else FOX_D), cw, True, True)
+    # trousers with a leather seat to the knee, tall gaiters, boots
+    breeches(S, rig, [(.92, .072, .072, .082), (.76, .074, .080, .084), (.62, .076, .086, .084), (.52, .080, .092, .084), (.45, .078, .088, .084), (.395, .060, .066, .070), (.350, .050, .054, .058)], TWILL, (.78, 1.05, .104, .082, .088), KC, dk(MOSS, .1))
+    for s in (1, -1):         # patches on the knees
+        k = "l" if s > 0 else "r"
+        x = s * d["hipx"]
+        S.sheet(np.array([[[x + dx * wd, y, z - abs(dx) * .030] for dx in (-1, 0, 1)] for y, wd, z in ((.590, .044, .106), (.520, .050, .110), (.450, .042, .103))]), HIDE_D, .008, ref=(x, .52, 0), w=leg_w(rig, side=k), top=True)
+    boots(S, rig, [(.400, .064, .066, .074), (.30, .062, .066, .074), (.19, .054, .058, .066), (.095, .050, .064, .060)], HIDE_D, wid=.051, hi=.100, cap=BOOTC, instep=1.05)
+    leg_ring(S, rig, .412, .372, .068, .070, STRAP, 8)
+    for y in (.315, .235, .160):
+        leg_ring(S, rig, y + .009, y - .009, .069 - (.315 - y) * .06, .069 - (.315 - y) * .06, STRAP_D if y != .235 else HIDE, 7)
+    for k in "lr":
+        def arm(m):
+            sleeve(m, rig, [(-.034, .034, .044), (.006, .052, .060), (.07, .057, .064), (.18, .058, .064), (.26, .060, .068), (.34, .066, .072), (.405, .062, .068)], MOSS, 8, None, None, 7, .005)
+            m.shell([oval(-y, a, a * 1.08, a * 1.08, 8, ph=.5) for y, a in ((.396, .044), (.392, .064), (.420, .060), (.450, .052), (.452, .036))], [MOSS_D, MOSS_D, MOSS_D, dk(MOSS, .5)], arm_w(rig))
+            m.shell([oval(-y, r, r * 1.08, r * 1.08, 6, ph=.5) for y, r in ((.435, .034), (.475, .030), (.502, .027))], TWILL_D, arm_w(rig))
+            hand(m, rig, 1.06, MITT, tips=lin("#B98363"))
+        S.add(arm_part(rig, k, arm))
+    # grey wool at the throat, the anorak's hood behind with grey fur along it
+    nk = lambda p: nw(("chest", .5), ("neck", .5))
+    S.torus((0, 1.474, .000), .076, .074, lambda j: .026 + .005 * (j % 2), lambda j, k: IRON_D if (j + k) % 3 else lt(IRON_D, .12), 9, 5, xf.rx(8), nk, 1.25, 3, .004)
+    hood_down(S, rig, 1.440, .080, .168, .182, .070, MOSS, CREAM_D, zf=.112, vee=.095, puff=1.15)
+    skin = lin("#CF9472")
+    hd, o, H = head(S, rig, skin, lin("#B76C50"), lin("#5E4630"), H=.240, ear=.52, earup=11, brow_t=1.35, frown=.40, wide=.96, jaw=1.04, neck_r=.052, mouth=.2, lids=.25, eye=lin("#3E4A33"))
+    tor_hair(S, hd, o, H, skin)
+    st = dict(hold="one", glider=1, tempo=1.06, stance={"h.y": -.010, "aB.abd": 8, "head.pitch": -1}, idle={"h.x": -.055, "h.roll": -4, "spine.roll": 3, "aL.swing": -4, "aL.elbow": 30, "chest.pitch": 3, "head.yaw": -6, "fL.x": .085, "fL.z": .02, "fR.yaw": 12},
+              gait=dict(walk=dict(arm=(0, 30), roll=3, bob=.022, clean=1, lean=6), run=dict(arm=(2, 46), lean=12), sprint=dict(lean=20, arm=(4, 62))))
+    return rig, S, st
+
+
+def tor_hair(S, skull, o, H, skin):
+    c = THATCH
+    hi, lo = lt(c, .14), dk(c, .14)
+    scalp(S, o, H, c, .88, .22, 1.07, side=.57)
+    for layer, (y0, y1, n) in enumerate(((.60, .10, 8), (.84, .36, 7))):         # cut with a knife: short, uneven, turned out at the neck
+        for i in range(n):
+            a = math.radians(84 + 192 * i / (n - 1))
+            s, k = math.sin(a), math.cos(a)
+            j = ((i * 5 + layer * 2) % 5) / 5 - .4
+            lock(S, o, H, [(s * .33, y0 + .12, k * .42), (s * .445, y0 * .6 + y1 * .4, k * .53), (s * (.47 + .06 * layer), y1 + .10 * j, k * (.58 + .06 * layer))], (.20, .30, 0), (.04, .075, 0), (s, .3, k), (c, hi, lo)[(i + layer) % 3])
+    for a, l, col in ((180, .36, c), (-140, .38, hi), (140, .38, lo), (-98, .34, c), (98, .34, hi)):
+        r = math.radians(a)
+        s, k = math.sin(r), math.cos(r)
+        lock(S, o, H, [(s * .03, 1.06, .06 + k * .04), (s * .22, 1.10, k * .26 + .02), (s * .37, .99, k * .42), (s * .47, 1.0 - l * .6, k * .55)], (.18, .30, .28, 0), (.04, .075, .06, 0), (s * .6, 1, k * .6), col)
+    for x0, x1, y1, z in ((.04, -.22, .98, .30), (.05, .04, 1.02, .34), (.06, .24, .97, .30)):         # pushed up by the goggles, it stands
+        lock(S, o, H, [(x0 + x1 * .7, .90, .34), (x1, 1.06, z), (x1 * 1.15, 1.16 + .04 * (x1 > 0), z * .4), (x1 * 1.2, 1.13, -.10)], (.16, .26, .22, 0), (.04, .07, .06, 0), (x1 * .4, 1, .4), hi if x1 > .1 else c)
+    # goggles on the forehead, their strap round the back of the head
+    H_ = {"head": 1.0}
+    band = [oval(0, .375, .405, .515, 12, cz=-.01) * H for _ in range(4)]
+    for q, (dy, k) in zip(band, ((-.045, .97), (-.040, 1.04), (.040, 1.04), (.045, .97))):
+        q[:, [0, 2]] *= k
+        q[:, 1] = (.775 + dy) * H + q[:, 2] * .10
+    S.shell([q + o for q in band], STRAP, H_)
+    for s in (1, -1):
+        c0 = o + np.array([s * .165, .815, .400]) * H
+        M = xf.ry(s * 20) @ xf.rx(-10)
+        r8 = lambda r, z: (np.stack([np.cos((np.arange(8) + .5) * math.pi / 4) * r * 1.12, np.sin((np.arange(8) + .5) * math.pi / 4) * r, np.full(8, z)], 1) * H) @ M.T + c0
+        S.shell([r8(.135, -.03), r8(.142, .055), r8(.108, .070)], [HIDE_D, BRASS], H_, True, False)
+        i0 = S.add_v(r8(.110, .062), H_)
+        gl = lin("#2C4E5A")
+        S.add_f([i0 + i for i in range(8)], [lt(gl, .35) if i in (1, 2, 3) else gl for i in range(8)])
+    S.block(o + np.array([0, .820, .455]) * H, (.07 * H, .06 * H, .05 * H), BRASS, w=H_)
+    beard(S, o, H, mix(skin, THATCH, .34), .985, .030, .40, .10, lip=.255, tips=0, stache=False)

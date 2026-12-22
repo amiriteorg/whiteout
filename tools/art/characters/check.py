@@ -18,13 +18,13 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 MODELS = sys.argv[sys.argv.index("--models") + 1] if "--models" in sys.argv else os.path.join(ROOT, "game/assets/models")
 SLIDE = 8.0            # percent, from the ticket
 STEP = 3.0             # the same for people, from docs/contracts/art-adventure.md
-PEOPLE = "scout tracker courier ranger mira ivar runa soren aksel sentinel warden orm edda".split()
+PEOPLE = "scout tracker courier ranger mira ivar runa soren aksel sentinel warden orm edda tor".split()
 BONES = ("root hips spine chest neck head shoulder_l shoulder_r upper_arm_l upper_arm_r lower_arm_l lower_arm_r hand_l hand_r upper_leg_l upper_leg_r lower_leg_l lower_leg_r foot_l foot_r "
          "hand_socket_r back_socket scarf_1 scarf_2 scarf_3 scarf_4 coat_l_1 coat_l_2 coat_r_1 coat_r_2 coat_b_1 coat_b_2").split()
 LOOPS = "idle idle_look walk run sprint walk_back strafe_l strafe_r fall slide glide aim_idle talk talk_b sit downed revive dead".split()
 SHOTS = "turn_l turn_r jump double_jump land land_hard roll dash flap fire reload interact hit victory windup strike throw".split()
 FIXED = {"double_jump": .45, "dash": .35, "flap": .5, "reload": 1.1, "windup": .8, "strike": .35, "throw": .9}
-PLAY = "scout tracker courier ranger edda".split()     # the playable can also ride, hang from the glider and cast
+PLAY = "scout tracker courier ranger edda tor".split()     # the playable can also ride, hang from the glider and cast
 PLOOPS, PSHOTS = "ride ride_fast hang cast_hold".split(), "cast veil mount".split()
 PFIXED = {"cast": .6, "veil": .7, "mount": .6}
 # the adventure's weapons: clips for the upper body, laid by the game over running legs
