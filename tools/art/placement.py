@@ -34,7 +34,7 @@ STATIC = {
 PINES = [(-24, -116, 1.1), (-66, -126, .9), (-151, -84, 1.2), (-90, -52, 1.1), (112, -122, 1.0), (118, -136, 1.2), (30, 100, 1.0), (-88, -66, .9),
          (150, -120, 1.1), (174, -30, 1.2), (-168, 30, 1.1), (86, -52, 1.2), (-8, -96, 1.0), (44, -78, .9)]
 SNAGS = [(76.5, -29, 1.1), (-62, 24, 1.0), (28, 76, 1.05), (-30, 52, 1.2), (126, -62, 1.0), (-76, -26, 1.1), (36, -96, 1.0), (108, 44, .9)]
-WORLD_SPACE = ["wayside", "fringe", "falls", "ice_arch"]          # modelled where they stand, against the real terrain mesh
+WORLD_SPACE = ["wayside", "lone", "fringe", "falls", "ice_arch"]          # modelled where they stand, against the real terrain mesh
 # frozen water and the feet of the arch keep clear of trees and stones
 STREAMS = [([(90, -130.5), (88.8, -121.4), (89, -112.5), (84, -101), (80, -88)], 3.0), ([(-46, -118), (-45.5, -110), (-46, -101), (-37, -88), (-26, -72)], 3.2),
            ([(79, -112.5), (99, -114.5)], 3.5), ([(-57, -106), (-35, -103.5)], 3.0), ([(-29, -151), (-19, -151)], 4.5), ([(40, -148), (56, -150)], 5.0)]
@@ -209,18 +209,24 @@ def scatter():
         else:
             k = st["fir"][int(u[2, i] > st["share"])]
             add(k, X[i], Z[i], LEE + (yaw - PI) * .16 if k == "spruce_a" else yaw, .74 + .52 * u[3, i])
+    def lone(k, x, z, yaw, s):
+        """A tree that stands by itself is part of lone.glb: alone in its cell it would cost two draw calls."""
+        if cell(x, z) in wooded:
+            add(k, x, z, yaw, s)
+        else:
+            out.setdefault("_lone", []).append((k, float(x), float(z), float(yaw), float(s)))
     # hand-placed composition trees: frame of the opening view, lone sentinels on the snow
     for k, x, z, s_ in (("spruce_b", 15.5, 115, 1.20), ("spruce_a", 21.5, 119.5, 1.05), ("spruce_b", 21.5, 109, .92),
                         ("spruce_b", -25, 104, 1.05), ("spruce_a", -20.5, 100, .85),
                         ("spruce_a", 66, 84, 1.25), ("sapling_a", 69.5, 86.5, 1.2), ("spruce_b", 104, -24.5, 1.0), ("spruce_b", 107, -14, 1.1), ("spruce_a", 105.5, -1.5, .85),
                         ("birch_a", 78, 6, 1.0), ("spruce_b", -41, -151, 1.1), ("spruce_a", 60, -128, .7),
                         ("spruce_b", 150, 60, 1.15), ("spruce_a", 154, 64, .95), ("spruce_b", 142, 100, 1.1), ("spruce_a", 147, 104, .9), ("birch_b", 115, 103, 1.0)):
-        add(k, x, z, LEE + rnd.uniform(-.5, .5) if k == "spruce_a" else rnd.random() * 6.28, s_)
+        lone(k, x, z, LEE + rnd.uniform(-.5, .5) if k == "spruce_a" else rnd.random() * 6.28, s_)
     # pines lean out from the lips of the cliffs, dead trunks stand where nothing else does
     for x, z, s_ in PINES:
-        add("pine_a", x, z, LEE - PI + rnd.uniform(-.35, .35), s_)
+        lone("pine_a", x, z, LEE - PI + rnd.uniform(-.35, .35), s_)
     for x, z, s_ in SNAGS:
-        add("trunk_a", x, z, rnd.random() * 6.28, s_)
+        lone("trunk_a", x, z, rnd.random() * 6.28, s_)
     # ---- rocks ---------------------------------------------------
     n = 5200
     x, z = r.uniform(-184, 184, n), r.uniform(-184, 184, n)
@@ -228,7 +234,7 @@ def scatter():
     dr, _ = W.route_field(x, z)
     lk = W.lake_sd(x, z)
     w = .035 + .55 * sstep(.45, .9, s) * (s < 1.3) + .22 * np.exp(-((lk - 8) / 3.5) ** 2)
-    ok = (r.uniform(0, 1, n) < w * .355) & (dr > 4.0) & (lk > 5.5) & (W.edge(x, z) < -1) & _clear(x, z, 1.4, sp)
+    ok = (r.uniform(0, 1, n) < w * .30) & (dr > 4.0) & (lk > 5.5) & (W.edge(x, z) < -1) & _clear(x, z, 1.4, sp)
     ok &= W.dist_poly(x, z, W.RAVINE)[0] > 4
     for i in np.where(ok)[0]:
         q = r.uniform()
@@ -269,7 +275,7 @@ def scatter():
     ok = (bed > .30) & (((lk > 3.2) & (lk < 6.5)) | ((lk > 9) & (lk < 15) & (r.uniform(0, 1, n) < .22))) & (dr > 3) & (r.uniform(0, 1, n) < .34)
     ok &= _clear(x, z, .6, sp)
     for i in np.where(ok)[0]:
-        if cell(x[i], z[i]) in wooded or value(x[i], z[i], 40.0, 412) > 0:
+        if cell(x[i], z[i]) in wooded:
             add(stand(x[i], z[i])["shore"] if lk[i] < 7 else "shrub_a", x[i], z[i], r.uniform(0, 6.28), r.uniform(.8, 1.35))
     # ---- snowbanks along walls and shore ---------------------------
     n = 1500

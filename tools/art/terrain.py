@@ -12,7 +12,7 @@ from wo.glb import Glb
 from wo.mesh import Mesh
 from wo.noise import fbm, value, sstep
 
-TARGET = 51000
+TARGET = 47500
 STEP = 1.2
 TILES = 4
 
