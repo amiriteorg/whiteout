@@ -1,6 +1,66 @@
 {
  "external_sources": [],
  "files": {
+  "branchwalker": {
+   "ankle": 0.8,
+   "bones": 23,
+   "bytes": 1038616,
+   "chains": {
+    "arm_l": [
+     "arm_l_1",
+     "arm_l_2",
+     "arm_l_3"
+    ],
+    "arm_r": [
+     "arm_r_1",
+     "arm_r_2",
+     "arm_r_3"
+    ],
+    "moss_l": [
+     "moss_l_1",
+     "moss_l_2"
+    ],
+    "moss_r": [
+     "moss_r_1",
+     "moss_r_2"
+    ]
+   },
+   "clips": {
+    "bend": {
+     "duration": 7.0,
+     "loop": false
+    },
+    "look": {
+     "duration": 5.0,
+     "loop": false
+    },
+    "stand": {
+     "duration": 8.0,
+     "loop": true
+    },
+    "walk": {
+     "duration": 4.0,
+     "loop": true,
+     "speed": 1.6
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/branchwalker.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 17.0,
+   "id": "branchwalker",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "walk takes 4 s and 6.4 m; `ankle` is above the flat sole; legs are two straight segments with the knee in front, so code can place the steps; bend lowers the head to about 6 m and one hand to the ground",
+   "sha256": "09d9176c1ff95a0e4874c14309f30f50aa61c8313edea938d506de1fa83c5c11",
+   "speeds": {
+    "walk": 1.6
+   },
+   "triangles": 5989,
+   "vertices": 17967
+  },
   "elk": {
    "ankle": {
     "front_foot_l": 0.2,
@@ -418,6 +478,64 @@
    },
    "triangles": 1891,
    "vertices": 5673
+  },
+  "serpent": {
+   "bones": 25,
+   "bytes": 545328,
+   "chains": {
+    "fin_l": [
+     "fin_l_1",
+     "fin_l_2",
+     "fin_l_3"
+    ],
+    "fin_r": [
+     "fin_r_1",
+     "fin_r_2",
+     "fin_r_3"
+    ],
+    "spine": [
+     "spine_01",
+     "spine_02",
+     "spine_03",
+     "spine_04",
+     "spine_05",
+     "spine_06",
+     "spine_07",
+     "spine_08",
+     "spine_09",
+     "spine_10",
+     "spine_11",
+     "spine_12",
+     "spine_13",
+     "spine_14",
+     "spine_15",
+     "spine_16"
+    ]
+   },
+   "clips": {
+    "breach": {
+     "duration": 7.0,
+     "loop": false
+    },
+    "swim": {
+     "duration": 5.0,
+     "loop": true
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/serpent.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 3.6,
+   "id": "serpent",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "spine_01 is right behind the head and carries head, jaw and the rest of the chain, 2.55 m apart; root at the middle, on the ice line. breach leaves the ice 18.5 m behind the root at about 0.6 s and enters 18.5 m in front of it, top of the arc about 16 m",
+   "sha256": "82a3419f3f1655df1e3418373abd93b55c96f246db1642aad0b94818b8e2c196",
+   "speeds": {},
+   "triangles": 3012,
+   "vertices": 9036
   },
   "spirit_wolf": {
    "ankle": {

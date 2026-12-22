@@ -531,8 +531,8 @@ class Giant(Skel):
                 P[k] = P.get(k, 0) + x
         return self.solve(P, t, loop)
 
-    def gait(self, speed, N, duty, lift, body, base=None, mid=0.0, strike=-8.0, push=34.0, swing=26.0, wide=0.0, fps=FPS):
-        """Left foot lands at phase 0, the right one half a turn later."""
+    def gait(self, speed, N, duty, lift, body, base=None, mid=0.0, strike=-8.0, push=34.0, swing=26.0, wide=0.0, fps=FPS, back=(.5, .35), arc=1.2):
+        """back: share of the ground's speed the foot already has when it leaves and when it lands. Left foot lands at phase 0, the right one half a turn later."""
         p = np.arange(N + 1) / N
         T = N / fps
         P = dict(base or {})
@@ -544,10 +544,10 @@ class Giant(Skel):
             half = speed * T * d / 2
             z0, z1, Ts = mid + half, mid - half, T * (1 - d)
             h00, h10 = 2 * u ** 3 - 3 * u ** 2 + 1, u ** 3 - 2 * u ** 2 + u
-            zs = h00 * z1 + h10 * (-speed * Ts * .5) + (1 - h00) * z0 + (u ** 3 - u ** 2) * (-speed * Ts * .35)
+            zs = h00 * z1 + h10 * (-speed * Ts * back[0]) + (1 - h00) * z0 + (u ** 3 - u ** 2) * (-speed * Ts * back[1])
             n = "foot_" + k
             P[n + ".z"] = np.where(on, z0 + (z1 - z0) * a, zs)
-            P[n + ".y"] = np.where(on, 0, np.maximum(lift * np.sin(np.pi * u ** .8) ** 1.2, .003 * lift))
+            P[n + ".y"] = np.where(on, 0, np.maximum(lift * np.maximum(np.sin(np.pi * u ** .8), 0) ** arc, .003 * lift))
             P[n + ".pitch"] = np.where(on, xf.pchip([0, .58, 1], [0, 0, push], a), xf.pchip([0, .3, .75, 1], [push, push * .9 + swing * .3, strike, 0], u))
             P[n + ".y"] = P[n + ".y"] + self.sole * np.sin(np.radians(np.maximum(-P[n + ".pitch"], 0)))           # the heel leads, above the ground
             P[n + ".x"] = np.where(on, 0, wide * np.sin(np.pi * u))
