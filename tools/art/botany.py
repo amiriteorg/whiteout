@@ -202,7 +202,7 @@ def conifer_lod(H, R, tiers, base=.12, lean=(0, 0), off=(0, 0), snow=1.0, seed=1
         sh = m.add_v([at(i, r * rnd.uniform(.74, .90), yb + (top - yb) * rnd.uniform(.06, .22)) for i in range(n)])
         hm = m.add_v([at(i + .5, r * rnd.uniform(.80, .98), yb - r * rnd.uniform(.16, .30)) for i in range(n)])
         for i in range(n):
-            m.add_f([a, sh + (i + 1) % n, sh + i], P.mix(P.SNOW, NEEDLE, .06) if rnd.random() < snow else P.mix(NEEDLE, NEEDLE_LIGHT, .4), 0)
+            m.add_f([a, sh + (i + 1) % n, sh + i], P.mix(P.SNOW, NEEDLE, .06) if rnd.random() < snow or t == tiers - 1 else P.mix(NEEDLE, NEEDLE_LIGHT, .4), 0)
             m.add_f([sh + i, sh + (i + 1) % n, hm + i], P.mix(NEEDLE, NEEDLE_DARK, .2 + rnd.random() * .6), 0)
     return m, dict(ao=False)
 
