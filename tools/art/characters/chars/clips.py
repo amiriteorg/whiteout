@@ -462,7 +462,7 @@ def make(rig, st):
            "aB.ik": 1, "aB.world": 1, "hB.pitch": 78, "hB.turn": 78, "hB.yaw": -14, "aB.pout": .9, "aB.pdown": .7, "aB.pback": .5, "aB.shup": 0, "head.pitch": -4, "head.yaw": 4, "coat.lift": 0}
     sit.update(hand_("L", 0, .02)), sit.update(hand_("R", .0, -.04))
     if d.get("coat_open"):       # the coat falls open over the knees and hangs down beside the seat
-        sit.update({"coat.set": 1, "coat.side": 30, "coat.fwd": 12, "coat.side2": -16, "coat.fwd2": -6, "coat.back": 34, "coat.back2": -14})
+        sit.update(dict({"coat.set": 1, "coat.side": 30, "coat.fwd": 12, "coat.side2": -16, "coat.fwd2": -6, "coat.back": 34, "coat.back2": -14}, **d.get("sit_coat", {})))
     add("sit", keyed(4.0, [
         (0, sit), (1.0, {"chest.pitch": 10.6, "spine.pitch": 16, "aB.shup": 3.5, "head.yaw": -4, "head.pitch": -2}),
         (2.0, {"chest.pitch": 14, "spine.pitch": 17.5, "aB.shup": 0, "head.yaw": -10, "head.pitch": -6, "head.roll": 3}),
@@ -507,7 +507,7 @@ def make(rig, st):
           "lB.ankle": -66, "aL.swing": 0, "aL.abd": 128, "aL.elbow": 46, "aL.twist": 70, "aR.swing": -4, "aR.abd": 30, "aR.elbow": 16, "aR.twist": -60, "neck.pitch": -10, "head.yaw": 62, "neck.yaw": 18, "head.pitch": -6, "aB.shup": 8,
           "wind.x": .5, "wind.y": 0, "wind.z": -.6}
     if d.get("coat_open"):       # face down: the tail lies on the legs, the skirts flat on the snow to either side
-        dd.update({"coat.set": 1, "coat.side": 10, "coat.fwd": 13, "coat.side2": 4, "coat.fwd2": 4, "coat.back": d.get("dead_back", -9), "coat.back2": d.get("dead_back2", -5)})
+        dd.update({"coat.set": 1, "coat.side": 10, "coat.fwd": 13, "coat.side2": 4, "coat.fwd2": 4, "coat.back": d.get("dead_back", -9), "coat.back2": d.get("dead_back2", -5)}, **d.get("dead_coat", {}))
     add("dead", keyed(2.0, [(0, dd), (2.0, dd)], B, True))
 
     if st.get("glider"):
