@@ -5,6 +5,7 @@ extends Node3D
 
 const SHARDS := 220
 const STAINS := 180
+const CHUNKS := 60
 const STUCK := 28
 const BLOOD := Color("8e202d")
 const DRIED := Color("48151e")
@@ -32,6 +33,7 @@ var _stains: MultiMesh
 var _stain_paint: ShaderMaterial
 var _next_stain := 0
 var _loose: Array[Dictionary] = []
+var _chunks: Array[Dictionary] = []
 var _helpers := {}  # id -> {kind, track, node, act}
 var _lenses := {}
 var _waves: Array[Dictionary] = []
@@ -392,10 +394,68 @@ func chip(at: Vector3, away: Vector3, amount: int) -> void:
 	break_up(at, inside, clampi(amount / 9, 3, 10), 4.0, 0.075, away * 2.4)
 
 
+## The body itself comes apart into its own pieces, which tumble, lie there and sink into the snow after a while.
+func fall_apart(model: String, at: Transform3D, away: Vector3) -> void:
+	var path := "res://assets/models/enemies/%s.glb" % model
+	if blood == 0 or not ResourceLoader.exists(path):
+		return  # there is red frozen into them; without blood the splinters have to do
+	var body: Node3D = (load(path) as PackedScene).instantiate()
+	add_child(body)
+	body.global_transform = at
+	for piece: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		var where := piece.global_transform
+		piece.owner = null
+		piece.reparent(self)
+		piece.global_transform = where
+		piece.material_override = _paint
+		var middle := where.origin - at.origin
+		var out := Vector3(middle.x, 0, middle.z).normalized() if Vector2(middle.x, middle.z).length() > 0.05 else Vector3.FORWARD.rotated(Vector3.UP, _rng.randf() * TAU)
+		_chunks.append({"node": piece, "vel": out * _rng.randf_range(0.8, 2.2) + away * _rng.randf_range(0.35, 1.0) * clampf(middle.y, 0.4, 1.8) * 0.7 + Vector3.UP * _rng.randf_range(0.4, 2.6),
+			"spin": Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * 6.0, "size": piece.get_aabb().size.length() * 0.28, "left": _rng.randf_range(26.0, 38.0), "resting": false})
+	body.queue_free()
+	while _chunks.size() > CHUNKS:
+		_chunks.pop_front().node.queue_free()
+
+
+func _step_chunks(delta: float) -> void:
+	var space := get_world_3d().direct_space_state
+	for c in _chunks.duplicate():
+		var node: MeshInstance3D = c.node
+		c.left -= delta
+		if c.left <= 0.0:
+			node.queue_free()
+			_chunks.erase(c)
+			continue
+		if c.resting:
+			if c.left < 3.0:
+				node.position.y -= delta * 0.22
+			continue
+		c.vel.y -= 16.0 * delta
+		var step: Vector3 = c.vel * delta
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(node.position, node.position + step + step.normalized() * c.size, Config.LAYER_WORLD))
+		if not hit.is_empty():
+			var hard: float = c.vel.length()
+			c.vel = c.vel.bounce(hit.normal) * 0.32
+			c.vel.x *= 0.7
+			c.vel.z *= 0.7
+			c.spin *= 0.45
+			if hard > 3.0:
+				fx.puff(hit.position, 3, 0.9, 0.13, Color(0.95, 0.95, 1.0, 0.7), 0.6)
+			if hard < 1.7:
+				c.resting = true
+				node.position = hit.position + hit.normal * c.size * 0.5
+				if blood == 2 and _rng.randf() < 0.3:
+					mark(hit.position, _rng.randf_range(0.2, 0.45), 0, 0.8)
+			continue
+		node.position += step
+		if c.spin.length() > 0.05:
+			node.basis = Basis(c.spin.normalized(), c.spin.length() * delta) * node.basis
+
+
 func shatter(at: Vector3, away: Vector3, warden: bool) -> void:
 	var inside := [CLOTH, CLOTH, ICE, STONE, DRIED, DRIED] if blood == 2 else ([CLOTH, CLOTH, ICE, STONE, DRIED] if blood == 1 else [CLOTH, ICE, STONE])
 	for k in 3:
-		break_up(at + Vector3.UP * (0.4 + 0.6 * k), inside, 12 if warden else 9, 4.4, 0.24 if warden else 0.19, away * 0.9, 20.0)
+		break_up(at + Vector3.UP * (0.4 + 0.6 * k), inside, 8 if warden else 6, 4.4, 0.13 if blood > 0 else 0.22, away * 0.9, 20.0)
 	if blood > 0:
 		mark(at + away * 0.15, 1.1 if blood == 2 else 0.6, 0, 0.9)
 	mark(at, 1.2, 1, 0.7)
@@ -561,6 +621,7 @@ func update(delta: float, tick: float) -> void:
 			_drop(b)
 			_mine.erase(b)
 	_step_shards(delta)
+	_step_chunks(delta)
 	for l in _loose:
 		if l.still:
 			continue

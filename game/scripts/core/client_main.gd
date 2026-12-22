@@ -464,6 +464,7 @@ func _on_event(e: Array) -> void:
 				var at: Vector3 = h.avatar.position
 				fx.puff(at + Vector3.UP, 30, 4.5, 0.42, Color(0.93, 0.93, 1.0), 0.4, 0.5, 1.1)
 				var away := Vector3(e[3], e[4], e[5]) if e.size() > 5 else Vector3.ZERO
+				battle.fall_apart("shards_warden" if h.kind == "warden" else "shards_still", h.avatar.global_transform, away.limit_length(6.0))
 				battle.shatter(at, away.limit_length(6.0), h.kind == "warden")
 				sound.play("shatter", at, 4.0, 0.7)
 				sound.play("down", at, 0.0)
@@ -587,7 +588,7 @@ func _on_objective(m: Dictionary) -> void:
 	hud.marker = world.landmarks[m.marker] + Vector3.UP * 5.0 if m.marker != "" and world.landmarks.has(m.marker) else Vector3.INF
 	magic.light_trail(m.marker)
 	hud.marker_name = PLACE_NAMES.get(m.marker, "")
-	sky.change(m.weather, before == "")
+	sky.change(options.get("sky", m.weather), before == "")
 	_refresh_props()
 	if before != "" and before != m.stage:
 		sound.ui("bell", -6.0)
@@ -688,7 +689,9 @@ func _on_hostile_state(_id: int, kind: String, state: int, at: Vector3) -> void:
 			if near < 45.0 and _notice_wait <= 0.0:
 				_notice_wait = 14.0
 				sound.play("notice", at, 6.0)
-		Hostile.State.AWAKE:
+		Hostile.State.WAKE:
+			fx.puff(at + Vector3.UP * 1.3, 14, 1.6, 0.16, Color(0.9, 0.95, 1.0), 0.3, 0.5, 1.0)
+			sound.play("ice_creak", at, 6.0, 1.2)
 			if near < 50.0 and _notice_wait <= 6.0:
 				_notice_wait = 12.0
 				sound.play("wake", at, 6.0, 0.8 if kind == "warden" else 1.0)

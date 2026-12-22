@@ -28,10 +28,12 @@ const GHOSTLY := ["ribbon_fox", "spirit_wolf", "lynx"]  # they come out of the s
 
 ## What a Still One's newer moves look like: clip, seconds. Avatar falls back to what the model has.
 const POSES := {
-	Hostile.State.STAGGER: ["stagger", Hostile.STAGGER_TIME], Hostile.State.FLOORED: ["knockdown", Hostile.FLOORED_TIME], Hostile.State.CROUCH: ["crouch", Hostile.CROUCH_TIME],
-	Hostile.State.LEAP: ["lunge", Hostile.LEAP_TIME], Hostile.State.SECOND: ["cut_b", Hostile.SECOND_TIME], Hostile.State.FAN: ["fan", Hostile.FAN_TIME],
-	Hostile.State.SLAM: ["ground_slam", Hostile.SLAM_TIME], Hostile.State.HORN: ["horn", Hostile.HORN_TIME], Hostile.State.DODGE: ["sidestep", Hostile.DODGE_TIME],
+	Hostile.State.STAGGER: [[0.0, "stagger", 1.0]], Hostile.State.FLOORED: [[0.0, "knockdown", 1.0], [0.8, "get_up", 1.0]], Hostile.State.CROUCH: [[0.0, "lunge", 1.0]],
+	Hostile.State.LEAP: [[0.0, "lunge", 0.8]], Hostile.State.SECOND: [[0.0, "cut_b", 0.75]], Hostile.State.FAN: [[0.0, "fan", 1.0]], Hostile.State.SLAM: [[0.0, "ground_slam", 1.0]],
+	Hostile.State.HORN: [[0.0, "horn", 1.0]], Hostile.State.THROW: [[0.0, "throw", 1.0]], Hostile.State.WAKE: [[0.0, "wake", 1.0]],
 }
+const CUT := [[0.0, "windup", 1.0], [0.35, "cut_a", 1.0]]  # a sentinel's blow: raised first, then the cut, which lands when the host says it does
+const GAITS := {"sentinel": {"stalk": 6.4, "chase": 5.2}, "warden": {"stalk": 2.2, "chase": 2.6}}  # metres a second the clips were made for
 
 signal frosted(at: Vector3)
 
@@ -52,7 +54,7 @@ func reset(hostile_list: Array, fauna: Array) -> void:
 		var avatar := Avatar.create(h[1], false)
 		avatar.visible = false
 		add_child(avatar)
-		hostiles[int(h[0])] = {"kind": h[1], "track": Track.new(), "avatar": avatar, "state": -1, "hp": 100.0, "fade": 0.0}
+		hostiles[int(h[0])] = {"kind": h[1], "track": Track.new(), "avatar": avatar, "state": -1, "hp": 100.0, "fade": 0.0, "clock": 0.0}
 	for f: Array in fauna:
 		_add_animal(int(f[0]), f[1])
 
@@ -115,28 +117,37 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 	if state != h.state:
 		h.state = state
 		hostile_state.emit(id, h.kind, state, now[0])
-		match state:
-			Hostile.State.WINDUP:
-				avatar.play_state("windup", Hostile.WINDUP_TIME)
-			Hostile.State.STRIKE:
-				avatar.play_state("strike", Hostile.STRIKE_TIME)
-			Hostile.State.THROW:
-				avatar.play_state("throw", Hostile.THROW_TIME)
-			_:
-				if POSES.has(state):
-					avatar.play_state(POSES[state][0], POSES[state][1])
+		if not (state == Hostile.State.STRIKE or state == Hostile.State.LEAP):  # those go on with what the one before began
+			h.clock = 0.0
+	h.clock += delta
 	var down := state == Hostile.State.DOWN
 	h.fade = move_toward(h.fade, 1.0 if down else 0.0, delta * (1.4 if down else 3.0))
-	avatar.visible = h.fade < 0.98
-	# Brought down, it sinks and crumbles into the snow; the particles are the client's business.
-	avatar.position.y -= h.fade * 1.7
+	# Brought down it breaks, and Battle throws the pieces.
+	avatar.visible = not down and h.fade < 0.98
 	avatar.freeze(now[2][2] & 1 == 1 or (state == Hostile.State.STILL and now[3].length() < 0.2))
 	if now[2][2] & 2 and avatar.visible and randf() < delta * 9.0:
 		frosted.emit(now[0] + Vector3(randf_range(-0.4, 0.4), randf_range(0.2, 1.8), randf_range(-0.4, 0.4)))
-	if state in [Hostile.State.WINDUP, Hostile.State.STRIKE, Hostile.State.THROW] or POSES.has(state) and state != Hostile.State.LEAP:
-		avatar.rotation.y = now[1]
+	if down:
 		return
-	avatar.drive(delta, Avatar.motion(now[3], now[1]))
+	var steps: Array = POSES.get(state, [])
+	if state in [Hostile.State.WINDUP, Hostile.State.STRIKE]:
+		steps = CUT if h.kind == "sentinel" else ([[0.0, "windup", 1.0]] if state == Hostile.State.WINDUP else [[0.0, "strike", 1.0]])
+	elif state == Hostile.State.DODGE:
+		var right: bool = now[3].dot(Vector3(-cos(now[1]), 0, sin(now[1]))) > 0.0
+		steps = [[0.0, "sidestep_r" if right else "sidestep_l", 1.0]]
+	if not steps.is_empty():
+		var step: Array = steps[0]
+		for s: Array in steps:
+			if h.clock >= s[0]:
+				step = s
+		avatar.pose(delta, now[1], step[1], step[2], false)
+		return
+	var speed := Vector2(now[3].x, now[3].z).length()
+	var gait := "stalk" if state in [Hostile.State.STALK, Hostile.State.STILL, Hostile.State.SEARCH] else "chase"
+	if speed > 0.5:
+		avatar.pose(delta, now[1], gait, clampf(speed / GAITS[h.kind][gait], 0.35, 1.5))
+	else:
+		avatar.pose(delta, now[1], "search" if state == Hostile.State.SEARCH else ("listen" if state == Hostile.State.STILL and id % 3 == 0 else "idle_look" if state == Hostile.State.RECOVER else "idle"))
 
 
 var _watcher := Vector3.INF  # the local player's head: what curious animals look at

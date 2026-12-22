@@ -249,6 +249,19 @@ func _fights() -> void:
 		var h := _foe("sentinel", 5.0)
 		await _wait(0.3)
 		room.arms.strike(h, 0, 999, true, Vector3(-2, 1, -2), 100.0, h.global_position + Vector3.UP * 1.4))
+	for part: Array in [["cut", "sentinel", Hostile.State.WINDUP, Hostile.WINDUP_TIME, 2.2], ["leap", "sentinel", Hostile.State.CROUCH, Hostile.CROUCH_TIME, 5.5], ["fan", "warden", Hostile.State.FAN, Hostile.FAN_TIME, 8.0],
+			["slam", "warden", Hostile.State.SLAM, Hostile.SLAM_TIME, 5.0], ["floored", "sentinel", Hostile.State.FLOORED, Hostile.FLOORED_TIME, 4.0], ["wake", "sentinel", Hostile.State.WAKE, Hostile.WAKE_TIME, 4.0],
+			["chase", "sentinel", Hostile.State.AWAKE, 0.0, 14.0]]:
+		for k in 4:
+			await _scene("foe_%s_%d" % [part[0], k], 0.0, func() -> void:
+				for h in room.hostiles:
+					h.global_position = h.home + Vector3(0, 0, 0) if h.home.distance_to(seat.motor.pos) > 40.0 else Vector3(-150, 60, -150)
+				await stand.call("Kira")
+				seat.hp = 90
+				var h := _foe(part[1], part[4], 1.2)
+				h._enter(part[2], part[3])
+				h.awake = part[0] != "wake"
+				await _wait(0.12 + maxf(part[3], 0.8) * [0.15, 0.45, 0.75, 1.0][k]))
 	await _scene("wolf", 1.7, func() -> void:
 		await stand.call("Silva")
 		_foe("sentinel", 11.0, 2.0)
