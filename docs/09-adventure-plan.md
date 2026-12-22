@@ -47,7 +47,7 @@ beginning, a mystery and an end of its own, so a group can also play just one.
 | 4 | **The Drowned Street** | the reservoir: a village under clear ice, a dam, the third seal | Why did the first village go quiet? | thin ice, light seen from below, the Drifters' home |
 | 5 | **The Hall** | under the lake | What are they listening to? | the First, the endings |
 
-**Party size.** Six seats. Fights, health and puzzle timing are tuned for three and scale from one to six: more enemies before tougher ones, and never
+**Party size.** Four seats in the first sessions (the owner's later word, `04d-interface.md`); the code carries six. Fights, health and puzzle timing are tuned for three and scale from one to six: more enemies before tougher ones, and never
 more than two striking at one person. With one player the Wolf Spirit stands in for the friend who would have helped you up.
 
 ## 3a. Orm, the Wayfarer

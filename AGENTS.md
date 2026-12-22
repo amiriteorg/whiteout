@@ -5,7 +5,8 @@ Build one small, exceptionally polished 3–4-player third-person winter action 
 
 ## Read first
 - `README.md`, `docs/01-game-design.md`, `docs/02-architecture.md`, `docs/05-roadmap.md`.
-- Art, UI and anything visible: `docs/04a-art-direction.md`, then `docs/04b-ancient-wilds.md` and `docs/04c-dark-side.md` (the owner's briefs; they override 04, the later ones the earlier).
+- Interface: `docs/04d-interface.md`.
+- Art and anything visible: `docs/04a-art-direction.md`, then `docs/04b-ancient-wilds.md` and `docs/04c-dark-side.md` (the owner's briefs; they override 04, the later ones the earlier).
 - Read the relevant domain document and agent's owned paths before writing.
 - The current milestone and its acceptance gates are the scope. Do not silently enlarge it.
 
