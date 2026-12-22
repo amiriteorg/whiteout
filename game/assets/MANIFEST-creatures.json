@@ -1,6 +1,66 @@
 {
  "external_sources": [],
  "files": {
+  "branchwalker": {
+   "ankle": 0.8,
+   "bones": 23,
+   "bytes": 1038616,
+   "chains": {
+    "arm_l": [
+     "arm_l_1",
+     "arm_l_2",
+     "arm_l_3"
+    ],
+    "arm_r": [
+     "arm_r_1",
+     "arm_r_2",
+     "arm_r_3"
+    ],
+    "moss_l": [
+     "moss_l_1",
+     "moss_l_2"
+    ],
+    "moss_r": [
+     "moss_r_1",
+     "moss_r_2"
+    ]
+   },
+   "clips": {
+    "bend": {
+     "duration": 7.0,
+     "loop": false
+    },
+    "look": {
+     "duration": 5.0,
+     "loop": false
+    },
+    "stand": {
+     "duration": 8.0,
+     "loop": true
+    },
+    "walk": {
+     "duration": 4.0,
+     "loop": true,
+     "speed": 1.6
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/branchwalker.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 17.0,
+   "id": "branchwalker",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "walk takes 4 s and 6.4 m; `ankle` is above the flat sole; legs are two straight segments with the knee in front, so code can place the steps; bend lowers the head to about 6 m and one hand to the ground",
+   "sha256": "09d9176c1ff95a0e4874c14309f30f50aa61c8313edea938d506de1fa83c5c11",
+   "speeds": {
+    "walk": 1.6
+   },
+   "triangles": 5989,
+   "vertices": 17967
+  },
   "elk": {
    "ankle": {
     "front_foot_l": 0.2,
@@ -74,13 +134,207 @@
     2.6,
     -0.12
    ],
-   "sha256": "d1687fdfd0f41dde1355e21af06792b4d74297cd7696695e5fb703d4a994dcd9",
+   "sha256": "44c2bcbb8a997cd85115595d4d1fc7a2f762a4b716b008867b20f02b983acb41",
    "speeds": {
     "run": 14.0,
     "walk": 2.0
    },
    "triangles": 3446,
    "vertices": 10338
+  },
+  "guardian": {
+   "ankle": 0.36,
+   "bones": 19,
+   "bytes": 526668,
+   "clips": {
+    "block": {
+     "duration": 1.4,
+     "loop": false
+    },
+    "rise": {
+     "duration": 3.0,
+     "loop": false
+    },
+    "rubble": {
+     "duration": 6.0,
+     "loop": true
+    },
+    "settle": {
+     "duration": 2.8,
+     "loop": false
+    },
+    "slam": {
+     "duration": 2.2,
+     "loop": false
+    },
+    "stand": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "walk": {
+     "duration": 1.2666666666666666,
+     "loop": true,
+     "speed": 1.8
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/guardian.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 4.5,
+   "id": "guardian",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "rise starts from rubble and ends in stand, settle the other way; block ends braced and holds its last frame; slam strikes the ground at 0.98 s about 1.9 m ahead",
+   "sha256": "7b0ba79331284f13346c76d8e95807313c83fa99b0ffce691ac03566af3f09fd",
+   "speeds": {
+    "walk": 1.8
+   },
+   "triangles": 2606,
+   "vertices": 7818
+  },
+  "lynx": {
+   "ankle": {
+    "front_foot_l": 0.0935,
+    "hind_foot_l": 0.0935
+   },
+   "bones": 32,
+   "bytes": 478312,
+   "chains": {
+    "tail": [
+     "tail_1",
+     "tail_2",
+     "tail_3"
+    ],
+    "tuft_l": [
+     "tuft_l_1",
+     "tuft_l_2"
+    ],
+    "tuft_r": [
+     "tuft_r_1",
+     "tuft_r_2"
+    ]
+   },
+   "clips": {
+    "crouch": {
+     "duration": 3.2,
+     "loop": true
+    },
+    "idle": {
+     "duration": 4.8,
+     "loop": true
+    },
+    "leap": {
+     "duration": 1.2,
+     "loop": false
+    },
+    "look": {
+     "duration": 2.2,
+     "loop": false
+    },
+    "prowl": {
+     "duration": 0.8666666666666667,
+     "loop": true,
+     "speed": 1.8
+    },
+    "run": {
+     "duration": 0.45,
+     "loop": true,
+     "speed": 11.0
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/lynx.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 1.1,
+   "id": "lynx",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "leap starts and ends in the crouch, body stays over the root: move the root about 6 m between 0.30 and 0.84 s",
+   "sha256": "4bb494f550a6a3b54badb78457705dcc554e6baa2801a7841139c0957e117ff9",
+   "speeds": {
+    "prowl": 1.8,
+    "run": 11.0
+   },
+   "triangles": 2309,
+   "vertices": 6927
+  },
+  "manta": {
+   "bones": 36,
+   "bytes": 412148,
+   "chains": {
+    "fin_l": [
+     "fin_l_1",
+     "fin_l_2"
+    ],
+    "fin_r": [
+     "fin_r_1",
+     "fin_r_2"
+    ],
+    "ribbon_l": [
+     "ribbon_l_1",
+     "ribbon_l_2",
+     "ribbon_l_3",
+     "ribbon_l_4",
+     "ribbon_l_5"
+    ],
+    "ribbon_r": [
+     "ribbon_r_1",
+     "ribbon_r_2",
+     "ribbon_r_3",
+     "ribbon_r_4",
+     "ribbon_r_5"
+    ],
+    "tail": [
+     "tail_1",
+     "tail_2"
+    ]
+   },
+   "clips": {
+    "glide": {
+     "duration": 6.0,
+     "loop": true
+    },
+    "turn": {
+     "duration": 4.0,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/manta.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 2.2,
+   "id": "manta",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "origin in the body's middle; `turn` banks to its own left and returns to the first frame of glide (mirror the node for the right)",
+   "sha256": "4ff5e835f63475e75367e75a7ab4a466ca5a10e52f6a81dc5e00391b4e7d9f2c",
+   "speeds": {},
+   "triangles": 2069,
+   "vertices": 6207
+  },
+  "moth": {
+   "bones": 0,
+   "bytes": 6200,
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/moth.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 0.02,
+   "id": "moth",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "wings lie in the XZ plane, raised slightly; fold them about the Z axis by |x|",
+   "sha256": "0a641b1713df79294bd7a0847efebc4d673f9f135b647ab398e1e8b2008cf42a",
+   "speeds": {},
+   "triangles": 56,
+   "vertices": 168
   },
   "owl": {
    "ankle": 0.15,
@@ -138,7 +392,7 @@
     1.706,
     -0.27
    ],
-   "sha256": "5e1c47dec208b721d4fdce13f07c5ce5a1992ddc724d88c3fa0accbe8fc21ee9",
+   "sha256": "ff21a280d7d5f58f4c0ddf7796741f14c671e3dec2d41644f26371788bc799ac",
    "speeds": {
     "dive": 28.0,
     "fly": 15.0,
@@ -146,6 +400,264 @@
    },
    "triangles": 4944,
    "vertices": 14832
+  },
+  "ribbon_fox": {
+   "ankle": {
+    "front_foot_l": 0.0352,
+    "hind_foot_l": 0.0352
+   },
+   "bones": 38,
+   "bytes": 446708,
+   "chains": {
+    "ribbon_l": [
+     "ribbon_l_1",
+     "ribbon_l_2",
+     "ribbon_l_3",
+     "ribbon_l_4",
+     "ribbon_l_5"
+    ],
+    "ribbon_r": [
+     "ribbon_r_1",
+     "ribbon_r_2",
+     "ribbon_r_3",
+     "ribbon_r_4",
+     "ribbon_r_5"
+    ],
+    "tail": [
+     "tail_1",
+     "tail_2",
+     "tail_3"
+    ]
+   },
+   "clips": {
+    "beckon": {
+     "duration": 2.6,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.8,
+     "loop": true
+    },
+    "jump": {
+     "duration": 0.85,
+     "loop": false
+    },
+    "look": {
+     "duration": 2.2,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.4,
+     "loop": true,
+     "speed": 8.5
+    },
+    "vanish": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.5,
+     "loop": true,
+     "speed": 1.5
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/ribbon_fox.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 0.7,
+   "id": "ribbon_fox",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "vanish ends with the hips bone scaled to 0.01; spawn the snow puff there",
+   "sha256": "5f900c359af1b77c1a2c66b45afb7f1b3df16f19bffedfa3a058062f01e23c31",
+   "speeds": {
+    "run": 8.5,
+    "walk": 1.5
+   },
+   "triangles": 1891,
+   "vertices": 5673
+  },
+  "serpent": {
+   "bones": 25,
+   "bytes": 545328,
+   "chains": {
+    "fin_l": [
+     "fin_l_1",
+     "fin_l_2",
+     "fin_l_3"
+    ],
+    "fin_r": [
+     "fin_r_1",
+     "fin_r_2",
+     "fin_r_3"
+    ],
+    "spine": [
+     "spine_01",
+     "spine_02",
+     "spine_03",
+     "spine_04",
+     "spine_05",
+     "spine_06",
+     "spine_07",
+     "spine_08",
+     "spine_09",
+     "spine_10",
+     "spine_11",
+     "spine_12",
+     "spine_13",
+     "spine_14",
+     "spine_15",
+     "spine_16"
+    ]
+   },
+   "clips": {
+    "breach": {
+     "duration": 7.0,
+     "loop": false
+    },
+    "swim": {
+     "duration": 5.0,
+     "loop": true
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/serpent.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 3.6,
+   "id": "serpent",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "spine_01 is right behind the head and carries head, jaw and the rest of the chain, 2.55 m apart; root at the middle, on the ice line. breach leaves the ice 18.5 m behind the root at about 0.6 s and enters 18.5 m in front of it, top of the arc about 16 m",
+   "sha256": "82a3419f3f1655df1e3418373abd93b55c96f246db1642aad0b94818b8e2c196",
+   "speeds": {},
+   "triangles": 3012,
+   "vertices": 9036
+  },
+  "spirit_wolf": {
+   "ankle": {
+    "front_foot_l": 0.096,
+    "hind_foot_l": 0.096
+   },
+   "bones": 30,
+   "bytes": 509456,
+   "chains": {
+    "tail": [
+     "tail_1",
+     "tail_2",
+     "tail_3"
+    ],
+    "wisp": [
+     "wisp_1",
+     "wisp_2"
+    ]
+   },
+   "clips": {
+    "fade": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "growl": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "howl": {
+     "duration": 3.8,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.8,
+     "loop": true
+    },
+    "run": {
+     "duration": 0.45,
+     "loop": true,
+     "speed": 9.5
+    },
+    "walk": {
+     "duration": 0.8666666666666667,
+     "loop": true,
+     "speed": 1.8
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/spirit_wolf.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 1.3,
+   "id": "spirit_wolf",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "fade ends with the hips bone scaled to 0.01, blown up and back; spawn snow over the last half",
+   "sha256": "aac96ffeeb45a0d53e0458d24e1ca0c297220c853a1dccb174f8dc1974227e66",
+   "speeds": {
+    "run": 9.5,
+    "walk": 1.8
+   },
+   "triangles": 2469,
+   "vertices": 7407
+  },
+  "wisp": {
+   "bones": 23,
+   "bytes": 163648,
+   "chains": {
+    "petal": [
+     "petal_1",
+     "petal_2",
+     "petal_3",
+     "petal_4",
+     "petal_5",
+     "petal_6",
+     "petal_7"
+    ],
+    "petal_in": [
+     "petal_in_1",
+     "petal_in_2",
+     "petal_in_3",
+     "petal_in_4",
+     "petal_in_5"
+    ],
+    "shard": [
+     "shard_1",
+     "shard_2",
+     "shard_3",
+     "shard_4",
+     "shard_5",
+     "shard_6"
+    ]
+   },
+   "clips": {
+    "drift": {
+     "duration": 6.0,
+     "loop": true
+    },
+    "fade": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "open": {
+     "duration": 1.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/wisp.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 0.6,
+   "id": "wisp",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "origin at the light; `open` ends wide open and holds there; `fade` starts from drift and ends scaled to 0.01",
+   "sha256": "2e5d172fa8ac5881a29bc0107843b2cef1f1d32934a3c0f8ac9bfc2f0da4e1b7",
+   "speeds": {},
+   "triangles": 372,
+   "vertices": 1116
   }
  },
  "notes": {

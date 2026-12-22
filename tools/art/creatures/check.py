@@ -240,6 +240,10 @@ for n in only:
             worst = max(worst, r)
             if r > .5 or p > .001 * max(1, size):
                 bad("%s/%s: loop does not close (%.2f deg, %.4f m)" % (n, c, r, p))
+    dt = min((float(np.diff(t).min()) for _, tr in g.tr.values() for t, _ in tr.values() if len(t) > 2), default=1)
+    im = "%s/creatures/%s.glb.import" % (MODELS, n)
+    if dt < 1 / 45 and os.path.exists(im) and "animation/fps=60" not in open(im).read():
+        bad("%s: has clips keyed at 60 fps, but its .import resamples at 30 (set animation/fps=60)" % n)
     feet = [b for b in want if "foot" in b]
     if want:
         h = size
@@ -268,6 +272,14 @@ for n in only:
             m = a.get(b) if isinstance(a, dict) else a
             if m is None or abs(m - y) > .03 * max(1, size) or m <= 0:
                 bad("%s: manifest ankle %s, file says %.3f" % (n, a, y))
+    if n == "serpent" and "breach" in g.tr:
+        T, _, fr = frames(g, "breach")
+        y = np.array([[f(g.id[q])[1, 3] for q in ["head"] + n_("spine_%02d", 16)] for f in fr])
+        on = np.nonzero(y.max(1) > 0)[0] * T / (len(fr) - 1)
+        root = [f(g.id["root"])[:3, 3] for f in fr]
+        o.append("breach: over the ice %.2f-%.2f s, top %.1f m" % (on[0], on[-1], y.max()))
+        if y[0].max() > -2.5 or y[-1].max() > -2.5 or y.max() < 10 or np.ptp(root, axis=0).max() > 1e-6:
+            bad("serpent/breach: must start and end under the ice and leave the root in place (%.1f, %.1f, top %.1f)" % (y[0].max(), y[-1].max(), y.max()))
     if "head" in g.id and e.get("face_axis") != "+Z":
         bad("%s: face_axis missing" % n)
     if "seat" in bones and "seat" in g.id:

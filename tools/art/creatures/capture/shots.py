@@ -17,7 +17,7 @@ a = [x for x in a if x != "--models"]
 OUT, WANT = os.path.abspath(a[0]), a[1].split(",")
 os.makedirs(OUT, exist_ok=True)
 #        look height, frame height for the views, spacing in a frame sheet (side), frame height of that sheet
-SIZE = {"elk": (2.35, 5.8, 5.6, 5.6), "owl": (1.35, 3.6, 10.0, 7.0), "manta": (0, 9, 16, 8), "ribbon_fox": (.55, 1.8, 2.6, 1.7), "wisp": (.0, .95, 1.0, .9), "moth": (0, .24, .3, .24), "lynx": (.75, 2.2, 2.7, 1.9),
+SIZE = {"elk": (2.35, 5.8, 5.6, 5.6), "owl": (1.35, 3.6, 10.0, 7.0), "manta": (0, 15, 17, 9), "ribbon_fox": (.55, 1.8, 2.6, 1.7), "wisp": (.0, .95, 1.0, .9), "moth": (0, .24, .3, .24), "lynx": (.75, 2.2, 2.7, 1.9),
         "spirit_wolf": (.85, 2.5, 3.2, 2.3), "guardian": (2.5, 6.4, 6.5, 6.4), "branchwalker": (9, 22, 14, 21), "serpent": (0, 14, 50, 12), "musk_ox": (.8, 2.4, 3.0, 2.0), "ptarmigan": (.16, .5, .6, .46),
         "reindeer": (1.1, 2.9, 2.8, 2.7), "reindeer_cow": (.9, 2.3, 2.4, 2.0), "fox": (.3, .95, 1.2, .8), "hare": (.25, .7, .9, .6), "wolf": (.5, 1.5, 2.0, 1.3), "raven": (.2, .7, 1.4, .8), "eagle": (.4, 1.4, 3.0, 1.6)}
 AIR = {"manta", "wisp", "moth", "serpent"}
@@ -46,7 +46,7 @@ def views(n, clip="", t=0.0, light="clear"):
     for i, v in enumerate(("side", "fq", "back")):
         o.append(dict(out="%s/_v%d_%d.png" % (OUT, len(joins), i), size=(900, 900), light=light, shadow=h * 8, ground=n not in AIR and clip not in ("fly", "soar", "dive"), items=[dict(model=path(n), yaw=YAW[v], clip=clip, time=float(t) * d.get(clip, 0))],
                       cam=dict(pos=[0, y + h * .35, h * 2.6], target=[0, y, 0], fov=24)))
-    return o, ("%s/%s_%s.png" % (OUT, n, clip or "rest"), [x["out"] for x in o], "+append")
+    return o, ("%s/%s_%s_%d.png" % (OUT, n, clip or "rest", len(joins)), [x["out"] for x in o], "+append")
 
 
 def gaits(n, clip, view="side", k=8, light="clear"):
