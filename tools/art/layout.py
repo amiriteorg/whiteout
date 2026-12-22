@@ -1,0 +1,68 @@
+"""valley_layout.json: everything placed on the real terrain mesh."""
+import json
+import math
+import os
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+import placement as PL
+from wo import world as W
+from wo.gltf_read import load_tris
+from kit import COLLIDERS, KIT
+
+R3 = lambda v: round(float(v), 3)
+
+
+def build(models, path):
+    v, f = load_tris(os.path.join(models, "terrain.glb"), "Terrain")
+    tree = BVHTree.FromPolygons([Vector(p) for p in v], [tuple(t) for t in f])
+
+    def ground(x, z):
+        h = tree.ray_cast(Vector((x, 400, z)), Vector((0, -1, 0)))
+        y = h[0].y if h[0] is not None else float(W.height(x, z))
+        return max(y, 0.0) if W.lake_sd(x, z) < 6 else y
+    static = []
+    for m, (x, z, yaw, y, *_) in PL.STATIC.items():
+        static.append({"model": m, "pos": [R3(x), R3(ground(x, z) if y is None else y), R3(z)], "yaw": R3(yaw), "scale": 1.0})
+    base = {s["model"]: s["pos"][1] for s in static}
+    lm = {}
+    for k, (x, z, y) in W.PLACES.items():
+        lm[k] = [R3(x), R3(y if k in ("bridge", "lake") else ground(x, z)), R3(z)]
+    sp = {k: [R3(x), R3(ground(x, z) if y is None else y), R3(z), R3((yaw + math.pi) % (2 * math.pi) - math.pi)] for k, (x, z, yaw, y) in PL.spots().items()}
+    en = []
+    for x, z, b in PL.ENEMIES:
+        # face the nearest route approach: look toward the refuge side of the loop
+        d = [W.dist_poly(np.array(x), np.array(z), W.route(n))[0] for n in W.ROUTES]
+        r = W.route(list(W.ROUTES)[int(np.argmin(d))])
+        i = int(np.argmin(np.hypot(r[:, 0] - x, r[:, 1] - z)))
+        q = r[max(0, i - 12)]
+        yaw = math.atan2(q[0] - x, q[1] - z) if not b else PL.BRIDGE_YAW + math.pi
+        en.append([R3(x), R3(W.BRIDGE_Y if b else ground(x, z)), R3(z), R3(yaw)])
+    sc = {}
+    for k in list(KIT):
+        if k.endswith("_lod") or k not in PL.scatter():
+            continue
+        sc[k] = {"collider": COLLIDERS.get(k), "items": [[R3(x), R3(ground(x, z) + dy * s), R3(z), R3(yaw % (2 * math.pi)), R3(s)] for x, z, yaw, s, dy in PL.scatter()[k]]}
+        if k + "_lod" in KIT:
+            sc[k]["lod"] = k + "_lod"
+    out = {"version": 2, "bounds": W.BOUND, "spawns": [[R3(x), R3(ground(x, z)), R3(z), R3(math.pi)] for x, z in PL.SPAWNS],
+           "landmarks": lm, "spots": sp, "enemies": en,
+           "updrafts": [[R3(x), R3(ground(x, z)), R3(z), r, h] for x, z, r, h in PL.UPDRAFTS],
+           "wildlife": {k: [[R3(x), R3(ground(x, z)), R3(z), r] for x, z, r in v_] for k, v_ in PL.WILDLIFE.items()},
+           "routes": {n: [[R3(p[0]), R3(ground(p[0], p[1])), R3(p[1])] for p in W.route(n, 4.0)] for n in W.ROUTES},
+           "static": static, "scatter": sc}
+    with open(path, "w") as fh:
+        fh.write(dump(out))
+    n = {k: len(s["items"]) for k, s in sc.items()}
+    print("scatter", n, "trees", sum(c for k, c in n.items() if k[:6] in ("spruce", "birch_")), "tufts+shrubs", sum(n.get(k, 0) for k in ("grass_tuft", "shrub_a", "berry_a")))
+    return sum(n.values())
+
+
+def dump(o):
+    """Compact JSON with one placement per line-group, stable for diffs."""
+    s = json.dumps(o, separators=(",", ":"))
+    for k in ("landmarks", "spots", "enemies", "updrafts", "wildlife", "routes", "static", "scatter"):
+        s = s.replace('"%s":' % k, '\n"%s":' % k, 1)
+    for k in o["scatter"]:
+        s = s.replace('"%s":{"collider"' % k, '\n"%s":{"collider"' % k, 1)
+    return s + "\n"

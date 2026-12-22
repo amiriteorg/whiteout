@@ -1,0 +1,83 @@
+"""Palette anchors from docs/04-art-world.md plus derived tones. All values are returned linear."""
+import numpy as np
+
+
+def lin(hexstr):
+    h = hexstr.lstrip("#")
+    c = np.array([int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)])
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def mix(a, b, t):
+    return np.asarray(a) * (1.0 - t) + np.asarray(b) * t
+
+
+# Anchors: docs/04a-art-direction.md
+PORCELAIN = lin("#E9EAF0")
+WINTER_SUN = lin("#FFF1D8")
+GLACIER = lin("#A8CBE7")
+SHADOW = lin("#667FA5")
+SPRUCE = lin("#395A58")
+STONE = lin("#A78F78")
+EMBER = lin("#B6503A")
+CHARCOAL = lin("#28333E")
+
+# Derived tones
+SNOW = lin("#ECEAF1")
+SNOW_WARM = lin("#F6ECE8")
+SNOW_DEEP = lin("#C9CFE6")
+SNOW_PATH = lin("#D9D6E3")
+ICE_TEAL = lin("#72B8C4")
+ICE_LIGHT = lin("#97CED6")
+ICE_DEEP = lin("#5099AC")
+ICE_CRACK = lin("#DCEDF1")
+SPRUCE_DARK = lin("#2B474E")
+SPRUCE_LIGHT = lin("#54786E")
+STONE_COOL = lin("#85829A")
+STONE_LIGHT = lin("#A9A0AF")
+STONE_DARK = lin("#5F617C")
+WOOD = lin("#8A6350")
+WOOD_DARK = lin("#5E4842")
+WOOD_PALE = lin("#AE9079")
+PLANK = lin("#A8543F")
+PLANK_DARK = lin("#86453B")
+PLANK_PALE = lin("#B97560")
+BIRCH = lin("#E0D7D6")
+BIRCH_MARK = lin("#4B434C")
+TWIG = lin("#7A5F60")
+GRASS = lin("#D49C4A")
+GRASS_LIGHT = lin("#EDC57A")
+GLOW = lin("#FFA850")
+GLOW_HOT = lin("#FFD083")
+STEEL = lin("#6C7889")
+STEEL_LIGHT = lin("#B9BDC9")
+BRASS = lin("#B98B57")
+
+IVORY = lin("#E8DACB")
+IVORY_DARK = lin("#C9B6A6")
+FUR = lin("#E6D6C6")
+FUR_DARK = lin("#C2AC9C")
+TEAL = lin("#3F6E70")
+TEAL_DARK = lin("#2F555B")
+TEAL_LIGHT = lin("#558685")
+OCHRE = lin("#C68A34")
+OCHRE_DARK = lin("#9E6A2B")
+OCHRE_LIGHT = lin("#D9A24C")
+NAVY = lin("#4A4F7C")
+NAVY_DARK = lin("#363A60")
+NAVY_LIGHT = lin("#626892")
+EMBER_DARK = lin("#8C3A2E")
+EMBER_LIGHT = lin("#CB6549")
+LEATHER = lin("#75503F")
+LEATHER_DARK = lin("#533A33")
+LEATHER_LIGHT = lin("#94694F")
+TROUSER_PLUM = lin("#54414A")
+TROUSER_DARK = lin("#423C49")
+GLOVE_DARK = lin("#34323F")
+HAIR_BLACK = lin("#2B2A38")
+HAIR_BLOND = lin("#DDC29A")
+HAIR_BLOND_DARK = lin("#BC9C78")
+HAIR_RED = lin("#A8512F")
+SKIN = lin("#EDBB9C")
+SKIN_BLUSH = lin("#E39A80")
+SKIN_DARK = lin("#C98F75")

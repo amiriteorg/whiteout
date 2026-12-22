@@ -1,0 +1,259 @@
+"""Where everything stands. Pure function of the height field, shared by the terrain bake and the layout writer."""
+import math
+import random
+import numpy as np
+from wo import world as W
+from wo.noise import fbm, value, sstep
+
+PI = math.pi
+_bd = W.BRIDGE_N - W.BRIDGE_S
+BRIDGE_YAW = math.atan2(_bd[0], _bd[1])
+_mid = (W.BRIDGE_N + W.BRIDGE_S) / 2
+_dir = _bd / np.linalg.norm(_bd)
+ARCH = W.BRIDGE_N + _dir * 4.6
+
+# model: (x, z, yaw, fixed y or None, half x, half z) half sizes are local, for clearance
+STATIC = {
+    "lodge": (-16.5, 117.5, PI / 2, 14.0, 6.6, 6.0),
+    "cabin": (95.5, -10, -PI / 2, 1.8, 4.2, 5.6),
+    "storage_office": (134.5, 86, -PI / 2 - .25, 2.5, 4.6, 3.6),
+    "hamlet_house_a": (144, 69, -PI / 2 + .3, 2.7, 4.6, 4.4),
+    "hamlet_house_b": (128, 102, PI + .45, 3.0, 5.2, 3.6),
+    "pier": (112.8, 66.5, -2.15, 0.0, 1.6, 1.0),
+    "boat": (97.6, 65.4, .75, 0.0, 1.6, 3.4),
+    "trestle": (float(_mid[0]), float(_mid[1]), BRIDGE_YAW, W.BRIDGE_Y, 2.2, 32),
+    "arch": (float(ARCH[0]), float(ARCH[1]), BRIDGE_YAW + PI, None, 9.0, 1.6),
+    "relay_station": (-54, -143.5, 0.0, 38.0, 8.6, 4.6),
+    "relay_mast": (-72, -150, .3, None, 3.0, 3.0),
+    "observatory": (72, -147, 0.0, 44.0, 5.6, 5.6),
+    "pass_gate": (168, -161.2, math.atan2(-34, 18), 30.0, 11.5, 4.0),
+}
+
+SPAWNS = [(-1.6, 128.6), (1.6, 128.6), (-.7, 126.2), (2.4, 126.0)]
+
+
+def to_world(model, p):
+    x, z, yaw, y, *_ = STATIC[model]
+    c, s = math.cos(yaw), math.sin(yaw)
+    return (x + c * p[0] + s * p[2], p[1], z - s * p[0] + c * p[2])
+
+
+def spots():
+    """name -> (x, z, yaw, y or None for ground, model or None)"""
+    from structures import ANCHORS
+    out = {}
+    for m, d in ANCHORS.items():
+        for k, v in d.items():
+            if v is None:
+                continue
+            x, y, z = to_world(m, v)
+            base = STATIC[m][3]
+            ground = v[1] == 0
+            out[k] = (x, z, v[3] + STATIC[m][2], None if ground else base + v[1])
+    out["body"] = (83.6, -19.5, 2.2, None)
+    out["clue_woods"] = (-116.8, 50.5, .6, None)
+    out["clue_ridge"] = (92, -139.5, 1.2, None)
+    out["npc_ivar"] = (-104.5, 67.5, -1.2, None)
+    out["npc_mira"] = out["npc_mira"]
+    return out
+
+
+ENEMIES = [
+    (-137.5, -26.5, 0), (-117, -58, 1), (-96.5, -91.5, 0), (-91, -103, 0), (-60, -128, 0), (-43, -139, 0), (-72, -138, 0), (-24, -127, 0),
+    (64, -116, 0), (80, -138, 0), (104, -141, 0), (146, -153.5, 0), (157, -144, 0), (-127, 30, 0)]
+UPDRAFTS = [(-117, -52, 9, 60), (-84, -38, 9, 45), (-40, -106, 10, 55), (58, -124, 9, 55), (-150, -24, 9, 50), (128, -132, 10, 50),
+            (60, -56, 11, 45), (-54, 22, 11, 45), (-20, 96, 9, 45)]
+WILDLIFE = {
+    "reindeer": [(34, 96, 14), (112, -66, 16), (62, 90, 12)],
+    "fox": [(-70, 86, 12), (96, 30, 9), (-20, -92, 10)],
+    "hare": [(-34, 104, 9), (-98, 56, 9), (120, 24, 8), (40, -92, 9)],
+    "raven": [(-97, -88, 10), (84, -20, 8), (74, -147, 12), (134, 84, 10)],
+    "wolf": [(-138, 44, 14), (-30, -114, 12), (140, -110, 16)],
+}
+
+
+def _clear(x, z, pad, sp):
+    ok = np.ones(x.shape, bool)
+    for m, (cx, cz, yaw, _, hx, hz) in STATIC.items():
+        c, s = math.cos(yaw), math.sin(yaw)
+        dx, dz = x - cx, z - cz
+        lx, lz = c * dx - s * dz, s * dx + c * dz
+        front = 7.0 if m in ("lodge", "cabin") else 17.0 if m == "relay_station" else 10.0 if m == "observatory" else (3.0 if m not in ("trestle", "pier", "boat", "relay_mast") else 0)
+        ok &= ~((np.abs(lx) < hx + pad) & (lz > -hz - pad) & (lz < hz + pad + front))
+        if m == "pier":
+            ok &= ~((np.abs(lx) < 3) & (lz > -4) & (lz < 16))
+    for v in sp.values():
+        ok &= np.hypot(x - v[0], z - v[1]) > 1.9 + pad
+    for x0, z0 in SPAWNS:
+        ok &= np.hypot(x - x0, z - z0) > 4.0 + pad
+    for x0, z0, _ in ENEMIES:
+        ok &= np.hypot(x - x0, z - z0) > 1.7 + pad
+    return ok
+
+
+def slope(x, z, e=.8):
+    return np.hypot(W.height(x + e, z) - W.height(x - e, z), W.height(x, z + e) - W.height(x, z - e)) / (2 * e)
+
+
+def view_open(x, z, half=24.0):
+    """True where a tall thing would not block the opening view down to the lake."""
+    dx, dz = x - 0.0, 132.0 - z
+    a = np.degrees(np.arctan2(dx, np.maximum(dz, .01)))
+    return ~((dz > 0) & (dz < 92) & (a > -half) & (a < half + 13))
+
+
+def forest_density(x, z):
+    """0..1 tree density and birch share."""
+    n = .5 + .5 * fbm(x, z, 34, 3, 201)
+    g = lambda cx, cz, r, k=1.0: k * np.exp(-(((x - cx) ** 2 + (z - cz) ** 2) / r ** 2))
+    d = g(-112, 66, 40, 1.5) + g(-120, 26, 26, 1.1) + g(-86, 96, 24, .9) + g(-150, 90, 34, 1.1) + g(-160, 20, 30, .9)       # west woods
+    d += g(-84, -8, 26, .75) + g(-160, -60, 28, .9) + g(-120, -112, 26, 1.0) + g(-84, -92, 16, .5)                           # ravine, arch
+    d += g(-60, -108, 24, .8) + g(-92, -150, 26, .9) + g(-30, -156, 20, .7)                                                 # below the relay
+    d += g(50, -118, 16, .55) + g(98, -166, 20, .8) + g(96, -104, 26, .7) + g(44, -150, 14, .7)                             # below the archive
+    d += g(140, -122, 22, .9) + g(176, -96, 26, .9) + g(170, -40, 24, .6) + g(118, -26, 12, .55)                             # east hillside
+    d += g(0, 172, 40, 1.0) + g(-50, 158, 34, 1.0) + g(52, 164, 32, .9) + g(168, 110, 26, .8) + g(168, 60, 22, .6) + g(-24, 88, 9, .5)
+    # the emptiness is deliberate: snowfields kept bare
+    for cx, cz, r in ((66, 92, 26), (112, -78, 22), (-30, 60, 26), (30, -86, 20), (140, 24, 22), (0, 110, 24)):
+        d = d * (1 - .97 * np.exp(-(((x - cx) ** 2 + (z - cz) ** 2) / r ** 2) ** 2))
+    d = np.clip(d, 0, 1) * sstep(.34, .60, n + .15 * np.clip(d, 0, 1.2))
+    b = g(-112, 60, 32, 1.7) + g(-100, 84, 20, 1.1) + g(-124, 34, 20, 1.1) + g(-84, -8, 14, .5) + g(110, 34, 12, .8)
+    return d, np.clip(b, 0, .96)
+
+
+_cache = {}
+
+
+def scatter():
+    if _cache:
+        return _cache["s"]
+    rnd = random.Random(2026)
+    sp = spots()
+    out = {}
+    add = lambda k, x, z, yaw, s, dy=0.0: out.setdefault(k, []).append((float(x), float(z), float(yaw), float(s), float(dy)))
+    # ---- trees on a jittered grid --------------------------------
+    g = 4.15
+    xs = np.arange(-208, 208, g)
+    X, Z = np.meshgrid(xs, xs)
+    r = np.random.RandomState(7)
+    X = (X + r.uniform(-.46, .46, X.shape) * g).ravel()
+    Z = (Z + r.uniform(-.46, .46, Z.shape) * g).ravel()
+    d, b = forest_density(X, Z)
+    e = W.edge(X, Z)
+    # the rim above the walls carries a dark fringe, broken by gaps
+    rim = (e > 15) & (e < 28) & (value(X, Z, 30, 303) > .05)
+    d = np.where(rim, .55, np.where(e > 1, 0, d))
+    d = d * (1 - W.notch(X, Z))
+    dr, _ = W.route_field(X, Z)
+    in_woods = np.hypot(X + 112, Z - 58) < 48
+    keep = (r.uniform(0, 1, X.shape) < d) & (dr > np.where(in_woods, 2.6, 3.6)) & (W.lake_sd(X, Z) > 5)
+    keep &= (np.abs(X) < 209) & (np.abs(Z) < 209)
+    X, Z, d, b, dr, rim = (q[keep] for q in (X, Z, d, b, dr, rim))
+    s = slope(X, Z)
+    ok = (s < .95) & _clear(X, Z, 1.6, sp) & view_open(X, Z)
+    rv, _, _ = W.dist_poly(X, Z, W.RAVINE)
+    ok &= rv > 11
+    cn, _, _ = W.dist_poly(X, Z, np.array([(150, -153, 0), (162, -158, 0), (196, -176, 0), (238, -186, 0)], float))
+    ok &= cn > 9
+    X, Z, d, b, rim = (q[ok] for q in (X, Z, d, b, rim))
+    u = r.uniform(0, 1, (4, len(X)))
+    for i in range(len(X)):
+        yaw = u[0, i] * 2 * PI
+        if u[1, i] < b[i] and not rim[i]:
+            k = "birch_" + ("a" if u[2, i] < .42 else "b" if u[2, i] < .78 else "c")
+            add(k, X[i], Z[i], yaw, .85 + .4 * u[3, i])
+        else:
+            k = "spruce_" + ("a" if u[2, i] < .46 else "b" if u[2, i] < .80 else "c")
+            add(k, X[i], Z[i], yaw, (.80 + .55 * u[3, i]))
+    # hand-placed composition trees: frame of the opening view, lone sentinels on the snow
+    for k, x, z, s_ in (("spruce_a", 14.5, 116, 1.25), ("spruce_b", 18.5, 119.5, 1.2), ("spruce_a", 19.5, 110, 1.05), ("spruce_c", 12.8, 121.5, 1.1),
+                        ("spruce_a", -25, 104, 1.1), ("spruce_b", -20.5, 101, 1.0), ("spruce_c", -14, 102, 1.0),
+                        ("spruce_a", 66, 84, 1.3), ("spruce_c", 69.5, 86.5, 1.0), ("spruce_b", 104, -24.5, 1.1), ("spruce_a", 107, -14, 1.15), ("spruce_a", 105, -2, 1.0),
+                        ("birch_a", 78, 6, 1.0), ("spruce_a", -41, -151, 1.1), ("spruce_b", 82, -153, 1.0), ("spruce_a", 60, -153, .95),
+                        ("spruce_a", 150, 60, 1.2), ("spruce_b", 153, 64, 1.1), ("spruce_a", 142, 100, 1.2), ("spruce_b", 146, 103, 1.0), ("birch_b", 115, 103, 1.0)):
+        add(k, x, z, rnd.random() * 6.28, s_)
+    # ---- rocks ---------------------------------------------------
+    n = 5200
+    x, z = r.uniform(-184, 184, n), r.uniform(-184, 184, n)
+    s = slope(x, z)
+    dr, _ = W.route_field(x, z)
+    lk = W.lake_sd(x, z)
+    w = .035 + .55 * sstep(.45, .9, s) * (s < 1.3) + .22 * np.exp(-((lk - 8) / 3.5) ** 2)
+    ok = (r.uniform(0, 1, n) < w * .36) & (dr > 3.4) & (lk > 5.5) & (W.edge(x, z) < -1) & _clear(x, z, 1.4, sp)
+    ok &= W.dist_poly(x, z, W.RAVINE)[0] > 4
+    for i in np.where(ok)[0]:
+        q = r.uniform()
+        add("rock_" + ("a" if q < .36 else "b" if q < .52 else "c"), x[i], z[i], r.uniform(0, 6.28), r.uniform(.7, 1.7), -.12)
+    for k, x_, z_, y_, s_ in (("rock_a", 8.5, 113, .4, 1.3), ("rock_c", 6.4, 114.5, 1.4, 1.2), ("rock_b", 104, -17.2, .5, 1.4), ("rock_a", 87.8, -20.5, 2.0, 1.1), ("rock_c", 85.9, -22, .3, 1.2)):
+        add(k, x_, z_, y_, s_, -.1)
+    # ---- golden grass, shrubs, berries ----------------------------
+    n = 60000
+    x, z = r.uniform(-184, 184, n), r.uniform(-184, 184, n)
+    dr, _ = W.route_field(x, z)
+    lk = W.lake_sd(x, z)
+    f, _ = forest_density(x, z)
+    clump = .5 + .5 * value(x, z, 5.0, 401)
+    big = .5 + .5 * value(x, z, 23.0, 402)
+    p = sstep(.60, .86, clump) * (.10 + .75 * np.exp(-((lk - 8.5) / 4.0) ** 2) + .55 * np.exp(-((dr - 4.2) / 1.8) ** 2) + .18 * sstep(.5, .8, big)) * (1 - .6 * f)
+    ref = np.exp(-(((x - 3) / 14) ** 2 + ((z - 117) / 9) ** 2)) + np.exp(-(((x - 88) / 9) ** 2 + ((z + 16) / 8) ** 2)) + .8 * np.exp(-(((x - 120) / 14) ** 2 + ((z - 72) / 10) ** 2))
+    p = np.clip(p + .30 * ref * sstep(.52, .75, clump), 0, 1)
+    ok = (r.uniform(0, 1, n) < p * 1.9) & (dr > 1.7) & (lk > 5.0) & (W.edge(x, z) < -2)
+    x, z, dr, lk = x[ok], z[ok], dr[ok], lk[ok]
+    ok = (slope(x, z) < .85) & _clear(x, z, .2, sp) & (W.dist_poly(x, z, W.RAVINE)[0] > 13)
+    x, z, dr = x[ok], z[ok], dr[ok]
+    q = r.uniform(0, 1, (3, len(x)))
+    for i in range(len(x)):
+        if q[0, i] < .86:
+            add("grass_tuft", x[i], z[i], q[1, i] * 6.28, .75 + .55 * q[2, i])
+        elif q[0, i] < .955 and dr[i] > 2.4:
+            add("shrub_a", x[i], z[i], q[1, i] * 6.28, .8 + .8 * q[2, i])
+        elif dr[i] > 2.0:
+            add("berry_a", x[i], z[i], q[1, i] * 6.28, .8 + .6 * q[2, i])
+    # ---- snowbanks along walls and shore ---------------------------
+    n = 1500
+    x, z = r.uniform(-182, 182, n), r.uniform(-182, 182, n)
+    e = W.edge(x, z)
+    dr, _ = W.route_field(x, z)
+    lk = W.lake_sd(x, z)
+    ok = (((e > -8) & (e < -3)) | ((lk > 6) & (lk < 13)) | (r.uniform(0, 1, n) < .05)) & (dr > 5.5) & (lk > 6) & (e < -2.5) & (slope(x, z) < .5) & _clear(x, z, 2.6, sp)
+    for i in np.where(ok)[0][:150]:
+        add("snowbank_" + ("a" if i % 2 else "b"), x[i], z[i], r.uniform(0, 6.28), r.uniform(.8, 1.5), -.05)
+    # ---- lived-in props --------------------------------------------
+    at = lambda m, k, x, z, yaw=0.0, s=1.0: add(k, *(lambda q: (q[0], q[2]))(to_world(m, (x, 0, z))), yaw + STATIC[m][2], s)
+    at("lodge", "woodpile", 6.6, 1.0, PI / 2); at("lodge", "woodpile", 6.6, -1.0, PI / 2); at("lodge", "barrel", -6.3, 2.4); at("lodge", "barrel", -6.5, 1.5, 1)
+    at("lodge", "crate", 6.0, 4.4, .3); at("lodge", "crate", -6.2, 5.0, -.2, .8); at("lodge", "lantern", -7.4, 6.9, -.4); at("lodge", "lantern", 4.2, 10.2, 2.6)
+    at("cabin", "woodpile", -4.4, -.4, PI / 2); at("cabin", "barrel", 4.3, 1.9); at("cabin", "crate", 4.5, .7, .4, .85); at("cabin", "lantern", -4.5, 7.3, .3)
+    at("storage_office", "crate", -3.2, 3.7, .2); at("storage_office", "crate", -2.0, 4.0, -.4, .8); at("storage_office", "barrel", 3.6, 3.5); at("storage_office", "barrel", 4.3, 3.2, 1)
+    at("hamlet_house_a", "woodpile", -3.6, 0, PI / 2); at("hamlet_house_a", "barrel", 2.6, 3.9); at("hamlet_house_b", "barrel", 2.4, 3.2); at("hamlet_house_b", "crate", 3.6, 3.3, .7, .8)
+    at("relay_station", "crate", -5.2, 4.9, .1); at("relay_station", "crate", -4.1, 5.0, -.3, .8); at("relay_station", "barrel", 3.6, 4.9); at("relay_station", "barrel", 4.4, 4.7, 2)
+    at("observatory", "lantern", 2.2, 6.0, 2.2); at("observatory", "barrel", -3.6, 4.9); at("pass_gate", "lantern", 2.4, 3.4, 2.4); at("pass_gate", "crate", -5.4, 3.9, .3); at("pass_gate", "barrel", 6.6, 2.6)
+    # trail lanterns and ember banners mark the way, sparse
+    for rn, t, side in (("refuge_woods", .30, 1), ("refuge_woods", .72, -1), ("woods_bridge", .45, 1), ("arch_relay", .55, 1), ("relay_notch", .5, -1), ("notch_archive", .55, 1),
+                        ("archive_pass", .5, 1), ("pass_cabin", .45, -1), ("cabin_hamlet", .55, 1), ("hamlet_refuge", .35, -1), ("hamlet_refuge", .75, 1), ("refuge_lake", .55, 1)):
+        p = W.route(rn)
+        i = int(t * (len(p) - 2))
+        a = (p[i + 1] - p[i])[:2]
+        a /= np.linalg.norm(a)
+        q = p[i][:2] + np.array([-a[1], a[0]]) * 2.5 * side
+        add("lantern", q[0], q[1], math.atan2(-a[1] * -side, a[0] * -side) if False else math.atan2(a[1] * side, -a[0] * side) + PI / 2, 1.0)
+    for x, z, yw in ((-136.5, -27.2, BRIDGE_YAW + PI), (-129.6, -26.0, BRIDGE_YAW + PI), (148, -149, -1.2), (-47, -131, .2), (66, -133, .2), (9, 84, .2), (-6, -103, -.6)):
+        add("banner", x, z, yw, 1.0)
+    # scarf branch beside the woods path
+    add("scarf_branch", -118.6, 49.3, .5, 1.0)
+    # fences: refuge lip, hamlet lanes, cabin shore
+    def run(k, L, pts, gaps=()):
+        for j in range(len(pts) - 1):
+            a, c = np.array(pts[j], float), np.array(pts[j + 1], float)
+            n_ = max(1, round(np.linalg.norm(c - a) / L))
+            for i in range(n_):
+                if (j, i) in gaps:
+                    continue
+                q = a + (c - a) * (i + .5) / n_
+                add(k, q[0], q[1], math.atan2(-(c - a)[1], (c - a)[0]), 1.0)
+    run("fence", 2.0, [(-6.5, 114.0), (1.5, 113.6)], ((0, 2),))
+    run("rail_fence", 3.1, [(120.5, 88), (117, 100), (121, 109)], ((0, 0), (0, 1)))
+    run("rail_fence", 3.1, [(137, 62), (150, 58.5), (154, 70)], ())
+    run("rail_fence", 3.1, [(98.5, 2.5), (104, 7.5)], ())
+    run("fence", 2.0, [(-66, -131.5), (-73, -136)], ((0, 1),))
+    # clear props that ended up too close to spots
+    _cache["s"] = out
+    return out

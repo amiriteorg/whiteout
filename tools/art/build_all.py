@@ -1,0 +1,41 @@
+"""Run inside Blender: builds every asset. `-- --only name,name` builds a subset."""
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+ROOT = os.path.dirname(os.path.dirname(HERE))
+MODELS = os.path.join(ROOT, "game", "assets", "models")
+MATS = os.path.join(ROOT, "game", "assets", "materials")
+META = os.path.join(ROOT, "game", "public_content", "world_metadata")
+args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+only = args[args.index("--only") + 1].split(",") if "--only" in args else None
+for d in (MODELS, MATS, META):
+    os.makedirs(d, exist_ok=True)
+
+
+def want(n):
+    return only is None or n in only
+
+
+def step(n, fn):
+    if want(n):
+        t = time.time()
+        r = fn()
+        print("built %-16s %6.1fs tris=%s" % (n, time.time() - t, r))
+
+
+import importlib
+mp = lambda n: os.path.join(MODELS, n + ".glb")
+step("materials", lambda: len(importlib.import_module("materials").build(MATS)))
+kit = importlib.import_module("kit")
+st = importlib.import_module("structures")
+for n in kit.KIT:
+    step(n, lambda: kit.build(n, mp(n)))
+for n in st.STRUCTURES:
+    step(n, lambda: st.build(n, mp(n)))
+step("terrain", lambda: importlib.import_module("terrain").build(mp("terrain"), mp("ice")))
+step("outer", lambda: importlib.import_module("outer").build(mp("outer")))
+step("backdrop", lambda: importlib.import_module("backdrop").build(mp("backdrop")))
+step("layout", lambda: importlib.import_module("layout").build(MODELS, os.path.join(META, "valley_layout.json")))

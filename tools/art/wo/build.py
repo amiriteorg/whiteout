@@ -1,0 +1,402 @@
+"""Carpentry kit: walls with openings, boards, snow roofs, porches, windows, furniture, box colliders."""
+import math
+import random
+import numpy as np
+from . import palette as P
+from .mesh import Mesh, rot, euler, ring, add_box_colliders
+from .glb import Glb
+
+UP = np.array([0, 1.0, 0])
+
+
+class B:
+    def __init__(self, seed=1):
+        self.m = Mesh()
+        self.col = []
+        self.rnd = random.Random(seed)
+        self.inner = set()
+        self.lamps = []
+
+    # ---- raw --------------------------------------------------------
+    def quad(self, a, b, c, d, col, em=0.0):
+        i = self.m.add_v([a, b, c, d])
+        self.m.add_f([i, i + 1, i + 2, i + 3], col, 0, em)
+
+    def collide(self, c, s, M=None):
+        self.col.append((np.asarray(c, float), np.asarray(s, float), M))
+
+    def box(self, c, s, col, M=None, solid=False, **k):
+        self.m.box(c, s, col, M, **k)
+        if solid:
+            self.collide(c, s, M)
+
+    def beam(self, a, b, w, h, col, solid=False, snow=False):
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        d = b - a
+        L = np.linalg.norm(d)
+        z = d / L
+        x = np.cross(UP, z)
+        x = np.array([1.0, 0, 0]) if np.linalg.norm(x) < 1e-3 else x / np.linalg.norm(x)
+        y = np.cross(z, x)
+        M = np.stack([x, y, z], 1)
+        self.m.box((a + b) / 2, (w, h, L), col, M)
+        if snow:
+            self.m.box((a + b) / 2 + y * (h / 2 + .035), (w * 1.15, .07, L * .985), P.SNOW, M, (.7, .99))
+        if solid:
+            self.collide((a + b) / 2, (w, h, L), M)
+
+    def inside(self, fn):
+        """Everything fn() adds counts as interior: warm light is baked onto it."""
+        n = len(self.m.f)
+        fn()
+        self.inner.update(range(n, len(self.m.f)))
+
+    # ---- walls ------------------------------------------------------
+    def boards(self, o, ux, uy, W, H, bw, cols, top=None):
+        """Boards along uy filling a W x H rect. top(s) gives the height at s for gables."""
+        n = max(1, round(W / bw))
+        o, ux, uy = np.asarray(o, float), np.asarray(ux, float), np.asarray(uy, float)
+        for i in range(n):
+            s0, s1 = W * i / n, W * (i + 1) / n
+            h0, h1 = (H, H) if top is None else (top(s0), top(s1))
+            if max(h0, h1) < .02:
+                continue
+            c = P.mix(cols[self.rnd.randrange(len(cols))], cols[self.rnd.randrange(len(cols))], .5)
+            pts = [o + ux * s0, o + ux * s1, o + ux * s1 + uy * h1, o + ux * s0 + uy * h0]
+            if top is not None:
+                mid = (s0 + s1) / 2
+                if top(mid) > (h0 + h1) / 2 + .01:
+                    pts.insert(3, o + ux * mid + uy * top(mid))
+            i0 = self.m.add_v(pts)
+            lo = P.mix(c, P.SHADOW * .7, .22)
+            cs = [lo, lo] + [c] * (len(pts) - 2)
+            self.m.add_f([i0 + k for k in range(len(pts))], cs, 0)
+
+    def courses(self, o, ux, uy, W, H, bw, cols):
+        """Running-bond stone blocks filling a rect."""
+        o, ux, uy = np.asarray(o, float), np.asarray(ux, float), np.asarray(uy, float)
+        n = max(1, round(H / (bw * .62)))
+        for r in range(n):
+            y0, y1 = H * r / n, H * (r + 1) / n
+            s = -bw * (.5 if (r + int(round(o[1] * 3))) % 2 else 0)
+            while s < W - .01:
+                e = min(s + bw * self.rnd.uniform(.85, 1.15), W)
+                if W - e < bw * .3:
+                    e = W
+                a = max(s, 0)
+                if e - a > .02:
+                    c = P.mix(cols[self.rnd.randrange(len(cols))], cols[self.rnd.randrange(len(cols))], .5) * self.rnd.uniform(.93, 1.04)
+                    self.quad(o + ux * a + uy * y0, o + ux * e + uy * y0, o + ux * e + uy * y1, o + ux * a + uy * y1, c)
+                s = e
+
+    def wall(self, a, b, y, h, t, openings=(), ext=(P.PLANK,), inn=(P.WOOD_PALE,), bw=.42, stone=False, solid=True, gable=None, inner=True, loft=()):
+        a, b = np.array([a[0], y, a[1]], float), np.array([b[0], y, b[1]], float)
+        L = np.linalg.norm(b - a)
+        u = (b - a) / L
+        n = np.cross(u, UP)
+        rects, s = [], 0.0
+        for o in sorted(openings):
+            rects.append((s, o[0], 0, h))
+            if o[2] > 0:
+                rects.append((o[0], o[1], 0, o[2]))
+            if o[3] < h:
+                rects.append((o[0], o[1], o[3], h))
+            s = o[1]
+        rects.append((s, L, 0, h))
+        for s0, s1, y0, y1 in rects:
+            if s1 - s0 < .01 or y1 - y0 < .01:
+                continue
+            (self.courses if stone else self.boards)(a + u * s0 + UP * y0 + n * t / 2, u, UP, s1 - s0, y1 - y0, bw, ext)
+            if inner:
+                self.inside(lambda: self.boards(a + u * s1 + UP * y0 - n * t / 2, -u, UP, s1 - s0, y1 - y0, bw * 2, inn))
+            if solid:
+                M = np.stack([u, UP, n], 1)
+                self.collide(a + u * (s0 + s1) / 2 + UP * (y0 + y1) / 2, (s1 - s0, y1 - y0, t), M)
+        c = P.mix(ext[0], P.WOOD_DARK, .5)
+        for s0, s1, y0, y1 in openings:
+            p = lambda s, yy, k: a + u * s + UP * yy + n * t / 2 * k
+            self.quad(p(s0, y1, -1), p(s0, y1, 1), p(s0, y0, 1), p(s0, y0, -1), c)
+            self.quad(p(s1, y1, 1), p(s1, y1, -1), p(s1, y0, -1), p(s1, y0, 1), c)
+            self.quad(p(s0, y1, -1), p(s1, y1, -1), p(s1, y1, 1), p(s0, y1, 1), c)
+            if y0 > .01:
+                self.quad(p(s0, y0, 1), p(s1, y0, 1), p(s1, y0, -1), p(s0, y0, -1), c)
+        if gable:
+            f = lambda s: gable * (1 - abs(2 * s / L - 1))
+            o = a + UP * h + n * t / 2
+            self.boards(o, u, UP, L, gable, bw, ext, f)
+            self.quad(b + UP * h - n * t / 2, a + UP * h - n * t / 2, a + u * L / 2 + UP * (h + gable) - n * t / 2, a + u * L / 2 + UP * (h + gable) - n * t / 2, inn[0])
+        return a, u, n, L
+
+    def window(self, w, s0, s1, y0, y1, t, frame=P.WOOD_PALE, lit=1.0, mx=1, my=1, deep=0.0):
+        a, u, n, L = w
+        o = lambda s, y, k: a + u * s + UP * y + n * k
+        g0, g1 = P.GLOW, P.GLOW_HOT
+        dk = P.lin("#48536F")
+        c0, c1 = P.mix(dk, g0, lit), P.mix(dk, g1, lit)
+        k = t / 2 - .05 if deep == 0 else deep
+        e = lit
+        self.quad(o(s0, y0, k), o(s1, y0, k), o(s1, y1, k), o(s0, y1, k), [c0, c0, c1, c1], e)
+        if deep == 0:
+            # from the room: frosted panes with the cold evening behind them
+            d0, d1 = P.lin("#D9BFD6"), P.lin("#A9A6DC")
+            self.quad(o(s1, y0, k - .02), o(s0, y0, k - .02), o(s0, y1, k - .02), o(s1, y1, k - .02), [d0, d0, d1, d1], 1.0)
+        M = np.stack([u, UP, n], 1)
+        f = .09
+        q = t / 2 + .02
+        for s in (s0, s1):
+            self.m.box(o(s, (y0 + y1) / 2, q), (f, y1 - y0 + f, .07), frame, M)
+        self.m.box(o((s0 + s1) / 2, y1 + .02, q), (s1 - s0 + .24, .11, .10), frame, M)
+        self.m.box(o((s0 + s1) / 2, y0 - .02, q + .03), (s1 - s0 + .24, .08, .16), frame, M)
+        self.m.box(o((s0 + s1) / 2, y0 + .05, q + .035), (s1 - s0 + .14, .08, .13), P.SNOW, M, (.9, .5))
+        for i in range(mx):
+            s = s0 + (s1 - s0) * (i + 1) / (mx + 1)
+            self.m.box(o(s, (y0 + y1) / 2, k + .025), (.045, y1 - y0, .04), frame, M)
+            if deep == 0:
+                self.m.box(o(s, (y0 + y1) / 2, k - .04), (.045, y1 - y0, .03), P.WOOD, M)
+        for i in range(my):
+            y = y0 + (y1 - y0) * (i + 1) / (my + 1)
+            self.m.box(o((s0 + s1) / 2, y, k + .025), (s1 - s0, .045, .04), frame, M)
+            if deep == 0:
+                self.m.box(o((s0 + s1) / 2, y, k - .04), (s1 - s0, .045, .03), P.WOOD, M)
+
+    def trim_door(self, w, s0, s1, y1, t, frame=P.WOOD_PALE):
+        a, u, n, L = w
+        M = np.stack([u, UP, n], 1)
+        for s in (s0 - .06, s1 + .06):
+            self.m.box(a + u * s + UP * y1 / 2 + n * (t / 2 + .02), (.14, y1, .09), frame, M)
+        self.m.box(a + u * (s0 + s1) / 2 + UP * (y1 + .07) + n * (t / 2 + .03), (s1 - s0 + .42, .16, .12), frame, M)
+
+    # ---- roofs ------------------------------------------------------
+    def gable_roof(self, c, W, D, rise, over=.45, snow=.30, along="z", solid=True, deck=P.WOOD_DARK, ends=.45, stations=5, icicles=10):
+        """W spans the slope direction, D runs along the ridge. c is the centre at eave height."""
+        c = np.asarray(c, float)
+        hw = W / 2
+        sl = rise / hw
+        R = np.eye(3) if along == "z" else rot("y", 90)
+        x1 = hw + over
+        ye = -over * sl
+        L = D + 2 * ends
+
+        def put(x, y, z):
+            return R @ np.array([x, y, z]) + c
+        # deck
+        dk = [(-x1, ye), (0, rise), (x1, ye), (x1, ye + .10), (0, rise + .10), (-x1, ye + .10)]
+        prof = [np.array([put(x, y, z) for x, y in dk]) for z in (-L / 2, L / 2)]
+        self.m.loft([prof[1], prof[0]], [deck, deck], smooth=False)
+        # snow blanket: soft lower lip, gentle sag, slightly uneven along the ridge
+        rs = []
+        for i in range(stations):
+            z = (-L / 2 - .05) + (L + .1) * i / (stations - 1)
+            j = 1 + self.rnd.uniform(-.14, .14)
+            s = snow * j * (1 if 0 < i < stations - 1 else .86)
+            q = [(-x1 - .07, ye + .06), (-x1 - .10, ye + .06 + s * .55), (-x1 + .16, ye + .12 + s + .16 * sl), (-hw * .45, rise * .55 + s * 1.05 + .1),
+                 (-.18, rise + s * 1.02 + .02), (.18, rise + s * 1.02 + .02), (hw * .45, rise * .55 + s * 1.05 + .1), (x1 - .16, ye + .12 + s + .16 * sl),
+                 (x1 + .10, ye + .06 + s * .55), (x1 + .07, ye + .06), (0, rise + .09)]
+            rs.append(np.array([put(x, y, z) for x, y in q]))
+        self.m.loft(rs[::-1], [P.SNOW] * stations, smooth=False, capcol=P.mix(P.SNOW, P.SNOW_DEEP, .4))
+        for k in range(icicles):
+            sx = self.rnd.choice((-1, 1))
+            z = self.rnd.uniform(-L / 2 + .1, L / 2 - .1)
+            h = self.rnd.uniform(.14, .42)
+            p = put(sx * (x1 + .02), ye + .08, z)
+            i0 = self.m.add_v([p + [-.035, 0, -.02], p + [.035, 0, -.02], p + [0, 0, .04], p + [0, -h, 0]])
+            for f in ((0, 1, 3), (1, 2, 3), (2, 0, 3)):
+                self.m.add_f([i0 + q for q in f][::-1], P.lin("#CFE2EE"), 0)
+        if solid:
+            for sx in (-1, 1):
+                a = math.degrees(math.atan2(rise, hw)) * -sx
+                M = R @ rot("z", a)
+                ln = math.hypot(x1, x1 * sl)
+                mid = np.array([sx * x1 / 2, (ye + rise) / 2 + .16, 0])
+                self.collide(R @ mid + c, (ln + .05, .36, L), M)
+        return ye
+
+    def shed_roof(self, c, W, D, drop, snow=.24, yaw=0, solid=True, deck=P.WOOD_DARK, icicles=8):
+        """Lean-to: high edge at local z=0, low edge at z=D, W wide."""
+        c = np.asarray(c, float)
+        R = rot("y", yaw)
+        put = lambda x, y, z: R @ np.array([x, y, z]) + c
+        hw = W / 2
+        a = [np.array([put(x, 0, 0), put(x, .1, 0), put(x, .1 - drop, D), put(x, -drop, D)]) for x in (-hw, hw)]
+        self.m.loft([a[0], a[1]], [deck, deck], smooth=False)
+        rs = []
+        for i in range(4):
+            x = -hw - .06 + (W + .12) * i / 3
+            s = snow * (1 + self.rnd.uniform(-.15, .15))
+            rs.append(np.array([put(x, .09, -.02), put(x, .10 + s, -.02), put(x, .10 + s * 1.05 - drop * .55, D * .55), put(x, .10 + s * .95 - drop * .94, D * .94),
+                                put(x, .10 + s * .5 - drop, D + .09), put(x, .06 - drop, D + .06)]))
+        self.m.loft(rs, [P.SNOW] * 4, smooth=False, capcol=P.mix(P.SNOW, P.SNOW_DEEP, .4))
+        for k in range(icicles):
+            p = put(self.rnd.uniform(-hw, hw), .06 - drop, D + .03)
+            h = self.rnd.uniform(.12, .38)
+            i0 = self.m.add_v([p + [-.035, 0, -.02], p + [.035, 0, -.02], p + [0, 0, .04], p + [0, -h, 0]])
+            for f in ((0, 1, 3), (1, 2, 3), (2, 0, 3)):
+                self.m.add_f([i0 + q for q in f][::-1], P.lin("#CFE2EE"), 0)
+        if solid:
+            ang = math.degrees(math.atan2(drop, D))
+            self.collide(put(0, .14 - drop / 2, D / 2), (W, .30, math.hypot(D, drop)), R @ rot("x", ang))
+
+    def chimney(self, c, w, h, col=P.STONE_COOL):
+        c = np.asarray(c, float)
+        for i in range(int(h / .42)):
+            k = P.mix(col, P.STONE, self.rnd.random() * .6)
+            s = w * self.rnd.uniform(.94, 1.05)
+            self.m.box(c + [0, .42 * i + .21, 0], (s, .425, s), k)
+        y = .42 * int(h / .42)
+        self.m.box(c + [0, y + .05, 0], (w * 1.22, .12, w * 1.22), P.STONE_DARK)
+        self.m.box(c + [0, y + .16, 0], (w * 1.12, .14, w * 1.12), P.SNOW, None, (.8, .8))
+        self.collide(c + [0, h / 2, 0], (w, h, w))
+
+    def porch(self, c, W, D, h, yaw=0, posts=3, col=P.WOOD, rail=(), gap=None, floor_t=.22, drop=.45, hi=.35, steps=True, step_w=2.0, step_n=1):
+        """Deck in local +Z from the wall. Posts, knee braces, beam, lean-to roof. gap = open part of the front rail: a half width or (x0, x1).
+        step_n treads (rise .20, depth .38) lead down from the gap; ask for enough to reach below the snow."""
+        g0, g1 = gap if isinstance(gap, tuple) else (-(gap or 0), gap or 0)
+        c = np.asarray(c, float)
+        R = rot("y", yaw)
+        put = lambda x, y, z: R @ np.array([x, y, z], float) + c
+        n = max(3, int(W / .42))
+        for i in range(n):
+            x = -W / 2 + W * (i + .5) / n
+            self.m.box(put(x, -floor_t / 2, D / 2), (W / n - .025, floor_t, D), P.mix(P.WOOD_PALE, P.WOOD, self.rnd.random()), R)
+        self.collide(put(0, -floor_t / 2, D / 2), (W, floor_t, D), R)
+        zf = D - .16
+        for i in range(posts):
+            x = -W / 2 + .14 + (W - .28) * i / (posts - 1)
+            self.box(put(x, h / 2, zf), (.19, h, .19), col, R, solid=True)
+            self.m.box(put(x, .10, zf), (.27, .20, .27), P.STONE_DARK, R)
+            for sx in (-1, 1):
+                if -W / 2 < x + sx * .6 < W / 2:
+                    self.beam(put(x, h - .62, zf), put(x + sx * .55, h - .06, zf), .10, .10, col)
+            self.beam(put(x, h - .02, zf), put(x, h + hi - .02, .02), .12, .14, col)
+        self.beam(put(-W / 2 - .1, h + .02, zf), put(W / 2 + .1, h + .02, zf), .17, .20, col)
+        self.shed_roof(put(0, h + hi + .06, -.02), W + .5, D + .42, (hi) * (D + .42) / D + .03, yaw=yaw)
+        for side in rail:
+            segs = {"l": [((-W / 2 + .1, .15), (-W / 2 + .1, zf))], "r": [((W / 2 - .1, .15), (W / 2 - .1, zf))],
+                    "f": [((-W / 2 + .1, zf), (g0, zf)), ((g1, zf), (W / 2 - .1, zf))]}[side]
+            for (xa, za), (xb, zb) in segs:
+                for yy, tk in ((.92, .10), (.50, .07)):
+                    self.beam(put(xa, yy, za), put(xb, yy, zb), tk, tk, col, snow=yy > .9)
+                a, b = put(xa, .5, za), put(xb, .5, zb)
+                self.beam_collider(a, b, .12, 1.0)
+        if steps:
+            for i in range(step_n):
+                y, z, cx = -.20 * (i + 1), D + .19 + .38 * i, (g0 + g1) / 2
+                self.m.box(put(cx, y - .07, z), (step_w, .14, .40), P.mix(P.WOOD_PALE, P.WOOD, .3 * (i % 2)), R)
+                self.m.box(put(cx, y - .24, z - .04), (step_w - .16, .20, .30), P.WOOD_DARK, R)
+                self.m.box(put(cx - step_w * (.36 if i % 2 else -.37), y + .02, z), (step_w * .22, .05, .32), P.SNOW, R, (.8, .7))
+                self.collide(put(cx, y - .30, z), (step_w, .60, .38), R)
+
+    def beam_collider(self, a, b, w, h):
+        d = b - a
+        L = np.linalg.norm(d)
+        if L < .05:
+            return
+        z = d / L
+        self.collide((a + b) / 2, (w, h, L), np.stack([np.cross(UP, z), UP, z], 1))
+
+    # ---- furniture --------------------------------------------------
+    def table(self, c, s=(1.4, .78, .8), col=P.WOOD, yaw=0):
+        R = rot("y", yaw)
+        c = np.asarray(c, float)
+        w, h, d = s
+        self.m.box(c + [0, h - .035, 0], (w, .07, d), P.mix(col, P.WOOD_PALE, .5), R)
+        for x in (-1, 1):
+            for z in (-1, 1):
+                self.m.box(c + R @ np.array([x * (w / 2 - .08), (h - .07) / 2, z * (d / 2 - .08)]), (.09, h - .07, .09), col, R)
+        self.collide(c + [0, h / 2, 0], (w, h, d), R)
+
+    def chair(self, c, yaw=0, col=P.WOOD):
+        R = rot("y", yaw)
+        c = np.asarray(c, float)
+        p = lambda x, y, z: c + R @ np.array([x, y, z])
+        self.m.box(p(0, .45, 0), (.44, .05, .42), P.WOOD_PALE, R)
+        for x in (-.18, .18):
+            self.m.box(p(x, .225, .17), (.05, .45, .05), col, R)
+            self.m.box(p(x, .50, -.19), (.05, 1.0, .05), col, R)
+        for y in (.66, .90):
+            self.m.box(p(0, y, -.19), (.40, .11, .035), P.WOOD_PALE, R)
+        self.collide(p(0, .3, 0), (.44, .6, .44), R)
+
+    def stove(self, c, yaw=0, pipe=2.0):
+        R = rot("y", yaw)
+        c = np.asarray(c, float)
+        p = lambda x, y, z: c + R @ np.array([x, y, z])
+        self.m.box(p(0, .5, 0), (.62, .72, .52), P.CHARCOAL, R, bevel=.06)
+        for x in (-.22, .22):
+            for z in (-.18, .18):
+                self.m.box(p(x, .07, z), (.07, .14, .07), P.CHARCOAL, R)
+        self.m.box(p(0, .88, 0), (.70, .05, .60), P.lin("#3A4350"), R)
+        self.m.box(p(0, .48, .262), (.34, .24, .02), P.GLOW, R, em=1.0)
+        for i in range(2):
+            self.m.box(p(0, .43 + .1 * i, .28), (.36, .025, .02), P.CHARCOAL, R)
+        self.m.tube([p(0, .9, -.1), p(0, .9 + pipe, -.1)], [.075, .075], P.CHARCOAL, 6)
+        self.collide(p(0, .5, 0), (.66, 1.0, .56), R)
+        self.lamps.append((p(0, .6, .5), 2.6))
+
+    def hanging_lamp(self, c, drop=.5):
+        c = np.asarray(c, float)
+        self.m.tube([c, c - [0, drop, 0]], [.012, .012], P.CHARCOAL, 3)
+        q = c - [0, drop + .16, 0]
+        self.m.loft([ring(q + [0, .10, 0], .17, .17, 6), ring(q + [0, .18, 0], .05, .05, 6)], [P.CHARCOAL] * 2, smooth=False)
+        self.m.loft([ring(q - [0, .06, 0], .05, .05, 6), ring(q + [0, .02, 0], .10, .10, 6), ring(q + [0, .10, 0], .07, .07, 6)], [P.GLOW_HOT] * 3, smooth=False, em=1.0)
+        self.lamps.append((q, 3.6))
+
+    def shelf(self, c, w=1.4, yaw=0, n=3, h=1.7, goods=True):
+        R = rot("y", yaw)
+        c = np.asarray(c, float)
+        p = lambda x, y, z: c + R @ np.array([x, y, z])
+        for x in (-w / 2, w / 2):
+            self.m.box(p(x, h / 2, 0), (.05, h, .30), P.WOOD, R)
+        for i in range(n):
+            y = .30 + (h - .35) * i / (n - 1)
+            self.m.box(p(0, y, 0), (w, .04, .30), P.WOOD_PALE, R)
+            x = -w / 2 + .14
+            while goods and x < w / 2 - .12:
+                s = self.rnd.uniform(.10, .20)
+                hh = self.rnd.uniform(.12, .30)
+                k = self.rnd.choice([P.EMBER, P.STONE, P.TEAL, P.OCHRE_DARK, P.IVORY, P.STEEL, P.LEATHER])
+                if self.rnd.random() < .8:
+                    self.m.box(p(x, y + .02 + hh / 2, .0), (s * .8, hh, .2), k, R)
+                x += s + .04
+        self.collide(p(0, h / 2, 0), (w, h, .32), R)
+
+    def bunk(self, c, yaw=0, blanket=P.EMBER):
+        R = rot("y", yaw)
+        c = np.asarray(c, float)
+        p = lambda x, y, z: c + R @ np.array([x, y, z])
+        self.m.box(p(0, .28, 0), (.95, .22, 2.0), P.WOOD, R)
+        self.m.box(p(0, .45, .0), (.86, .16, 1.9), P.IVORY, R, bevel=.05)
+        self.m.box(p(0, .50, .32), (.92, .16, 1.24), blanket, R, bevel=.05)
+        self.m.box(p(0, .57, -.76), (.6, .14, .34), P.PORCELAIN, R, bevel=.05)
+        self.m.box(p(0, .5, -1.0), (.95, .9, .07), P.WOOD, R)
+        self.collide(p(0, .35, 0), (.95, .7, 2.05), R)
+
+    # ---- output -----------------------------------------------------
+    def save(self, path, name, gen, dist=1.0, strength=.55, ground=0.0, rays=32, lamp_gain=1.0, floor=.0, nodes=None):
+        m = self.m
+        warm = P.lin("#FFBF7C")
+        for i in self.inner:
+            idx, cs, es, sg = m.f[i]
+            nc, ne = [], []
+            for k, c, e in zip(idx, cs, es):
+                if e > .5:
+                    nc.append(c)
+                    ne.append(e)
+                    continue
+                g = 0.0
+                for q, r in self.lamps:
+                    d = np.linalg.norm(m.v[k] - q) / r
+                    g += math.exp(-d * d * 1.4)
+                g = min(g, 1.0) * lamp_gain
+                g = .30 + .70 * g
+                nc.append(np.minimum(P.mix(c, P.mix(c, warm, .16) * warm * 1.55, g), 1))
+                ne.append(.92 * g)
+            m.f[i] = (idx, nc, ne, sg)
+        g = Glb(gen)
+        p, n, c, t, _ = m.bake(dist=dist, strength=strength, ground=ground, rays=rays, floor=floor)
+        root = g.node(name, mesh=g.mesh(name, p, n, c, t, g.material("vertex_paint")))
+        add_box_colliders(g, name + "Walls_", self.col)
+        for k, v in (nodes or {}).items():
+            g.node(k, translation=[float(x) for x in v])
+        g.save(path)
+        return len(t)

@@ -1,5 +1,5 @@
 shader_type sky;
-// The painted sky from winter_sky.gdshader, plus what the story needs: stars and an aurora for the night.
+// The painted sky from sky.gdshader, plus what the story needs: stars and an aurora for the night.
 uniform vec3 zenith : source_color = vec3(0.55, 0.64, 0.85);
 uniform vec3 body : source_color = vec3(0.72, 0.69, 0.87);
 uniform vec3 band : source_color = vec3(0.98, 0.74, 0.72);
@@ -18,6 +18,14 @@ float h21(vec2 p) {
 	p = fract(p * vec2(123.34, 345.45));
 	p += dot(p, p + 34.345);
 	return fract(p.x * p.y);
+}
+// The same noise, but it meets itself after `period` cells, so a full turn of the head shows no seam.
+float ring(vec2 p, float period) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = mod(i.x, period), b = mod(i.x + 1.0, period);
+	return mix(mix(h21(vec2(a, i.y)), h21(vec2(b, i.y)), f.x), mix(h21(vec2(a, i.y + 1.0)), h21(vec2(b, i.y + 1.0)), f.x), f.y);
 }
 float vn(vec2 p) {
 	vec2 i = floor(p);
@@ -61,10 +69,10 @@ void sky() {
 		c += light * aurora;
 	}
 
-	float an = atan(d.x, -d.z);
-	vec2 q = vec2(an * 4.2 + TIME * 0.004, y * 17.0);
-	float n = vn(q) * 0.60 + vn(q * vec2(2.3, 2.1) + 7.3) * 0.28 + vn(q * vec2(5.1, 4.3) + 1.7) * 0.12;
-	float n2 = vn(q + vec2(0.0, 0.55)) * 0.60 + vn((q + vec2(0.0, 0.55)) * vec2(2.3, 2.1) + 7.3) * 0.28 + 0.06;
+	vec2 q = vec2((atan(d.x, -d.z) / TAU + 0.5) * 26.0 + TIME * 0.004, y * 17.0);
+	vec2 r = q + vec2(0.0, 0.55);
+	float n = ring(q, 26.0) * 0.60 + ring(q * vec2(2.5, 2.1) + 7.0, 65.0) * 0.28 + ring(q * vec2(5.0, 4.3) + 2.0, 130.0) * 0.12;
+	float n2 = ring(r, 26.0) * 0.60 + ring(r * vec2(2.5, 2.1) + 7.0, 65.0) * 0.28 + 0.06;
 	float win = smoothstep(0.10, 0.20, y) * smoothstep(0.62, 0.34, y);
 	float m = smoothstep(0.560, 0.605, n) * win * cloud_amount;
 	float shade = smoothstep(-0.06, 0.12, n2 - n + 0.02);

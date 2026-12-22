@@ -1,0 +1,383 @@
+#!/usr/bin/env python3
+"""Independent check of the world art contract (docs/contracts/art-world.md). Standard library only; reads the shipped files, not the generators.
+Exit code 1 if anything fails."""
+import json
+import math
+import os
+import struct
+import sys
+
+import manifest as M
+
+ROOT = M.ROOT
+FAIL, NOTE = [], []
+STAND_R, STAND_H = .32, 1.6      # the gameplay capsule
+
+
+def ok(c, msg):
+    print(("  ok    " if c else "  FAIL  ") + msg)
+    if not c:
+        FAIL.append(msg)
+
+
+class Glb:
+    def __init__(self, path):
+        d = open(path, "rb").read()
+        assert d[:4] == b"glTF"
+        n = struct.unpack("<I", d[12:16])[0]
+        self.g = json.loads(d[20:20 + n])
+        self.b = d[20 + n + 8:]
+
+    def acc(self, i):
+        a = self.g["accessors"][i]
+        v = self.g["bufferViews"][a["bufferView"]]
+        c, s = {5126: ("f", 4), 5121: ("B", 1), 5123: ("H", 2), 5125: ("I", 4)}[a["componentType"]]
+        k = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}[a["type"]]
+        r = struct.unpack_from("<%d%s" % (a["count"] * k, c), self.b, v.get("byteOffset", 0))
+        return r if k == 1 else [r[j:j + k] for j in range(0, len(r), k)]
+
+    def tris(self, node):
+        p = self.g["meshes"][node["mesh"]]["primitives"][0]
+        v, i = self.acc(p["attributes"]["POSITION"]), self.acc(p["indices"])
+        return v, [i[j:j + 3] for j in range(0, len(i), 3)]
+
+
+class Ground:
+    """Triangle soup with a 2 m hash: height and slope at any x, z."""
+    def __init__(self, glb, prefix, cell=2.0):
+        self.c, self.h, self.t = cell, {}, []
+        for n in glb.g["nodes"]:
+            if n["name"].startswith(prefix):
+                v, f = glb.tris(n)
+                for a, b, c in f:
+                    t = (v[a], v[b], v[c])
+                    k = len(self.t)
+                    self.t.append(t)
+                    xs, zs = [p[0] for p in t], [p[2] for p in t]
+                    for i in range(int(min(xs) // cell), int(max(xs) // cell) + 1):
+                        for j in range(int(min(zs) // cell), int(max(zs) // cell) + 1):
+                            self.h.setdefault((i, j), []).append(k)
+
+    def at(self, x, z):
+        best = None
+        for k in self.h.get((int(x // self.c), int(z // self.c)), ()):
+            a, b, c = self.t[k]
+            d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+            if abs(d) < 1e-12:
+                continue
+            u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d
+            w = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d
+            q = 1 - u - w
+            if min(u, w, q) < -1e-6:
+                continue
+            y = u * a[1] + w * b[1] + q * c[1]
+            if best is None or y > best[0]:
+                e, f = [b[i] - a[i] for i in range(3)], [c[i] - a[i] for i in range(3)]
+                n = (e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0])
+                best = (y, math.degrees(math.acos(min(1, abs(n[1]) / (math.sqrt(sum(p * p for p in n)) + 1e-12)))))
+        return best
+
+
+class Convex:
+    """World-space convex collider as face planes; distance test by the most separating plane."""
+    def __init__(self, v, f, pos, yaw):
+        c, s = math.cos(yaw), math.sin(yaw)
+        self.v = [(pos[0] + c * p[0] + s * p[2], pos[1] + p[1], pos[2] - s * p[0] + c * p[2]) for p in v]
+        m = [sum(p[i] for p in self.v) / len(self.v) for i in range(3)]
+        self.p = []
+        for t in f:
+            a, b, d = (self.v[i] for i in t)
+            e, g = [b[i] - a[i] for i in range(3)], [d[i] - a[i] for i in range(3)]
+            n = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]]
+            L = math.sqrt(sum(q * q for q in n))
+            if L < 1e-9:
+                continue
+            n = [q / L for q in n]
+            o = sum(n[i] * a[i] for i in range(3))
+            if sum(n[i] * m[i] for i in range(3)) > o:
+                n, o = [-q for q in n], -o
+            self.p.append((n, o))
+        self.lo = [min(p[i] for p in self.v) for i in range(3)]
+        self.hi = [max(p[i] for p in self.v) for i in range(3)]
+
+    def dist(self, q):
+        return max(n[0] * q[0] + n[1] * q[1] + n[2] * q[2] - o for n, o in self.p)
+
+    def top_at(self, x, z, y0):
+        """Highest surface point under (x, y0, z), or None."""
+        if not (self.lo[0] <= x <= self.hi[0] and self.lo[2] <= z <= self.hi[2]):
+            return None
+        lo, hi = -1e9, 1e9
+        for n, o in self.p:
+            r = o - n[0] * x - n[2] * z
+            if abs(n[1]) < 1e-9:
+                if r < 0:
+                    return None
+            elif n[1] > 0:
+                hi = min(hi, r / n[1])
+            else:
+                lo = max(lo, r / n[1])
+        return hi if hi >= lo and hi <= y0 else None
+
+
+def main():
+    models = os.path.join(M.A, "models")
+    man = json.load(open(os.path.join(M.A, "MANIFEST.json")))
+    by = {f["id"]: f for f in man["files"]}
+    L = json.load(open(os.path.join(ROOT, M.LAYOUT)))
+    G = {}
+    print("1. files, node names, budgets")
+    budget = {"ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 64000, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, "pier": 1500, "boat": 1500,
+              **{k: 450 for k in M.TREES}, **{k + "_lod": 90 for k in M.TREES}, **{k: 200 for k in ("rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "fence", "crate", "lantern")},
+              "grass_tuft": 24}
+    missing = [k for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS if not os.path.exists(os.path.join(models, k + ".glb"))]
+    ok(not missing, "all %d contract models exist%s" % (len(M.WORLD) + len(M.STRUCT) + len(M.KIT) + len(M.PROPS), (" missing: %s" % missing) if missing else ""))
+    if missing:
+        return
+    over, bad_mat, multi, nocol = [], [], [], []
+    for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS:
+        g = G[k] = Glb(os.path.join(models, k + ".glb"))
+        t = M.triangles(g.g)
+        if t > budget.get(k, 1500):
+            over.append("%s %d > %d" % (k, t, budget.get(k, 1500)))
+        dn = M.drawn(g.g)
+        if k in M.KIT + M.PROPS and (len(g.g["meshes"]) != 1 or len(g.g["nodes"]) != 1):
+            multi.append(k)
+        for n in dn:
+            for p in g.g["meshes"][n["mesh"]]["primitives"]:
+                if "COLOR_0" not in p["attributes"]:
+                    nocol.append(k)
+        if len({p.get("material") for n in dn for p in g.g["meshes"][n["mesh"]]["primitives"]}) > (2 if k == "ice" else 1):
+            bad_mat.append(k)
+        if g.g.get("images"):
+            bad_mat.append(k + " has images")
+    ok(not over, "triangle budgets %s" % (over or "all within limits"))
+    ok(not multi, "kit and prop GLBs hold exactly one mesh and node %s" % (multi or ""))
+    ok(not nocol, "every drawn primitive has COLOR_0 %s" % (nocol or ""))
+    ok(not bad_mat, "one material per drawn mesh, no images %s" % (bad_mat or ""))
+    tn = [n["name"] for n in G["terrain"].g["nodes"]]
+    ok(16 <= len(tn) <= 25 and all(n.startswith("Terrain_") and n.endswith("-col") for n in tn), "terrain has %d Terrain_*-col tiles" % len(tn))
+    ok(any(n["name"] == "IceLake-col" for n in G["ice"].g["nodes"]), "ice.glb has IceLake-col")
+    ok(all(not n["name"].endswith(("-col", "-colonly", "-convcolonly")) for k in ("outer", "backdrop") for n in G[k].g["nodes"]), "outer and backdrop have no colliders")
+    nc = [k for k in M.STRUCT if not any(n["name"].endswith("-convcolonly") for n in G[k].g["nodes"])]
+    ok(not nc, "every structure has -convcolonly boxes %s" % (nc or ""))
+    bad = [f["path"] for f in man["files"] if not os.path.exists(os.path.join(ROOT, f["path"])) or M.sha(os.path.join(ROOT, f["path"])) != f["sha256"]]
+    ok(not bad, "manifest sha256 matches all %d files %s" % (len(man["files"]), bad or ""))
+    bad = [f["id"] for f in man["files"] if not all(f.get(k) for k in ("generator", "creator", "licence")) or not os.path.exists(os.path.join(ROOT, f["generator"]))]
+    ok(not bad, "manifest provenance complete, generators exist %s" % (bad or ""))
+    bad = [k for k in G if by[k]["triangles"] != M.triangles(G[k].g)]
+    ok(not bad, "manifest triangle counts match the GLBs %s" % (bad or ""))
+    t = {k: M.triangles(G[k].g) for k in G}
+    print("        triangles: terrain %d, ice %d, outer %d, backdrop %d, structures %d (max %s), kit+props %d" % (
+        t["terrain"], t["ice"], t["outer"], t["backdrop"], sum(t[k] for k in M.STRUCT), max((t[k], k) for k in M.STRUCT), sum(t[k] for k in M.KIT + M.PROPS)))
+
+    print("2. layout shape")
+    ground, ice = Ground(G["terrain"], "Terrain"), Ground(G["ice"], "Ice")
+
+    def surf(x, z):
+        a, b = ground.at(x, z), ice.at(x, z)
+        c = [q for q in (a, b) if q]
+        return max(c) if c else None
+    ok(L["version"] == 2 and L["bounds"] == 200, "version 2, bounds 200")
+    want = {"refuge": (0, 128, 14), "lake": (18, 0, 0), "cabin": (94, -10, 1.8), "hamlet": (130, 82, 2.5), "woods": (-112, 64, None), "bridge": (-117, -58, 22), "relay": (-54, -140, 38),
+            "archive": (72, -144, 44), "pass": (162, -158, 30)}
+    bad = [k for k, (x, z, y) in want.items() if k not in L["landmarks"] or math.hypot(L["landmarks"][k][0] - x, L["landmarks"][k][2] - z) > 1 or (y is not None and abs(L["landmarks"][k][1] - y) > .6)]
+    ok(not bad, "nine landmarks at contract positions and heights %s" % (bad or ""))
+    need = "body board clue_cabin clue_woods clue_relay_a clue_relay_b clue_archive_a clue_archive_b clue_storage clue_refuge clue_ridge clue_pass npc_mira npc_ivar npc_runa npc_soren console_a console_b lift extract".split()
+    miss = [k for k in need if k not in L["spots"]]
+    ok(not miss, "all %d spots present %s" % (len(need), miss or ""))
+    ok(len(L["enemies"]) == 14 and len(L["updrafts"]) == 9, "14 enemies, 9 updrafts (got %d, %d)" % (len(L["enemies"]), len(L["updrafts"])))
+    ok(set(L["wildlife"]) == {"reindeer", "fox", "hare", "raven", "wolf"}, "five wildlife kinds")
+    n = {k: len(v["items"]) for k, v in L["scatter"].items()}
+    trees = sum(n.get(k, 0) for k in M.TREES)
+    tufts = sum(n.get(k, 0) for k in ("grass_tuft", "shrub_a", "berry_a"))
+    ok(1400 <= trees <= 1900, "about 1600 trees (%d)" % trees)
+    ok(2600 <= tufts <= 3400, "about 3000 tufts and shrubs (%d)" % tufts)
+    ok(all(k in M.KIT for k in n), "every scatter key is a kit model")
+    off = [(k, i) for k, v in L["scatter"].items() for i in v["items"] if abs(i[1] - surf(i[0], i[2])[0]) > .35]
+    ok(not off, "scatter y matches the terrain mesh within 0.35 m %s" % (off[:3] or ""))
+
+    print("3. standing room")
+    solids = []
+    for s in L["static"]:
+        g = G[s["model"]]
+        for q in g.g["nodes"]:
+            if q["name"].endswith("-convcolonly"):
+                solids.append((s["model"], Convex(*g.tris(q), s["pos"], s["yaw"])))
+    for k, v in L["scatter"].items():
+        c = v["collider"]
+        if not c:
+            continue
+        for x, y, z, yaw, sc in v["items"]:
+            sx, sy, sz = (c["size"] if c["shape"] == "box" else (c["r"] * 1.8, c["h"], c["r"] * 1.8))
+            b = [(a * sx / 2 * sc, h * sy * sc, d * sz / 2 * sc) for h in (0, 1) for a, d in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            solids.append((k, Convex(b, [(0, 1, 2), (4, 5, 6), (0, 1, 5), (1, 2, 6), (2, 3, 7), (3, 0, 4)], (x, y, z), yaw)))
+    cell = {}
+    for s in solids:
+        for i in range(int((s[1].lo[0] - 1) // 6), int((s[1].hi[0] + 1) // 6) + 1):
+            for j in range(int((s[1].lo[2] - 1) // 6), int((s[1].hi[2] + 1) // 6) + 1):
+                cell.setdefault((i, j), []).append(s)
+    near = lambda x, z: cell.get((int(x // 6), int(z // 6)), ())
+
+    def floor(x, z, y):
+        c = [surf(x, z)[0]] if surf(x, z) and surf(x, z)[0] <= y + .35 else []
+        c += [t for _, s in near(x, z) for t in [s.top_at(x, z, y + .35)] if t is not None]
+        return max(c) if c else None
+
+    def blocked(x, y, z, r=STAND_R):
+        """Name of the first solid the capsule standing at y would touch (0.35 m step allowed)."""
+        for m, s in near(x, z):
+            for h in (.35 + r, .9, STAND_H - r):
+                if s.dist((x, y + h, z)) < r - .02:
+                    return m
+        for h in (0, 90, 180, 270):
+            a = surf(x + r * math.cos(math.radians(h)), z + r * math.sin(math.radians(h)))
+            if a and a[0] > y + .75 and a[0] < y + 4:
+                return "terrain"
+        return None
+    tables = [k for k in need if k.startswith("clue_") and k not in ("clue_woods", "clue_ridge")]
+    bad, info = [], []
+    for k in need:
+        x, y, z, _ = L["spots"][k]
+        if k in tables:
+            f = floor(x, z, y - .3)
+            free = 0
+            for a in range(0, 360, 20):
+                for d in (.8, 1.0, 1.2):
+                    px, pz = x + d * math.sin(math.radians(a)), z + d * math.cos(math.radians(a))
+                    fl = floor(px, pz, y - .45)
+                    if fl is not None and .5 < y - fl < 1.25 and not blocked(px, fl, pz):
+                        free += 1
+                        break
+            info.append("%s %.2f/%d" % (k, y - (floor(x + 0, z, y - .45) or 0), free))
+            if free < 3:
+                bad.append((k, "standing directions", free))
+        else:
+            f = floor(x, z, y)
+            if f is None or abs(f - y) > .12:
+                bad.append((k, "floor", None if f is None else round(f - y, 2)))
+            b = blocked(x, y, z, .5)
+            if b:
+                bad.append((k, "inside or within 0.5 m of", b))
+    ok(not bad, "spots: on a floor with 1 m free width; table clues have standing room beside them %s" % (bad or ""))
+    bad = [(i, blocked(e[0], e[1], e[2]), round((floor(e[0], e[2], e[1]) or 99) - e[1], 2)) for i, e in enumerate(L["enemies"]) if blocked(e[0], e[1], e[2]) or abs((floor(e[0], e[2], e[1]) or 99) - e[1]) > .15]
+    ok(not bad, "enemies stand on a floor, clear of colliders %s" % (bad or ""))
+    bad = []
+    for s in L["spawns"]:
+        sl = max(surf(s[0] + dx, s[2] + dz)[1] for dx in (-.6, 0, .6) for dz in (-.6, 0, .6))
+        if math.hypot(s[0], s[2] - 128) > 3.2 or sl > 8 or abs(surf(s[0], s[2])[0] - s[1]) > .05 or blocked(*s[:3]):
+            bad.append((s, round(sl, 1)))
+    ok(len(L["spawns"]) == 4 and not bad, "four spawns within 3.2 m of the refuge, slope <= 8 deg, clear %s" % (bad or ""))
+
+    print("4. walkable loop")
+    LOOP = ["refuge_woods", "woods_bridge", "arch_relay", "relay_notch", "notch_archive", "archive_pass", "pass_cabin", "cabin_hamlet", "hamlet_refuge"]
+    for name in LOOP + ["refuge_lake", "woods_lake", "lake_notch"]:
+        r = L["routes"][name]
+        worst, at, hit = 0, None, []
+        for a, b in zip(r, r[1:]):
+            d = math.hypot(b[0] - a[0], b[2] - a[2])
+            if d < .01:
+                continue
+            u = ((b[0] - a[0]) / d, (b[2] - a[2]) / d)
+            for s in range(max(1, int(d))):
+                q = s / max(1, int(d))
+                cx, cz = a[0] + (b[0] - a[0]) * q, a[2] + (b[2] - a[2]) * q
+                for o in (-1.5, -.75, 0, .75, 1.5):
+                    x, z = cx - u[1] * o, cz + u[0] * o
+                    # slope over a stride, so a single tiny facet cannot fail or pass a path
+                    h = [surf(x + dx, z + dz)[0] for dx, dz in ((.5, 0), (-.5, 0), (0, .5), (0, -.5))]
+                    sl = math.degrees(math.atan(math.hypot(h[0] - h[1], h[2] - h[3])))
+                    if sl > worst:
+                        worst, at = sl, (round(x, 1), round(z, 1))
+                    if abs(o) <= 1.2:
+                        w = blocked(x, surf(x, z)[0], z, .3)
+                        if w and w not in ("arch", "trestle"):
+                            hit.append((w, round(x, 1), round(z, 1)))
+        ok(worst <= 38 and not hit, "%-14s max slope %4.1f deg at %s over 3 m width, obstacles: %s" % (name, worst, at, hit[:3] or "none"))
+    # the trestle deck joins both rims
+    s = next(q for q in L["static"] if q["model"] == "trestle")
+    c, sn = math.cos(s["yaw"]), math.sin(s["yaw"])
+    prev, step, hole = None, 0, 0
+    for i in range(-37 * 2, 37 * 2 + 1):
+        z = i / 2
+        x_, z_ = s["pos"][0] + sn * z, s["pos"][2] + c * z
+        f = floor(x_, z_, 22.6)
+        if f is None or f < 20:
+            hole += 1
+        elif prev is not None:
+            step = max(step, abs(f - prev))
+        prev = f
+    ok(hole == 0 and step <= .35, "bridge deck continuous rim to rim: gaps %d, largest step %.2f m" % (hole, step))
+
+    print("5. on foot from the shelter to every spot")
+    # the way in, not just the standing room: flood from the nearest path with the player's capsule and 0.34 m step
+    G4 = .4
+
+    def reach(target, table):
+        pts = [p for r in L["routes"].values() for p in r]
+        x0, _, z0 = min(pts, key=lambda p: math.hypot(p[0] - target[0], p[2] - target[2]))
+        s0 = (round(x0 / G4), round(z0 / G4))
+        y0 = floor(s0[0] * G4, s0[1] * G4, surf(x0, z0)[0] + .5)
+        lim = math.hypot(x0 - target[0], z0 - target[2]) + 9
+        seen, todo = {s0: y0}, [s0]
+        for c in todo:
+            for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                k = (c[0] + d[0], c[1] + d[1])
+                x, z = k[0] * G4, k[1] * G4
+                if k in seen or math.hypot(x - target[0], z - target[2]) > lim:
+                    continue
+                f = floor(x, z, seen[c])
+                if f is None or f - seen[c] > max(.34, G4 * .95) or f - seen[c] < -.6 or blocked(x, f, z):
+                    continue
+                seen[k] = f
+                todo.append(k)
+                if math.hypot(x - target[0], z - target[2]) < (1.3 if table else .5) and (abs(f - target[1]) < .3 if not table else .4 < target[1] - f < 1.3):
+                    return True
+        return False
+    bad = [k for k in need if not reach(L["spots"][k], k in tables)]
+    ok(not bad, "all %d spots can be walked to from the nearest path %s" % (len(need), bad or ""))
+    lodge = next(s for s in L["static"] if s["model"] == "lodge")
+    c, sn = math.cos(lodge["yaw"]), math.sin(lodge["yaw"])
+    bad = []
+    for lx in (-2.6, -2, -1.3, -.6, 0, .6, 1.3, 2, 2.6):
+        for lz in (7.6, 8.4, 9.2, 10):
+            x, z = lodge["pos"][0] + c * lx + sn * lz, lodge["pos"][2] - sn * lx + c * lz
+            w = blocked(x, surf(x, z)[0], z)
+            if w or math.hypot(x - L["spots"]["npc_runa"][0], z - L["spots"]["npc_runa"][2]) < .9:
+                bad.append((lx, lz, w or "npc_runa"))
+    ok(not bad, "lodge approach open 1.1 m or more past both sides of the steps %s" % (bad[:4] or ""))
+
+    print("6. containment on foot")
+    # the player's own rule: every place stood on is at most 46 deg steep, and no rise along the way is steeper either.
+    # Sampled every 0.75 m so a narrow ramp through the cliffs is found.
+    st, H = .75, {}
+
+    def hh(k):
+        if k not in H:
+            H[k] = surf(k[0] * st, k[1] * st)
+        return H[k]
+    s0 = (0, round(128 / st))
+    seen, todo, esc = {s0}, [s0], []
+    lim = math.tan(math.radians(46)) * st
+    while todo:
+        c = todo.pop()
+        if max(abs(c[0]), abs(c[1])) * st > 200:
+            esc.append((round(c[0] * st), round(c[1] * st)))
+            continue
+        for d in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            k = (c[0] + d[0], c[1] + d[1])
+            if k in seen:
+                continue
+            q = hh(k)
+            if q and q[1] <= 46 and q[0] - hh(c)[0] <= lim * math.hypot(*d):
+                seen.add(k)
+                todo.append(k)
+    ok(not esc, "no walkable way past the 200 m boundary %s" % (("escapes near %s" % sorted(set(esc))[::max(1, len(set(esc)) // 8)]) if esc else "(%d m2 reachable)" % (len(seen) * st * st)))
+
+    print("\n%s: %d failed" % ("FAILED" if FAIL else "PASSED", len(FAIL)))
+    sys.exit(1 if FAIL else 0)
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, M.HERE)
+    main()
