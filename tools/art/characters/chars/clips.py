@@ -1,7 +1,7 @@
 """Every human clip. Gaits are computed from speed; everything else is keyed poses with overlap.
 Shorthand in key dicts: aL aR aB = arm left/right/both, lL.. = leg, fL.. = foot, hL.. = hand target, h = hips."""
 import numpy as np
-from . import xf
+from . import xf, combat, feats, elder
 from .pose import Curves, evaluate
 
 RIDE_H = .80          # metres: the hips bone in every riding clip, straight above the root, whoever rides
@@ -186,6 +186,8 @@ def make(rig, st):
     B = dict({"h.y": -.012, "fL.x": .05, "fR.x": .05, "fL.yaw": 14, "fR.yaw": 16, "lB.out": 4,
               "aB.swing": -2, "aB.abd": 9, "aB.elbow": 20, "aB.hflex": 14, "aB.twist": 12, "head.pitch": -1}, **st.get("stance", {}))
     B.update(BREEZE)
+    if st.get("glider"):                # whoever carries a weapon has a fist round it; the left hand hangs half closed
+        B.update({"fing_r.curl": .88, "fing_l.curl": .5})
     st = dict(st)
     st["base"] = dict(B)
     q = st.get("tempo", 1.0)            # >1 slower and heavier
@@ -512,6 +514,8 @@ def make(rig, st):
 
     if st.get("glider"):
         extras(rig, st, B, air, rise, add)
+        combat.upper(rig, st, B, add, keyed)
+        feats.moves(rig, st, B, air, add, keyed)
 
     # ---- hostiles use these three; everyone has them
     WU = {"h.yaw": -34, "spine.yaw": -14, "chest.yaw": -22, "h.z": -.12, "h.y": -.10, "h.pitch": -6, "spine.pitch": -6, "chest.pitch": -10, "aR.swing": 150, "aR.abd": 26, "aR.elbow": 74, "aR.shup": 16, "aL.swing": 62, "aL.abd": 12, "aL.elbow": 34,
@@ -569,6 +573,8 @@ def make(rig, st):
         P, t = C["land_hard"][:2]
         P["muzzle.w"] = xf.sm(.0, .06, t) * (1 - xf.sm(.60 * t[-1], .95 * t[-1], t))
         P["muzzle.pitch"], P["muzzle.yaw"] = np.full(P.F, 6.0), np.full(P.F, -52.0)
+    if st.get("staff"):
+        elder.clips(rig, st, C, B, add, keyed)
     # style overrides, e.g. the warden always carries the lance upright
     ov = st.get("override")
     if ov:
@@ -631,6 +637,8 @@ def extras(rig, st, B, air, rise, add):
         (.13, {"h.pitch": 22, "spine.pitch": 2, "chest.pitch": -14, "h.y": .02, "aB.shup": 30, "lL.swing": 34, "lL.knee": 62, "lR.swing": 26, "lR.knee": 66, "lB.ankle": -20}),
         (.29, {"h.pitch": 50, "spine.pitch": -12, "chest.pitch": -14, "h.y": .13, "aB.shup": 12, "lL.swing": -20, "lL.knee": 6, "lR.swing": -16, "lR.knee": 10, "lB.ankle": -56}),
         (.5, gl)], gb))
+
+    feats.flight(rig, st, hg, hb, add, keyed)
 
     # ---- riding. The hips bone never leaves (0, RIDE_H, 0); the mount's seat bone brings the bounce, the body gives with it.
     def rider(hp, fwd, **k):
@@ -713,7 +721,7 @@ def bake(rig, st, only=None):
     return out
 
 
-BODY = ("hips", "spine", "chest", "neck", "head", "shoulder", "upper", "lower", "hand", "foot")
+BODY = ("hips", "spine", "chest", "neck", "head", "shoulder", "upper", "lower", "hand", "foot", "finger")
 
 
 def settle(rig, S, cl, names=("roll", "slide", "downed", "revive", "dead")):
