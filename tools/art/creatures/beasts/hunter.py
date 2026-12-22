@@ -83,10 +83,10 @@ def coat(S, c, a0, a1, rows, rg, col, W=None, side=1.0, crest=1.0, curl=.10, dro
                 d = ax + np.array([0, .16 * crest, -.35])
             cc = col(p, th, u, rg)
             e = 0.0 if em is None else em(p, th, u, rg)
-            leaf(S, p, d, L * (1 + .22 * t - .14 * k) * (1 + rg.uniform(-.13, .13)), wd * (1 + rg.uniform(-.1, .12)), n + rg.uniform(-.1, .1, 3), cc, (W or (lambda q: c.weights(q[None])[0]))(p), ridge, col2=dk(cc, .10 + .10 * rg.rand()), curl=curl, wide=.46, sink=.04 * L, em=e, back=back)
+            leaf(S, p, d, L * (1 + .22 * t - (.14 if crest > 0 else .38) * k) * (1 + rg.uniform(-.13, .13)), wd * (1 + rg.uniform(-.1, .12)), n + rg.uniform(-.1, .1, 3), cc, (W or (lambda q: c.weights(q[None])[0]))(p), ridge, col2=dk(cc, .10 + .10 * rg.rand()), curl=curl, wide=.46, sink=.04 * L, em=e, back=back)
 
 
-def canine(S, J, u, col, pale, dark, iris, inner, rg, tris=150, muzzle=1.0, ears=(.62, .40), glow=.9, cheeks=True, jaw_em=0.0, em=0.0, nose=DARK, slim=1.0, pupil=DARK, tip=None):
+def canine(S, J, u, col, pale, dark, iris, inner, rg, tris=150, muzzle=1.0, ears=(.62, .40), glow=.9, cheeks=True, jaw_em=0.0, em=0.0, nose=DARK, slim=1.0, pupil=DARK, tip=None, snout=1.0):
     """Head in units u about the head joint: broad skull, straight muzzle, cheek ruff, slanted eyes."""
     H = Clean()
     w = {"head": 1.0}
@@ -94,7 +94,7 @@ def canine(S, J, u, col, pale, dark, iris, inner, rg, tris=150, muzzle=1.0, ears
     M = muzzle
     c.egg((0, .05, .0), (.47 * slim, .43, .48), w, .08)
     c.egg((.25 * slim, -.12, .08), (.24, .25, .34), w, .10, both=True)
-    c.limb((0, .02, .28), (0, -.13, .40 + .58 * M), (.23 * slim, .20), (.098, .092), w, .12)
+    c.limb((0, .02, .28), (0, -.13, .40 + .58 * M), (.23 * slim * snout ** .5, .20 * snout ** .5), (.098 * snout, .092 * snout), w, .12)
     c.egg((.17 * slim, .17, .33), (.13, .07, .18), w, .06, xf.ry(16), both=True)
     c.egg((.27 * slim, .055, .44), (.10, .08, .13), w, .04, xf.ry(30), both=True, cut=True)
 
@@ -106,7 +106,7 @@ def canine(S, J, u, col, pale, dark, iris, inner, rg, tris=150, muzzle=1.0, ears
         return (mix(col, pale, .35), em)
     skin(H, c, tris, .035, paint)
     j = Clay(.03)
-    j.limb((0, -.23, .25), (0, -.245, .30 + .50 * M), (.15, .09), (.060, .042), {"jaw": 1.0}, .03)
+    j.limb((0, -.23, .25), (0, -.245, .30 + .50 * M), (.15, .09), (.060 * snout, .042 * snout), {"jaw": 1.0}, .03)
     skin(H, j, 26, .035, lambda p, n: (pale, em))
     H.block((0, -.075, .40 + .655 * M), (.15, .11, .10), nose, xf.rx(10), .02, w=w)
     n = xf.unit(np.array([.60, .16, .78]))
@@ -197,3 +197,60 @@ def moves(sk, H, walk, run, Nw=16, Nr=24, neck=0.0, head=0.0, tail=0.0, flex=24,
     if "jump" in want:
         C["jump"] = key(.85, J, {"neck.pitch": neck, "head.pitch": head, "tail_1.pitch": tail})
     return C, st, key
+
+
+def feline(S, J, u, col, pale, dark, spot, iris, inner, ears=(.80, .46), tris=190, glow=.9):
+    """Broad short face about the head joint: wide cheekbones, blunt muzzle, side whiskers hanging like a beard."""
+    H = Clean()
+    w = {"head": 1.0}
+    c = Clay(.03)
+    c.egg((0, .08, .0), (.50, .43, .46), w, .08)
+    c.egg((.27, -.06, .14), (.24, .24, .28), w, .10, both=True)
+    c.limb((0, .10, .25), (0, -.06, .66), (.20, .17), (.13, .10), w, .10)
+    c.egg((.095, -.13, .60), (.135, .115, .15), w, .05, both=True)
+    c.egg((.18, .22, .33), (.15, .07, .18), w, .06, xf.ry(16), both=True)
+    c.egg((.27, .085, .47), (.105, .085, .12), w, .04, xf.ry(26), both=True, cut=True)
+
+    def paint(p, n):
+        if p[2] > .50 and p[1] < .02 or p[1] < -.16:
+            return pale
+        if n[1] > .5 and abs(p[0]) < .16:
+            return mix(col, dark, .6)
+        return mix(col, lt(col, .3), .25 if p[1] > .1 else .6)
+    skin(H, c, tris, .035, paint)
+    j = Clay(.03)
+    j.limb((0, -.25, .22), (0, -.27, .60), (.17, .08), (.09, .055), {"jaw": 1.0}, .03)
+    skin(H, j, 28, .035, lambda p, n: pale)
+    H.block((0, -.035, .755), (.13, .08, .07), lin("#8A6A78"), xf.rx(18), .015, w=w)
+    n = xf.unit(np.array([.46, .10, .88]))
+    p, _ = c.cast(np.array([.235, .070, .42]) + n * .8, -n)
+    eye(H, p + n * .03, n, .125, w, iris, DARK, glow, 16, pupil=DARK, high=.62)
+    for s in (1, -1):
+        q = lambda *a: np.array(a, float) * [s, 1, 1]
+        for y, z, dx, dy, l, wd, cc in ((.10, -.02, .75, -.35, .50, .34, col), (-.08, .08, .72, -.70, .66, .36, mix(pale, col, .25)), (-.22, .20, .46, -1.0, .72, .34, pale), (-.30, .32, .18, -1.0, .52, .28, pale)):
+            leaf(H, q(.40 if y > -.2 else .28, y, z), q(dx, dy, -.35), l, wd, q(1, .1, .5), cc, w, .2, curl=.04, tip=dark if y > -.2 else None)
+        for x, y, z, l in ((.10, .40, .30, .30), (.20, .36, .22, .26)):              # stripes over the brow
+            p, nn = c.cast(q(x, y + .5, z), (0, -1, 0))
+            leaf(H, p, q(.25, .1, -1), l, .085, nn, spot, w, .05, sink=-.012, back=False)
+        p, nn = c.cast(q(.8, .02, .22), q(-1, 0, 0))
+        leaf(H, p, q(.1, -.35, -1), .34, .09, nn, spot, w, .05, sink=-.012, back=False)
+    H2 = Sculpt()
+    H2.add(H, np.eye(3) * u, J["head"])
+    S.add(H2)
+    for k, s in (("l", 1), ("r", -1)):
+        ear(S, J["ear_" + k], (s * .30, 1, -.16), ears[0] * u, ears[1] * u, (s * .40, .1, 1), mix(col, dark, .4), inner, {"ear_" + k: 1.0})
+
+
+def spots(S, c, pts, size, col, rg, d=(0, -.3, -1)):
+    """Dark facets laid on the coat."""
+    P_, N = c.onto(np.array(pts, float))
+    W = c.weights(P_)
+    for p, n, w in zip(P_, N, W):
+        t = xf.unit(np.array(d, float) + rg.uniform(-.4, .4, 3))
+        t = xf.unit(t - n * (t @ n))
+        s = np.cross(n, t)
+        l, b = size * rg.uniform(.7, 1.25), size * rg.uniform(.35, .55)
+        q, m = c.onto(np.array([p + t * l, p + s * b + t * l * .1, p - t * l * .8, p - s * b - t * l * .15]))
+        q = q + m * size * .10
+        i = S.add_v(q, w)
+        _face(S, i, list(q), [((0, 1, 2, 3), col)], n)

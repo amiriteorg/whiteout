@@ -446,3 +446,111 @@ class Free(Skel):
             for k, x in f(p, lambda ph, h=1: np.cos(2 * np.pi * h * (p - ph))).items():
                 P[k] = P.get(k, 0) + x
         return self.pose(P, t, loop)
+
+
+class Giant(Skel):
+    """Two-legged rig. Legs upper_leg / lower_leg / foot are placed by IK from where the foot stands; every other bone is turned directly and
+    may also be moved ('.x .y .z' in its parent's frame). toe: how far the front edge of the sole lies ahead of the ankle; it is the point the foot
+    rolls over. knee: +1 bends forward, -1 backward."""
+
+    def __init__(self, bones, toe, knee=1.0, lim=.985, sole=None):
+        super().__init__([(n, p) for n, p, _ in bones], {n: j for n, _, j in bones})
+        self.toe, self.knee, self.lim, self.sole = toe, knee, lim, sole or 1.6 * toe          # sole: its whole length
+
+    def solve(self, P, t, loop):
+        F = len(t)
+        P = {k: np.array(np.broadcast_to(np.asarray(x, float), (F,))) for k, x in P.items()}
+        bad = {k.rsplit(".", 1)[0] for k in P} - set(self.names)
+        assert not bad, bad
+        for _ in range(16):          # a leg that would lock lets the hips sink
+            c, over = self._solve(P, t, loop)
+            if over.max() < .003:
+                break
+            P["hips.y"] = P.get("hips.y", np.zeros(F)) - smooth(over, loop, 2) * self.J["upper_leg_l"][1] * .7
+        c["reach"] = self.lim + float(over.max())
+        return c
+
+    def _solve(self, P, t, loop):
+        F = len(t)
+        v = lambda n: P[n] if n in P else np.zeros(F)
+        R3 = lambda n: xf.ypr(v(n + ".yaw"), v(n + ".pitch"), v(n + ".roll"))
+        mv3 = lambda n: np.stack([v(n + ".x"), v(n + ".y"), v(n + ".z")], 1)
+        J, rot, pos, sc = self.J, {}, {}, {}
+        G, X = {}, {}
+        for b in self.names:
+            if b[:-2] in ("upper_leg", "lower_leg", "foot"):
+                continue
+            p = self.parent[b]
+            rot[b] = R3(b)
+            o = mv3(b)
+            if p is None:
+                G[b], X[b] = rot[b], J[b] + o
+            else:
+                G[b], X[b] = G[p] @ rot[b], X[p] + xf.mv(G[p], J[b] - J[p] + o)
+            if b == "hips" or np.abs(o).max() > 0:
+                pos[b] = self.local_rest(b)[1] + o
+            if b + ".s" in P:
+                sc[b] = np.repeat(np.maximum(v(b + ".s"), .01)[:, None], 3, 1)
+        over = np.zeros(F)
+        for s, k in ((1, "l"), (-1, "r")):
+            u, l, f = ("%s_%s" % (n, k) for n in ("upper_leg", "lower_leg", "foot"))
+            h = J[f][1]
+            Rf = xf.ypr(v(f + ".yaw"), v(f + ".pitch"), v(f + ".roll"))
+            tl = np.array([0, -h, self.toe])
+            foot = J[f] + tl + np.stack([s * v(f + ".x"), v(f + ".y"), v(f + ".z")], 1) - xf.mv(Rf, tl)
+            root = X["hips"] + xf.mv(G["hips"], J[u] - J["hips"])
+            a, b = np.linalg.norm(J[l] - J[u]), np.linalg.norm(J[f] - J[l])
+            d = foot - root
+            n = np.linalg.norm(d, axis=1)
+            e = n / (a + b)
+            lifted = xf.sm(.0, .06 * J[u][1], v(f + ".y"))
+            foot = root + d * (1 + lifted * (np.minimum(self.lim * (a + b) / n, 1) - 1))[:, None]        # in the air it simply does not reach that far
+            over = np.maximum(over, np.maximum(e - self.lim, 0) * (1 - lifted))
+            pole = xf.mv(G["hips"], np.array([0, 0, self.knee])) + np.stack([s * v(l + ".out"), 0 * n, 0 * n], 1)
+            from chars.pose import two_bone
+            q, w, _, _ = two_bone(root, foot, a, b, pole, .9995)
+            U, L = xf.between(xf.unit(J[l] - J[u]), q), xf.between(xf.unit(J[f] - J[l]), w)
+            rot[u], rot[l], rot[f] = xf.T(G["hips"]) @ U, xf.T(U) @ L, xf.T(L) @ Rf
+        return dict(t=t, rot={b: rot[b] for b in self.names}, pos=pos, scale=sc, loop=loop), over
+
+    def clip(self, T, loop, f=None, keys=(), base=None):
+        t = np.minimum(np.arange(int(math.ceil(T * FPS - 1e-6)) + 1) / FPS, T)
+        P = {k: np.full(len(t), float(x)) for k, x in (base or {}).items()}
+        for n in {n for _, d in keys for n in d}:
+            kv = [(a, d[n]) for a, d in keys if n in d]
+            if kv[0][0] > 1e-6:
+                kv = [(0, (base or {}).get(n, 0))] + kv
+            if loop and kv[-1][0] < T - 1e-6:
+                kv.append((T, kv[0][1]))
+            elif loop:
+                kv[-1] = (T, kv[0][1])
+            P[n] = xf.pchip([a for a, _ in kv], [b for _, b in kv], t, loop)
+        if f:
+            p = t / T
+            for k, x in f(p, lambda ph, h=1: np.cos(2 * np.pi * h * (p - ph))).items():
+                P[k] = P.get(k, 0) + x
+        return self.solve(P, t, loop)
+
+    def gait(self, speed, N, duty, lift, body, base=None, mid=0.0, strike=-8.0, push=34.0, swing=26.0, wide=0.0, fps=FPS):
+        """Left foot lands at phase 0, the right one half a turn later."""
+        p = np.arange(N + 1) / N
+        T = N / fps
+        P = dict(base or {})
+        d = round(duty * N) / N
+        for i, k in enumerate("lr"):
+            q = np.mod(p - .5 * i + 1e-6, 1.0)
+            on = q <= d + 1e-5
+            a, u = np.clip(q / d, 0, 1), np.clip((q - d) / (1 - d), 0, 1)
+            half = speed * T * d / 2
+            z0, z1, Ts = mid + half, mid - half, T * (1 - d)
+            h00, h10 = 2 * u ** 3 - 3 * u ** 2 + 1, u ** 3 - 2 * u ** 2 + u
+            zs = h00 * z1 + h10 * (-speed * Ts * .5) + (1 - h00) * z0 + (u ** 3 - u ** 2) * (-speed * Ts * .35)
+            n = "foot_" + k
+            P[n + ".z"] = np.where(on, z0 + (z1 - z0) * a, zs)
+            P[n + ".y"] = np.where(on, 0, np.maximum(lift * np.sin(np.pi * u ** .8) ** 1.2, .003 * lift))
+            P[n + ".pitch"] = np.where(on, xf.pchip([0, .58, 1], [0, 0, push], a), xf.pchip([0, .3, .75, 1], [push, push * .9 + swing * .3, strike, 0], u))
+            P[n + ".y"] = P[n + ".y"] + self.sole * np.sin(np.radians(np.maximum(-P[n + ".pitch"], 0)))           # the heel leads, above the ground
+            P[n + ".x"] = np.where(on, 0, wide * np.sin(np.pi * u))
+        for k, x in body(p, lambda ph, h=1: np.cos(2 * np.pi * h * (p - ph))).items():
+            P[k] = P.get(k, 0) + x
+        return self.solve(P, p * T, True)
