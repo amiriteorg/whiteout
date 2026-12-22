@@ -48,6 +48,8 @@ void vertex() {
 		vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 		float ph = w.x * 0.37 + w.z * 0.23;
 		float h = max(VERTEX.y, 0.0);
+		// A tree the camera backs into folds up to its trunk instead of filling the screen with needles.
+		VERTEX.xz *= mix(0.12, 1.0, smoothstep(0.9, 2.6, distance(INV_VIEW_MATRIX[3].xz, w.xz)));
 		float s = sin(TIME * sway_speed + ph) + 0.4 * sin(TIME * sway_speed * 2.7 + ph * 3.1);
 		VERTEX.x += s * sway * h * h;
 		VERTEX.z += 0.5 * s * sway * h * h + flutter * h * sin(TIME * 5.0 + VERTEX.x * 9.0 + ph);

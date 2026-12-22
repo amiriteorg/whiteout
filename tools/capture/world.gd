@@ -14,6 +14,17 @@ const VIEWS := {
 	"air_south": [Vector3(-20, 70, 150), Vector3(10, 10, -40)],
 	"air_west": [Vector3(-170, 80, -20), Vector3(0, 5, -20)],
 	"air_out": [Vector3(0, 60, 0), Vector3(200, 40, 60)],
+	"north": [Vector3(10, 60, -40), Vector3(10, 24, -150)],
+	"south": [Vector3(10, 60, 10), Vector3(0, 12, 130)],
+	"east": [Vector3(20, 60, -20), Vector3(150, 20, -40)],
+	"west": [Vector3(-20, 60, -10), Vector3(-150, 16, -30)],
+	"lodge_north": [Vector3(-2, 17, 108), Vector3(18, 26, -150)],
+	"falls": [Vector3(20, 9, -70), Vector3(40, 24, -122)],
+	"falls_east": [Vector3(84, 24, -84), Vector3(92, 28, -120)],
+	"falls_west": [Vector3(-44, 18, -74), Vector3(-48, 26, -112)],
+	"ice_arch": [Vector3(12, 12, -96), Vector3(14, 30, -150)],
+	"sanctuary": [Vector3(-101, 31, -103), Vector3(-123, 32, -113)],
+	"eyrie": [Vector3(74, 58, -138), Vector3(53, 53, -164)],
 }
 
 

@@ -19,19 +19,32 @@ ROUTES = {
     "arch_relay": [(-100, -84, 22), (-92, -96, 23), (-88, -112, 27), (-74, -124, 33), (-60, -131, 37.6), (-54, -134, 38)],
     "relay_notch": [(-54, -134, 38), (-42, -134.5, 37.6), (-30, -130.5, 32.4), (-18, -123.5, 25.6), (-7, -112.5, 17.8), (4, -107, 11.6), (14, -108, 7)],
     "notch_archive": [(14, -108, 7), (30, -101, 13.5), (48, -102, 22.5), (62, -112, 31), (70, -126, 39.5), (72, -137, 44)],
-    "archive_pass": [(72, -137, 44), (90, -136, 40), (112, -144, 33), (136, -151, 30), (162, -158, 30)],
+    "archive_pass": [(72, -137, 44), (80, -134.5, 43), (91, -135.5, 39.6), (112, -144, 33), (136, -151, 30), (162, -158, 30)],
     "pass_cabin": [(162, -158, 30), (161, -144, 28.9), (160, -134, 26.4), (152, -104, 17), (140, -74, 10), (124, -46, 5), (108, -25, 2.4), (90, -18, 1.4), (83, -10, 1.0)],
     "cabin_hamlet": [(83, -10, 1.0), (88, 3, 1.3), (104, 14, 2), (118, 38, 2.2), (126, 60, 2.5), (128, 82, 2.5)],
     "hamlet_refuge": [(128, 82, 2.5), (108, 98, 5), (82, 113, 9), (54, 123, 12.4), (26, 128, 13.8), (0, 128, 14)],
     "refuge_lake": [(0, 128, 14), (6, 108, 10.4), (10, 86, 5.4), (14, 68, 1.8), (16, 50, .3)],
     "woods_lake": [(-112, 64, 8), (-94, 48, 6), (-76, 30, 3), (-60, 14, .6)],
     "lake_notch": [(16, -50, .3), (12, -78, 3), (14, -108, 7), (15, -140, 6.6), (17, -172, 6)],
+    "arch_sanctuary": [(-93, -94.5, 22.9), (-99, -99, 25), (-105, -103.5, 27.6), (-109, -106, 28)],
+    "archive_eyrie": [(72, -137, 44), (64, -137.5, 44), (59.4, -145, 44.6), (60.4, -152, 46.8), (57.8, -159.2, 49.5)],
 }
+# the two sealed places: x, z, ground height, yaw of the way in (+Z of the model)
+SITES = {"sanctuary": (-123.0, -113.0, 28.0, 1.22), "eyrie": (53.0, -164.0, 49.5, math.pi / 4)}
 LOOP = ["refuge_woods", "woods_bridge", None, "arch_relay", "relay_notch", "notch_archive", "archive_pass", "pass_cabin",
         "cabin_hamlet", "hamlet_refuge"]
 
 RAVINE = np.array([(-206, -118, 24), (-176, -94, 14), (-150, -79, 8), (-117, -58, 4), (-90, -40, 1.6), (-66, -24, .4), (-52, -14, .2)], float)
 FJORD = np.array([(16, -196, 46), (22, -300, 70), (-30, -470, 120), (40, -720, 165), (-60, -1050, 230), (30, -1600, 330), (0, -2400, 520)], float)
+
+# Clean cliffs. Along each line (x, z, height at the foot) the ground on the left of travel drops in one step; `top` lifts the lip, `reach` is how far the foot runs out.
+SCARPS = [
+    dict(line=[(112, -115, 23), (104, -119, 20), (94, -121, 18.5), (84, -119.5, 18), (76, -115.5, 20), (73, -108, 24)], top=37.5, reach=15, fade=16),          # under the archive: the great fall
+    dict(line=[(-26, -108, 16), (-36, -107, 13.5), (-46, -108, 13), (-56, -110, 14), (-66, -113, 18), (-74, -112, 26)], top=29.5, reach=13, fade=15),       # under the relay: the lower fall
+    dict(line=[(-28, -121.5, 29), (-38, -122, 29.5), (-50, -120.5, 29.5), (-60, -121, 30), (-67, -120, 31)], top=37.6, reach=6, fade=6),                      # and the one above it
+    dict(line=[(38, -107, 17), (46, -110.5, 15), (53, -115, 17), (59, -121.5, 20), (61, -130, 22), (60, -138, 22), (54.5, -143, 21), (47, -150, 20), (43, -158, 19),
+               (42.5, -168, 20), (46, -177, 24)], top=None, reach=9, fade=12),                                                                                       # west flank of the archive hill
+]
 
 # extra ground control: (x, z, h)
 _CTRL = np.array([
@@ -153,6 +166,36 @@ def outer_height(x, z):
     return h * (1 - k) + np.minimum(h, v) * k
 
 
+def scarps(x, z, h, dr):
+    for sc in SCARPS:
+        p = np.array(sc["line"], float)
+        d, floor, side = dist_poly(x, z, p)
+        d = np.where(side < 0, d, -d)            # > 0 on the low side
+        # the ends melt into the hill
+        end = np.minimum(np.hypot(x - p[0, 0], z - p[0, 1]), np.hypot(x - p[-1, 0], z - p[-1, 1]))
+        k = sstep(1.0, 9.0, end) * sstep(3.5, 7.0, dr)
+        d = d + .9 * value(x, z, 9, 71) + .5 * value(x, z, 4, 72)
+        if sc["top"] is not None:
+            q = k * sstep(-13, -3, d) * (d < 2.4) * sstep(7.0, 14.0, dr)
+            h = np.where(q > 0, h + np.maximum(sc["top"] + .5 * value(x, z, 7, 73) - h, 0) * q, h)
+        q = k * sstep(.0, 2.2, d) * (1 - sstep(sc["reach"], sc["reach"] + sc["fade"], d))
+        h = h + np.minimum(floor - .10 * np.maximum(d, 0) - h, 0) * q
+    return h
+
+
+def on_scarp(x, z):
+    """True on the face of a clean cliff, where nobody should find a way up or down."""
+    r = np.zeros(np.shape(x), bool)
+    dr = route_field(x, z)[0]
+    for sc in SCARPS:
+        p = np.array(sc["line"], float)
+        d, _, side = dist_poly(x, z, p)
+        d = np.where(side < 0, d, -d) + .9 * value(x, z, 9, 71) + .5 * value(x, z, 4, 72)
+        end = np.minimum(np.hypot(x - p[0, 0], z - p[0, 1]), np.hypot(x - p[-1, 0], z - p[-1, 1]))
+        r |= (d > -.6) & (d < 2.8) & (end > 5.5) & (dr > 5.5)
+    return r
+
+
 def notch(x, z):
     """1 where the valley opens north to the fjord."""
     return np.exp(-(np.maximum(np.abs(np.asarray(x, float) - 17) - 15, 0) / 12.0) ** 2) * sstep(-140, -170, z)
@@ -188,8 +231,9 @@ def height(x, z):
     cl = np.zeros(x.shape)
     for cx, cz, r, k in ((-54, -138, 52, 1.0), (72, -146, 46, 1.0), (-128, -110, 48, .9), (162, -160, 40, .9), (-160, -10, 44, .8), (-150, 70, 36, .5), (130, -120, 34, .5)):
         cl = np.maximum(cl, k * (1 - sstep(.62, 1.0, np.hypot(x - cx, z - cz) / r)))
-    cl = cl * sstep(5.0, 13.0, dr) * sstep(8, 13, h)
+    cl = cl * sstep(8.0, 15.0, dr) * sstep(8, 13, h)   # no rock nose within a few steps of a path: a walker cuts corners
     h = h * (1 - cl) + (ter + (h - ph) * .3) * cl
+    h = scarps(x, z, h, dr)
     # sunk, trodden route
     q = np.exp(-(dr / 5.5) ** 4)
     h = h * (1 - q) + rh * q
@@ -209,6 +253,9 @@ def height(x, z):
         dx, dz = np.maximum(np.abs(x - px) - rx, 0), np.maximum(np.abs(z - pz) - rz, 0)
         q = 1 - sstep(0.0, soft, np.hypot(dx, dz))
         h = h * (1 - q) + ph_ * q
+    for px, pz, ph_, r, soft in ROUND_PADS:
+        q = 1 - sstep(0.0, soft, np.hypot(x - px, z - pz) - r + .8 * value(x, z, 5, 74) - .4)
+        h = h * (1 - q) + ph_ * q
     for e, dirn in ((BRIDGE_S, -1), (BRIDGE_N, 1)):
         t = b / np.linalg.norm(b)
         al = ((x - e[0]) * t[0] + (z - e[1]) * t[1]) * dirn
@@ -227,16 +274,18 @@ def height(x, z):
     e = edge(x, z)
     o = outer_height(x, z)
     nt = notch(x, z)
-    wall_top = np.maximum(o * .8, h + np.maximum(18, 23 + 9 * value(x, z, 58, 88) + 5 * value(x, z, 21, 89)))
+    wall_top = np.maximum(o * .8, h + np.maximum(18, 25 + 15 * value(x, z, 64, 88) + 7 * value(x, z, 23, 89)))
     wall_top = wall_top * (1 - nt) + (h + 6.2) * nt
     # narrow enough that both cliff bands stay steeper than the 46 degrees a player can walk
     wid = (10.5 + 2.5 * value(x, z, 27, 15)) * (1 - nt) + 1.9 * nt
-    t = np.clip((e + 2.2 * value(x, z, 12, 47) * sstep(0, 3, e)) / wid, 0, 1)
+    # gullies cut back into the wall between buttresses; the foot never comes further in
+    gully = 6.5 * sstep(.12, .62, value(x, z, 17, 94)) * (1 - nt)
+    t = np.clip((e + 2.2 * value(x, z, 12, 47) * sstep(0, 3, e) - gully * sstep(0, 2, e)) / wid, 0, 1)
     low = np.clip(.52 + .40 * value(x, z, 49, 46), .15, .9)
     bench = .88 * low
     prof = low * sstep(0, bench, t) + (1 - low) * sstep(bench + .12, 1.0, t)
     hw = h + (wall_top - h) * prof
-    past = sstep(wid + 2, wid + 26, e)
+    past = sstep(wid + 7, wid + 28, e)
     hw = hw * (1 - past) + o * past
     # canyon mouth at the pass stays open
     c = np.array([(150, -153, 30), (162, -158, 30), (196, -176, 31), (238, -186, 33)], float)
@@ -250,8 +299,19 @@ def height(x, z):
     return r * (1 - k) + (v + plug - .1 * np.exp(-(d / 1.5) ** 2)) * k
 
 
+def level(x, z):
+    """True on ground that something is built on."""
+    r = np.zeros(np.shape(x), bool)
+    for px, pz, _, rx, rz, _s in PADS:
+        r |= (np.abs(x - px) < rx + .6) & (np.abs(z - pz) < rz + .6)
+    for px, pz, _, rad, _s in ROUND_PADS:
+        r |= np.hypot(x - px, z - pz) < rad
+    return r
+
+
 # level building ground: x, z, h, half x, half z, soft edge
 PADS = [
     (0, 128, 14.0, 8, 7, 8), (-10, 118, 14.0, 4, 5, 4), (4, 143, 14.0, 10, 6, 5), (95, -10, 1.8, 6.5, 5.5, 5), (131, 80, 2.5, 7, 7, 7),
     (142, 70, 2.7, 4.5, 4.5, 4), (145, 92, 3.2, 4.5, 4.5, 4), (124, 98, 3.0, 5.5, 4.5, 4), (-54, -141, 38.0, 11, 8, 7),
-    (-72, -150, 39.5, 4, 4, 5), (72, -145, 44.0, 7.5, 7.5, 6), (162, -158, 30.0, 6, 6, 6)]
+    (-72, -150, 39.5, 4, 4, 5), (72, -146.6, 44.0, 8.8, 8.6, 4.5), (162, -158, 30.0, 6, 6, 6)]
+ROUND_PADS = [(SITES["eyrie"][0], SITES["eyrie"][1], 49.5, 8.6, 3.6), (-116.5, -110.6, 28.0, 16.0, 6.0)]

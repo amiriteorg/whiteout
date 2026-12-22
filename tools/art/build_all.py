@@ -36,6 +36,8 @@ for n in kit.KIT:
 for n in st.STRUCTURES:
     step(n, lambda: st.build(n, mp(n)))
 step("terrain", lambda: importlib.import_module("terrain").build(mp("terrain"), mp("ice")))
+step("wayside", lambda: importlib.import_module("roadside").wayside(mp("wayside"), mp("terrain")))
+step("fringe", lambda: importlib.import_module("roadside").fringe(mp("fringe"), mp("terrain")))
 step("outer", lambda: importlib.import_module("outer").build(mp("outer")))
 step("backdrop", lambda: importlib.import_module("backdrop").build(mp("backdrop")))
 step("layout", lambda: importlib.import_module("layout").build(MODELS, os.path.join(META, "valley_layout.json")))

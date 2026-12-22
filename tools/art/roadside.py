@@ -1,0 +1,88 @@
+"""Things modelled in world space and merged so they cost one draw call each region.
+wayside.glb: every rock, fence, lantern, crate, barrel, woodpile, banner and the scarf branch, with their colliders. fringe.glb: the trees beyond the 200 m bound."""
+import math
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+import placement as PL
+from kit import COLLIDERS, KIT
+from wo import world as W
+from wo.glb import Glb
+from wo.gltf_read import load_tris
+from wo.mesh import Mesh, add_box_colliders, rot
+
+GEN = "tools/art/roadside.py"
+
+
+def ground_of(terrain_path):
+    v, f = load_tris(terrain_path, "Terrain")
+    t = BVHTree.FromPolygons([Vector(p) for p in v], [tuple(q) for q in f])
+
+    def at(x, z):
+        h = t.ray_cast(Vector((x, 400, z)), Vector((0, -1, 0)))
+        y = h[0].y if h[0] is not None else float(W.height(x, z))
+        return max(y, 0.0) if W.lake_sd(x, z) < 6 else y
+    return at
+
+
+class Baked:
+    """One model baked once (its own shading and occlusion), then stamped many times."""
+    def __init__(self, fn):
+        m, bk = fn()
+        self.p, self.n, self.c, self.t, _ = m.bake(**bk)
+
+    def at(self, x, y, z, yaw, s):
+        R = rot("y", math.degrees(yaw))
+        return self.p @ R.T * s + [x, y, z], self.n @ R.T, self.c, self.t
+
+
+def join(parts):
+    o, P_, N, C, T = 0, [], [], [], []
+    for p, n, c, t in parts:
+        P_.append(p), N.append(n), C.append(c), T.append(np.asarray(t) + o)
+        o += len(p)
+    return np.concatenate(P_), np.concatenate(N), np.concatenate(C), np.concatenate(T)
+
+
+def wayside(path, terrain_path):
+    at = ground_of(terrain_path)
+    kit = {k: Baked(KIT[k]) for k in PL.MERGED}
+    regions = {}
+    for k in PL.MERGED:
+        for x, z, yaw, s, dy in PL.scatter()[k]:
+            name = min((n for n in W.PLACES if n != "lake"), key=lambda n: math.hypot(W.PLACES[n][0] - x, W.PLACES[n][1] - z))
+            y = at(x, z) + dy * s
+            r = regions.setdefault(name, ([], []))
+            r[0].append(kit[k].at(x, y, z, yaw, s))
+            c = COLLIDERS[k]
+            sx, sy, sz = c["size"] if c["shape"] == "box" else (c["r"] * 1.8, c["h"], c["r"] * 1.8)
+            r[1].append(((x, y + sy * s / 2, z), (sx * s, sy * s, sz * s), rot("y", math.degrees(yaw))))
+    g = Glb(GEN)
+    mat = g.material("vertex_paint")
+    n = 0
+    for name in sorted(regions):
+        parts, boxes = regions[name]
+        p, nn, c, t = join(parts)
+        g.node("Wayside" + name.capitalize(), mesh=g.mesh("Wayside" + name.capitalize(), p, nn, c, t, mat))
+        add_box_colliders(g, "Wayside" + name.capitalize() + "Box", boxes)
+        n += len(t)
+    g.save(path)
+    return n
+
+
+def fringe(path, terrain_path):
+    at = ground_of(terrain_path)
+    kinds = [Baked(KIT[k + "_lod"]) for k in ("spruce_a", "spruce_b", "spruce_c")]
+    side = {}
+    for i, (x, z, yaw, s, _) in enumerate(PL.scatter()["_fringe"]):
+        k = ("N" if z < 0 else "S") if abs(z) > abs(x) else ("W" if x < 0 else "E")
+        side.setdefault(k, []).append(kinds[i * 7 % 3].at(x, at(x, z) - .1, z, yaw, s))
+    g = Glb(GEN)
+    mat = g.material("vertex_paint")
+    n = 0
+    for k in sorted(side):
+        p, nn, c, t = join(side[k])
+        g.node("Fringe" + k, mesh=g.mesh("Fringe" + k, p, nn, c, t, mat))
+        n += len(t)
+    g.save(path)
+    return n
