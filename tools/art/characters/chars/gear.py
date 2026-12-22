@@ -19,6 +19,11 @@ WB = [("root", None), ("frame", "root"), ("grip", "frame")] + [x for s in "lr" f
     ("belly_%s_1" % s, "wing_%s_1" % s), ("belly_%s_2" % s, "wing_%s_2" % s), ("hem_%s_1" % s, "wing_%s_1" % s), ("hem_%s_2" % s, "wing_%s_2" % s), ("ribbon_%s" % s, "wing_%s_3" % s))]
 
 
+# ------------------------------------------------------------------ weapons
+STEEL, STEEL_D, PALE = lin("#545B6B"), lin("#373C49"), lin("#B4AFAC")
+WOOD, WOOD_D = lin("#7C4230"), lin("#59302A")
+
+
 def bar(S, z0, z1, prof0, prof1, col, w=None):
     """Prism along Z between two outlines [(x, y)]."""
     a = np.array([[x, y, z0] for x, y in prof0])

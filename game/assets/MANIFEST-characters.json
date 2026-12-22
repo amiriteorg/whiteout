@@ -4406,7 +4406,7 @@
    "kind": "wings",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "378375c533c12cd54c15d2ff8dc071954826415c50a1d2c90f962a01e7461ac4",
+   "sha256": "edf2c6f53880956e7cbd82e9b575363193b542e1faf11b7949b5684d47a763ec",
    "triangles": 1332,
    "vertices": 3286
   },
@@ -4470,7 +4470,7 @@
    "kind": "wings",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "4be141c3a43246c3b3cca5db850f6212073d179de8766d067fb083618a611438",
+   "sha256": "d213f8da5846b49e59d8625d333abe8eff1188cfc4da9b468c8a8f443604c1c7",
    "triangles": 1788,
    "vertices": 4186
   },
@@ -4502,7 +4502,7 @@
    "kind": "wings",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "49505ca2baf969ce14417e8680f5c72dc4a6df181c829b58a9fecfebd36dd112",
+   "sha256": "070197755f6962ff3d218034e5194f0c73a44a3d7b391eb836b5a824cc4c8e6e",
    "triangles": 1462,
    "vertices": 3584
   },
