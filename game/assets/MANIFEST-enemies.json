@@ -118,6 +118,297 @@
    "triangles": 2092,
    "vertices": 6276
   },
+  "first": {
+   "bones": 50,
+   "bytes": 1275064,
+   "chains": {
+    "coat_b": [
+     "coat_b_1",
+     "coat_b_2"
+    ],
+    "coat_l": [
+     "coat_l_1",
+     "coat_l_2"
+    ],
+    "coat_r": [
+     "coat_r_1",
+     "coat_r_2"
+    ],
+    "crown": [
+     "crown_1"
+    ],
+    "hair": [
+     "hair_1",
+     "hair_2",
+     "hair_3",
+     "hair_4"
+    ],
+    "scarf": [
+     "scarf_1",
+     "scarf_2",
+     "scarf_3",
+     "scarf_4"
+    ]
+   },
+   "clips": {
+    "call": {
+     "blows": [
+      0.9,
+      1.9
+     ],
+     "duration": 2.4,
+     "loop": false
+    },
+    "cast": {
+     "duration": 1.4,
+     "loop": false,
+     "release": 0.9
+    },
+    "kneel": {
+     "duration": 2.5,
+     "ends": "kneeling",
+     "loop": false
+    },
+    "listen": {
+     "duration": 9.0,
+     "loop": true
+    },
+    "loom": {
+     "duration": 12.0,
+     "loop": true
+    },
+    "ring": {
+     "duration": 2.0,
+     "loop": false,
+     "reach": 1.44,
+     "strike": 1.3
+    },
+    "shatter": {
+     "duration": 2.0,
+     "loop": false,
+     "starts": "kneeling",
+     "swap": 1.7
+    },
+    "stagger": {
+     "duration": 1.0,
+     "loop": false
+    },
+    "stand": {
+     "duration": 8.0,
+     "loop": true
+    },
+    "stand_up": {
+     "breaks": 1.15,
+     "duration": 4.0,
+     "loop": false
+    },
+    "still": {
+     "duration": 8.0,
+     "loop": true
+    },
+    "sweep": {
+     "duration": 1.8,
+     "loop": false,
+     "reach": 3.43,
+     "strike": 1.1,
+     "sweep": [
+      0.98,
+      1.22
+     ]
+    },
+    "turn": {
+     "duration": 1.5,
+     "ends": "turned",
+     "loop": false
+    },
+    "walk": {
+     "duration": 2.066666666666667,
+     "loop": true,
+     "speed": 1.4
+    }
+   },
+   "creator": "WHITEOUT enemy_art (procedural, no external sources)",
+   "file": "models/enemies/first.glb",
+   "generator": "tools/art/enemies/build.py",
+   "height": 5.207,
+   "id": "first",
+   "kind": "enemy",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": {
+    "floe_*": "the ice round the hem: there in listen and turn, breaks off in stand_up from `breaks`, flies in shatter, otherwise scaled to nothing",
+    "loom": "not in the contract: the loop for the sightings from 150 m and more; no stone, eyes 2.6 and antlers 1.2 times as large. Not for close by",
+    "order": "listen -> turn -> stand_up -> stand/walk and the blows -> kneel -> still -> shatter; each begins where the one before it ends",
+    "shatter": "from `swap` the body is scaled to nothing: put shards_first there at that moment",
+    "stand": "not in the contract: the loop between blows",
+    "stone": "its own bone: in the ground in listen, turn, kneel (end), still and shatter; in the right hand otherwise"
+   },
+   "sha256": "db23d1768e3e27d3827799d89d6e3bc50d4a5f1d2a4ec0d93821ba0cb34f95b8",
+   "triangles": 4474,
+   "vertices": 13422
+  },
+  "shards_first": {
+   "bones": 0,
+   "bytes": 60692,
+   "chunks": {
+    "chunk_01": {
+     "at": [
+      0.0,
+      3.861,
+      -0.073
+     ],
+     "size": [
+      1.602,
+      0.72,
+      0.879
+     ]
+    },
+    "chunk_02": {
+     "at": [
+      0.02,
+      3.04,
+      0.279
+     ],
+     "size": [
+      1.08,
+      0.918,
+      0.366
+     ]
+    },
+    "chunk_03": {
+     "at": [
+      0.333,
+      3.036,
+      -0.192
+     ],
+     "size": [
+      0.695,
+      0.89,
+      0.914
+     ]
+    },
+    "chunk_04": {
+     "at": [
+      -0.307,
+      3.027,
+      -0.186
+     ],
+     "size": [
+      0.614,
+      0.944,
+      0.925
+     ]
+    },
+    "chunk_05": {
+     "at": [
+      0.254,
+      2.073,
+      0.177
+     ],
+     "size": [
+      0.854,
+      1.286,
+      0.594
+     ]
+    },
+    "chunk_06": {
+     "at": [
+      0.158,
+      2.061,
+      -0.282
+     ],
+     "size": [
+      1.047,
+      1.28,
+      0.495
+     ]
+    },
+    "chunk_07": {
+     "at": [
+      -0.362,
+      2.061,
+      0.015
+     ],
+     "size": [
+      0.548,
+      1.28,
+      0.919
+     ]
+    },
+    "chunk_08": {
+     "at": [
+      -0.043,
+      0.8,
+      0.26
+     ],
+     "size": [
+      1.168,
+      1.431,
+      0.457
+     ]
+    },
+    "chunk_09": {
+     "at": [
+      0.315,
+      0.84,
+      -0.075
+     ],
+     "size": [
+      0.631,
+      1.373,
+      0.951
+     ]
+    },
+    "chunk_10": {
+     "at": [
+      -0.298,
+      0.808,
+      -0.121
+     ],
+     "size": [
+      0.658,
+      1.447,
+      0.859
+     ]
+    },
+    "chunk_11": {
+     "at": [
+      0.934,
+      4.518,
+      -0.065
+     ],
+     "size": [
+      1.692,
+      1.376,
+      0.534
+     ],
+     "whole": true
+    },
+    "chunk_12": {
+     "at": [
+      -0.934,
+      4.519,
+      -0.065
+     ],
+     "size": [
+      1.692,
+      1.376,
+      0.534
+     ],
+     "whole": true
+    }
+   },
+   "creator": "WHITEOUT enemy_art (procedural, no external sources)",
+   "file": "models/enemies/shards_first.glb",
+   "generator": "tools/art/enemies/build.py",
+   "id": "shards_first",
+   "kind": "shards",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "28de60e65b9269c1b2cf02a69b30c79476a3c73a881b08e25b692dfb7fa521ee",
+   "triangles": 550,
+   "vertices": 1650
+  },
   "shards_still": {
    "bones": 0,
    "bytes": 54784,

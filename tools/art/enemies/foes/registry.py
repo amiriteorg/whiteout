@@ -1,7 +1,7 @@
 """Which enemies live here and how each is built. sentinel and warden are people: chars/registry.py builds them with the clips from standing.py."""
 import os
 
-ENEMIES = "shards_still shards_warden drifter".split()
+ENEMIES = "shards_still shards_warden drifter first shards_first".split()
 
 
 def build(name, out):

@@ -36,7 +36,7 @@ C = {
                    strikes={"fan": ("hand_socket_r", .90, "front"), "ground_slam": ("hand_socket_r", .95, "ground")}, still="wake stagger fan ground_slam horn search listen", side=("sidestep_l", "sidestep_r"), flat="", chains=()),
     "drifter": dict(dir="enemies", tris=(1500, 2500), height=(2.4, .15), loops="hover drift circle_l circle_r", fixed={"dive": 1.0, "grab": .5, "stagger": .6, "scatter": .9, "gather": 1.2}, old=[], speeds={}, feet=[],
                     strikes={"dive": ("hand_r", None, "front"), "grab": ("hand_r", None, "front")}, still="", side=(), flat="", chains=("ribbon_l", "ribbon_r", "coat_l", "coat_r", "coat_b", "tail")),
-    "first": dict(dir="enemies", tris=(3500, 6000), height=(5.2, .25), loops="listen walk still", fixed={"turn": 1.5, "stand_up": 4.0, "sweep": 1.8, "ring": 2.0, "call": 2.4, "cast": 1.4, "stagger": 1.0, "kneel": 2.5, "shatter": 2.0}, old=[], speeds={"walk": 1.4}, feet=FEET,
+    "first": dict(dir="enemies", tris=(3500, 6000), height=(5.2, .25), loops="listen walk still stand loom", fixed={"turn": 1.5, "stand_up": 4.0, "sweep": 1.8, "ring": 2.0, "call": 2.4, "cast": 1.4, "stagger": 1.0, "kneel": 2.5, "shatter": 2.0}, old=[], speeds={"walk": 1.4}, feet=FEET,
                   strikes={"sweep": ("stone", 1.1, "front"), "ring": ("stone", 1.3, "ground")}, still="listen sweep ring call cast stagger", side=(), flat="", chains=("coat_l", "coat_r", "coat_b", "scarf", "hair")),
 }
 SHARDS = {"shards_still": ("sentinel", 1.85), "shards_warden": ("warden", 2.5), "shards_first": ("first", 5.2)}
@@ -287,6 +287,13 @@ def foe(name, c):
             bad("%s/%s: sole %.0f mm under the ground" % (name, q, -low * 1000))
         if note and abs(note[q].get("speed", 0) - v) > 1e-6:
             bad("%s/%s: manifest speed %s, contract %.1f" % (name, q, note[q].get("speed"), v))
+    if "stone" in g.id:
+        q_ = bound(g, at, "stone")[1]
+        deep = {q: min(float((f(g.id["stone"]) @ q_)[1].min()) for f in frames(g, q)[2]) for q in g.tr}
+        print("  lowest point of the stone, m: " + ", ".join("%s %.2f" % a for a in deep.items()))
+        for q, y_ in deep.items():
+            if y_ < -.14:
+                bad("%s/%s: the stone goes %.2f m into the snow" % (name, q, -y_))
     lim = PLANT * max(1, h / 2)
     out = []
     for q in c["still"].split() + list(c["side"]):

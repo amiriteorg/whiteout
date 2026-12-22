@@ -33,7 +33,7 @@ OUT, ROWS = os.path.abspath(a[0]), a[1:]
 #        look height, frame height, spacing
 SIZE = {"sentinel": (.98, 2.45, 1.75), "warden": (1.25, 3.1, 2.5), "drifter": (1.45, 3.7, 3.3), "first": (2.7, 7.6, 6.4), "shards_still": (.9, 2.4, 2.4), "shards_warden": (1.2, 3.2, 3.0), "shards_first": (2.6, 7.0, 7.0)}
 YAW = {"side": 90, "back": 180, "front": 0, "q": 140, "fq": 38}
-LOOPS = set("idle idle_look walk run sprint stalk chase search listen hover drift circle_l circle_r still".split())
+LOOPS = set("idle idle_look walk run sprint stalk chase search listen hover drift circle_l circle_r still stand loom".split())
 AIR = set()
 
 
@@ -59,7 +59,7 @@ def info(n):
     return {x["name"]: max(g["accessors"][s["input"]]["max"][0] for s in x["samplers"]) for x in g.get("animations", [])}
 
 
-shots, rows = [], []
+shots, rows, FAR = [], [], []
 for w in ROWS:
     p = w.split(":")
     if p[0] == "views":
@@ -74,6 +74,16 @@ for w in ROWS:
             shots.append(dict(out=f, size=[700, 700], light=light, shadow=h * 8, ground=n not in AIR, items=[dict(model=path(n), yaw=YAW[v], clip=clip, time=t)], cam=dict(pos=[0, y + h * .25, h * 2.6], target=[0, y, 0], fov=24)))
             r.append((f, ""))
         rows.append((r, "%s %s" % (n, clip)))
+        continue
+    if p[0] == "far":                          # far:name:clip:metres:light:haze%  a 720p screen, 60 degrees high, cut out and enlarged; the haze is laid on evenly
+        n, clip, m, light, hz = p[1:6]
+        r = []
+        for q, t in enumerate((0.0, info(n)[clip] * .55)):
+            f = "%s/%d_%d.png" % (T, len(rows), q)
+            shots.append(dict(out=f, size=[1280, 720], light=light, shadow=600, ground=False, items=[dict(model=path(n), yaw=20 * q, clip=clip, time=t)], cam=dict(pos=[0, 6, float(m)], target=[0, 2.6, 0], fov=60)))
+            FAR.append((f, float(hz)))
+            r.append((f, ""))
+        rows.append((r, "%s %s at %s m, haze %s %%" % (n, clip, m, hz)))
         continue
     n, cl, view = p[:3]
     k = int(p[3]) if len(p) > 3 else 8
@@ -106,6 +116,9 @@ e = [l for l in t.splitlines() if "ERROR" in l.upper() or "WARN" in l or "at:" i
 if e:
     print("\n".join(e)[:3000])
 strips = []
+for f, hz in FAR:
+    c = subprocess.run(["magick", f, "-format", "%[pixel:p{2,2}]", "info:"], capture_output=True, text=True).stdout.strip()
+    subprocess.run(["magick", f, "-fill", c, "-colorize", str(hz), "-gravity", "center", "-crop", "150x84+0+0", "+repage", "-filter", "point", "-resize", "600%", f], check=True)
 for i, (r, name) in enumerate(rows):
     s = "%s/row%d.png" % (T, i)
     c = ["magick", "-font", FONT]
