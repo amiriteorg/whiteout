@@ -54,6 +54,28 @@ the other files there at the same time.
 
 Order: sentinel and warden clips, shards, drifter, first. Commit after each.
 
-## Proof for both
+## R. Places and relics — `tools/art/places/` (new), output `game/assets/models/places/` and `game/assets/models/relics/`, manifest `MANIFEST-places.json`
+Direction: `docs/concept/settlements-ruins.jpg`, `relics.jpg`, `water-ice.jpg`, `docs/04c-dark-side.md` (locked colours), and the buildings already in `game/assets/models/`, which these stand next to. You may
+import from `tools/art/*.py` but not change those files; the valley artist is working in `tools/art/wo/` at the same time.
+
+Rules for every building: metres, origin on the ground at the middle of the plan, front +Z, one material, linear vertex colour, `COLOR.a` = 1 − emission (windows and fires glow; the game puts a real light in
+front of whatever glows warm), snow lying on every upward face, icicles under eaves, wear and small signs of whoever lived there. A closed collision mesh as a child with the `-colonly` suffix, simple enough to walk
+round and into: steps at most 0.35 m, doorways at least 1.1 × 2.1 m, no gaps a 0.32 m capsule sticks in. Interiors where noted: enterable, floor at ground level or up steps.
+
+**Places** (triangles): `watchtower` 3k (14 m, ladder or stair a player can climb, open platform, brazier) with `footbridge` 1.2k (12 m of rope and planks, sags, walkable, ends meet at its two origins ±6 m) ·
+`cable_station` 3.5k (interior, winch, big wheel) with `cable_car` 1.2k (origin where it hangs from the cable) and `pylon` 0.8k · `carriage` 3k (snowed-in railway carriage, interior, one door open) and
+`locomotive` 3.5k (buried to the footplate) and `rail_straight` 0.3k (6 m, sleepers and drifts) · `chapel` 3.5k (interior: bell frame, pews, one coloured window) · `fishing_hut` 1.2k (on runners, hole in the
+floor) · `stable` 2.2k (interior) · `dock` 1k · `stone_bridge` 2k (14 m span, walkable) · `bell_frame` 0.8k with `bell` 0.4k (swings on its own origin) · `signal_box` 1.8k (interior, up a stair).
+**Drowned Street**: `drowned_house_a`, `_b`, `_c` 1.2k each (roofs and upper floors standing out of the ice, one with a dormer you can enter), `drowned_spire` 1.6k (church tower up to the bell openings), `street_lamp` 0.3k.
+**The Hall**, under the lake: pieces that meet on a 6 m grid: `hall_floor`, `hall_wall`, `hall_wall_niche` (a Still One fits in it), `hall_arch`, `hall_pillar`, `hall_corner`, `hall_stair` (rises 3 m over 6 m), `hall_vault`, 150–500
+each, and `bell_stone` 0.8k (3 m, the runes of `glyph` style in the wilds artist's seal door). Dark stone, glacial ice growing over it, cut channels that can glow.
+**Relics** 300–900 each, about life size, read at a glance on the ground and as an icon: `owl_feather`, `ember_heart`, `rime_ring`, `wolf_tooth`, `moth_lantern`, `railway_spike`, `stone_eye`, `listeners_bell`; and the tools on the sheet:
+`bone_key`, `disc_lock` (three rings as separate nodes that turn), `rune_tablet`, `music_box` (node `Crank`), `puzzle_box`, `telescope` (node `Tube`), `signal_flare`, `flask`, `compass` (node `Needle`), `field_journal`.
+For each relic and tool also a 256 px icon with transparency, rendered from the model, in `game/assets/textures/icons/<name>.png`: three-quarter view, soft key light, no text.
+**LODs** for everything above 1.5k: `<name>_lod`, about a quarter, no interior.
+
+Order: relics and tools with icons, then the Hall, then the Long Line places (watchtower, footbridge, cable station, carriage, locomotive, rails, signal box, pylon), then the Drowned Street, then the rest. Commit after each.
+
+## Proof for all
 The kit's checks extended to the new files (budgets, names, loops, strike times, foot slide under 3 %, both sockets), `--headless --import` without errors, and contact sheets as JPEG under 400 kB in
 `docs/captures/adventure/`.
