@@ -23,5 +23,7 @@ json.dump({"version": 1, "external_sources": [], "notes": {
     "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
     "phase": "in every human gait the left foot lands at 0.0 and the right foot at 0.5 of the clip",
     "speed": "m/s the clip was made for; play at speed/speed to keep feet planted",
+    "ride": "in ride and ride_fast the hips bone stays at (0, 0.80, 0): put the model 0.80 m under the mount's seat bone; the trousers reach 0.18 to 0.23 m below the hips bone, so the seat bone wants to be about 0.12 to 0.16 m above the back",
+    "hang": "wings.glb goes on back_socket; in hang, glide and flap the fists are 0.27 m to each side, 0.60 up and 0.34 forward of it, chest axes",
     "colour": "COLOR_0 is linear, alpha = 1 - emission; Godot Compatibility needs linear-to-sRGB in the shader"}, "files": files}, open(PATH, "w"), indent=1, sort_keys=True)
 print("manifest: %d files, %.1f MB" % (len(files), sum(e["bytes"] for e in files.values()) / 1e6))

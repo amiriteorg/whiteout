@@ -1,119 +1,207 @@
-"""Wings and weapons."""
+"""The glider and the weapons."""
 import math
 import numpy as np
 from . import xf
 from .rig import Skel
 from .parts import *
+from .pose import BAR, BAR_R
 
-PORC, PORC_D = lin("#D9DBE7"), lin("#A9B3CF")
+BIRCH, BIRCH_D, BARKM = lin("#BDB3AA"), lin("#958A83"), lin("#453C40")
+CLOTH, CLOTH_D = lin("#C6B699"), lin("#A8977C")
+DYE, DYE_D = lin("#94503F"), lin("#74392F")
+CORD = lin("#4A3832")
 
 
-# ------------------------------------------------------------------ wings
-WB = [("root", None)] + [x for s in "lr" for x in (("wing_%s_1" % s, "root"), ("wing_%s_2" % s, "wing_%s_1" % s), ("wing_%s_3" % s, "wing_%s_2" % s))]
+# ------------------------------------------------------------------ the glider
+LEVEL = 20.0         # chest pitch of the `hang` clip: with it the sail flies level
+WB = [("root", None), ("frame", "root"), ("grip", "frame")] + [x for s in "lr" for x in (
+    ("wing_%s_1" % s, "frame"), ("wing_%s_2" % s, "wing_%s_1" % s), ("wing_%s_3" % s, "wing_%s_2" % s),
+    ("belly_%s_1" % s, "wing_%s_1" % s), ("belly_%s_2" % s, "wing_%s_2" % s), ("hem_%s_1" % s, "wing_%s_1" % s), ("hem_%s_2" % s, "wing_%s_2" % s), ("ribbon_%s" % s, "wing_%s_3" % s))]
 
 
 def wings():
-    """Rest pose: spread. Origin at back_socket; span along X, chord down the body (-Y is the trailing edge), back is -Z."""
-    J = {"root": (0, 0, 0)}
-    a = [(.045, .02, -.03), (.42, .20, -.10), (.82, .16, -.12)]
-    tip = np.array([1.34, .02, -.10])
-    for s, k in ((1, "l"), (-1, "r")):
-        for i, p in enumerate(a):
-            J["wing_%s_%d" % (k, i + 1)] = np.array(p) * [s, 1, 1]
-    sk = Skel(WB, J)
-    S = Sculpt()
-    A = [np.array(p) for p in a] + [tip]
+    """A birch and cloth glider. Origin at back_socket. Sculpted level (x left, y up, z forward) and then pitched back by LEVEL, so that
+    it is level when the chest leans LEVEL degrees forward; the fists meet the bar at pose.BAR."""
+    M = xf.rx(-LEVEL)
+    bar = M.T @ BAR
+    nose = np.array([0, 1.19, 1.02])
+    J = {"root": (0, 0, 0), "frame": (0, 0, 0), "grip": (0, 1.13, .56)}
+    side = {"wing_l_1": (.03, 1.17, .98), "wing_l_2": (.86, 1.12, .60), "wing_l_3": (1.52, .98, .36), "belly_l_1": (.45, 1.12, .35), "belly_l_2": (1.20, 1.04, .28),
+            "hem_l_1": (.45, 1.10, .02), "hem_l_2": (1.25, 1.00, .10), "ribbon_l": (2.13, .74, .06)}
+    for b, p in side.items():
+        J[b] = np.array(p)
+        J[b.replace("_l", "_r")] = np.array(p) * [-1, 1, 1]
+    JW = {b: np.asarray(p, float) for b, p in J.items()}
+    sk = Skel(WB, {b: M @ p for b, p in JW.items()}, {b: M for b, _ in WB if b != "root"})
 
-    def along(t):
-        t = min(max(t, 0), 2.999)
-        i = int(t)
-        return A[i] + (A[i + 1] - A[i]) * (t - i)
+    # sail outline: battens and the scallops between them
+    X_ = [0, .34, .68, 1.0, 1.32, 1.60, 1.86, 2.13]
+    lead = np.array([[0, 1.19, 1.02], [.34, 1.195, .955], [.68, 1.175, .855], [1.0, 1.13, .725], [1.32, 1.06, .570], [1.60, .975, .410], [1.86, .870, .245], [2.13, .74, .060]])
+    rear = np.array([[0, 1.075, -.34], [.34, 1.10, -.16], [.68, 1.055, -.24], [1.0, 1.065, -.03], [1.32, .985, -.10], [1.60, .945, .055], [1.86, .845, .000], [2.13, .735, .035]])
+    V = [0, .20, .42, .66, .86, 1.0]
+    CAM = [0, .055, .085, .070, .030, 0]
 
-    def wt(t):
+    def at(i, v):
+        p = lead[i] * (1 - v) + rear[i] * v
+        k = np.interp(v, V, CAM) * (1 - .55 * (X_[i] / 2.13) ** 2)
+        return p + [0, k * (1.30 if i % 2 else .80), 0]
+
+    def wt(x, v=0.0, mid=0.0):
+        """Weights of a point of the sail: span along the wing bones, belly in the middle of the chord, hem at the back."""
         w = {"wing_l_1": 1.0}
-        for i in (1, 2):
-            q = float(xf.sm(i - .22, i + .22, t))
+        for b, x0 in (("wing_l_2", .86), ("wing_l_3", 1.52)):
+            q = float(xf.sm(x0 - .20, x0 + .20, x))
             if q:
-                w = wmix(w, {"wing_l_%d" % (i + 1): 1.0}, q)
+                w = wmix(w, {b: 1.0}, q)
+        o = float(xf.sm(.70, 1.0, x))
+        out = 1 - float(xf.sm(1.75, 2.1, x))
+        b = (.42 + .40 * mid) * math.sin(math.pi * v) * out * float(xf.sm(-.02, .30, x) * .7 + .3)
+        h = (.55 + .3 * mid) * float(xf.sm(.55, 1.0, v)) * out * float(xf.sm(0, .25, x))
+        if b > 0:
+            w = wmix(w, nw(("belly_l_1", 1 - o), ("belly_l_2", o)), b)
+        if h > 0:
+            w = wmix(w, nw(("hem_l_1", 1 - o), ("hem_l_2", o)), h)
         return w
     m = Sculpt()
-    # leading edge: a tapering faceted arm
-    ts = [0, .35, .7, 1, 1.35, 1.7, 2, 2.4, 2.8]
-    m.pole([along(t) for t in ts], [(.034, .024), (.040, .026), (.036, .024), (.040, .026), (.032, .022), (.028, .020), (.028, .020), (.020, .014), (.010, .008)], PORC, 6, [wt(t) for t in ts], up=(0, 0, 1))
+    n, R = len(X_), len(V)
+    TH = .007
+    P_ = [[at(i, v) for v in V] for i in range(n)]
+    W_ = [[wt(X_[i], v, i % 2) for v in V] for i in range(n)]
+    top = [[m.add_v([P_[i][r] + [0, TH, 0]], W_[i][r]) for r in range(R)] for i in range(n)]
+    low = [[m.add_v([P_[i][r] - [0, TH, 0]], W_[i][r]) for r in range(R)] for i in range(n)]
+    for i in range(n - 1):
+        for r in range(R - 1):
+            up = i % 2 == 0            # towards the middle of the bay
+            a, b, c, d = (i, r), (i + 1, r), (i + 1, r + 1), (i, r + 1)
+            # the dyed band is a row of ridges, one to a bay
+            tr = [((a, b, d), 1), ((b, c, d), 0)] if up else [((a, b, c), 1), ((a, c, d), 0)]
+            for t, first in tr:
+                dye = i < 6 and ((r == 1 and not first) or (r == 2 and first))
+                col = DYE if dye else (CLOTH if (i + r) % 2 else lt(CLOTH, .07))
+                if r == R - 2:
+                    col = CLOTH_D
+                p = [P_[q[0]][q[1]] for q in t]
+                f = [top[q[0]][q[1]] for q in t]
+                if np.cross(p[1] - p[0], p[2] - p[0])[1] < 0:
+                    f = f[::-1]
+                m.add_f(f, col)
+                g = [low[q[0]][q[1]] for q in t]
+                if np.cross(p[1] - p[0], p[2] - p[0])[1] > 0:
+                    g = g[::-1]
+                m.add_f(g, dk(col, .10))
+        f = [top[i][-1], top[i + 1][-1], low[i + 1][-1], low[i][-1]]
+        m.add_f(f[::-1] if np.cross(m.v[f[1]] - m.v[f[0]], m.v[f[3]] - m.v[f[0]])[2] > 0 else f, DYE_D)
 
-    def feather(t, l, wd, ang, z, col, tipc, curl=.05):
-        """ang: degrees from straight down, outwards."""
-        b = along(t) + np.array([0, -.005, z])
-        d = np.array([math.sin(math.radians(ang)), -math.cos(math.radians(ang)), 0])
-        sd = np.array([d[1], -d[0], 0]) * -1
-        w = wt(t)
-        n = np.array([0, 0, -1.0])
-        k = [(0, .45, 0), (.35, 1.0, .30), (.74, .92, .75), (1.0, 0, 1.0)]
-        c = [b + d * l * u - n * curl * l * v for u, _, v in k]
-        r = wd * .10
-        s0 = m.mark()
-        ids = []
-        for (u, q, _), p in zip(k[:-1], c[:-1]):
-            h = wd * q / 2
-            ids.append(m.add_v([p - sd * h, p + n * r, p + sd * h, p - n * r * .5], w))
-        e = m.add_v([c[-1]], w)
-        for i in range(2):
-            for j in range(4):
-                f = [ids[i] + j, ids[i] + (j + 1) % 4, ids[i + 1] + (j + 1) % 4, ids[i + 1] + j]
-                cc = col if i == 0 else mix(col, tipc, .0)
-                m.add_f(f, cc if j in (0, 3) else dk(cc, .10))
-        for j in range(4):
-            m.add_f([ids[2] + j, ids[2] + (j + 1) % 4, e], tipc if j in (0, 3) else dk(tipc, .12))
-        m._outward(s0)
-    # primaries fan out, secondaries hang, coverts overlap on top
-    for i in range(6):
-        t = 2.08 + i * .17
-        feather(t, .62 - .045 * i, .125 - .006 * i, 14 + i * 13.5, .012 + .004 * (i % 2), PORC if i % 2 else lt(PORC_D, .3), EMBER)
-    for i in range(7):
-        t = .22 + i * .265
-        feather(t, .36 + .035 * i, .135, 2 + i * 1.8, .012 + .004 * (i % 2), PORC if i % 2 else lt(PORC_D, .3), lt(EMBER, .12) if i > 1 else PORC_D)
-    for i in range(10):
-        t = .15 + i * .27
-        feather(t, .21 + .008 * i, .115, 4 + i * 4.2, -.012 - .003 * (i % 2), lt(PORC, .2) if i % 2 else PORC, PORC_D, .02)
-    # harness plate between the wings
+    def birch(S_, pts, r0, r1, w, seed, nn=6):
+        """A peeled pole with the dark lenticels of birch."""
+        rg = rnd(seed)
+        s0 = len(S_.f)
+        S_.pole(pts, list(np.linspace(r0, r1, len(pts))), BIRCH, nn, w)
+        for k in range(s0, len(S_.f)):
+            idx, cs, es, sg = S_.f[k]
+            if len(idx) == 4 and rg.uniform() < .20:
+                S_.f[k] = (idx, [mix(BIRCH_D, BARKM, .45)] * 4, es, sg)
+
+    def lash(S_, p, d, r, w, col=CORD, l=.035):
+        d = xf.unit(np.asarray(d, float))
+        S_.pole([p - d * l / 2, p + d * l / 2], [r, r], col, 6, w)
+    # leading edge in three lengths, lashed where they meet and where the battens cross
+    fine = [0, .17, .34, .51, .68, .84, 1.0, 1.16, 1.32, 1.46, 1.60, 1.73, 1.86, 2.0, 2.16]
+    le = [np.array([np.interp(x, X_, lead[:, k]) for k in range(3)]) + [0, .006, .006] for x in fine]
+    le[-1] = le[-2] + (le[-2] - le[-3]) * 1.15
+    birch(m, le, .026, .013, [wt(x) for x in fine], 5, 5)
+    for i in (2, 4, 6):
+        lash(m, le[i * 2] if i * 2 < len(le) else le[-1], le[min(i * 2 + 1, 14)] - le[i * 2 - 1], .031 - .0018 * i, wt(X_[i]), DYE_D if i == 4 else CORD, .045)
+    lash(m, le[-2], le[-1] - le[-2], .020, wt(2.0), DYE_D, .04)
+    for i in (2, 4, 6):
+        m.pole([P_[i][r] + [0, -.012, 0] for r in range(R)] + [P_[i][-1] + (P_[i][-1] - P_[i][-2]) * .12], [.0095] * R + [.006], BIRCH_D, 4, [W_[i][r] for r in range(R)] + [W_[i][-1]])
+    # stays from the grip to the leading edge and to the hem
+    c0 = np.array([.345, bar[1] - .004, bar[2] - .012])
+    for e, w in ((le[8] + [0, -.02, 0], wt(1.32)), (P_[2][4] + [0, -.02, 0], wt(.68, .86))):
+        m.pole([c0, e], [.0045, .0035], CORD, 4, [{"grip": 1.0}, w])
+    # ribbon at the tip
+    e = le[-2]
+    rb = np.array([[e + [0, .012, 0], e + [0, -.020, 0]], [e + [.035, .022, -.12], e + [.035, -.024, -.12]], [e + [.020, .022, -.26], e + [.020, -.026, -.26]], [e + [.050, .012, -.40], e + [.050, -.022, -.38]]])
+    m.sheet(rb, DYE, .004, ref=(0, 0, 0), w={"ribbon_l": 1.0}, top=True)
+    S = Sculpt()
     S.add(m)
     o = Sculpt()
     o.merge(m, np.diag([-1.0, 1, 1]))
-    o.w = [{b.replace("_l_", "_r_"): v for b, v in w.items()} for w in o.w]
+    o.w = [{b.replace("_l", "_r"): v for b, v in w.items()} for w in o.w]
     S.merge(o)
-    S.block((0, .0, -.012), (.11, .14, .030), LEA, None, .010, w={"root": 1.0})
-    S.block((0, .015, -.032), (.05, .05, .014), BRASS, xf.rz(45), w={"root": 1.0})
+    # keel, king pin, the two uprights and the bar
+    F_, G_ = {"frame": 1.0}, {"grip": 1.0}
+    birch(S, [nose + [0, -.02, .05], [0, 1.175, .60], [0, 1.135, .15], [0, 1.080, -.40]], .025, .017, F_, 8)
+    lash(S, nose + [0, .0, -.02], (0, 0, 1), .042, F_, DYE_D, .075)
+    lash(S, np.array([0, 1.16, .56]), (0, 0, 1), .036, F_, CORD, .06)
+    for s in (1, -1):
+        a, b = np.array([s * .03, 1.145, .56]), np.array([s * .365, bar[1] - .045, bar[2] - .016])
+        birch(S, [a, a * .5 + b * .5 + [s * .012, 0, .0], b], .017, .019, G_, 11 + s)
+        lash(S, a * .06 + b * .94, b - a, .025, G_, DYE_D, .04)
+    xs = [-.40, -.27, -.13, 0, .13, .27, .40]
+    birch(S, [[x, bar[1] + .010 * (1 - (x / .4) ** 2), bar[2] + .012 * (1 - (x / .27) ** 2)] for x in xs], BAR_R, BAR_R, G_, 15)
+    for s in (1, -1):         # leather where the hands go
+        S.pole([[s * .215, bar[1] + .004, bar[2] + .003], [s * .325, bar[1] - .001, bar[2] - .003]], [BAR_R + .004] * 2, LEA_D, 6, G_)
+    S.v = [M @ v for v in S.v]
 
-    # ---- clips. up: beat (tips towards -Z, the character's back), sweep: closing in the wing plane, fold: about the leading edge
-    LAY = xf.fold_chain([((.42, .82, -.38), (.45, -.55, -.70)), ((.06, -.96, -.22), (-.55, -.25, -.80)), ((.02, -.98, .16), (-.62, -.10, -.78))], False)
+    # ---- clips, all in the level frame
+    P1 = {b: JW[b] - JW[p] for b, p in WB if p}
 
-    def pose(up, sweep, tw=(0, 0, 0), fold=0.0):
-        r = {}
-        F = len(np.atleast_1d(up[0]))
-        for s, k in ((1, "l"), (-1, "r")):
-            for i in range(3):
-                u, w, t = np.broadcast_arrays(np.atleast_1d(up[i]), np.atleast_1d(sweep[i]), np.atleast_1d(tw[i]))
-                # local axes equal model axes: Y turns the wing towards the back, Z sweeps it in its plane
-                m_ = np.diag([s, 1.0, 1.0])
-                o_ = xf.rz(s * w) @ xf.ry(s * u) @ xf.rx(t)
-                r["wing_%s_%d" % (k, i + 1)] = xf.blend(o_, np.broadcast_to(m_ @ LAY[i] @ m_, o_.shape), np.broadcast_to(fold, (F,)))
-        r["root"] = np.broadcast_to(np.eye(3), (F, 3, 3))
-        return r
-
-    def clip(T, keys, loop=False):
+    def clip(T, keys, loop=False, extra=None):
+        """keys: (t, dict): dih1..3 raise the wing, yaw folds it back along the keel, sx sy sz shrink the folded sail, belly and hem move
+        the cloth, stow 1 lies on the back, grip swings the uprights."""
         F = int(round(T * 30)) + 1
         t = np.linspace(0, T, F)
-        ks = [k for k, _ in keys]
-        col = lambda n, i: xf.pchip(ks, [v[n][i] for _, v in keys], t, loop)
-        return dict(t=t, rot=pose([col(0, i) for i in range(3)], [col(1, i) for i in range(3)], [col(2, i) for i in range(3)], xf.pchip(ks, [v[3] if len(v) > 3 else 0.0 for _, v in keys], t, loop)), pos={}, loop=loop)
-    folded = ((0, 0, 0), (0, 0, 0), (0, 0, 0), 1.0)
-    half = ((30, 8, 4), (0, 0, 0), (0, 0, 0), .45)
-    over = ((-14, -8, -10), (14, -10, 6), (0, 0, 0))
-    open_ = ((4, 4, 3), (0, 0, 0), (0, 0, 0))
-    C = {"fold": clip(.3, [(0, open_), (.12, half), (.24, folded), (.3, folded)]),
-         "unfold": clip(.3, [(0, folded), (.10, half), (.20, over), (.3, open_)]),
-         "glide": clip(2.4, [(0, open_), (.6, ((8, 7, 7), (1, -1, 2), (2, 1, 1))), (1.2, ((3, 5, 9), (0, 0, 0), (0, 0, 0))), (1.8, ((0, 1, 1), (-1, 1, -2), (-2, -1, -1))), (2.4, open_)], True),
-         "flap": clip(.5, [(0, open_), (.13, ((44, 14, -10), (6, 10, -14), (-10, -6, -4))), (.29, ((-46, -16, 18), (2, -4, 6), (14, 8, 6))), (.40, ((-20, -14, -10), (0, 4, -4), (6, 4, 2))), (.5, open_)])}
+        d0 = dict(dih1=0, dih2=0, dih3=0, yaw=0, sx=1, sy=1, sz=1, belly=0, belly2=0, hem=0, rib=0, stow=0, grip=0)
+        full, last = [], dict(d0)
+        for k, v in keys:
+            last = dict(last, **v)
+            full.append((k, last))
+        g = {n: xf.pchip([k for k, _ in full], [v[n] for _, v in full], t, loop) for n in d0}
+        for n, f in (extra or {}).items():
+            g[n] = g[n] + f(t)
+        one = np.ones(F)
+        r = {"root": np.broadcast_to(np.eye(3), (F, 3, 3)), "grip": xf.rx(g["grip"])}
+        D = xf.rx(-90 * one) @ np.broadcast_to(M.T, (F, 3, 3))          # keel upright, nose up
+        r["frame"] = xf.blend(np.broadcast_to(np.eye(3), (F, 3, 3)), D, g["stow"])
+        st_ = xf.sm(0, 1, g["stow"])[:, None]
+        pos = {"frame": np.array([0, -.42, .74]) * st_ + np.array([0, .10, -.10]) * np.sin(np.pi * st_)}
+        sc = {}
+        for s, k in ((1, "l"), (-1, "r")):
+            r["wing_%s_1" % k] = xf.ry(s * g["yaw"]) @ xf.rz(s * g["dih1"])
+            r["wing_%s_2" % k], r["wing_%s_3" % k] = xf.rz(s * g["dih2"]), xf.rz(s * g["dih3"])
+            sc["wing_%s_1" % k] = np.stack([g["sx"], g["sy"], g["sz"]], -1)
+            for i, q in ((1, "belly"), (2, "belly2")):
+                pos["belly_%s_%d" % (k, i)] = P1["belly_%s_%d" % (k, i)] + np.stack([0 * t, g[q] * (1 if s > 0 or extra is None else 1), 0 * t], -1)
+                r["belly_%s_%d" % (k, i)] = np.broadcast_to(np.eye(3), (F, 3, 3))
+                r["hem_%s_%d" % (k, i)] = xf.rx(g["hem"] * (1 if i == 1 else 1.25) + (extra or {}).get("flut", lambda *_: 0 * t)(t, s, i))
+            r["ribbon_%s" % k] = xf.ry(s * g["rib"] + (extra or {}).get("rflut", lambda *_: 0 * t)(t, s, 1)) @ xf.rx(.4 * g["rib"])
+        return dict(t=t, rot=r, pos=pos, scale=sc, loop=loop)
+
+    def lively(T, a, b):
+        w = 2 * math.pi / T
+        return {"flut": lambda t, s=1, i=1: a * np.sin(4 * w * t + 1.9 * i + (.8 if s < 0 else 0)) + .5 * a * np.sin(9 * w * t + 2.6 * i + (1.7 if s < 0 else 0)),
+                "rflut": lambda t, s=1, i=1: b * np.sin(5 * w * t + (1.1 if s < 0 else 0)) + .4 * b * np.sin(11 * w * t)}
+
+    def with_(T, keys, a, b, loop):
+        e = lively(T, a, b)
+        c = clip(T, keys, loop, None)
+        t, F = c["t"], len(c["t"])
+        ease = np.ones(F) if loop else np.sin(np.pi * t / T)
+        for s, k in ((1, "l"), (-1, "r")):
+            for i in (1, 2):
+                c["rot"]["hem_%s_%d" % (k, i)] = c["rot"]["hem_%s_%d" % (k, i)] @ xf.rx(e["flut"](t, s, i) * ease)
+            c["rot"]["ribbon_%s" % k] = c["rot"]["ribbon_%s" % k] @ xf.ry(s * e["rflut"](t, s) * ease)
+        return c
+    folded = dict(yaw=88, sx=.60, sy=.35, sz=.10, dih1=0, dih2=0, dih3=0, stow=1, grip=88, belly=0, belly2=0, hem=0, rib=0)
+    open_ = dict(yaw=0, sx=1, sy=1, sz=1, dih1=0, dih2=0, dih3=0, stow=0, grip=0, belly=0, belly2=0, hem=0, rib=0)
+    C = {"fold": with_(.3, [(0, open_), (.10, dict(open_, yaw=34, sx=.92, sz=.62, sy=.8, belly=-.06, belly2=-.06, stow=.06, grip=10)), (.20, dict(folded, yaw=74, sx=.66, sz=.18, stow=.72, grip=66)), (.3, folded)], 3, 5, False),
+         "unfold": with_(.3, [(0, folded), (.09, dict(folded, yaw=70, sx=.70, sz=.26, stow=.34, grip=30)), (.18, dict(open_, yaw=12, sx=.97, sz=.92, dih1=-7, dih2=-7, dih3=-6, belly=-.075, belly2=-.06, hem=12, stow=0)),
+                              (.24, dict(open_, yaw=-3, dih1=5, dih2=5, dih3=7, belly=.055, belly2=.05, hem=-9)), (.3, open_)], 5, 10, False),
+         "glide": with_(2.4, [(0, open_), (.6, dict(dih1=1.2, dih2=1.8, dih3=2.6, belly=.016, belly2=.010, hem=-1.5)), (1.2, dict(dih1=.2, dih2=.8, dih3=2.0, belly=-.006, belly2=.012, hem=1)),
+                              (1.8, dict(dih1=-1.0, dih2=-1.2, dih3=-1.0, belly=.008, belly2=-.010, hem=1.5)), (2.4, open_)], 2.6, 11, True),
+         "flap": with_(.5, [(0, open_), (.12, dict(dih1=-4, dih2=-6, dih3=-9, belly=-.085, belly2=-.065, hem=11, rib=-14)), (.25, dict(dih1=5, dih2=8, dih3=13, belly=.095, belly2=.075, hem=-13, rib=20)),
+                            (.37, dict(dih1=1, dih2=3, dih3=3, belly=.035, belly2=.03, hem=-3, rib=6)), (.5, open_)], 5, 9, False)}
     return sk, S, C
 
 
