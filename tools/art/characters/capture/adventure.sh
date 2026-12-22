@@ -50,4 +50,15 @@ if on lantern; then
   magick "$T"/tracker_{a,b}.png -append "$T/c.png"
   magick "$T/lantern.png" "$T/h.png" "$T/c.png" -resize 1500x -append "$T/a.png"; jpg "$T/a.png" 1500 lantern
 fi
+for n in edda tor; do if on $n; then       # and a few of the clips the game shows most, on their own cloth
+  turn $n
+  shoot "$T" "rows:idle+walk+run+roll+bow_loose+axe_c:q:a,rows:slam+plant+mantle+glide+hit+lantern:q:b" $n
+  magick "$T/$n"_{a,b}.png +append "$T/a.png"; jpg "$T/a.png" 2000 clips-$n
+fi; done
+if on wings; then
+  SETS=wings,wings_crystal,wings_owl,wings_raven,wings_moth,wings_aurora
+  shoot "$T" wings:tracker,wingclips:tracker $SETS
+  magick \( "$T"/set_wings{,_crystal}.png +append \) \( "$T"/set_wings_{owl,raven}.png +append \) \( "$T"/set_wings_{moth,aurora}.png +append \) -append "$T/a.png"; jpg "$T/a.png" 2000 wings
+  magick \( "$T"/frames_wings{,_crystal}.png +append \) \( "$T"/frames_wings_{owl,raven}.png +append \) \( "$T"/frames_wings_{moth,aurora}.png +append \) -append "$T/a.png"; jpg "$T/a.png" 2000 clips-wings
+fi
 rm -rf "$T"

@@ -427,6 +427,8 @@ def simulate(rig, G, X, P, ch, fps, loop, T):
                 if scarf and i >= 0:
                     # stay out of the torso: a vertical-ish capsule from hips to neck
                     hp, nk = X["hips"][i0], X["neck"][i0]
+                    if heavy:              # a body that shoots up must not run into the cloth it takes along
+                        hp, nk = hp * (1 - fr) + X["hips"][i1] * fr, nk * (1 - fr) + X["neck"][i1] * fr
                     ax = nk - hp
                     u = np.clip(((q - hp) @ ax) / (ax @ ax), 0, 1)
                     cc = hp + ax * u

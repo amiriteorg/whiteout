@@ -114,6 +114,18 @@ for s in SETS:
     elif s == "lantern":                 # stood upright (it hangs along -X, as the hand wants it)
         q = lambda d: [math.sin(math.radians(d) / 2) * math.sqrt(.5), math.sin(math.radians(d) / 2) * math.sqrt(.5), math.cos(math.radians(d) / 2) * math.sqrt(.5), math.cos(math.radians(d) / 2) * math.sqrt(.5)]
         shots.append(dict(out=OUT + "/lantern.png", size=(1500, 620), ground=False, items=[dict(model=ch("lantern"), pos=[(i - 1.5) * .30, 0, 0], quat=q(d)) for i, d in enumerate((90, 60, 20, 0))], cam=dict(pos=[0, .10, 5], target=[0, -.17, 0], ortho=.46)))
+    elif s.startswith("wings:"):         # wings:<person>  behind that person, open and shut; NAMES are the sets
+        who = s.split(":")[1]
+        for a in NAMES:
+            on = lambda x, y, yw, pc, wc, t: dict(model=ch(who), pos=[x, y, 0], yaw=yw, clip=pc, time=0, attach=[dict(model=ch(a), bone="back_socket", clip=wc, time=t)])
+            it = [on(-2.35, 1.35, 180, "glide_flare", "glide", 0), on(2.35, 1.35, 215, "glide", "glide", 0)] + [on((k - 1.5) * 2.1, -1.25, yw, "idle", "fold", .3) for k, yw in enumerate((180, 215, 90, 0))]
+            shots.append(dict(out=OUT + "/set_%s.png" % a, size=(1300, 720), ground=False, items=it, cam=dict(pos=[0, 3.4, 12], target=[0, .95, 0], ortho=5.3)))
+    elif s.startswith("wingclips:"):     # wingclips:<person>  fold, unfold and flap in five frames each, from behind
+        who = s.split(":")[1]
+        for a in NAMES:
+            it = [dict(model=ch(who), pos=[(k - 2) * 4.9, -r * 2.75, 0], yaw=180, clip="flap" if c == "flap" else "fall", time=T * k / 4, attach=[dict(model=ch(a), bone="back_socket", clip=c, time=T * k / 4)])
+                  for r, (c, T) in enumerate((("fold", .3), ("unfold", .3), ("flap", .5))) for k in range(5)]
+            shots.append(dict(out=OUT + "/frames_%s.png" % a, size=(1900, 720), ground=False, items=it, cam=dict(pos=[0, .5, 14], target=[0, -1.7, 0], ortho=9.2)))
     elif s == "gear":
         for a, sc in (("launcher", .7), ("longbow_rifle", 1.3)):
             shots.append(dict(out=OUT + "/%s.png" % a, size=(1100, 520), ground=False, items=[dict(model=ch(a), pos=[0, 0, 0], yaw=90), dict(model=ch(a), pos=[0, -sc * .33, 0], yaw=-60)], cam=dict(pos=[0, .1, 5], target=[.0, -sc * .13, 0], ortho=sc * .85)))
@@ -125,7 +137,7 @@ for s in SETS:
         yaw = {"side": 90, "back": 180, "front": 0, "q": 145, "fq": 35, "lq": -145}[view]
         fly = [c in ("glide", "flap", "hang") or c.startswith("glide_") for c in cl]
         for a in NAMES:
-            gun = {"ranger": "longbow_rifle"}.get(a, "launcher" if a in ("scout", "tracker", "courier") else None)
+            gun = {"ranger": "longbow_rifle"}.get(a, "launcher" if a in ("scout", "tracker", "courier", "edda", "tor") else None)
             d, gx, it, pr = dur(ch(a)), 1.45, [], []
             if any(fly):
                 gx = 2.6 if view == "side" else 4.4

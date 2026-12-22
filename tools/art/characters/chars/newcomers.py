@@ -5,7 +5,7 @@ from . import xf
 from .rig import Human
 from .parts import *
 from .kit import *
-from .players import dims, line
+from .players import dims, line, tail
 
 # the Wayfarer's sheet, a step darker than it should read
 SLATE, SLATE_D = lin("#40425A"), lin("#2E3044")
@@ -206,3 +206,165 @@ def wayfarer_hair(S, rig, skull, o, H, d):
     S.clump([e + dr * .022, e + dr * .060, e + dr * .125], [.036, .052, 0], [.030, .042, 0], (0, .1, -1), hi, wf)
     S.clump([e + dr * .022, e + dr * .050, e + dr * .100], [.030, .046, 0], [.026, .036, 0], (0, .1, 1), c, wf)
 
+
+# ================================================================== EDDA, bell-ringer
+GREY, GREY_D = lin("#4C505E"), lin("#353945")
+CAPE_ = lin("#83848D")
+RUSTS, RUSTS_D = lin("#98422E"), lin("#74311F")
+WHITE, WHITE_D = lin("#BEB9B2"), lin("#99948F")
+BELL, BELL_D = lin("#A9843F"), lin("#6E5429")
+
+
+def bell(S, c, r, l, w, cord=0.0, tilt=0.0):
+    """A small bell on a cord: a flared cup, its dark mouth and the clapper that looks out of it."""
+    m = Sculpt()
+    q = lambda y, k: oval(y, k, k, k, 6)
+    if cord:
+        m.pole([(0, cord, 0), (0, -.002, 0)], [.004, .004], HIDE_D, 3)
+    m.shell([q(0, r * .34), q(-l * .22, r * .70), q(-l * .68, r * .76), q(-l, r * 1.08)], [BELL, lt(BELL, .18), BELL], None, True, True, capcol=BELL_D)
+    m.block((0, -l * 1.04, 0), (r * .5, l * .24, r * .5), BELL_D)
+    m.weigh(0, w)
+    S.add(m, xf.rz(tilt), c)
+
+
+def edda():
+    """Edda, the bell-ringer: broad, forty, wrapped for the night. Grey cape over a long slate coat, a rust scarf wound three times, the white plait and the bedroll."""
+    sc = [(.110, 1.395, -.125), (.166, 1.300, -.205), (.214, 1.185, -.232), (.250, 1.065, -.244), (.276, .945, -.250)]          # both torn ends of the scarf blow from the left shoulder
+    d = dims(.090, .385, .412, .102, .980, 1.140, 1.392, 1.462, .178, 1.316, .248, .228, 14, (-.066, .086, .158, .022), (0, 1.165, -.125), sc, 1.020, .360, .315, .150, coat_open=1,
+             hand_s=1.10, calm=.36, scarf_sim=dict(k=8.0, k2=5.5, damp=2.8, grav=9.8, drag=.9, quad=.28, flut=1.05),
+             hair_1=(.012, 1.520, -.142), hair_2=(.040, 1.430, -.205), hair_3=(.066, 1.335, -.236), hair_4=(.084, 1.235, -.250), hair_tip=(.094, 1.120, -.256),
+             hair_sim=dict(k=14.0, k2=9.0, damp=5.0, grav=9.8, drag=.5, quad=.11, flut=.45, r=.20))
+    rig = Human(d)
+    S = Sculpt()
+    gw, tw = garment_w(rig, .990, .360, split=True), torso_w(rig)
+    T = Sculpt()
+    torso(T, [(.975, .150, .120, .122, 0), (1.020, .143, .116, .118, 0), (1.085, .160, .130, .134, 0), (1.180, .180, .140, .142, -.004), (1.265, .186, .124, .138, -.008), (1.345, .138, .092, .108, -.01), (1.405, .070, .062, .068, -.01)], GREY, gw, 12, 7)
+    # the long coat, dark; a second, shorter and torn layer over it at the sides and behind
+    phs = [10, 28, 48, 70, 92, 114, 136, 158, 180, 202, 224, 246, 268, 290, 312, 332, 350]
+    hem = polar([(8, .420), (40, .385), (90, .360), (140, .350), (180, .345), (220, .350), (270, .360), (320, .385), (352, .420)])
+    K, g = long_coat(rig, gw, 1.022, hem, polar([(8, .200), (45, .270), (90, .308), (140, .308), (180, .285), (220, .308), (270, .308), (315, .270), (352, .200)]), polar([(0, .120), (90, .146), (180, .122), (270, .146)]), phs,
+                     lambda i, p: lt(GREY_D, .10) if i == 6 else (GREY if int(p / 22) % 3 == 0 else GREY_D), fold=.014, seed=31)
+    KC, TC = Cast(K), Cast(T)
+    ph2 = [52, 68, 84, 100, 116, 132, 148, 164, 180, 196, 212, 228, 244, 260, 276, 292, 308]
+    torn = lambda p: .640 - .055 * ((int(p) // 16) % 2) + .030 * math.sin(p * .11) + .10 * float(xf.sm(80, 50, min(p, 360 - p)))
+    L2 = np.zeros((4, len(ph2), 3))
+    for j, a_ in enumerate(ph2):
+        for i in range(4):
+            y = 1.010 + (torn(a_) - 1.010) * i / 3
+            L2[i, j] = KC.ring(a_, y, .012 + .010 * i / 3 + .006 * (j % 2))[0]
+    S.sheet(L2, lambda i, j: GREY if (i + j) % 3 else lt(GREY, .09), .010, inner=dk(GREY_D, .3), w=gw)
+    for s in (1, -1):
+        strap(S, KC, line((s * 12, .985), (s * 13, .43), 7), .034, .008, lt(GREY, .06), .004)
+    S.sheet(skirt(1.020, .112, .56, .178, range(-60, 61, 20), 4, .006, 6), BARK_D, .007, w=garment_w(rig, .985, .54))
+    S.sheet(np.array([[TC.ring(p, y, .006)[0] for p in (-13, -4, 5, 14)] for y in (1.33, 1.25, 1.15, 1.03)]), BARK, .006, ref=(0, 1.2, 0), w=tw)
+    for s in (1, -1):
+        strap(S, TC, [(s * 38, 1.335), (s * 27, 1.265), (s * 18, 1.180), (s * 13, 1.040)], .036, .011, lt(GREY, .10), .005)
+    # belt, two loose ends at the right hip, and the bells
+    strap(S, TC, [(a, 1.022) for a in range(0, 360, 30)], .054, .013, HIDE, .008, closed=True)
+    buckle(S, TC, 2, 1.022, .066, BRASS, {"hips": .5, "spine": .5}, .028)
+    strap(S, KC, line((-62, 1.000), (-70, .690), 6), .036, .008, lt(HIDE, .12), .024)
+    strap(S, KC, line((-88, 1.000), (-112, .760), 6), .034, .008, HIDE, .026)
+    for a_, y, r in ((22, .955, .019), (36, .905, .024), (52, .945, .021), (66, .885, .026), (82, .940, .020), (-30, .940, .021), (-42, .890, .024)):
+        p, n, w_ = KC.ring(a_, y, .030)
+        bell(S, p, r, r * 1.75, {"hips": .70, "coat_%s_1" % ("l" if a_ > 0 else "r"): .30}, cord=1.012 - y, tilt=3 * ((int(a_) // 7) % 3 - 1))
+    S.add(T); S.add(K)
+    # low on the back: the big bedroll, a smaller one under it, both in two straps
+    up_, lo_ = {"spine": .62, "chest": .30, "hips": .08}, {"hips": .70, "spine": .30}
+    roll(S, (-.022, 1.135, -.222), .084, .178, ROLL, STRAP, straps=(-.52, .50), w=up_, n=9)
+    roll(S, (-.022, .985, -.202), .062, .160, ROLL_D, STRAP, straps=(-.55, .55), w=lo_, n=8, spiral=False)
+    for x in (-.114, .066):      # buckles on the straps
+        S.block((x, 1.120, -.312), (.036, .032, .012), BRASS, w=up_)
+        S.block((x, .985, -.270), (.030, .026, .010), BRASS, w=lo_)
+        S.pole([(x, 1.062, -.262), (x, 1.030, -.250)], [.012, .012], STRAP, 4, {"spine": .6, "hips": .4})
+    # trousers and boots
+    breeches(S, rig, [(.88, .100, .098, .108), (.74, .098, .102, .106), (.58, .094, .104, .100), (.47, .094, .106, .098), (.40, .090, .100, .096), (.345, .068, .074, .080), (.300, .052, .056, .060)], GREY_D, (.72, 1.00, .134, .104, .108), KC, dk(GREY_D, .1), jit=.008)
+    laced_boots(S, rig, .295, .058, BOOTC, .055, CREAM_D, CREAM_D, .066, .076, rows=3)
+    # dark sleeve, pale one drawn over the elbow, a bracer that flares at the top
+    for k in "lr":
+        def arm(m):
+            sleeve(m, rig, [(-.036, .034, .044), (.004, .053, .062), (.07, .060, .066), (.19, .062, .068)], GREY_D, 7, None, None, 7, .004)
+            m.shell([oval(-y, a, a * 1.08, a * 1.08, 8, ph=.5) + rnd(4 + i).uniform(-.004, .004, (8, 3)) for i, (y, a) in enumerate(((.192, .052), (.184, .070), (.240, .079), (.300, .074)))], [CAPE_, lt(CAPE_, .05), CAPE_], arm_w(rig))
+            m.shell([oval(-y, a, a * 1.06, a * 1.06, 8, ph=.5) for y, a in ((.292, .060), (.284, .080), (.335, .069), (.434, .054), (.436, .036))], [HIDE_D, HIDE, lt(HIDE, .06), HIDE_D], arm_w(rig))
+            for y, a in ((.375, .0635),):
+                m.shell([oval(-y - e, a + b, (a + b) * 1.06, (a + b) * 1.06, 8, ph=.5) for e, b in ((-.013, -.004), (-.011, .005), (.011, .003), (.013, -.006))], STRAP_D, arm_w(rig))
+            m.shell([oval(-y, r, r * 1.08, r * 1.08, 6, ph=.5) for y, r in ((.420, .038), (.455, .034), (.482, .029))], MITT, arm_w(rig))
+            hand(m, rig, 1.10, MITT)
+        S.add(arm_part(rig, k, arm))
+    # the pale cape, its edge torn into points
+    n = 16
+    ph = [i * 360 / n for i in range(n)]
+    cy = polar([(0, 1.220), (45, 1.170), (90, 1.165), (135, 1.165), (180, 1.185), (225, 1.165), (270, 1.165), (315, 1.170)])
+    cg = np.zeros((4, n, 3))
+    rg = rnd(14)
+    for j, a_ in enumerate(ph):
+        r = math.radians(a_)
+        for i, (y, rx, rz) in enumerate(((1.392, .110, .092), (1.374, .198, .134), (1.318, .262, .172), (None, .292, .206))):
+            f = .008 * (1 if j % 2 else -1) * min(i, 2) * .7
+            yy = cy(a_) - (.034 if j % 2 else -.012) + rg.uniform(-.010, .010) if y is None else y - .012 * math.cos(2 * r) * (i > 1)
+            cg[i, j] = [math.sin(r) * (rx + f), yy, math.cos(r) * (rz + f) - .014]
+    S.sheet(cg, lambda i, j: lt(CAPE_, .16) if i == 0 or (i == 1 and j % 3) else (CAPE_ if (i * 2 + j) % 3 else lt(CAPE_, .08)), .012, closed=True, inner=dk(CAPE_, .45), w=cape_w(rig, 1.34, .62))
+    # the scarf: a loose sling over cape and shoulders, two fat turns round the neck
+    m_ = 16
+    sy = polar([(0, 1.268), (45, 1.268), (90, 1.275), (135, 1.270), (180, 1.300), (225, 1.335), (270, 1.345), (315, 1.310)])
+    sh = np.zeros((4, m_, 3))
+    for j in range(m_):
+        a_ = j * 360 / m_
+        r = math.radians(a_)
+        for i, (y, rx, rz) in enumerate(((1.448, .092, .090), (1.424, .180, .146), (1.376, .246, .188), (None, .280, .212))):
+            f = .010 * (1 if (j + i) % 2 else -1) * min(i, 2)
+            sh[i, j] = [math.sin(r) * (rx + f), (sy(a_) if y is None else y) + (rg.uniform(-.007, .007) if i else 0), math.cos(r) * (rz + f) - .014]
+    S.sheet(sh, lambda i, j: RUSTS if (i * 2 + j) % 3 else lt(RUSTS, .10), .016, closed=True, inner=dk(RUSTS, .4), w=cape_w(rig, 1.36, .50))
+    nk = lambda p: nw(("chest", .5), ("neck", .5))
+    S.torus((0, 1.428, .000), .106, .104, lambda j: .042 + .008 * (j % 2), lambda j, k: RUSTS if (j + k) % 3 else lt(RUSTS, .12), 11, 5, xf.rx(10) @ xf.rz(6), nk, 1.0, 3, .006)
+    S.torus((0, 1.468, -.004), .088, .086, lambda j: .029 + .005 * ((j + 1) % 2), lambda j, k: lt(RUSTS, .06) if (j + k) % 3 else RUSTS_D, 10, 5, xf.rx(9) @ xf.rz(-6), nk, 1.05, 5, .004)
+    A = Sculpt()
+    tail(A, d, (.110, .150, .130), RUSTS, .012, fringe=3, flen=.085, side=(1, .10, -.10), fold=.020, col2=RUSTS_D, rows=8)
+    d2 = dict(d)                      # the second end is shorter, lies under the first and lags behind it
+    for i, o_ in enumerate(((-.030, -.010, .012), (-.050, .010, .020), (-.066, .040, .022), (-.076, .075, .022))):
+        d2["scarf_%d" % (i + 1)] = tuple(np.array(d["scarf_%d" % (i + 1)]) + o_)
+    d2["scarf_tip"] = tuple(np.array(d["scarf_tip"]) + [-.082, .115, .020])
+    tail(A, d2, (.090, .110, .085), RUSTS_D, .011, fringe=0, flen=.075, side=(1, .16, .10), fold=.016, col2=RUSTS, rows=6)
+    S.add(A)
+    hd, o, H = head(S, rig, lin("#D79E80"), lin("#BE7058"), lin("#A39E9B"), H=.238, ear=.74, earup=15, brow_t=1.1, frown=.35, wide=1.02, jaw=1.04, lids=.35, mouth=.15, eye=lin("#4A5560"), neck_r=.054)
+    edda_hair(S, hd, o, H, d)
+    st = dict(hold="one", glider=1, tempo=1.14, stance={"h.y": -.012, "aB.abd": 13, "fB.x": .055, "chest.pitch": 1}, idle={"h.x": .050, "h.roll": 3, "spine.roll": -2, "aL.swing": 2, "aL.abd": 14, "aR.abd": 12, "head.yaw": -4, "head.roll": 2, "fR.x": .10, "fR.z": .06},
+              gait=dict(walk=dict(arm=(0, 24), roll=4, bob=.026, sway=.030, lean=4), run=dict(arm=(4, 40), lean=10, clean=5, roll=4), sprint=dict(lean=17)))
+    return rig, S, st
+
+
+def edda_hair(S, skull, o, H, d):
+    """White hair drawn back in long planes; two twisted strands from the temples meet over the thick plait."""
+    c, lo, hi = WHITE, WHITE_D, lt(WHITE, .16)
+    combed(S, skull, o, H, c, (.46, -.52), lift=(.004, .050, .080, .084, .072, .040))
+    S.blob(o + np.array([.02, .42, -.555]) * H, np.array([.22, .20, .15]) * H, lt(c, .06), 7, 4, {"head": .85, "hair_1": .15}, smooth=False)
+    for s in (1, -1):
+        lock(S, o, H, [(s * .20, .92, .24), (s * .35, .80, .0), (s * .33, .62, -.32), (s * .06 + .02, .46, -.60)], (.12, .20, .20, 0), (.04, .07, .08, 0), (s, .4, -.1), hi if s > 0 else c)
+        lock(S, o, H, [(s * .33, .62, .05), (s * .385, .52, -.16), (s * .26, .40, -.46), (s * .04 + .02, .34, -.60)], (.10, .17, .17, 0), (.04, .06, .07, 0), (s, .2, -.2), lo if s > 0 else hi)
+    P_ = [np.array(d["hair_%d" % i]) for i in (1, 2, 3, 4)] + [np.array(d["hair_tip"])]
+
+    def wf(p):
+        t = min(((np.linalg.norm(p - (P_[i] + (P_[i + 1] - P_[i]) * u)), i + u) for i in range(4) for u in np.linspace(0, 1, 9)), key=lambda a: a[0])[1]
+        w = {"hair_1": 1.0}
+        for i in (1, 2, 3):
+            k = float(xf.sm(i - .5, i + .5, t))
+            if k > 0:
+                w = wmix(w, {"hair_%d" % (i + 1): 1.0}, k)
+        h = float(xf.sm(.35, .02, t))
+        return wmix(w, {"head": 1.0}, h) if h > 0 else w
+    braid(S, [P_[0] + [0, .045, .020]] + P_[1:4] + [P_[4] + [0, .045, 0]], .112, .056, c, wf, 8, .60, None, .9)
+    dr = xf.unit(P_[4] - P_[3])
+    e = P_[4] - dr * .050
+    S.pole([e - dr * .018, e - dr * .004, e + dr * .010, e + dr * .022], [.026, .031, .030, .025], CAPE_, 7, wf)
+    S.clump([e + dr * .012, e + dr * .060, e + dr * .150], [.040, .060, 0], [.030, .044, 0], (.1, .1, -1), hi, wf)
+    S.clump([e + dr * .012, e + dr * .055, e + dr * .120], [.034, .050, 0], [.028, .040, 0], (-.1, .1, 1), c, wf)
+    for x0, x1, y1, z, wd in ((.05, .27, .60, .42, .14), (.01, -.25, .66, .43, .13), (.10, .37, .08, .27, .13), (-.04, -.37, .20, .28, .12)):          # loose at the temples
+        lock(S, o, H, [(x0, 1.05, .20), (x0 * .4 + x1 * .62, .96, .38), (x1, .60 + y1 * .32, z * 1.03), (x1 * 1.05, y1, z)], (.12, .20, wd, 0), (.03, .055, .045, 0), (x1, .5, .9), hi if x1 > 0 else c)
+
+
+# ================================================================== TOR, trapper
+MOSS, MOSS_D = lin("#4C5240"), lin("#383D30")
+TWILL, TWILL_D = lin("#4A4238"), lin("#352F29")
+FOX, FOX_D = lin("#A2572C"), lin("#7C3F22")
+ASH, ASH_D = lin("#A58E6C"), lin("#7C6649")
+THATCH = lin("#54443A")
+WIRE = lin("#A7A19A")
