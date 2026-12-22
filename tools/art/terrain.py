@@ -1,4 +1,5 @@
-"""terrain.glb: the walkable valley in 5 x 5 tiles (Terrain_rc-col). ice.glb: lake plates (IceLake-col) and the tracks that stop."""
+"""terrain.glb: the walkable valley in 4 x 4 tiles (Terrain_rc-col). ice.glb: lake plates (IceLake-col) and the tracks that stop."""
+import heapq
 import math
 import random
 import bpy
@@ -11,9 +12,9 @@ from wo.glb import Glb
 from wo.mesh import Mesh
 from wo.noise import fbm, value, sstep
 
-TARGET = 62500
+TARGET = 35500
 STEP = 1.2
-TILES = 5
+TILES = 4
 
 
 def decimate(verts, faces, target):
@@ -24,6 +25,11 @@ def decimate(verts, faces, target):
     md = ob.modifiers.new("d", "DECIMATE")
     md.ratio = min(1.0, target / sum(len(f) - 2 for f in faces))
     md.use_collapse_triangulate = True
+    # building ground keeps its shape: a corner lost there tilts a floor
+    v = np.asarray(verts)
+    keep = ob.vertex_groups.new(name="keep")
+    keep.add([int(i) for i in np.where(W.level(v[:, 0], v[:, 2], 1.6))[0]], 1.0, "REPLACE")
+    md.vertex_group, md.invert_vertex_group, md.vertex_group_factor = "keep", True, 1.0
     ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
     m2 = ev.to_mesh()
     v = np.empty(len(m2.vertices) * 3)
@@ -65,6 +71,120 @@ def grid(ax, az, hf, jitter=.30, drop=None):
 def face_normals(V, F):
     n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
     return n
+
+
+# where people set out for: the case is played on foot between these, and nobody follows the path to the letter
+GOALS = [(-10, 120), (-104, 67), (-116, 51), (90, -14), (132, 86), (-54, -136), (72, -139), (92, -139), (164, -160), (14, -108), (-100, -84), (-109, -106), (58, -159)]
+
+
+def raster(V, F, n):
+    """Height and slope (as a tangent) of the topmost facet over each whole metre of [-n, n]; bare ice where there is no ground."""
+    H, G = np.zeros((2 * n + 1, 2 * n + 1)), np.zeros((2 * n + 1, 2 * n + 1))
+    nn = face_normals(V, F)
+    g = np.hypot(nn[:, 0], nn[:, 2]) / np.maximum(np.abs(nn[:, 1]), 1e-9)
+    for (a, b, c), t in zip(V[F], g):
+        x0, x1 = max(-n, math.ceil(min(a[0], b[0], c[0]))), min(n, math.floor(max(a[0], b[0], c[0])))
+        z0, z1 = max(-n, math.ceil(min(a[2], b[2], c[2]))), min(n, math.floor(max(a[2], b[2], c[2])))
+        d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+        if x1 < x0 or z1 < z0 or abs(d) < 1e-12:
+            continue
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d
+                w = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d
+                if min(u, w, 1 - u - w) > -1e-6:
+                    y = u * a[1] + w * b[1] + (1 - u - w) * c[1]
+                    if y >= H[x + n, z + n]:
+                        H[x + n, z + n], G[x + n, z + n] = y, t
+    for t in np.linspace(0, 1, 160):   # the trestle's deck
+        x, z = np.round(W.BRIDGE_S + (W.BRIDGE_N - W.BRIDGE_S) * t).astype(int) + n
+        H[x, z], G[x, z] = W.BRIDGE_Y, 0
+    return H, G
+
+
+def desire_lines(V, F, n=198):
+    """Cells on the shortest walkable way between every two goals."""
+    H, G = raster(V, F, n)
+    w = 2 * n + 1
+    ok, y = (G < math.tan(math.radians(46))).ravel().tolist(), H.ravel().tolist()
+    step = [(dx * w + dz, math.hypot(dx, dz)) for dx in (-1, 0, 1) for dz in (-1, 0, 1) if dx or dz]
+    goals = [(x + n) * w + z + n for x, z in GOALS]
+    on = set()
+    for s in goals:
+        dist, came, done, heap, left = {s: 0.0}, {}, set(), [(0.0, s)], set(goals)
+        while heap and left:
+            d, i = heapq.heappop(heap)
+            if i in done:
+                continue
+            done.add(i)
+            left.discard(i)
+            if not (w < i < w * w - w and 0 < i % w < w - 1):
+                continue
+            for o, run in step:
+                j = i + o
+                r = y[j] - y[i]
+                if ok[j] and -1.2 * run < r < .95 * run and d + math.hypot(run, r) < dist.get(j, 1e9):
+                    dist[j], came[j] = d + math.hypot(run, r), i
+                    heapq.heappush(heap, (dist[j], j))
+        for t in goals:
+            while t in came:
+                on.add(t)
+                t = came[t]
+    m = np.zeros(w * w, bool)
+    m[list(on)] = True
+    return m.reshape(w, w)
+
+
+def spread(m, r):
+    """Every cell within r cells of a set one."""
+    out = m.copy()
+    for dx in range(-r, r + 1):
+        for dz in range(-r, r + 1):
+            if dx * dx + dz * dz <= r * r:
+                out |= np.roll(np.roll(m, dx, 0), dz, 1)
+    return out
+
+
+def decide(V, F, lo=43.0, hi=47.0, rounds=90):
+    """A player walks up to 46 degrees. Facets close to that look walkable and then hold a character fast, so none are left inside the valley:
+    each is eased to just under `lo`, or pushed past `hi` when it already belongs to a cliff. Along the ways people take, nothing is a cliff:
+    a splinter of rock that the shortest line clips would hold them just as fast."""
+    V = V.copy()
+    c = V[F].mean(1)
+    inner = W.edge(c[:, 0], c[:, 2]) < -3
+    dr = W.route_field(c[:, 0], c[:, 2])[0]
+    path, face, steep = dr < 5, W.on_scarp(c[:, 0], c[:, 2]), np.zeros(len(F), bool)
+    n = 198
+    pinned = W.level(V[:, 0], V[:, 2]) | (W.route_field(V[:, 0], V[:, 2])[0] < 3.0)
+    at = tuple(np.clip(np.round(c[:, k]).astype(int) + n, 0, 2 * n) for k in (0, 2))
+    t = lambda a: math.tan(math.radians(a))
+
+    def pitch():
+        nn = face_normals(V, F)
+        return np.hypot(nn[:, 0], nn[:, 2]) / np.maximum(np.abs(nn[:, 1]), 1e-9)
+    for go in range(6):
+        near = spread(desire_lines(V, F, n), 2)[at]
+        climbed = near & face & (pitch() > t(30))
+        steep |= climbed                                    # a way up a clean cliff is a fault in the cliff
+        path = (path | (near & ~face)) & ~steep
+        for k in range(rounds):
+            g = pitch()
+            low = (steep & (g < t(54))) | (~path & (g > t(45.8)) & (g < t(hi)) & (k < rounds // 2))
+            bad = np.where(inner & (low | ((g > t(lo)) & ((g < t(hi)) | path) & ~steep)))[0]
+            if not len(bad):
+                break
+            dy, w = np.zeros(len(V)), np.zeros(len(V))
+            for f in bad:
+                i = F[f]
+                y = V[i, 1]
+                to = t(57) if steep[f] else t(hi + .4) if low[f] else t(lo - 2) if path[f] else t(lo - .4)
+                dy[i] += (y - y.mean()) * (min(to / max(g[f], .05), 1.6) - 1)
+                w[i] += 1
+            V[:, 1] += np.where(pinned, 0, dy / np.maximum(w, 1) * 1.1)
+        g = pitch()
+        print("terrain pass %d: %d facets climbed on a cliff, %d left near 46 degrees, %d too steep on a line people take" % (
+            go, int(climbed.sum()), int((inner & (g > t(lo)) & (g < t(hi))).sum()), int((inner & path & (g > t(hi))).sum())))
+    return V
 
 
 def tree_of(*parts):
@@ -119,7 +239,19 @@ def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0):
     rc = P.STONE_COOL + (P.STONE_LIGHT - P.STONE_COOL) * (.5 + .5 * st)[:, None]
     dk = np.clip(.45 - fu[:, 1] * .6 + .25 * value(c[:, 0] / rock_scale, c[:, 2] / rock_scale, 4.0, 12), 0, .7)[:, None]
     rc = rc * (1 - dk) + P.STONE_DARK * dk
-    rc = rc * .82 + P.STONE * .18
+    # provinces: no two stretches of wall are the same rock. Iron-warm, slate, and pale; dark beds run through all of them
+    land = value(c[:, 0], c[:, 2], 62.0, 301) + .35 * value(c[:, 0], c[:, 2], 19.0, 302)
+    warm, slate = sstep(.02, .42, land)[:, None], sstep(-.12, -.50, land)[:, None]
+    rc = rc * (1 - .52 * warm) + P.lin("#9C7C6A") * .52 * warm
+    rc = rc * (1 - .50 * slate) + P.lin("#626C8C") * .50 * slate
+    bed = value(c[:, 1] * 1.0 + 1.6 * value(c[:, 0], c[:, 2], 26.0, 303) * 3, np.zeros(len(c)), 4.2, 304)
+    rc = rc * (1 - .26 * sstep(.25, .55, bed))[:, None] * (1 + .10 * value(c[:, 0] * 7.1, c[:, 1] * 7.7 + c[:, 2] * 6.3, 3.0, 305))[:, None]
+    # rime clings to whatever is not sheer; meltwater has frozen down the steepest clefts
+    rime = (.42 * sstep(.30, .62, fu[:, 1]))[:, None]
+    rc = rc * (1 - rime) + P.SNOW_DEEP * rime
+    seep = sstep(.50, .66, value(c[:, 0], c[:, 2], 7.5, 306)) * sstep(.0, .3, value(c[:, 0], c[:, 2], 45.0, 307)) * sstep(.42, .20, fu[:, 1])
+    seep = (.85 * seep)[:, None]
+    rc = rc * (1 - seep) + P.lin("#8CCBDD") * seep
     A = 1 - strength * (1 - ao)
     tint = P.SHADOW / P.SHADOW.max()
     q = (.6 * (1 - A))[:, None]
@@ -156,7 +288,7 @@ def snow_colour(V):
     sh = np.zeros(len(V))
     L = light.to_sun()
     off = -np.array([L[0], L[2]]) / math.hypot(L[0], L[2])
-    for k, r, hh in (("spruce_a", 2.6, 8), ("spruce_b", 2.3, 6), ("spruce_c", 1.5, 3), ("birch_a", 1.6, 6), ("birch_b", 1.4, 5), ("birch_c", 1.2, 4)):
+    for k, r, hh in (("spruce_a", 2.8, 8), ("spruce_b", 2.6, 6), ("spruce_c", 1.9, 6), ("birch_a", 1.6, 6), ("birch_b", 1.4, 5), ("birch_c", 1.2, 4), ("pine_a", 2.0, 4), ("_fringe", 2.6, 6)):
         for tx, tz, _, sc, _ in PL.scatter().get(k, []):
             near = np.where((np.abs(x - tx) < 14) & (np.abs(z - tz) < 14))[0]
             if not len(near):
@@ -181,6 +313,7 @@ def build_terrain(path):
     V, F = grid(ax, ax, W.height, drop=lambda x, z: W.lake_sd(x, z) < -7)
     print("terrain source tris", len(F))
     V, F = decimate(V, F, TARGET)
+    V = decide(V, F)
     fn = face_normals(V, F)
     vn = np.zeros_like(V)
     for k in range(3):

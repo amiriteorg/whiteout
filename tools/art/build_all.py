@@ -38,7 +38,15 @@ for n in st.STRUCTURES:
 cp = importlib.import_module("camp")
 for n in cp.CAMP:
     step(n, lambda: cp.build(n, mp(n)))
+an = importlib.import_module("ancient")
+for n in an.BUILD:
+    step(n, lambda: an.build(n, mp(n)))
 step("terrain", lambda: importlib.import_module("terrain").build(mp("terrain"), mp("ice")))
+step("wayside", lambda: importlib.import_module("roadside").wayside(mp("wayside"), mp("terrain")))
+step("lone", lambda: importlib.import_module("roadside").lone(mp("lone"), mp("terrain")))
+step("fringe", lambda: importlib.import_module("roadside").fringe(mp("fringe"), mp("terrain")))
+step("falls", lambda: importlib.import_module("falls").build_falls(mp("falls"), mp("terrain")))
+step("ice_arch", lambda: importlib.import_module("falls").build_arch(mp("ice_arch"), mp("terrain")))
 step("outer", lambda: importlib.import_module("outer").build(mp("outer")))
 step("backdrop", lambda: importlib.import_module("backdrop").build(mp("backdrop")))
 step("layout", lambda: importlib.import_module("layout").build(MODELS, os.path.join(META, "valley_layout.json")))

@@ -9,12 +9,16 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 A = os.path.join(ROOT, "game", "assets")
-STRUCT = ["lodge", "cabin", "hamlet_house_a", "hamlet_house_b", "storage_office", "pier", "boat", "trestle", "arch", "relay_station", "relay_mast", "observatory", "pass_gate"]
-TREES = ["spruce_a", "spruce_b", "spruce_c", "birch_a", "birch_b", "birch_c"]
-KIT = TREES + [t + "_lod" for t in TREES] + ["rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "shrub_a", "berry_a", "grass_tuft", "fence", "rail_fence", "crate",
+STRUCT = ["lodge", "cabin", "hamlet_house_a", "hamlet_house_b", "storage_office", "pier", "boat", "trestle", "arch", "relay_station", "relay_mast", "observatory", "sanctuary", "eyrie", "pass_gate"]
+TREES = ["spruce_a", "spruce_b", "spruce_c", "birch_a", "birch_b", "birch_c", "pine_a", "trunk_a", "sapling_a"]
+PLANTS = ["rushes_a", "heather_a", "branch_a", "moss_a", "reeds_a", "willow_a"]      # the _lod of these is a hint of a few triangles
+KIT = TREES + [t + "_lod" for t in TREES + PLANTS] + PLANTS + ["rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "shrub_a", "berry_a", "grass_tuft", "fence", "rail_fence", "crate",
                                             "barrel", "woodpile", "lantern", "banner", "scarf_branch"]
+ANCIENT = ["bloom", "shard", "seal_door", "perch"]          # put down by the game or by the layout, one at a time
+RUINS = ["sanctuary", "eyrie"]
 PROPS = ["journal", "ledger", "radio", "tape", "satchel", "map_note", "crystal_prism"]
-WORLD = {"terrain": "terrain.py", "ice": "terrain.py", "outer": "outer.py", "backdrop": "backdrop.py", "tent": "camp.py", "firepit": "camp.py"}
+BOTANY = [k for k in KIT if k.split("_")[0] in ("spruce", "pine", "trunk", "sapling", "rushes", "heather", "branch", "moss", "reeds", "willow", "shrub", "berry", "grass")]
+WORLD = {"terrain": "terrain.py", "ice": "terrain.py", "outer": "outer.py", "backdrop": "backdrop.py", "wayside": "roadside.py", "lone": "roadside.py", "fringe": "roadside.py", "falls": "falls.py", "ice_arch": "falls.py", "tent": "camp.py", "firepit": "camp.py"}
 MATS = ["painterly.gdshader", "ice.gdshader", "backdrop.gdshader", "sky.gdshader", "paint.tres", "snow_terrain.tres", "character.tres", "spruce.tres", "birch.tres", "grass.tres",
         "ice.tres", "backdrop.tres", "winter_environment.tres", "winter_light.tscn"]
 LAYOUT = "game/public_content/world_metadata/valley_layout.json"
@@ -53,10 +57,10 @@ def sha(p):
 def main():
     base = {"creator": "WHITEOUT world_art, procedural geometry written for this project", "licence": "Original work, owned by the project", "source": None}
     files = []
-    for n in list(WORLD) + STRUCT + KIT + PROPS:
+    for n in list(WORLD) + STRUCT + KIT + PROPS + ANCIENT:
         p = os.path.join(A, "models", n + ".glb")
         g = gltf(p)
-        gen = WORLD.get(n) or ("structures.py" if n in STRUCT else "kit.py")
+        gen = WORLD.get(n) or ("ancient.py" if n in RUINS else "structures.py" if n in STRUCT else "ancient.py" if n in ANCIENT else "botany.py" if n in BOTANY else "kit.py")
         files.append({"id": n, "path": "game/assets/models/%s.glb" % n, "generator": "tools/art/" + gen, **base, "sha256": sha(p), "bytes": os.path.getsize(p),
                       "triangles": triangles(g), "materials": len({pr.get("material") for q in drawn(g) for pr in g["meshes"][q["mesh"]]["primitives"]}),
                       "material_override": "res://assets/materials/%s.tres" % material_for(n)})

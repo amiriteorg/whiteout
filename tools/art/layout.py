@@ -6,10 +6,13 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import placement as PL
+import wilds
 from wo import world as W
 from wo.gltf_read import load_tris
 from kit import COLLIDERS, KIT
 
+FOOT = {"grass_tuft": .12, "shrub_a": .30, "berry_a": .28, "willow_a": .32, "heather_a": .30, "rushes_a": .18, "reeds_a": .20, "moss_a": .40, "branch_a": .9, "sapling_a": .3,
+        "spruce_a": .35, "spruce_b": .35, "spruce_c": .25, "birch_a": .2, "birch_b": .2, "birch_c": .2, "pine_a": .5, "trunk_a": .5, "rock_a": .9, "rock_b": .6, "rock_c": .4}
 R3 = lambda v: round(float(v), 3)
 
 
@@ -21,9 +24,15 @@ def build(models, path):
         h = tree.ray_cast(Vector((x, 400, z)), Vector((0, -1, 0)))
         y = h[0].y if h[0] is not None else float(W.height(x, z))
         return max(y, 0.0) if W.lake_sd(x, z) < 6 else y
-    static = []
+
+    def low(x, z, rad):
+        """Lowest ground under a plant's footprint, so nothing floats on a slope."""
+        y = ground(x, z)
+        return max(y - .30, min([y] + [ground(x + rad * math.cos(a), z + rad * math.sin(a)) for a in (0, 1.57, 3.14, 4.71)])) if rad else y
+    static = [{"model": m, "pos": [0, 0, 0], "yaw": 0, "scale": 1.0} for m in PL.WORLD_SPACE]
     for m, (x, z, yaw, y, *_) in PL.STATIC.items():
         static.append({"model": m, "pos": [R3(x), R3(ground(x, z) if y is None else y), R3(z)], "yaw": R3(yaw), "scale": 1.0})
+    static += [{"model": "perch", "pos": [R3(x), R3(ground(x, z)), R3(z)], "yaw": R3(yaw), "scale": 1.0} for x, z, yaw in PL.PERCHES]
     base = {s["model"]: s["pos"][1] for s in static}
     lm = {}
     for k, (x, z, y) in W.PLACES.items():
@@ -38,11 +47,15 @@ def build(models, path):
         q = r[max(0, i - 12)]
         yaw = math.atan2(q[0] - x, q[1] - z) if not b else PL.BRIDGE_YAW + math.pi
         en.append([R3(x), R3(W.BRIDGE_Y if b else ground(x, z)), R3(z), R3(yaw)])
-    sc = {}
+    sc, props = {}, {}
     for k in list(KIT):
         if k.endswith("_lod") or k not in PL.scatter():
             continue
-        sc[k] = {"collider": COLLIDERS.get(k), "items": [[R3(x), R3(ground(x, z) + dy * s), R3(z), R3(yaw % (2 * math.pi)), R3(s)] for x, z, yaw, s, dy in PL.scatter()[k]]}
+        if k in PL.MERGED:        # drawn and solid through wayside.glb; the key stays so older readers find nothing rather than fail
+            props[k] = [[R3(x), R3(ground(x, z)), R3(z), R3(yaw % (2 * math.pi)), R3(s)] for x, z, yaw, s, _ in PL.scatter()[k]]
+            sc[k] = {"collider": None, "items": []}
+            continue
+        sc[k] = {"collider": COLLIDERS.get(k), "items": [[R3(x), R3(max(low(x, z, FOOT.get(k, 0) * s) + dy * s, ground(x, z) - .33)), R3(z), R3(yaw % (2 * math.pi)), R3(s)] for x, z, yaw, s, dy in PL.scatter()[k]]}
         if k + "_lod" in KIT:
             sc[k]["lod"] = k + "_lod"
     out = {"version": 2, "bounds": W.BOUND, "spawns": [[R3(x), R3(ground(x, z)), R3(z), R3(math.pi)] for x, z in PL.SPAWNS],
@@ -50,18 +63,18 @@ def build(models, path):
            "updrafts": [[R3(x), R3(ground(x, z)), R3(z), r, h] for x, z, r, h in PL.UPDRAFTS],
            "wildlife": {k: [[R3(x), R3(ground(x, z)), R3(z), r] for x, z, r in v_] for k, v_ in PL.WILDLIFE.items()},
            "routes": {n: [[R3(p[0]), R3(ground(p[0], p[1])), R3(p[1])] for p in W.route(n, 4.0)] for n in W.ROUTES},
-           "static": static, "scatter": sc}
+           **wilds.build(ground), "static": static, "props": props, "scatter": sc}
     with open(path, "w") as fh:
         fh.write(dump(out))
     n = {k: len(s["items"]) for k, s in sc.items()}
-    print("scatter", n, "trees", sum(c for k, c in n.items() if k[:6] in ("spruce", "birch_")), "tufts+shrubs", sum(n.get(k, 0) for k in ("grass_tuft", "shrub_a", "berry_a")))
+    print("scatter", n, "trees", sum(c for k, c in n.items() if k[:6] in ("spruce", "birch_", "pine_a", "trunk_", "saplin")), "tufts+shrubs", sum(n.get(k, 0) for k in ("grass_tuft", "shrub_a", "berry_a")))
     return sum(n.values())
 
 
 def dump(o):
     """Compact JSON with one placement per line-group, stable for diffs."""
     s = json.dumps(o, separators=(",", ":"))
-    for k in ("landmarks", "spots", "enemies", "updrafts", "wildlife", "routes", "static", "scatter"):
+    for k in ("landmarks", "spots", "enemies", "updrafts", "wildlife", "routes", "revision", "seals", "guardian", "nest", "perches", "memories", "secrets", "manta_path", "walker_path", "serpent_path", "moth_trails", "wildlife_new", "static", "props", "scatter"):
         s = s.replace('"%s":' % k, '\n"%s":' % k, 1)
     for k in o["scatter"]:
         s = s.replace('"%s":{"collider"' % k, '\n"%s":{"collider"' % k, 1)

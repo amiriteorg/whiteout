@@ -8,7 +8,7 @@ uniform vec3 ground : source_color = vec3(0.71, 0.71, 0.86);
 uniform vec3 cloud_lit : source_color = vec3(1.0, 0.82, 0.78);
 uniform vec3 cloud_shade : source_color = vec3(0.80, 0.68, 0.82);
 uniform vec3 sun_col : source_color = vec3(1.0, 0.95, 0.82);
-uniform vec3 to_sun = vec3(-0.83, 0.33, -0.44);
+uniform vec3 to_sun = vec3(-0.80661, 0.40674, -0.42888);
 uniform float cloud_amount = 1.0;
 
 float h21(vec2 p) {

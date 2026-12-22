@@ -6,7 +6,7 @@ from wo.glb import Glb
 from wo.noise import fbm, value, sstep
 import terrain as T
 
-TARGET = 10900
+TARGET = 5600
 FAR = 1540.0
 
 
@@ -99,7 +99,7 @@ def build(path):
     f = f * (W.dist_poly(px, pz, c)[0] > 16)
     # inside the reach of play the game grows real trees (game/scripts/world/wilds.gd); these spikes are only for the horizon
     f = f * (np.hypot(px, pz) > 790)
-    idx = np.where(r.uniform(0, 1, len(px)) < f * .30)[0][:1000]
+    idx = np.where(r.uniform(0, 1, len(px)) < f * .30)[0][:800]
     tp, tn, tc = [], [], []
     for i in idx:
         hit = tree.ray_cast(Vector((px[i], 500, pz[i])), Vector((0, -1, 0)))

@@ -103,6 +103,23 @@ class Convex:
     def dist(self, q):
         return max(n[0] * q[0] + n[1] * q[1] + n[2] * q[2] - o for n, o in self.p)
 
+    def ray(self, o, d):
+        """True when a ray from o along d meets this solid."""
+        a, b = 0.0, 1e9
+        for n, k in self.p:
+            den = n[0] * d[0] + n[1] * d[1] + n[2] * d[2]
+            s = k - n[0] * o[0] - n[1] * o[1] - n[2] * o[2]
+            if abs(den) < 1e-12:
+                if s < 0:
+                    return False
+            elif den > 0:
+                b = min(b, s / den)
+            else:
+                a = max(a, s / den)
+            if a > b:
+                return False
+        return True
+
     def top_at(self, x, z, y0):
         """Highest surface point under (x, y0, z), or None."""
         if not (self.lo[0] <= x <= self.hi[0] and self.lo[2] <= z <= self.hi[2]):
@@ -127,15 +144,15 @@ def main():
     L = json.load(open(os.path.join(ROOT, M.LAYOUT)))
     G = {}
     print("1. files, node names, budgets")
-    budget = {"ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 64000, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, "pier": 1500, "boat": 1500,
+    budget = {"falls": 8000, "ice_arch": 5000, "wayside": 16000, "lone": 9000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 64000, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, "pier": 1500, "boat": 1500,
               **{k: 450 for k in M.TREES}, **{k + "_lod": 90 for k in M.TREES}, **{k: 200 for k in ("rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "fence", "crate", "lantern")},
               "grass_tuft": 24}
-    missing = [k for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS if not os.path.exists(os.path.join(models, k + ".glb"))]
-    ok(not missing, "all %d contract models exist%s" % (len(M.WORLD) + len(M.STRUCT) + len(M.KIT) + len(M.PROPS), (" missing: %s" % missing) if missing else ""))
+    missing = [k for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS + M.ANCIENT if not os.path.exists(os.path.join(models, k + ".glb"))]
+    ok(not missing, "all %d contract models exist%s" % (len(M.WORLD) + len(M.STRUCT) + len(M.KIT) + len(M.PROPS) + len(M.ANCIENT), (" missing: %s" % missing) if missing else ""))
     if missing:
         return
     over, bad_mat, multi, nocol = [], [], [], []
-    for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS:
+    for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS + M.ANCIENT:
         g = G[k] = Glb(os.path.join(models, k + ".glb"))
         t = M.triangles(g.g)
         if t > budget.get(k, 1500):
@@ -159,6 +176,16 @@ def main():
     ok(16 <= len(tn) <= 25 and all(n.startswith("Terrain_") and n.endswith("-col") for n in tn), "terrain has %d Terrain_*-col tiles" % len(tn))
     ok(any(n["name"] == "IceLake-col" for n in G["ice"].g["nodes"]), "ice.glb has IceLake-col")
     ok(all(not n["name"].endswith(("-col", "-colonly", "-convcolonly")) for k in ("outer", "backdrop") for n in G[k].g["nodes"]), "outer and backdrop have no colliders")
+    # the pieces the game puts down itself
+    box = lambda k: [f(p[i] for n in M.drawn(G[k].g) for p in G[k].tris(n)[0]) for f in (min, max) for i in range(3)]
+    b, hulls = box("bloom"), lambda k: [n["name"] for n in G[k].g["nodes"] if n["name"].endswith("-convcolonly")]
+    ok(abs(b[3] - b[0] - 5) < .35 and abs(b[4] - 2.2) < .1 and abs(b[0] + b[3]) < .2 and not hulls("bloom"), "bloom is %.2f m wide, %.2f m high, centred, without a collider" % (b[3] - b[0], b[4]))
+    ok(M.triangles(G["shard"].g) == 40 and not hulls("shard"), "shard is one crystal of 40 triangles")
+    d = {n["name"]: n for n in G["seal_door"].g["nodes"]}
+    kids = {k: [G["seal_door"].g["nodes"][c]["name"] for c in d.get(k, {}).get("children", [])] for k in ("Left", "Right")}
+    ok(all(len(v) == 1 and v[0].endswith("-convcolonly") for v in kids.values()) and d["Left"]["translation"] == [-1.8, 0, 0] and d["Right"]["translation"] == [1.8, 0, 0],
+       "seal_door has Left and Right on their hinges at x = -1.8 and 1.8, each with its own collider")
+    ok(len(hulls("perch")) >= 1, "perch has colliders")
     nc = [k for k in M.STRUCT if not any(n["name"].endswith("-convcolonly") for n in G[k].g["nodes"])]
     ok(not nc, "every structure has -convcolonly boxes %s" % (nc or ""))
     bad = [f["path"] for f in man["files"] if not os.path.exists(os.path.join(ROOT, f["path"])) or M.sha(os.path.join(ROOT, f["path"])) != f["sha256"]]
@@ -347,7 +374,32 @@ def main():
                 bad.append((lx, lz, w or "npc_runa"))
     ok(not bad, "lodge approach open 1.1 m or more past both sides of the steps %s" % (bad[:4] or ""))
 
-    print("6. containment on foot")
+    print("6. sealed places")
+    for name, inside, r in (("sanctuary", [(0, 1.4, 1.5), (-2.4, 3.6, -1.0), (2.6, .9, 2.6), (0, 4.6, 3.0)], 13), ("eyrie", [(0, 1.5, 0), (0, 1.4, 4.6), (-4.0, 5.6, 1.0), (3.2, 2.0, -3.4)], 17)):
+        s = next(q for q in L["static"] if q["model"] == name)
+        X = lambda q: (s["pos"][0] + math.cos(s["yaw"]) * q[0] + math.sin(s["yaw"]) * q[2], s["pos"][1] + q[1], s["pos"][2] - math.sin(s["yaw"]) * q[0] + math.cos(s["yaw"]) * q[2])
+        here = [c for m, c in solids if m == name]
+        x, y, z, yaw = L["seals"][name]
+        for n in G["seal_door"].g["nodes"]:
+            if n["name"] in ("Left", "Right"):
+                h, t = G["seal_door"].g["nodes"][n["children"][0]], n["translation"][0]
+                here.append(Convex(*G["seal_door"].tris(h), (x + math.cos(yaw) * t, y, z - math.sin(yaw) * t), yaw))
+        N, out = 9000, []
+        for p0 in inside:
+            o = X(p0)
+            if any(c.dist(o) < 0 for c in here):
+                out.append(("start inside a wall", p0))
+            for i in range(N):
+                dy = 1 - 2 * (i + .5) / N
+                a = i * 2.399963
+                k = math.sqrt(1 - dy * dy)
+                d = (k * math.cos(a), dy, k * math.sin(a))
+                if not any(c.ray(o, d) for c in here):
+                    out.append((p0, tuple(round(v, 2) for v in d)))
+        ok(not out, "%s: %d rays from inside, none finds a way out with the doors shut %s" % (name, N * len(inside), out[:3] or ""))
+        ok(reach([*X((0, .5 if name == "sanctuary" else .3, 0))], False), "%s: its room can be walked into with the doors open" % name)
+
+    print("7. containment on foot")
     # the player's own rule: every place stood on is at most 46 deg steep, and no rise along the way is steeper either.
     # Sampled every 0.75 m so a narrow ramp through the cliffs is found.
     st, H = .75, {}
@@ -373,6 +425,60 @@ def main():
                 seen.add(k)
                 todo.append(k)
     ok(not esc, "no walkable way past the 200 m boundary %s" % (("escapes near %s" % sorted(set(esc))[::max(1, len(set(esc)) // 8)]) if esc else "(%d m2 reachable)" % (len(seen) * st * st)))
+
+    print("8. the ancient wilds")
+    trees = [(i[0], i[2]) for k, v in L["scatter"].items() if k in M.TREES for i in v["items"]]
+    tree = lambda x, z: min(math.hypot(a - x, b - z) for a, b in trees)
+    top = lambda x, z: max([surf(x, z)[0] if surf(x, z) else 0] + [t for _, s in near(x, z) for t in [s.top_at(x, z, 999)] if t is not None])
+    ok(L.get("revision") == 3 and set(L["seals"]) == {"sanctuary", "eyrie"}, "revision 3, two seals")
+    P, bad = L["perches"], []
+    placed = sorted((s["pos"], s["yaw"]) for s in L["static"] if s["model"] == "perch")
+    for i, (x, y, z, yaw) in enumerate(P):
+        around = [surf(x + 2.5 * math.cos(a), z + 2.5 * math.sin(a)) for a in (0, .8, 1.6, 2.4, 3.1, 3.9, 4.7, 5.5)]
+        out = (x + 1.6 * math.sin(yaw), 0, z + 1.6 * math.cos(yaw))
+        if max(q[1] for q in around) > 16 or abs(surf(x, z)[0] - y) > .05:
+            bad.append((i, "uneven", round(max(q[1] for q in around))))
+        if tree(x, z) < 5:
+            bad.append((i, "tree at", round(tree(x, z), 1)))
+        if not reach((out[0], surf(out[0], out[2])[0], out[2]), False):
+            bad.append((i, "not reachable on foot"))
+    ok(len(P) == 6 and placed == sorted((p[:3], p[3]) for p in P) and not bad, "6 perches stand on open, even ground and can be walked to %s" % (bad or ""))
+    bad = []
+    for k in ("lake_edge", "woods", "relay", "sanctuary"):
+        m = L["memories"][k]
+        n = sum(math.dist(a, b) for a, b in zip(m, m[1:]))
+        if not 12 <= n <= 30:
+            bad.append((k, "length", round(n, 1)))
+        for i, (x, y, z) in enumerate(m):
+            f = floor(x, z, y + .1)
+            if f is None or abs(f - y) > .12 or blocked(x, f, z, .3):
+                bad.append((k, i, "blocked by %s" % blocked(x, f, z, .3) if f is not None else "no floor"))
+            if i and abs(y - m[i - 1][1]) > math.hypot(x - m[i - 1][0], z - m[i - 1][2]) * .9:
+                bad.append((k, i, "too steep"))
+        if not reach(m[0], False) or not reach(m[-1], False):
+            bad.append((k, "ends not reachable"))
+    ok(set(L["memories"]) == {"lake_edge", "woods", "relay", "sanctuary"} and not bad, "4 memories are lines of 12 to 30 m that can be walked %s" % (bad or ""))
+    bad = [(i, blocked(x, y, z, .3), None if floor(x, z, y) is None else round(floor(x, z, y) - y, 2)) for i, (x, y, z) in enumerate(L["secrets"]) if floor(x, z, y) is None or abs(floor(x, z, y) - y) > .3 or blocked(x, y, z, .3)]
+    print("  note  secrets with a short walk from a path: %s; the others need wings or a longer way round" % ([i for i, p in enumerate(L["secrets"]) if reach(p, False)]))
+    ok(len(L["secrets"]) == 6 and not bad, "6 secrets, each with a floor under it and room to stand %s" % (bad or ""))
+
+    def loop(k, step=2.0):
+        p = L[k]
+        for a, b in zip(p, p[1:] + p[:1]):
+            n = max(1, int(math.dist(a, b) / step))
+            for i in range(n):
+                yield [a[j] + (b[j] - a[j]) * i / n for j in range(3)]
+    low = min(y - max(top(x + dx, z + dz) for dx in (-7, 0, 7) for dz in (-7, 0, 7)) for x, y, z in loop("manta_path", 4))
+    ok(low > 8, "manta path clears ground, trees' height aside, and buildings by %.1f m over its whole span" % low)
+    w = [(tree(x, z), surf(x, z)[1], abs(surf(x, z)[0] - y)) for x, y, z in loop("walker_path")]
+    ok(min(q[0] for q in w) > 2.5 and max(q[1] for q in w) < 35 and max(q[2] for q in w) < .8, "walker path: nearest tree %.1f m, steepest ground %.0f deg, off the ground by at most %.2f m between points" % (
+        min(q[0] for q in w), max(q[1] for q in w), max(q[2] for q in w)))
+    bad = [(round(x), round(z)) for x, y, z in loop("serpent_path") if not ice.at(x, z) or y > -4 or (ground.at(x, z) and ground.at(x, z)[0] > y)]
+    ok(not bad, "serpent path stays under the ice of the big lake %s" % (bad[:4] or ""))
+    bad = [(k, i, round(y - surf(x, z)[0], 1)) for k in ("relay", "archive", "pass") for i, (x, y, z) in enumerate(L["moth_trails"][k]) if not .7 < y - surf(x, z)[0] < 3 or any(s.dist((x, y, z)) < .15 for _, s in near(x, z))]
+    ok(set(L["moth_trails"]) == {"relay", "archive", "pass"} and not bad, "3 moth trails run at head height with nothing in the way %s" % (bad[:4] or ""))
+    bad = [(k, i) for k, v in L["wildlife_new"].items() for i, (x, y, z, r) in enumerate(v) if abs(surf(x, z)[0] - y) > .05 or surf(x, z)[1] > 25]
+    ok(set(L["wildlife_new"]) == {"musk_ox", "ptarmigan", "elk", "lynx"} and not bad, "4 new kinds of wildlife have ground %s" % (bad or ""))
 
     print("\n%s: %d failed" % ("FAILED" if FAIL else "PASSED", len(FAIL)))
     sys.exit(1 if FAIL else 0)
