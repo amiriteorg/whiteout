@@ -1,7 +1,7 @@
 """Every human clip. Gaits are computed from speed; everything else is keyed poses with overlap.
 Shorthand in key dicts: aL aR aB = arm left/right/both, lL.. = leg, fL.. = foot, hL.. = hand target, h = hips."""
 import numpy as np
-from . import xf, combat, feats
+from . import xf, combat, feats, elder
 from .pose import Curves, evaluate
 
 RIDE_H = .80          # metres: the hips bone in every riding clip, straight above the root, whoever rides
@@ -573,6 +573,8 @@ def make(rig, st):
         P, t = C["land_hard"][:2]
         P["muzzle.w"] = xf.sm(.0, .06, t) * (1 - xf.sm(.60 * t[-1], .95 * t[-1], t))
         P["muzzle.pitch"], P["muzzle.yaw"] = np.full(P.F, 6.0), np.full(P.F, -52.0)
+    if st.get("staff"):
+        elder.clips(rig, st, C, B, add, keyed)
     # style overrides, e.g. the warden always carries the lance upright
     ov = st.get("override")
     if ov:

@@ -1,10 +1,10 @@
 #!/bin/bash
 # The review images of the adventure's people, weapons and clips: docs/captures/adventure/people-*.jpg, taken from the shipped GLBs.
-#   capture/adventure.sh [weapons,upper,moves,orm,edda,wings]   what to redo; everything when nothing is named
+#   capture/adventure.sh [weapons,upper,moves,orm,lantern,edda,tor,wings]   what to redo; everything when nothing is named
 set -e
 cd "$(dirname "$0")/.."
 R=$(cd ../../.. && pwd); M=$R/game/assets/models; O=$R/docs/captures/adventure; T=$(mktemp -d)
-WHAT=",${1:-weapons,upper,moves,orm,edda,wings},"
+WHAT=",${1:-weapons,upper,moves,orm,lantern,edda,tor,wings},"
 P4=scout,tracker,courier,ranger
 on() { [[ "$WHAT" == *",$1,"* ]]; }
 shoot() { python3 capture/shots.py "$M" "$@" | grep -v "^shot" || true; }
@@ -32,5 +32,15 @@ if on moves; then     # the whole body, and the four ways to steer the glider
   magick "$T"/scout_{a,b}.png -append "$T/a.png"; jpg "$T/a.png" 1500 clips-mantle-stagger-open
   shoot "$T" "rows:glide+glide_l+glide_r+glide_dive+glide_flare:side:a,rows:glide+glide_l+glide_r+glide_dive+glide_flare:back:b" tracker
   magick "$T"/tracker_{a,b}.png +append "$T/a.png"; jpg "$T/a.png" 2000 clips-flight
+fi
+turn() {              # front, three quarters, back and face
+  shoot "$T" close,face $1; magick "$T"/close_$1_{f,q,b}.png "$T"/face_$1_q.png -resize x900 +append "$T/a.png"; jpg "$T/a.png" 2000 $1
+}
+if on orm; then
+  turn orm
+  shoot "$T" "rows:lean+point+lift_lamp+laugh+sit_fire:side:a,rows:lean+point+lift_lamp+laugh+sit_fire:fq:b,rows:idle+walk+run+talk+talk_b+downed:fq:c" orm
+  magick "$T"/orm_{a,b}.png +append "$T/a.png"; jpg "$T/a.png" 2000 clips-orm
+  jpg "$T/orm_c.png" 1500 clips-orm-common
+  shoot "$T" "arms,zoom:idle@0:20:-.42/1.72/.24:.62" orm; magick "$T/arm_lamp_staff.png" \( "$T/zoom_orm.png" -resize x420 \) +append "$T/a.png"; jpg "$T/a.png" 1900 lamp-staff
 fi
 rm -rf "$T"

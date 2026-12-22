@@ -626,52 +626,55 @@ def d20():
 
 
 # ------------------------------------------------------------------ Orm's lamp
-LAMP_BUTT = -1.08        # metres from the fist down to the ground
+LAMP_BUTT = -1.12        # metres from the fist down to the ground
 
 
 def lamp_staff():
-    """A crooked birch with a storm lantern hanging from its bend. The lantern turns on its own bone."""
+    """The Wayfarer's staff: crooked birch, a ring of birch bound with leather at its head, and the amber stone that hangs in it on its own bone."""
     x, z = SEAT[0], SEAT[2]
-    hang = np.array([x, .690, z + .190])
-    sk = Skel([("root", None), ("lantern", "root")], {"root": (0, 0, 0), "lantern": hang})
+    c, R0 = np.array([x, .672, z]), .134                       # the ring, seen full from the front
+    hang = c + [.006, R0 - .020, 0]
+    sk = Skel([("root", None), ("stone", "root")], {"root": (0, 0, 0), "stone": hang})
     S = Sculpt()
-    R, L = {"root": 1.0}, {"lantern": 1.0}
-    p = [(x, LAMP_BUTT, z), (x + .008, -.80, z + .006), (x - .006, -.48, z - .008), (x, -.12, z), (x, .10, z), (x - .006, .36, z - .012), (x + .004, .58, z - .022), (x + .002, .72, z - .006), (x, .800, z + .052), (x, .815, z + .125), (x, .775, z + .185), (x, .735, z + .200)]
-    birch(S, p, [.0145, .0170, .0180, .0175, .0175, .0180, .0185, .0175, .0165, .0150, .0125, .0090], 9, 7, R)
-    S.pole([(x, LAMP_BUTT - .012, z), (x, LAMP_BUTT + .050, z)], [.013, .0205], STEEL_D, 6, R)
-    for a, b in (((x + .003, .56, z - .022), (.055, .085, -.030)), ((x, .70, z - .008), (-.035, .075, -.045))):      # broken twigs
-        a = np.array(a)
-        S.pole([a, a + np.array(b) * .55, a + np.array(b)], [.010, .007, .0035], BIRCH_D, 5, R)
-    wrap(S, (x, -.105, z), (x, .090, z), .0205, HIDE_D, 7, R, 6)
-    for y in (.108, -.123):
-        S.pole([(x, y - .008, z), (x, y + .008, z)], [.0235] * 2, EMBER, 7, R)
-    # a knot of small things he has been given: ribbon, a bell, a key
-    S.sheet(np.array([[[x + .018, .520, z - .034], [x + .020, .520, z + .000]], [[x + .034, .440, z - .040], [x + .038, .436, z - .006]], [[x + .028, .355, z - .046], [x + .034, .345, z - .014]], [[x + .044, .275, z - .036], [x + .046, .290, z - .016]]]), lin("#54627E"), .003, ref=(0, .4, 0), top=True, w=R)
-    S.pole([(x - .018, .515, z - .02), (x - .030, .475, z - .016)], [.0025, .0025], CORD, 4, R)
-    S.pole([(x - .030, .478, z - .016), (x - .030, .462, z - .016), (x - .030, .440, z - .016)], [.006, .012, .017], BRASS, 6, R)
-    # the lantern: ring, bail, roof, glass, base
-    h = hang
-    S.torus(h + [0, .018, 0], .014, .014, .0035, STEEL_D, 7, 4, xf.rx(90), L)
-    S.pole([h + [.052, -.110, 0], h + [.056, -.050, 0], h + [.030, -.006, 0], h + [0, .004, 0], h + [-.030, -.006, 0], h + [-.056, -.050, 0], h + [-.052, -.110, 0]], [.0038] * 7, STEEL_D, 4, L, up=(0, 0, 1))
-    ring = lambda y, r, n=6: np.stack([np.sin((np.arange(n) + .5) * 2 * math.pi / n) * r, np.full(n, float(y)), np.cos((np.arange(n) + .5) * 2 * math.pi / n) * r], 1) + h
-    S.shell([ring(-.030, .012), ring(-.040, .026), ring(-.058, .030), ring(-.066, .026), ring(-.092, .066), ring(-.104, .068)], [STEEL_D, STEEL, STEEL_D, STEEL, STEEL_D], L, True, True)
-    s0 = len(S.f)
-    S.shell([ring(-.104, .045), ring(-.155, .052), ring(-.216, .045)], [lin("#F6C98A"), lin("#F2A65A")], L, False, False)
-    for i in range(s0, len(S.f)):
-        a, b, c, d = S.f[i]
-        S.f[i] = (a, b, [.80] * len(a), d)
-    s0 = len(S.f)
-    S.clump([h + [0, -.205, 0], h + [0, -.165, 0], h + [0, -.118, 0]], [.020, .030, 0], [.012, .016, 0], (0, 0, 1), lin("#FFF0C8"), L)
-    for i in range(s0, len(S.f)):
-        a, b, c, d = S.f[i]
-        S.f[i] = (a, b, [.95] * len(a), d)
-    for i in range(6):
-        t = (i + 1) * math.pi / 3
-        d = np.array([math.sin(t), 0, math.cos(t)])
-        S.pole([h + d * .056 + [0, -.100, 0], h + d * .062 + [0, -.158, 0], h + d * .056 + [0, -.218, 0]], [.0040] * 3, STEEL_D, 4, L)
-    S.shell([ring(-.214, .062), ring(-.226, .070), ring(-.244, .070), ring(-.262, .052)], [STEEL, STEEL_D, STEEL], L, True, True)
-    S.block(h + [0, -.226, .068], (.022, .014, .016), BRASS, None, .003, w=L)
-    return sk, S, {}, [("Flame", "lantern", (0, -.165, 0))]
+    R, L = {"root": 1.0}, {"stone": 1.0}
+    p = [(x, LAMP_BUTT, z), (x + .010, -.84, z + .008), (x - .008, -.55, z - .010), (x + .003, -.28, z + .003), (x, -.10, z), (x, .10, z), (x - .010, .26, z - .008), (x + .012, .40, z - .004), (x - .004, .535, z)]
+    birch(S, p, [.0205, .0255, .0245, .0250, .0180, .0180, .0245, .0245, .0225], 9, 6, R)
+    S.pole([(x, LAMP_BUTT - .010, z), (x + .002, LAMP_BUTT + .060, z + .001)], [.0180, .0275], HIDE_D, 6, R)
+    for y, dx in ((-.62, -.005), (.30, -.006)):                 # stubs of lost branches
+        a = np.array([x + dx, y, z])
+        S.pole([a, a + [.030 * (1 if y < 0 else -1), .020, .012]], [.012, .009], BARKM, 5, R)
+    wrap(S, (x, -.105, z), (x, .090, z), .0205, HIDE_D, 7, R, 4)
+    wrap(S, (x - .009, .225, z - .008), (x - .004, .295, z - .008), .0275, HIDE, 6, R, 2)
+    wrap(S, (x + .004, -.300, z + .003), (x + .001, -.375, z), .0275, HIDE, 6, R, 2)
+    # eight pieces of birch, each a little off the circle, leather over every second joint
+    n = 9
+    ring = [c + np.array([math.sin(t) * R0 * k, -math.cos(t) * R0 * k, 0]) for t, k in ((2 * math.pi * i / n, (1.0, 1.05, .97, 1.04, 1.0, .98, 1.05, .98, 1.04)[i]) for i in range(n))]
+    for i in range(n):
+        a, b = ring[i], ring[(i + 1) % n]
+        e = (b - a) * .06
+        S.pole([a - e, (a + b) / 2 + xf.unit((a + b) / 2 - c) * .006, b + e], [.0240, .0265, .0230], BIRCH if i % 3 else mix(BIRCH, BIRCH_D, .4), 6, R)
+        m = (a + b) / 2 + xf.unit((a + b) / 2 - c) * .006
+        if i in (2, 6):          # dark bark that never came off
+            S.pole([m - e * 2.6, m + e * 2.6], [.0272, .0272], mix(BIRCH_D, BARKM, .5), 6, R)
+    for i, k in ((1, 1), (3, 1), (7, 1), (8, 1)):
+        t = xf.unit(np.cross([0, 0, 1.0], ring[i] - c))
+        S.pole([ring[i] - t * .016, ring[i] - t * .004, ring[i] + t * .008, ring[i] + t * .018], [.0285, .0315, .0310, .0280], HIDE, 6, R)
+    wrap(S, c + [-.002, -R0 - .055, 0], c + [0, -R0 + .012, 0], .0300, HIDE_D, 6, R, 2)
+    top = c + [.004, R0, 0]
+    S.pole([top + [-.020, -.006, 0], top + [.014, .006, 0]], [.0300, .0300], HIDE_D, 7, R)
+    S.pole([top + [-.028, -.002, .004], top + [.022, .022, .004], top + [.064, .038, .002], top + [.098, .064, .0]], [.0170, .0165, .0135, .0110], BARKM, 6, R)      # the broken twig
+    S.pole([top + [.058, .036, .002], top + [.074, .014, .010]], [.0085, .0060], BARKM, 5, R)
+    # the stone, faceted like a drop, in a small claw on a leather loop
+    S.pole([hang + [0, .012, 0], hang + [0, -.034, 0]], [.0045, .0045], HIDE_D, 4, L)
+    S.pole([hang + [0, -.026, 0], hang + [0, -.040, 0], hang + [0, -.048, 0]], [.007, .013, .010], BRASS, 6, L)
+    f0 = len(S.f)
+    rr = lambda y, r, ph: np.stack([np.sin((np.arange(6) + ph) * math.pi / 3) * r, np.full(6, float(y)), np.cos((np.arange(6) + ph) * math.pi / 3) * r * .82], 1) + hang
+    amber = (lin("#DE8522"), lin("#F0A83E"), lin("#B95A16"), lin("#E99630"))
+    S.shell([rr(-.042, .012, 0), rr(-.070, .036, 0), rr(-.106, .040, .5), rr(-.158, .006, .5)], lambda i, j: amber[(i * 3 + j) % 4], L, True, True, capcol=amber[2])
+    for i in range(f0, len(S.f)):
+        a, b, _, e = S.f[i]
+        S.f[i] = (a, b, [.34 + .22 * ((i * 7) % 3) / 2] * len(a), e)
+    return sk, S, {}, [("Flame", "stone", (0, -.098, 0))]
 
 
 STATIC = {"arrow": arrow, "bolt": bolt, "frost_staff": frost_staff, "axe": axe, "shield": shield, "bell_mace": bell_mace}

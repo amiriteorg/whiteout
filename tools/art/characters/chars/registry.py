@@ -1,9 +1,9 @@
 """What exists and how to build it."""
 import os
 import numpy as np
-from . import players, others, gear, arsenal, wildlife, clips, combat, feats, clearance, export
+from . import players, others, newcomers, gear, arsenal, wildlife, clips, combat, feats, elder, clearance, export
 
-PEOPLE = {f.__name__: f for f in (players.scout, players.tracker, players.courier, players.ranger, others.mira, others.ivar, others.runa, others.soren, others.aksel, others.sentinel, others.warden)}
+PEOPLE = {f.__name__: f for f in (players.scout, players.tracker, players.courier, players.ranger, others.mira, others.ivar, others.runa, others.soren, others.aksel, others.sentinel, others.warden, newcomers.orm)}
 WEAPONS = {"launcher": gear.launcher, "longbow_rifle": gear.longbow_rifle}
 ANIMALS = wildlife.ALL
 ARMS = dict(arsenal.STATIC, **arsenal.SKINNED)
@@ -29,7 +29,7 @@ def build(name, out, only=None):
         clearance.clear(rig, S, cl)
         clips.settle(rig, S, cl)
         info = export.skinned(path, name, S, rig, {k: dict(t=c["t"], rot=c["rot"], pos={"hips": c["hips"]}) for k, c in cl.items()})
-        info["clips"] = _info(cl, clips.GROUND_SPEED, dict(combat.EVENTS, **feats.EVENTS), feats.PATHS)
+        info["clips"] = _info(cl, clips.GROUND_SPEED, dict(combat.EVENTS, **feats.EVENTS, **elder.EVENTS), feats.PATHS)
         info["report"] = {k: {a: round(float(b), 4) for a, b in c["rep"].items()} for k, c in cl.items()}
         info["kind"] = "person"
     elif name == "wings":

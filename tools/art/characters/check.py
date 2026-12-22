@@ -18,7 +18,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 MODELS = sys.argv[sys.argv.index("--models") + 1] if "--models" in sys.argv else os.path.join(ROOT, "game/assets/models")
 SLIDE = 8.0            # percent, from the ticket
 STEP = 3.0             # the same for people, from docs/contracts/art-adventure.md
-PEOPLE = "scout tracker courier ranger mira ivar runa soren aksel sentinel warden".split()
+PEOPLE = "scout tracker courier ranger mira ivar runa soren aksel sentinel warden orm".split()
 BONES = ("root hips spine chest neck head shoulder_l shoulder_r upper_arm_l upper_arm_r lower_arm_l lower_arm_r hand_l hand_r upper_leg_l upper_leg_r lower_leg_l lower_leg_r foot_l foot_r "
          "hand_socket_r back_socket scarf_1 scarf_2 scarf_3 scarf_4 coat_l_1 coat_l_2 coat_r_1 coat_r_2 coat_b_1 coat_b_2").split()
 LOOPS = "idle idle_look walk run sprint walk_back strafe_l strafe_r fall slide glide aim_idle talk talk_b sit downed revive dead".split()
@@ -33,11 +33,14 @@ UFIXED = {"bow_draw": .65, "bow_loose": .35, "crossbow_fire": .4, "crossbow_relo
 FLOOPS = "glide_l glide_r glide_dive glide_flare".split()
 FFIXED = {"slam": .7, "call": .9, "plant": .6, "mantle": .5, "stagger": .6, "open": 1.0}
 NEWBONES = "hand_socket_l finger_l_1 finger_l_2 finger_r_1 finger_r_2".split()
+ELOOPS, ESHOTS = "lean sit_fire".split(), {"point": 1.2, "lift_lamp": 1.4, "laugh": 1.5}          # orm's own
+STAFF_DOWN = "idle idle_look talk talk_b interact sit downed revive lean point laugh sit_fire".split()       # his staff stands on one spot
 PENDING = "sentinel warden".split()                    # rebuilt by the enemy artist: until then they lack the new bones
 AXE_HEAD, SHIELD_MID = (.012, .375, .065), (.098, 0, -.150)
 ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axis, metres
     "short_bow": (1200, [], ["limb_u", "limb_l", "string"], {"draw": .65}, None), "arrow": (1200, ["Tip"], [], {}, (2, .75)), "crossbow": (1200, ["Muzzle"], ["arm_l", "arm_r", "string"], {"reload": 1.8}, None),
     "bolt": (1200, ["Tip"], [], {}, (2, .40)), "frost_staff": (1200, ["Muzzle"], [], {}, (1, 1.70)), "axe": (1200, ["Edge"], [], {}, None), "shield": (1200, [], [], {}, (1, .75)), "bell_mace": (1200, ["Bell"], [], {}, None),
+    "lamp_staff": (1200, ["Flame"], ["stone"], {}, None),
     "chest": (1200, ["Lid"], [], {}, None), "d20": (1200, [], [], {}, None)}
 SEAT, BAR = (0, .80, 0), (.27, .60, .34)               # hips bone while riding; left fist from back_socket, chest axes, right is mirrored
 SPEED = {"walk": (2.8, 0), "run": (4.7, 0), "sprint": (6.5, 0), "walk_back": (2.6, 180), "strafe_l": (2.6, 90), "strafe_r": (2.6, -90)}
@@ -325,6 +328,33 @@ def feats(name, g):
     return "leap %.2f m, ledge: hands %.0f mm, feet %.0f mm, lid %.0f mm" % (air, drift, deep * 1000, off * 1000)
 
 
+def elder(name, g, staff):
+    """The Wayfarer's staff: it is in his fist in every clip, stands still where he stands, goes with the ground where he walks and never sinks into it."""
+    P = staff.mesh()[1]["POSITION"]
+    tip = P[P[:, 1] < P[:, 1].min() + .004].mean(0)
+    worst, low = 0.0, 9.0
+    for a in g.j["animations"]:
+        c = a["name"]
+        T, tr = g.clip(c)
+        n = int(round(T * 30))
+        q = np.array([world(g, tr, i / 30, "hand_socket_r", tip) for i in range(n + 1)])
+        low = min(low, q[:, 1].min())
+        if q[:, 1].min() < -.03:
+            bad("%s/%s: the staff goes %.0f mm into the ground" % (name, c, -q[:, 1].min() * 1000))
+        if c in STAFF_DOWN:
+            d = max(np.ptp(q, axis=0).max(), abs(q[:, 1]).max()) * 1000
+            worst = max(worst, d)
+            if d > 20:
+                bad("%s/%s: the staff should stand, but wanders %.0f mm" % (name, c, d))
+        if c == "walk":
+            on = [i for i in range(n) if max(q[i, 1], q[i + 1, 1]) < .012]
+            v = np.array([(q[i + 1] - q[i])[[0, 2]] * 30 for i in on])
+            e = np.linalg.norm(v - [0, -SPEED[c][0]], axis=1).max() / SPEED[c][0] * 100 if len(v) else 999
+            if len(on) < .3 * n or e > SLIDE:
+                bad("%s/walk: the staff is down %d of %d frames and off by %.0f%%" % (name, len(on), n, e))
+    return "staff stands within %.0f mm, walks within %.1f%%, lowest %+.0f mm" % (worst, e, low * 1000)
+
+
 def common(name, path, lo, hi, meshes=1):
     if not os.path.exists(path):
         bad("%s: file missing" % name)
@@ -417,8 +447,8 @@ for n in PEOPLE:
         waits.append(n)
     elif lack:
         bad("%s: bones %s missing" % (n, " ".join(lack)))
-    pl = n in PLAY
-    k, lw = clips(n, g, LOOPS + SHOTS + (PLOOPS + PSHOTS + ULOOPS + list(UFIXED) + FLOOPS + list(FFIXED) if pl else []), LOOPS + PLOOPS + ULOOPS + FLOOPS, dict(FIXED, **PFIXED, **UFIXED, **FFIXED))
+    pl, el = n in PLAY, n == "orm"
+    k, lw = clips(n, g, LOOPS + SHOTS + (PLOOPS + PSHOTS + ULOOPS + list(UFIXED) + FLOOPS + list(FFIXED) if pl else ELOOPS + list(ESHOTS) if el else []), LOOPS + PLOOPS + ULOOPS + FLOOPS + ELOOPS, dict(FIXED, **PFIXED, **UFIXED, **FFIXED, **ESHOTS))
     o = []
     for c, (s, h) in SPEED.items():
         m, w, low, per = slide(g, at, c, ["foot_l", "foot_r"], s, h)
@@ -430,6 +460,8 @@ for n in PEOPLE:
             bad("%s/%s: planted foot off by %.1f%% (limit %.0f)" % (n, c, w, STEP))
         if low < -.012:
             bad("%s/%s: sole %.0f mm under the ground" % (n, c, -low * 1000))
+    if el and "lamp_staff" in WG:
+        o.append(elder(n, g, WG["lamp_staff"]))
     if pl:
         o.append("seat %.1f mm, bar %.0f mm" % tuple(1000 * v for v in rider(n, g)))
         if "mantle" in man["files"].get(n, {}).get("clips", {}):

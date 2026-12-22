@@ -52,6 +52,8 @@ def held(clip, t, who=""):
     R = lambda m, **k: dict(model=ch(m), bone="hand_socket_r", **k)
     if who == "orm":
         return [R("lamp_staff")]
+    if clip == "lantern":
+        return [dict(model=ch("lantern"), bone="hand_socket_l", clip="swing", time=t)]
     L_ = lambda m, **k: dict(model=ch(m), bone="hand_socket_l", **k)
     if p == "bow":
         k = {"bow_draw": t, "bow_aim": .65}.get(clip, .65 if t < .01 else 0)
@@ -78,7 +80,7 @@ for s in SETS:
     elif s == "close":
         for a in NAMES:
             for v, y in (("f", 0), ("q", 35), ("b", 180)):
-                shots.append(dict(out=OUT + "/close_%s_%s.png" % (a, v), size=(700, 900), items=[dict(model=ch(a), yaw=y, clip="idle", time=0.0)], cam=dict(pos=[0, 1.15, 6], target=[0, .92, 0], fov=20)))
+                shots.append(dict(out=OUT + "/close_%s_%s.png" % (a, v), size=(700, 900), items=[dict(model=ch(a), yaw=y, clip="idle", time=0.0, attach=held("idle", 0, a))], cam=dict(pos=[0, 1.15, 6], target=[0, .92, 0], fov=20)))
     elif s == "face":
         for a in NAMES:
             y = {"scout": 1.36, "tracker": 1.60, "courier": 1.61, "ranger": 1.62, "mira": 1.46, "ivar": 1.53, "runa": 1.31, "soren": 1.35, "aksel": 1.53, "sentinel": 1.57, "warden": 1.85}.get(a, 1.5)
@@ -109,6 +111,9 @@ for s in SETS:
         shots.append(dict(out=OUT + "/arm_chest.png", size=(1500, 520), items=[dict(model=ch("chest"), pos=[-1.5, 0, 0], yaw=25), dict(model=ch("chest"), pos=[0, 0, 0], yaw=25, turn=dict(node="Lid", x=-100)), dict(model=ch("chest"), pos=[1.5, 0, 0], yaw=200)], cam=dict(pos=[0, 2.0, 5], target=[0, .32, 0], ortho=1.6)))
         man = json.load(open(os.path.join(ROOT, "game/assets/MANIFEST-characters.json")))["files"].get("d20", {}).get("faces") or json.load(open(os.environ["D20"]))["faces"]
         shots.append(dict(out=OUT + "/arm_d20.png", size=(1500, 640), ground=False, items=[dict(model=ch("d20"), pos=[(i % 10 - 4.5) * .125, 0, (i // 10 - .5) * .15], quat=man[str(i + 1)]) for i in range(20)] + [dict(model=ch("d20"), pos=[(i - 4.5) * .125, 0, .235], yaw=37 * i, quat=None) for i in range(10)], cam=dict(pos=[0, 1.6, .62], target=[0, 0, .08], ortho=.55)))
+    elif s == "lantern":                 # stood upright (it hangs along -X, as the hand wants it)
+        q = lambda d: [math.sin(math.radians(d) / 2) * math.sqrt(.5), math.sin(math.radians(d) / 2) * math.sqrt(.5), math.cos(math.radians(d) / 2) * math.sqrt(.5), math.cos(math.radians(d) / 2) * math.sqrt(.5)]
+        shots.append(dict(out=OUT + "/lantern.png", size=(1500, 620), ground=False, items=[dict(model=ch("lantern"), pos=[(i - 1.5) * .30, 0, 0], quat=q(d)) for i, d in enumerate((90, 60, 20, 0))], cam=dict(pos=[0, .10, 5], target=[0, -.17, 0], ortho=.46)))
     elif s == "gear":
         for a, sc in (("launcher", .7), ("longbow_rifle", 1.3)):
             shots.append(dict(out=OUT + "/%s.png" % a, size=(1100, 520), ground=False, items=[dict(model=ch(a), pos=[0, 0, 0], yaw=90), dict(model=ch(a), pos=[0, -sc * .33, 0], yaw=-60)], cam=dict(pos=[0, .1, 5], target=[.0, -sc * .13, 0], ortho=sc * .85)))

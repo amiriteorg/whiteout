@@ -1143,6 +1143,28 @@
    "triangles": 5044,
    "vertices": 11860
   },
+  "lamp_staff": {
+   "bones": 2,
+   "bytes": 111752,
+   "clips": {},
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/lamp_staff.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "lamp_staff",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Flame": [
+     0.0,
+     -0.098,
+     0.0
+    ]
+   },
+   "sha256": "41b696eeaa3d8299dab2141c6ad07707a5cda586307015f71212ac8fdb8c73f2",
+   "triangles": 1122,
+   "vertices": 2146
+  },
   "launcher": {
    "bones": 0,
    "bytes": 53696,
@@ -1342,6 +1364,195 @@
    "sha256": "9db776c75eb821370b018d0bc78567ac5783916787de5df74acfd2d2f5a5df48",
    "triangles": 4826,
    "vertices": 11269
+  },
+  "orm": {
+   "bones": 42,
+   "bytes": 1541476,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "laugh": {
+     "duration": 1.5,
+     "loop": false
+    },
+    "lean": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "lift_lamp": {
+     "duration": 1.4,
+     "events": {
+      "down": 1.2667,
+      "up": 0.5333
+     },
+     "loop": false
+    },
+    "point": {
+     "duration": 1.2,
+     "events": {
+      "there": 0.4333
+     },
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 4.7
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "sit_fire": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 6.5
+    },
+    "strafe_l": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.7333333333333333,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/orm.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "orm",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "6ed6d47e82768cfb365a0d9ef8c3f400cad43991c83f06be58e60d46792c7f40",
+   "triangles": 5880,
+   "vertices": 13865
   },
   "ranger": {
    "bones": 42,
@@ -3412,6 +3623,7 @@
   "ride": "in ride and ride_fast the hips bone stays at (0, 0.80, 0): put the model 0.80 m under the mount's seat bone; the trousers reach 0.18 to 0.23 m below the hips bone, so the seat bone wants to be about 0.12 to 0.16 m above the back",
   "sockets": "hand_socket_r and hand_socket_l: Y runs along a haft through the closed fist and out at the thumb, Z the way the fingers point; X comes out of the right palm and out of the back of the left hand. Weapons attach with an identity transform",
   "speed": "m/s the clip was made for; play at speed/speed to keep feet planted",
+  "staff": "lamp_staff goes on orm's hand_socket_r in every clip and is never put away: its tip stands on the snow in idle, idle_look, talk, talk_b, interact, sit, sit_fire, lean, point, laugh, downed and revive, and is set down with the left foot in walk. Bone stone: turn it to let the amber swing; Flame is where the light sits and follows it",
   "string": "short_bow/draw runs in step with bow_draw and is linear: scrub both to the same second. It stays at 0.65 s during bow_aim and goes to 0 when bow_loose starts. crossbow/reload runs in step with crossbow_reload; its last frame is the spanned bow, its first the loosed one",
   "upper": "bow_*, crossbow_*, staff_*, axe_* and shield_* start and end in the plain stance from the hips down; lay them over the legs with spine, chest, neck, head, both arms, hand_socket_l/r and finger_l/r_1/2"
  },
