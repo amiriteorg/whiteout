@@ -240,7 +240,7 @@ def sentinel(rig, S, st, loose):
     steps(P, t, "r", fr, [(.06, .24, {"z": -.20, "x": .06, "yaw": 44}, .06)])
     P["foot_r.pitch"] = P["foot_r.pitch"] - 34 * xf.sm(.40, .52, t)
     lap(P, xf.sm(.06, .30, t))
-    A.add("cut_a", (P, t, lp), strike=.45, reach=2.0)
+    A.add("cut_a", (P, t, lp), strike=.45, reach=1.4)
     # ---- and its answer: the same arm comes back up without a pause
     lo2 = dict(low, **{"h.y": -.19, "h.pitch": 18, "chest.pitch": 18})
     P, t, lp = A.key(.6, [
@@ -255,7 +255,7 @@ def sentinel(rig, S, st, loose):
     steps(P, t, "l", dict(fl, z=.30, yaw=4), [(.44, .58, {"z": fl["z"], "yaw": fl["yaw"]}, .06)])
     steps(P, t, "r", dict(fr, z=-.20, x=.06, yaw=44, pitch=-34), [(.33, .46, {"z": fr["z"], "x": fr["x"], "yaw": fr["yaw"], "pitch": 0}, .05)])
     lap(P, 1 - xf.sm(.40, .60, t))
-    A.add("cut_b", (P, t, lp), strike=.3, reach=2.0)
+    A.add("cut_b", (P, t, lp), strike=.3, reach=1.4)
 
     # ---- the lunge: folds up until it is half as tall, is quite still, and then is simply where you were
     co = {"h.y": -.44, "h.z": -.12, "h.pitch": 46, "spine.pitch": 20, "chest.pitch": 14, "aB.swing": -58, "aB.abd": 16, "aB.elbow": 12, "aB.twist": 0, "aB.hflex": 0, "aB.shup": 10, "gaze.pitch": -4, "gaze.roll": 18, "lB.out": 14}
@@ -274,7 +274,7 @@ def sentinel(rig, S, st, loose):
         P["leg_%s.swing" % k], P["leg_%s.knee" % k], P["leg_%s.ankle" % k] = np.full(P.F, float(sw)), np.full(P.F, float(kn)), np.full(P.F, -48.0)
     lap(P, xf.sm(.05, .30, t) * xf.sm(1.1, .95, t), 30 + 20 * air)
     P["wind.z"] = P["wind.z"] - 15 * xf.sm(.60, .64, t) * xf.sm(.88, .82, t)
-    A.add("lunge", (P, t, lp), strike=.85, moves=[.6, .85], reach=2.2)
+    A.add("lunge", (P, t, lp), strike=.85, moves=[.6, .85], reach=1.5)
 
     # ---- a hit it cannot ignore. Even this it stops in the middle of.
     P, t, lp = A.key(.6, [
@@ -383,7 +383,7 @@ def warden(rig, S, st, loose):
     steps(P, t, "r", fr, [(.10, .34, {"z": -.26, "x": .10, "yaw": 46}, .08)])
     steps(P, t, "l", fl, [(.70, .87, {"z": .28, "x": .08, "yaw": 0}, .09)])
     P["foot_r.pitch"] = P["foot_r.pitch"] - 26 * xf.sm(.84, 1.0, t) * xf.sm(1.3, 1.1, t)
-    A.add("fan", (P, t, lp), strike=.9, sweep=[.78, 1.0], reach=2.9)
+    A.add("fan", (P, t, lp), strike=.9, sweep=[.78, 1.0], reach=2.3)
 
     # ---- the slam: both hands take the lance up as high as they go, and the butt goes into the ground. Ring of frost from there.
     hx, hz = -.12, .46
@@ -407,7 +407,7 @@ def warden(rig, S, st, loose):
     steps(P, t, "l", fl, [(.10, .28, {"z": .10, "x": .14, "yaw": 20}, .06)])
     steps(P, t, "r", fr, [(.24, .42, {"z": -.08, "x": .16, "yaw": 24}, .06)])
     second_hand(rig, P, xf.sm(.16, .40, t) * xf.sm(1.34, 1.14, t), .32)
-    A.add("ground_slam", (P, t, lp), strike=.95, reach=0.0)
+    A.add("ground_slam", (P, t, lp), strike=.95, reach=.55)
 
     # ---- the horn at its belt: lifted slowly, one long breath, and every hood in the valley turns
     P, t, lp = A.key(1.6, [

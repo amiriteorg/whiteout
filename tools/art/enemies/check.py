@@ -201,14 +201,15 @@ def blow(g, at, clip, bone, how, want, note):
     if how == "ground":
         y = w[..., 1].min(1)
         k = int(np.argmax(y <= y.min() + .01 * max(1, abs(y).max())))
-        return t[k], "lowest %.2f m" % y.min()
+        q_ = w[k, np.argmin(w[k, :, 1])]
+        return t[k], "%.2f m above the snow, %.2f m ahead" % (y.min(), q_[2]), q_[2]
     if how == "land":
         y = np.minimum(*[np.array([f(g.id[b])[1, 3] for f in fr]) for b in FEET])
         a = note.get("moves", [0, T])
         air = (t > a[0] + .03) & (y > y[0] + .04)
-        return t[np.nonzero(air)[0][-1] + 1], "leap from %.2f s, %.2f m high" % (t[np.nonzero(air)[0][0]], y.max() - y[0])
-    k = int(np.argmax(far[:, 2]))
-    return t[k], "reach %.2f m" % far[k, 2]
+        return t[np.nonzero(air)[0][-1] + 1], "leap from %.2f s, %.2f m high, reach %.2f m" % (t[np.nonzero(air)[0][0]], y.max() - y[0], far[int(np.argmin(abs(t - want))), 2]), far[int(np.argmin(abs(t - want))), 2]
+    k = int(np.argmax(far[:, 2] >= far[:, 2].max() * .985))          # the moment it is out, not the end of the pause that follows
+    return t[k], "reach %.2f m" % far[k, 2], far[k, 2]
 
 
 man = {}
@@ -313,10 +314,12 @@ def foe(name, c):
         T = note.get(q, {}).get("strike") if T is None else T
         if T is None:
             continue
-        t, say = blow(g, at, q, b, how, T, note.get(q, {}))
+        t, say, reach = blow(g, at, q, b, how, T, note.get(q, {}))
         print("  %-12s strike %.2f s, measured %.3f s (%s)" % (q, T, t, say))
         if abs(t - T) > WHEN:
             bad("%s/%s: the blow comes at %.3f s, contract says %.2f" % (name, q, t, T))
+        if note and abs(note[q].get("reach", 9) - reach) > .15:
+            bad("%s/%s: the point reaches %.2f m, the manifest says %s" % (name, q, reach, note[q].get("reach")))
         if note and note[q].get("strike") != T:
             bad("%s/%s: manifest strike %s, contract %.2f" % (name, q, note[q].get("strike"), T))
 

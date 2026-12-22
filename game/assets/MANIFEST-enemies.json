@@ -1,6 +1,123 @@
 {
  "external_sources": [],
  "files": {
+  "drifter": {
+   "bones": 52,
+   "bytes": 621516,
+   "chains": {
+    "coat_b": [
+     "coat_b_1",
+     "coat_b_2",
+     "coat_b_3",
+     "coat_b_4"
+    ],
+    "coat_l": [
+     "coat_l_1",
+     "coat_l_2",
+     "coat_l_3",
+     "coat_l_4"
+    ],
+    "coat_r": [
+     "coat_r_1",
+     "coat_r_2",
+     "coat_r_3",
+     "coat_r_4"
+    ],
+    "ribbon_l": [
+     "ribbon_l_1",
+     "ribbon_l_2",
+     "ribbon_l_3",
+     "ribbon_l_4",
+     "ribbon_l_5"
+    ],
+    "ribbon_r": [
+     "ribbon_r_1",
+     "ribbon_r_2",
+     "ribbon_r_3",
+     "ribbon_r_4",
+     "ribbon_r_5"
+    ],
+    "tail": [
+     "tail_1",
+     "tail_2",
+     "tail_3",
+     "tail_4",
+     "tail_5"
+    ]
+   },
+   "clips": {
+    "circle_l": {
+     "centre": "left",
+     "duration": 1.6,
+     "loop": true,
+     "speed": 5.0
+    },
+    "circle_r": {
+     "centre": "right",
+     "duration": 1.6,
+     "loop": true,
+     "speed": 5.0
+    },
+    "dive": {
+     "duration": 1.0,
+     "loop": false,
+     "moves": [
+      0.42,
+      0.66
+     ],
+     "reach": 1.53,
+     "strike": 0.62
+    },
+    "drift": {
+     "duration": 1.6,
+     "loop": true,
+     "speed": 6.0
+    },
+    "gather": {
+     "duration": 1.2,
+     "loop": false,
+     "starts": "gone",
+     "whole": 1.08
+    },
+    "grab": {
+     "duration": 0.5,
+     "loop": false,
+     "reach": 1.17,
+     "strike": 0.22
+    },
+    "hover": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "scatter": {
+     "duration": 0.9,
+     "ends": "gone",
+     "loop": false
+    },
+    "stagger": {
+     "duration": 0.6,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT enemy_art (procedural, no external sources)",
+   "file": "models/enemies/drifter.glb",
+   "generator": "tools/art/enemies/build.py",
+   "height": 2.41,
+   "id": "drifter",
+   "kind": "enemy",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": {
+    "circle_l": "flies forward along a circle to its left with the head turned to the centre; circle_r is the mirror",
+    "dive": "the clip itself leans 0.55 m forward and comes back; the root travels between `moves`",
+    "rag_*": "loose rags, scaled to nothing except in scatter and gather",
+    "root": "on the ground below it; the longest rag hangs 0.25 m above the snow in the rest pose",
+    "scatter, gather": "scatter ends and gather begins with every part scaled to nothing"
+   },
+   "sha256": "1b23e811a57991a8492582d4606656ba48f1e632c747ef720414439af838e92f",
+   "triangles": 2092,
+   "vertices": 6276
+  },
   "shards_still": {
    "bones": 0,
    "bytes": 54784,

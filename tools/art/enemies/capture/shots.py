@@ -31,10 +31,10 @@ WIDTH = int(opt("--width", 1800))
 DIST = float(opt("--dist", 0))
 OUT, ROWS = os.path.abspath(a[0]), a[1:]
 #        look height, frame height, spacing
-SIZE = {"sentinel": (.98, 2.45, 1.75), "warden": (1.25, 3.1, 2.5), "drifter": (0.1, 3.4, 3.0), "first": (2.7, 7.6, 6.4), "shards_still": (.9, 2.4, 2.4), "shards_warden": (1.2, 3.2, 3.0), "shards_first": (2.6, 7.0, 7.0)}
+SIZE = {"sentinel": (.98, 2.45, 1.75), "warden": (1.25, 3.1, 2.5), "drifter": (1.45, 3.7, 3.3), "first": (2.7, 7.6, 6.4), "shards_still": (.9, 2.4, 2.4), "shards_warden": (1.2, 3.2, 3.0), "shards_first": (2.6, 7.0, 7.0)}
 YAW = {"side": 90, "back": 180, "front": 0, "q": 140, "fq": 38}
 LOOPS = set("idle idle_look walk run sprint stalk chase search listen hover drift circle_l circle_r still".split())
-AIR = {"drifter"}
+AIR = set()
 
 
 T = tempfile.mkdtemp(prefix="wo_enemy_")
