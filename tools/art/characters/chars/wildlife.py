@@ -25,8 +25,10 @@ def quad_bones():
 class Quad(Skel):
     """g: geometry dict. Leg joints are (z, y) in the rest pose: root, mid, carpus/hock, fetlock, and toe contact (z, 0)."""
 
+    flex = None         # largest share of its length a lifted leg may stretch to
+
     def __init__(self, g):
-        self.g = g
+        self.g, self.ext = g, {}
         J = {"root": (0, 0, 0), "hips": g["hips"], "spine": g["spine"], "chest": g["chest"], "neck": g["neck"], "head": g["head"], "jaw": g["jaw"], "tail_1": g["tail"][0], "tail_2": g["tail"][1], "tail_3": g["tail"][2]}
         ex, ey, ez = g["ear"]
         J["ear_l"], J["ear_r"] = (ex, ey, ez), (-ex, ey, ez)
@@ -82,6 +84,9 @@ class Quad(Skel):
             need = (.72 if e == "hind" else .60) * (a + b)
             up_ = xf.sm(.0, .05 * L[0][1], v(q + ".y") - .006)
             car = X[n[0]] + d_ * (1 + up_ * (np.maximum(need / np.maximum(l_, 1e-6), 1) - 1))[:, None]
+            if self.flex:      # and never stretches until the knee locks
+                l_ = np.linalg.norm(car - X[n[0]], axis=1)
+                car = X[n[0]] + (car - X[n[0]]) * (1 + up_ * (np.minimum(self.flex * (a + b) / np.maximum(l_, 1e-6), 1) - 1))[:, None]
             # nor does the paw, wherever it is turned, dip into the snow on its way forward
             pts = self.paw_pts(e)
             low = np.min([(car + xf.mv(Rc, L[3] - L[2]) + xf.mv(Rf, q_))[:, 1] for q_ in pts], 0)
@@ -90,6 +95,7 @@ class Quad(Skel):
             pole = xf.mv(G[p], np.array([0, 0.0, -1.0 if e == "front" else 1.0]))
             u, w, _, ext = two_bone(X[n[0]], car, a, b, np.broadcast_to(pole, (F, 3)))
             self.reach = max(self.reach, float(ext.max()))
+            self.ext[q] = ext, X[n[0]][:, 2] - fet[:, 2]
             G[n[0]] = xf.between(xf.unit(L[1] - L[0]), u)
             G[n[1]] = xf.between(xf.unit(L[2] - L[1]), w)
             G[n[2]], G[n[3]] = Rc, Rf
