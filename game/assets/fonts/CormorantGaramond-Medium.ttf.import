@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cimb3spojnmua"
-path="res://.godot/imported/Spectral-Italic.ttf-2eb992ea43bd9a37999554ddf48abe8a.fontdata"
+uid="uid://ds0y27daaq8if"
+path="res://.godot/imported/CormorantGaramond-Medium.ttf-02397d423aeaedf4ac24cac9f7d3883a.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/Spectral-Italic.ttf"
-dest_files=["res://.godot/imported/Spectral-Italic.ttf-2eb992ea43bd9a37999554ddf48abe8a.fontdata"]
+source_file="res://assets/fonts/CormorantGaramond-Medium.ttf"
+dest_files=["res://.godot/imported/CormorantGaramond-Medium.ttf-02397d423aeaedf4ac24cac9f7d3883a.fontdata"]
 
 [params]
 

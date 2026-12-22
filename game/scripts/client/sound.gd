@@ -14,6 +14,8 @@ var _beds := {}
 var _levels := {}
 var _ambient_in := 9.0
 var music_volume := 0.8
+var ambience_volume := 1.0
+var effects_volume := 1.0
 
 
 func _ready() -> void:
@@ -51,7 +53,7 @@ func play(clip: String, at: Vector3, volume := 0.0, pitch := 1.0) -> void:
 	_next = (_next + 1) % VOICES
 	v.stream = _streams[clip]
 	v.global_position = at
-	v.volume_db = volume
+	v.volume_db = volume + linear_to_db(maxf(effects_volume, 0.001))
 	v.pitch_scale = pitch * randf_range(0.95, 1.05)
 	v.play()
 
@@ -62,7 +64,7 @@ func ui(clip: String, volume := 0.0, pitch := 1.0) -> void:
 	var f := _flat[_next_flat]
 	_next_flat = (_next_flat + 1) % _flat.size()
 	f.stream = _streams[clip]
-	f.volume_db = volume
+	f.volume_db = volume + linear_to_db(maxf(effects_volume, 0.001))
 	f.pitch_scale = pitch
 	f.play()
 
@@ -70,7 +72,7 @@ func ui(clip: String, volume := 0.0, pitch := 1.0) -> void:
 ## `targets`: bed name -> linear level. Beds that are silent are stopped so they cost nothing.
 func update(delta: float, targets: Dictionary, listener: Vector3, calm: bool) -> void:
 	for bed: String in BEDS:
-		var goal: float = targets.get(bed, 0.0) * (music_volume if bed.begins_with("music") else 1.0)
+		var goal: float = targets.get(bed, 0.0) * (music_volume if bed.begins_with("music") else ambience_volume)
 		var rate := 0.16 if bed.begins_with("music") else 2.2
 		_levels[bed] = move_toward(_levels[bed], goal, delta * rate)
 		var p: AudioStreamPlayer = _beds[bed]

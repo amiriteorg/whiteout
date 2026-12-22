@@ -64,6 +64,11 @@ class Seat:
 	var pressing := 0
 	var line: Variant = null  # whom the Frostline under way has cut already
 	var unseen_until := 0  # nobody looks for them before this tick
+	var lang := "en"
+	var ready := false  # in the lobby
+	var lines := Company.BURST
+	var marked_at := -1000
+	var way := Vector3.INF
 	var stats := {"flown": 0.0, "befriended": 0, "downs": 0, "found": 0, "shots": 0, "hits": 0, "falls": 0}
 
 	func alive() -> bool:
@@ -120,6 +125,7 @@ var remembered := {}  # memory -> true
 var senses := Senses.new()
 var arms := Arms.new(self)
 var spells := Spells.new(self)
+var company := Company.new(self)
 var loose: Loose
 var rings: Array[Dictionary] = []  # frost running over the ground: {pos, r, hit}
 
@@ -145,10 +151,11 @@ func _populate() -> void:
 	rng.seed = hash([valley_seed, "private"]) if valley_seed != 0 else dice.decode_s64(4)
 	WorldBuilder.grow(world, tonight, false)
 	case = CaseEngine.from_file(case_path)
+	company.learn(case_path)
 	if case == null:
 		return
 	case.private.connect(_on_case_private)
-	case.public.connect(func(type: String, fields: Dictionary) -> void: _broadcast(Protocol.encode(type, fields)))
+	case.public.connect(_broadcast_as)
 	for h in hostiles:
 		h.queue_free()
 	squall = []
@@ -199,11 +206,12 @@ func _populate() -> void:
 	_populate_spirits(n)
 
 
-func join(player_name: String, token: String, look := 0) -> Dictionary:
+func join(player_name: String, token: String, look := 0, lang := "en") -> Dictionary:
 	if token != "":
 		for seat in seats:
 			if seat != null and _same_token(seat.token, token):
 				seat.name = player_name
+				seat.lang = lang
 				_attach(seat)
 				return {"seat": seat, "resumed": true}
 	for i in seats.size():
@@ -211,6 +219,7 @@ func join(player_name: String, token: String, look := 0) -> Dictionary:
 			var seat := Seat.new()
 			seat.id = i
 			seat.name = player_name
+			seat.lang = lang
 			var taken := seats.filter(func(s: Seat) -> bool: return s != null).map(func(s: Seat) -> int: return s.look)
 			seat.look = look
 			var people := Kit.PEOPLE.size()
@@ -236,6 +245,9 @@ func drop(seat: Seat) -> void:
 	_unseat(seat)
 	seat.held_until = tick + hold_ticks
 	events.append(["leave", seat.id])
+	seat.ready = false
+	if company.lobby:
+		company.tell_lobby()
 	case.party_changed(player_count())
 
 
@@ -262,7 +274,7 @@ func welcome(seat: Seat) -> String:
 	return Protocol.encode("welcome", {
 		"wilds": tonight,
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
-		"loose": loose.moved(), "squall": squall,
+		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(),
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
 			func(h: Hostile) -> Array: return [h.id, h.kind]),
@@ -271,7 +283,7 @@ func welcome(seat: Seat) -> String:
 
 func baseline(seat: Seat) -> void:
 	case.baseline(seat.id)
-	send.emit(seat, Protocol.encode("goal", {"text": seat.personal.text, "goal": seat.personal.goal, "stat": seat.personal.stat}))
+	tell(seat, "goal", {"text": seat.personal.text, "goal": seat.personal.goal, "stat": seat.personal.stat})
 
 
 func player_count() -> int:
@@ -293,17 +305,24 @@ func _physics_process(_delta: float) -> void:
 		var seat := seats[i]
 		if seat == null:
 			continue
-		if not seat.connected and tick >= seat.held_until:
+		if not seat.connected and (tick >= seat.held_until or company.lobby):
 			_unseat(seat)
 			seat.body.queue_free()
 			seats[i] = null
 			events.append(["gone", i])
 			case.party_changed(player_count(), i)
 			continue
+		if company.lobby:
+			seat.queue.clear()
+			continue
 		_step_seat(seat)
+	company.step()
 	if player_count() == 0:
 		events.clear()
 		return  # nobody is here: the valley holds its breath
+	if company.lobby:
+		_tell_events()
+		return  # they are still getting dressed
 	if _suited != player_count():
 		_suited = player_count()
 		for h in hostiles:
@@ -318,9 +337,7 @@ func _physics_process(_delta: float) -> void:
 		_step_animals()
 		_step_squall()
 	_step_case()
-	if not events.is_empty():
-		_broadcast(Protocol.encode("ev", {"k": tick, "e": events}))
-		events.clear()
+	_tell_events()
 	if tick % Config.SNAPSHOT_EVERY == 0:
 		_snapshot()
 
@@ -703,7 +720,7 @@ func _step_secrets() -> void:
 				secrets[i].found = true
 				var count := secrets.filter(func(x: Dictionary) -> bool: return x.found).size()
 				events.append(["secret", s.id, count, secrets.size()])
-				send.emit(s, Protocol.encode("read", {"title": secrets[i].title, "text": secrets[i].text}))
+				tell(s, "read", {"title": secrets[i].title, "text": secrets[i].text})
 				break
 
 
@@ -917,7 +934,7 @@ func _finish() -> void:
 		party.append({"id": s.id, "name": s.name, "character": Kit.of(s.look, "model"), "stats": s.stats, "goal": s.personal.text,
 			"done": done, "title": s.personal.title if done else ""})
 	fields["party"] = party
-	_broadcast(Protocol.encode("end", fields))
+	_broadcast_as("end", fields)
 
 
 ## Returns true when a shield turned the blow at the last moment.
@@ -956,6 +973,10 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 			return "too_early"
 		_restart()
 		return ""
+	if target == "self" and action in ["lang", "mark", "way", "ready", "look", "begin"]:
+		return company.act(seat, action, arg)
+	if company.lobby:
+		return "too_early"
 	if not seat.alive():
 		return "downed"
 	match action:
@@ -1117,6 +1138,8 @@ func _attach(seat: Seat) -> void:
 	seat.queue.clear()
 	seat.idle_ticks = 0
 	events.append(["join", seat.id, seat.name, Kit.of(seat.look, "model")])
+	if company.lobby:
+		company.tell_lobby()
 	case.party_changed(player_count())
 
 
@@ -1184,13 +1207,43 @@ func _snapshot() -> void:
 func _on_case_private(player: int, type: String, fields: Dictionary) -> void:
 	var seat := seats[player]
 	if seat != null and seat.connected:
-		send.emit(seat, Protocol.encode(type, fields))
+		tell(seat, type, fields)
 
 
-func _broadcast(text: String) -> void:
+func tell(seat: Seat, type: String, fields: Dictionary) -> void:
+	send.emit(seat, Protocol.encode(type, company.said_in(seat.lang, fields)))
+
+
+## One message for everybody, written once for each language somebody here reads.
+func _broadcast_as(type: String, fields: Dictionary) -> void:
+	var written := {}
 	for s in seats:
 		if s != null and s.connected:
-			send.emit(s, text)
+			if not written.has(s.lang):
+				written[s.lang] = Protocol.encode(type, company.said_in(s.lang, fields))
+			send.emit(s, written[s.lang])
+
+
+func _tell_events() -> void:
+	if not events.is_empty():
+		_broadcast_as("ev", {"k": tick, "e": events})
+		events.clear()
+
+
+## Everybody is ready: the clocks start now.
+func begin() -> void:
+	_next_squall = tick + 200 * Config.TICK_RATE
+	for s in seats:
+		if s != null:
+			_spawn(s)
+			events.append(["respawn", s.id])
+
+
+## Somebody chose to be another of the travellers.
+func redress(seat: Seat) -> void:
+	seat.weapon = Weapon.WeaponState.of(seat.look)
+	_spawn(seat)
+	events.append(["join", seat.id, seat.name, Kit.of(seat.look, "model")])
 
 
 func _spot(key: String) -> Vector3:

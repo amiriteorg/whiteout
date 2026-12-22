@@ -8,17 +8,20 @@ const STICK_RADIUS := 82.0
 
 # name, offset from the bottom-right corner, radius, button bit (0 = interface action)
 const BUTTONS := [
-	[&"fire", Vector2(-128, -150), 62.0, Config.B_FIRE],
-	[&"jump", Vector2(-262, -92), 50.0, Config.B_JUMP],
-	[&"dash", Vector2(-272, -212), 40.0, Config.B_DASH],
-	[&"aim", Vector2(-168, -286), 40.0, Config.B_AIM],
-	[&"slide", Vector2(-374, -70), 36.0, Config.B_SLIDE],
+	[&"fire", Vector2(-122, -150), 66.0, Config.B_FIRE],
+	[&"jump", Vector2(-262, -88), 50.0, Config.B_JUMP],
+	[&"dash", Vector2(-264, -206), 42.0, Config.B_DASH],
+	[&"aim", Vector2(-168, -290), 40.0, Config.B_AIM],
+	[&"slide", Vector2(-372, -66), 36.0, Config.B_SLIDE],
 	[&"swap", Vector2(-62, -296), 34.0, Config.B_SWAP],
+	[&"spell_a", Vector2(-366, -164), 38.0, Config.B_SPELL_A],
+	[&"spell_b", Vector2(-346, -262), 38.0, Config.B_SPELL_B],
 	[&"sight", Vector2(-62, -384), 34.0, 0],
-	[&"magic", Vector2(-158, -384), 36.0, 0],
-	[&"lantern", Vector2(-254, -384), 30.0, Config.B_LANTERN],
+	[&"ping", Vector2(-154, -384), 34.0, 0],
+	[&"lantern", Vector2(-246, -368), 30.0, Config.B_LANTERN],
 ]
-const HOLD := 0.32  # seconds: a tap on the magic button is Ice Bloom, holding it is White Veil
+const HOLD := 0.28  # seconds: tapping the ping button says "look here", holding it opens the choice
+const CHOICES := [[&"danger", Vector2(-86, -36)], [&"look", Vector2(0, -92)], [&"gather", Vector2(-86, 48)]]
 
 var stick := Vector2.ZERO
 var buttons := 0
@@ -26,6 +29,11 @@ var inset := Vector4.ZERO  # left, top, right, bottom safe area
 var aim_toggle := true
 var wings_out := false
 var mounted := false
+var who := -1
+var cast := 0
+var cast_of := 1
+var breath := 100.0
+var sight_wait := 0.0
 var _taps := 0
 var _look := Vector2.ZERO
 var _fingers := {}  # index -> {"kind", "origin", "last", "bit", "name"}
@@ -33,7 +41,6 @@ var _aim_on := false
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
@@ -59,8 +66,13 @@ func take_look() -> Vector2:
 	return l
 
 
+## Left-handed play puts everything on the other side.
+func _side(at: Vector2) -> Vector2:
+	return Vector2(size.x - at.x, at.y) if Prefs.on("left_handed") else at
+
+
 func centre(b: Array) -> Vector2:
-	return size + b[1] - Vector2(inset.z, inset.w)
+	return _side(size + b[1] - Vector2(inset.x if Prefs.on("left_handed") else inset.z, inset.w))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -84,18 +96,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			stick = (off / STICK_RADIUS).limit_length()
 			if stick.length() < 0.14:
 				stick = Vector2.ZERO
-		else:
-			_look += at - f.last  # dragging from a button also turns the view, so you can fire and track at once
+		elif f.kind != "ping":
+			_look += (at - f.last) * scale.x  # dragging from a button also turns the view, so you can fire and track at once
 		f.last = at
-		queue_redraw()
 
 
 func _begin(index: int, at: Vector2) -> void:
 	for b: Array in BUTTONS:
-		if at.distance_to(centre(b)) < b[2] + 12.0:
-			if b[0] == &"magic":
-				_fingers[index] = {"kind": "magic", "origin": at, "last": at, "bit": 0, "name": b[0], "held": 0.0}
-				queue_redraw()
+		if at.distance_to(centre(b)) < b[2] + 9.0:
+			if b[0] == &"ping":
+				_fingers[index] = {"kind": "ping", "origin": centre(b), "last": at, "bit": 0, "name": b[0], "held": 0.0}
 				return
 			if b[3] == 0:
 				ui_action.emit(b[0])
@@ -106,33 +116,52 @@ func _begin(index: int, at: Vector2) -> void:
 			_taps |= b[3] if b[0] != &"aim" else 0
 			_refresh()
 			return
-	if at.x < size.x * 0.42:
+	if _side(at).x < size.x * 0.42:
 		for f: Dictionary in _fingers.values():
 			if f.kind == "stick":
 				return
 		_fingers[index] = {"kind": "stick", "origin": at, "last": at, "bit": 0, "name": &""}
 	else:
 		_fingers[index] = {"kind": "look", "origin": at, "last": at, "bit": 0, "name": &""}
-	queue_redraw()
 
 
 func _end(index: int) -> void:
 	if _fingers.has(index):
-		if _fingers[index].kind == "stick":
+		var f: Dictionary = _fingers[index]
+		if f.kind == "stick":
 			stick = Vector2.ZERO
-		elif _fingers[index].kind == "magic" and _fingers[index].held < HOLD:
-			_taps |= Config.B_SPELL_A
+		elif f.kind == "ping":
+			var kind := _chosen(f)
+			if kind != &"":
+				ui_action.emit(StringName("ping_" + kind))
 		_fingers.erase(index)
 		_refresh()
 
 
+## Which of the three a held finger is on. Sliding off all of them cancels.
+func _chosen(f: Dictionary) -> StringName:
+	if f.held < HOLD:
+		return &"look"
+	for c: Array in CHOICES:
+		if f.last.distance_to(f.origin + _flip(c[1])) < 44.0:
+			return c[0]
+	return &""
+
+
+func _flip(v: Vector2) -> Vector2:
+	return Vector2(-v.x, v.y) if Prefs.on("left_handed") else v
+
+
 func _process(delta: float) -> void:
+	if not visible:
+		return
+	# A thumb reaches so far: past this the top row would leave the screen.
+	Look.fit(self, clampf(Prefs.num("hud_scale"), 0.85, get_viewport_rect().size.y / 470.0))
+	modulate.a = maxf(Prefs.num("hud_opacity"), 0.35)
 	for f: Dictionary in _fingers.values():
-		if f.kind == "magic" and f.held < HOLD:
+		if f.kind == "ping":
 			f.held += delta
-			if f.held >= HOLD:
-				_taps |= Config.B_SPELL_B
-			queue_redraw()
+	queue_redraw()
 
 
 func _refresh() -> void:
@@ -142,31 +171,59 @@ func _refresh() -> void:
 			buttons |= f.bit
 	if _aim_on:
 		buttons |= Config.B_AIM
-	queue_redraw()
 
 
 func _draw() -> void:
-	var line := Color(Look.PORCELAIN, 0.75)
+	var held := {}
 	for f: Dictionary in _fingers.values():
 		if f.kind == "stick":
-			draw_circle(f.origin, STICK_RADIUS, Color(Look.CHARCOAL, 0.18))
-			draw_arc(f.origin, STICK_RADIUS, 0, TAU, 48, line, 2.0, true)
-			draw_circle(f.origin + stick * STICK_RADIUS, 30.0, Color(Look.PORCELAIN, 0.5))
-	if stick == Vector2.ZERO:
-		var rest := Vector2(150 + inset.x, size.y - 150 - inset.w)
-		draw_arc(rest, STICK_RADIUS, 0, TAU, 48, Color(Look.PORCELAIN, 0.3), 2.0, true)
-		draw_circle(rest, 24.0, Color(Look.PORCELAIN, 0.18))
+			held = f
+	var base: Vector2 = held.origin if not held.is_empty() else _side(Vector2(150 + (inset.z if Prefs.on("left_handed") else inset.x), size.y - 150 - inset.w))
+	var a := 1.0 if not held.is_empty() else 0.6
+	draw_circle(base, STICK_RADIUS, Color(Look.INK, 0.24 * a))
+	draw_arc(base, STICK_RADIUS, 0, TAU, 64, Color(Look.IVORY, 0.55 * a), 1.5, true)
+	for i in 4:
+		var d := Vector2.UP.rotated(i * PI * 0.5)
+		var tip := base + d * (STICK_RADIUS - 11.0)
+		draw_colored_polygon(PackedVector2Array([tip + d * 5.0, tip + d.orthogonal() * 5.0 - d * 2.0, tip - d.orthogonal() * 5.0 - d * 2.0]), Color(Look.IVORY, 0.55 * a))
+	draw_circle(base + stick * STICK_RADIUS, 29.0, Color(Look.IVORY, 0.8 * a))
+	if stick.length() > 0.96:
+		draw_arc(base, STICK_RADIUS + 5.0, stick.angle() - 0.5, stick.angle() + 0.5, 20, Look.AMBER, 3.0, true)
 	for b: Array in BUTTONS:
 		var down: bool = b[3] != 0 and buttons & b[3] != 0
 		var at := centre(b)
-		draw_circle(at, b[2], Color(Look.PORCELAIN, 0.42) if down else Color(Look.CHARCOAL, 0.26))
-		draw_arc(at, b[2], 0, TAU, 48, line, 2.0, true)
-		for f: Dictionary in _fingers.values():
-			if f.kind == "magic" and b[0] == &"magic":
-				draw_arc(at, b[2] + 5.0, -PI * 0.5, -PI * 0.5 + TAU * minf(f.held / HOLD, 1.0), 40, Look.SUN, 4.0, true)
+		var r: float = b[2]
+		if b[0] in [&"spell_a", &"spell_b"]:
+			Hud.spell(self, at, r, who, b[0] == &"spell_b", cast, cast_of, breath, 1.0, down)
+			continue
+		if b[0] == &"fire":
+			draw_circle(at, r, Color(Look.BLOOD if down else Look.CRIMSON, 0.72 if down else Look.solid(0.52)))
+			draw_arc(at, r, 0, TAU, 64, Color(Look.IVORY, 0.7), 2.0, true)
+			draw_arc(at, r - 5.0, 0, TAU, 64, Color(Look.BLOOD, 0.8), 1.5, true)
+		else:
+			draw_circle(at, r, Color(Look.SLATE.lerp(Look.GLACIER, 0.5), 0.75) if down else Color(Look.INK, Look.solid(0.5)))
+			draw_arc(at, r, 0, TAU, 48, Look.AMBER if down else Color(Look.IVORY, 0.5), 1.5, true)
 		var icon: StringName = b[0]
+		var ink := Look.IVORY
 		if icon == &"jump" and wings_out:
 			icon = &"wings"
 		elif icon == &"slide" and mounted:
 			icon = &"dismount"
-		Icons.draw(self, icon, at, b[2] * 0.5, Look.PORCELAIN)
+		elif icon == &"ping":
+			icon = &"flag"
+		elif icon == &"sight" and sight_wait > 0.0:
+			ink = Color(Look.IVORY, 0.45)
+			draw_arc(at, r, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clampf(sight_wait / 12.0, 0.0, 1.0)), 48, Look.AMBER, 3.0, true)
+		Icons.draw(self, icon, at, r * 0.48, ink)
+	for f: Dictionary in _fingers.values():
+		if f.kind == "ping" and f.held >= HOLD:
+			var kind := _chosen(f)
+			for c: Array in CHOICES:
+				var at: Vector2 = f.origin + _flip(c[1])
+				draw_circle(at, 34.0, Color(Look.SLATE, 0.9))
+				draw_arc(at, 34.0, 0, TAU, 48, Look.AMBER if c[0] == kind else Color(Look.IVORY, 0.5), 3.0 if c[0] == kind else 1.5, true)
+				Icons.draw(self, StringName(Hud.PINGS[c[0]][0]), at, 15.0, Look.BLOOD.lightened(0.25) if c[0] == &"danger" else Look.IVORY)
+				var words := tr(Hud.PINGS[c[0]][1])
+				var w := Look.sans_bold.get_string_size(words, 0, -1, 14).x
+				draw_string_outline(Look.sans_bold, at + Vector2(-w * 0.5, 50), words, 0, -1, 14, 5, Color(Look.INK, 0.8))
+				draw_string(Look.sans_bold, at + Vector2(-w * 0.5, 50), words, 0, -1, 14, Look.IVORY)

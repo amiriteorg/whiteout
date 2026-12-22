@@ -2,7 +2,7 @@ extends Node
 ## Headless WebSocket front end for one Room. Binds to loopback by default: TLS, static files and the Origin check
 ## belong to the reverse proxy in front of it.
 ##
-## Options after `--`: --server --port=9080 --bind=127.0.0.1 --room=CODE --hold=90 --perf-log=PATH --case=PATH
+## Options after `--`: --server --port=9080 --bind=127.0.0.1 --room=CODE --hold=90 --perf-log=PATH --case=PATH --lobby
 
 const CODE_ALPHABET := "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 const JOIN_TIMEOUT := 5.0
@@ -45,6 +45,7 @@ func _ready() -> void:
 	room.name = "Room"
 	room.case_path = o.get("case", ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json"))
 	room.hold_ticks = int(float(o.get("hold", "90")) * Config.TICK_RATE)
+	room.company.lobby = o.has("lobby")
 	room.send.connect(_on_room_send)
 	# Its own physics world, so a hosting client's copy of the valley never collides with the server's.
 	var space := SubViewport.new()
@@ -144,6 +145,10 @@ func _receive(client: Client, packet: PackedByteArray, now: float) -> void:
 			room.commands(client.seat, msg.c, msg.rt)
 		"act":
 			room.act(client.seat, msg.req, msg.target, msg.action, msg.arg)
+		"say":
+			var code_ := room.company.say(client.seat, msg.to, msg.text)
+			if code_ != "":
+				_send(client, Protocol.encode("err", {"code": code_}))
 		"ping":
 			_send(client, Protocol.encode("pong", {"n": msg.n, "k": room.tick}))
 		"perf":
@@ -159,7 +164,7 @@ func _join(client: Client, msg: Dictionary) -> void:
 	if msg.room != code:
 		_reject(client, "bad_room", 4003)
 		return
-	var result := room.join(msg.name, msg.token, msg.look)
+	var result := room.join(msg.name, msg.token, msg.look, msg.lang)
 	if result.is_empty():
 		_reject(client, "room_full", 4004)
 		return

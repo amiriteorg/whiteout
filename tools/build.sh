@@ -10,7 +10,7 @@ tools/godot.sh --headless --path "$game" --import >/dev/null 2>&1
 hosting() {
 	mkdir -p "$game/hosting"
 	trap 'rm -rf "$game/hosting"' EXIT
-	cp server_content/cases/silent_relay.json "$game/hosting/"
+	cp server_content/cases/*.json "$game/hosting/"
 }
 case $target in
 web)

@@ -12,7 +12,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 GODOT = os.path.join(ROOT, ".toolchain/Godot.app/Contents/MacOS/Godot")
-FONT = os.path.join(ROOT, "game/assets/fonts/Barlow-Medium.ttf")
+FONT = os.path.join(ROOT, "game/assets/fonts/Inter-Medium.ttf")
 STAGE = os.path.join(ROOT, "tools/art/creatures/capture")
 a = sys.argv[1:]
 

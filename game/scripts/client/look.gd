@@ -1,20 +1,46 @@
 class_name Look
-## Shared interface style: palette from docs/04a-art-direction.md, type, and the few shapes the screens are built from.
+## Shared interface style from docs/04d-interface.md: five colours, two families of type, and the few shapes every panel is built from.
 
-const PORCELAIN := Color("e9eaf0")
-const SUN := Color("fff1d8")
-const GLACIER := Color("a8cbe7")
-const SHADOW := Color("667fa5")
-const SPRUCE := Color("395a58")
-const STONE := Color("a78f78")
-const EMBER := Color("b6503a")
-const CHARCOAL := Color("28333e")
+const IVORY := Color("f3e9d7")
+const SLATE := Color("2c3a46")
+const GLACIER := Color("a9c4d6")
+const AMBER := Color("d4a25c")
+const CRIMSON := Color("8b2e2e")
+const INK := Color("151e27")  # slate in shadow: under words, behind panels
+const BLOOD := Color("cf4a4a")  # crimson with a light behind it, for meters and warnings that have to be read at a glance
 
-static var serif: Font = load("res://assets/fonts/Spectral-Regular.ttf")
-static var serif_medium: Font = load("res://assets/fonts/Spectral-Medium.ttf")
-static var serif_italic: Font = load("res://assets/fonts/Spectral-Italic.ttf")
-static var sans: Font = load("res://assets/fonts/Barlow-Medium.ttf")
-static var sans_bold: Font = load("res://assets/fonts/Barlow-SemiBold.ttf")
+static var serif: Font = load("res://assets/fonts/CormorantGaramond-SemiBold.ttf")
+static var serif_medium: Font = load("res://assets/fonts/CormorantGaramond-SemiBold.ttf")
+static var serif_italic: Font = load("res://assets/fonts/CormorantGaramond-MediumItalic.ttf")
+static var sans: Font = load("res://assets/fonts/Inter-Medium.ttf")
+static var sans_bold: Font = load("res://assets/fonts/Inter-SemiBold.ttf")
+static var _spaced: FontVariation
+static var _plates := {}
+static var _faces := {}
+
+
+## Small capitals for names and headings of sections.
+static func spaced() -> Font:
+	if _spaced == null:
+		_spaced = FontVariation.new()
+		_spaced.base_font = serif_medium
+		_spaced.spacing_glyph = 3
+	return _spaced
+
+
+## How solid a panel is. High contrast closes them.
+static func solid(alpha: float) -> float:
+	return maxf(alpha, 0.94) if Prefs.on("contrast") else alpha
+
+
+## Gives an overlay the player's interface scale: laid out smaller or larger, drawn back to the full window.
+static func fit(c: Control, k: float) -> void:
+	var window := c.get_viewport_rect().size
+	if c.scale.x != k or c.size != window / k:
+		c.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		c.position = Vector2.ZERO
+		c.scale = Vector2.ONE * k
+		c.size = window / k
 
 
 static func label(text: String, font: Font, size: int, colour: Color) -> Label:
@@ -30,11 +56,29 @@ static func paragraph(text: String, font: Font, size: int, colour: Color, width 
 	var l := label(text, font, size, colour)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = width
-	l.add_theme_constant_override("line_spacing", 3)
+	l.add_theme_constant_override("line_spacing", 5)
 	return l
 
 
-static func box(colour: Color, radius := 4, margin := Vector2(16, 10), line := Color.TRANSPARENT) -> StyleBoxFlat:
+## The heading of a panel: spaced capitals over a hairline.
+static func heading(text: String, size := 24) -> Control:
+	var v := column(8)
+	var l := label(text, spaced(), size, IVORY)
+	l.uppercase = true
+	v.add_child(l)
+	v.add_child(rule())
+	return v
+
+
+static func rule(colour := Color(IVORY, 0.22)) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = colour
+	r.custom_minimum_size.y = 1
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+static func box(colour: Color, radius := 6, margin := Vector2(16, 10), line := Color.TRANSPARENT, width := 1) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = colour
 	s.set_corner_radius_all(radius)
@@ -43,45 +87,55 @@ static func box(colour: Color, radius := 4, margin := Vector2(16, 10), line := C
 	s.content_margin_top = margin.y
 	s.content_margin_bottom = margin.y
 	s.border_color = line
-	s.set_border_width_all(1 if line.a > 0.0 else 0)
+	s.set_border_width_all(width if line.a > 0.0 else 0)
 	s.anti_aliasing_size = 0.8
 	return s
 
 
-## Paper-coloured sheet used for everything the player reads.
+## The same box for things drawn every frame, made once. The opacity goes in steps so a fade doesn't fill the cache.
+static func plate(colour: Color, radius: int, line := Color.TRANSPARENT, width := 1) -> StyleBoxFlat:
+	var fill := Color(colour, snappedf(solid(colour.a) if colour.a > 0.5 else colour.a, 0.05))
+	var edge := Color(line, snappedf(line.a, 0.05))
+	var key := [fill, radius, edge, width]
+	if not _plates.has(key):
+		_plates[key] = box(fill, radius, Vector2.ZERO, edge, width)
+	return _plates[key]
+
+
 static func sheet(margin := Vector2(34, 28)) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := box(Color("f7f1e6"), 3, margin)
-	s.shadow_color = Color(0.09, 0.12, 0.2, 0.35)
+	var s := box(Color(INK.lerp(SLATE, 0.45), solid(0.86)), 8, margin, Color(IVORY, 0.2))
+	s.shadow_color = Color(0.03, 0.05, 0.09, 0.4)
 	s.shadow_size = 24
 	p.add_theme_stylebox_override("panel", s)
 	return p
 
 
-static func button(text: String, action: Callable, primary := false, on_paper := true) -> Button:
+static func button(text: String, action: Callable, primary := false) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(0, 50)
+	b.custom_minimum_size = Vector2(0, 52)
 	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_font_override("font", sans_bold)
-	b.add_theme_font_size_override("font_size", 19)
-	var ink := CHARCOAL if on_paper else PORCELAIN
-	# Off paper the button sits on the world itself, so it brings its own dark ground.
-	var fill := ink if on_paper else Color("475673")
-	var rest := 0.08 if on_paper else 0.66
-	var normal := EMBER if primary else Color(fill, rest)
-	for state: Array in [["normal", normal], ["hover", normal.lightened(0.1) if primary else Color(fill, rest + 0.12)],
-			["pressed", normal.darkened(0.12) if primary else Color(fill, rest + 0.22)], ["disabled", Color(ink, 0.05)]]:
-		b.add_theme_stylebox_override(state[0], box(state[1], 3, Vector2(22, 10)))
-	var focus := box(Color.TRANSPARENT, 3, Vector2(22, 10), ink)
-	focus.set_border_width_all(2)
-	b.add_theme_stylebox_override("focus", focus)
-	var text_colour := SUN if primary else ink
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(c, text_colour)
-	b.add_theme_color_override("font_disabled_color", Color(ink, 0.4))
+	b.add_theme_font_override("font", serif_medium)
+	b.add_theme_font_size_override("font_size", 23)
+	dress(b, primary)
 	b.pressed.connect(action)
 	return b
+
+
+## Slate with a hairline at rest; amber says "this one", whether by focus, by being switched on, or by being the way forward.
+static func dress(b: Button, primary := false, margin := Vector2(24, 9)) -> void:
+	var fill := Color(SLATE.lerp(AMBER, 0.22), solid(0.86)) if primary else Color(SLATE, solid(0.62))
+	var line := Color(AMBER, 0.95) if primary else Color(IVORY, 0.26)
+	b.add_theme_stylebox_override("normal", box(fill, 6, margin, line))
+	b.add_theme_stylebox_override("hover", box(fill.lightened(0.09), 6, margin, Color(AMBER, 0.9)))
+	b.add_theme_stylebox_override("pressed", box(Color(SLATE.lerp(AMBER, 0.42), 0.92), 6, margin, AMBER))
+	b.add_theme_stylebox_override("hover_pressed", box(Color(SLATE.lerp(AMBER, 0.48), 0.92), 6, margin, AMBER))
+	b.add_theme_stylebox_override("disabled", box(Color(INK, 0.4), 6, margin, Color(IVORY, 0.1)))
+	b.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, 6, margin, AMBER, 2))
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, IVORY)
+	b.add_theme_color_override("font_disabled_color", Color(IVORY, 0.4))
 
 
 static func row(gap := 12) -> HBoxContainer:
@@ -94,3 +148,20 @@ static func column(gap := 12) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", gap)
 	return v
+
+
+## An icon as a control, for rows of words.
+static func icon(which: StringName, size := 22.0, colour := IVORY) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(size, size) * 1.3
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func() -> void: Icons.draw(c, which, c.size * 0.5, size * 0.5, colour))
+	return c
+
+
+## Kept: something drawn by hand doesn't hold on to its picture until the frame is shown.
+static func portrait(who: String) -> Texture2D:
+	if not _faces.has(who):
+		var path := "res://assets/ui/portraits/%s.png" % who
+		_faces[who] = load(path) if ResourceLoader.exists(path) else null
+	return _faces[who]

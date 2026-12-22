@@ -9,14 +9,15 @@ const KEYS := {
 	KEY_Q: Config.B_DASH, KEY_F: Config.B_WINGS, KEY_R: Config.B_RELOAD, KEY_X: Config.B_SWAP,
 	KEY_1: Config.B_SPELL_A, KEY_2: Config.B_SPELL_B, KEY_L: Config.B_LANTERN,
 }
-const UI_KEYS := {KEY_E: &"interact", KEY_V: &"sight", KEY_TAB: &"notebook", KEY_ESCAPE: &"menu", KEY_J: &"notebook", KEY_G: &"share"}
+const UI_KEYS := {KEY_E: &"interact", KEY_V: &"sight", KEY_TAB: &"notebook", KEY_ESCAPE: &"menu", KEY_J: &"notebook", KEY_M: &"map", KEY_ENTER: &"chat"}
 const PAD := {
 	JOY_BUTTON_A: Config.B_JUMP, JOY_BUTTON_B: Config.B_SLIDE, JOY_BUTTON_LEFT_SHOULDER: Config.B_DASH, JOY_BUTTON_Y: Config.B_SWAP,
 	JOY_BUTTON_LEFT_STICK: Config.B_SPRINT, JOY_BUTTON_RIGHT_SHOULDER: Config.B_WINGS,
 	JOY_BUTTON_DPAD_LEFT: Config.B_SPELL_A, JOY_BUTTON_DPAD_RIGHT: Config.B_SPELL_B, JOY_BUTTON_DPAD_DOWN: Config.B_LANTERN,
 }
-const PAD_UI := {JOY_BUTTON_X: &"interact", JOY_BUTTON_DPAD_UP: &"sight", JOY_BUTTON_BACK: &"notebook", JOY_BUTTON_START: &"menu"}
+const PAD_UI := {JOY_BUTTON_X: &"interact", JOY_BUTTON_DPAD_UP: &"sight", JOY_BUTTON_BACK: &"map", JOY_BUTTON_RIGHT_STICK: &"ping_look", JOY_BUTTON_START: &"menu"}
 const DEAD_ZONE := 0.18
+const POINT_HOLD := 0.28
 
 var move := Vector2.ZERO
 var yaw := 0.0
@@ -40,6 +41,8 @@ var touch_speed := 0.0052
 var bot: Bot
 var touch: TouchPad
 var look_delta := Vector2.ZERO  # this frame, for aim assist
+var pointing := -1.0  # seconds the pointing key has been down, or -1
+var point_at := Vector2.ZERO  # where the mouse has gone since
 var _held := 0
 var _latched := 0  # presses shorter than a tick still count
 var _mouse_fire := 0
@@ -57,6 +60,7 @@ func _notification(what: int) -> void:
 
 
 func release_all() -> void:
+	pointing = -1.0
 	_held = 0
 	_latched = 0
 	_mouse_fire = 0
@@ -74,6 +78,16 @@ func capture_mouse(on: bool) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and not touch_mode:
 		touch_mode = true
+	if event is InputEventKey and event.physical_keycode == KEY_G and not event.echo and (enabled or not event.pressed):
+		if event.pressed:
+			pointing = 0.0
+			point_at = Vector2.ZERO
+		elif pointing >= 0.0:
+			var kind := pointed()
+			pointing = -1.0
+			if kind != &"":
+				ui_action.emit(StringName("ping_" + kind))
+		return
 	if event is InputEventKey and not event.echo:
 		if event.pressed and UI_KEYS.has(event.physical_keycode):
 			ui_action.emit(UI_KEYS[event.physical_keycode])
@@ -103,8 +117,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			_button(Config.B_SPELL_B, event.pressed)
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			_latched |= Config.B_SWAP
+	elif event is InputEventMouseMotion and pointing >= POINT_HOLD:
+		point_at = (point_at + event.relative).limit_length(90.0)
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		look(event.relative * mouse_speed * (0.55 if _held & Config.B_AIM else 1.0))
+
+
+## A tap says "look here". Held, the mouse leans towards one of the three.
+func pointed() -> StringName:
+	if pointing < POINT_HOLD:
+		return &"look"
+	if point_at.length() < 26.0:
+		return &""
+	return &"look" if point_at.y < -absf(point_at.x) * 0.6 else (&"danger" if point_at.x < 0.0 else &"gather")
 
 
 func look(by: Vector2) -> void:
@@ -136,6 +161,8 @@ func _process(delta: float) -> void:
 	if not enabled:
 		move = Vector2.ZERO
 		return
+	if pointing >= 0.0:
+		pointing += delta
 	if bot != null:
 		bot.drive(self, delta)
 		return
@@ -154,7 +181,7 @@ func _process(delta: float) -> void:
 		_mouse_fire = (Config.B_FIRE if Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > 0.4 else 0) \
 			| (Config.B_AIM if Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT) > 0.4 else 0)
 	if touch != null:
-		look(touch.take_look() * touch_speed)
+		look(touch.take_look() * touch_speed * (0.55 if touch.buttons & Config.B_AIM else 1.0))
 	move = stick.limit_length()
 
 

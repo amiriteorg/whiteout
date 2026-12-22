@@ -111,6 +111,26 @@ async function main() {
   await sleep(150);
   check(flat(s2, b.pos) < fair * 1.45 + 4, "sending four times the commands doesn't make a player faster", flat(s2, b.pos).toFixed(1) + " m");
 
+  console.log("talking");
+  const quiet = [a, b, c, d].map((p) => p.raw.length);
+  a.send("say", { to: -1, text: "Meet me at the bridge\u202e\u0007" });
+  check((await b.wait((m) => m.t === "said"))?.text === "Meet me at the bridge", "a written line reaches everybody, without its control characters");
+  await d.wait((m) => m.t === "said"); await c.wait((m) => m.t === "said"); await a.wait((m) => m.t === "said");
+  a.send("say", { to: b.welcome.id, text: "only for you 7319" });
+  check((await b.wait((m) => m.t === "said" && m.to === b.welcome.id))?.from === a.welcome.id, "a private one reaches the one it was for");
+  await sleep(200);
+  check(!c.raw.includes("7319") && !d.raw.includes("7319") && a.raw.includes("7319"), "and nobody else");
+  for (let i = 0; i < 12; i++) a.send("say", { to: -1, text: "flood " + i });
+  check((await a.wait((m) => m.t === "err" && m.code === "slower")) !== null, "a flood is slowed down");
+  await sleep(200);
+  check(b.msgs.filter((m) => m.t === "said" && m.text.startsWith("flood")).length <= 5, "and doesn't get through");
+  check((await a.act("self", "mark", "danger")) === "", "a player can point at something");
+  const mark = await d.until(() => d.msgs.some((m) => m.t === "ev" && m.e.some((e) => e[0] === "mark" && e[1] === a.welcome.id && e[2] === "danger")));
+  check(mark, "and the others see where");
+  check((await a.act("self", "way", "40,-20")) === "" && (await a.act("self", "way", "99999,0")) === "range", "a waypoint stays inside the valley");
+  check((await a.act("self", "begin")) === "" , "beginning a game that has begun does nothing");
+  check((await a.act("self", "look", "3")) === "too_early", "nobody changes who they are halfway");
+
   console.log("refusing");
   check((await a.act("clue_archive_a", "examine")) === "range", "a clue across the map is out of range");
   check((await a.act("nothing", "examine")) === "unknown", "an invented place is unknown");

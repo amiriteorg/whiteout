@@ -64,6 +64,7 @@ var _drifted := Vector2.ZERO
 var _squall_way := Vector2.RIGHT
 var _squall_age := -1.0  # seconds since it came over the mountains, or -1
 var inside := 0.0  # how deep in a squall the camera is, 0 to 1
+var _posing := false
 var _clock := 0.0
 var _env := Environment.new()
 var _sky := ShaderMaterial.new()
@@ -127,7 +128,23 @@ func change(to: String, at_once := false) -> void:
 		_apply()
 
 
+## Holds still in clear air while the map's picture is taken, then goes back to whatever it was.
+func pose(on: bool) -> void:
+	_posing = on
+	var mine := now
+	if on:
+		now = MOODS.clear.duplicate()
+		now.merge({"fog_density": 0.0, "mist": 0.0, "clouds": 0.0}, true)
+		RenderingServer.global_shader_parameter_set("squall", Vector4(1, 0, -99999.0, 0))
+		RenderingServer.global_shader_parameter_set("air_wind", Vector4(0, 0, 0, 0.16))
+	_apply()
+	if on:
+		now = mine
+
+
 func update(delta: float) -> void:
+	if _posing:
+		return
 	_clock += delta
 	if _t < 1.0:
 		_t = minf(_t + delta / CHANGE_TIME, 1.0)

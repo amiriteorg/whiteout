@@ -94,6 +94,7 @@ func _run() -> void:
 		await _wait(0.4)
 		client._on_ui(&"sight"))
 	await _scene("menu", 0.6, func() -> void: client._on_ui(&"menu"))
+	await _interface()
 	await _scene("evidence", 0.8, func() -> void:
 		client.screens.close()
 		room.case._mark("relay_on")
@@ -134,6 +135,61 @@ func _run() -> void:
 		room._hurt(seat, 100))
 	print("done")
 	quit()
+
+
+## The interface with other people in it. They are seats without a socket.
+func _interface() -> void:
+	await _scene("party", 1.0, func() -> void:
+		client.screens.close()
+		_friends(3)
+		_put("lake", Vector3(66, 0, 34), 1.2)
+		await _wait(0.4)
+		client._on_objective({"stage": "find_aksel", "text": room.case.data.stages[0].objective, "marker": "cabin", "weather": "clear", "open": [], "relay": false, "consoles": {"channel": 1, "bearing": 1}, "outcome": "", "hold": 0})
+		client._on_said(1, -1, "Tracks here. Fresh ones.")
+		client._on_said(2, 0, "Don't tell Kira, but I think we're being followed.")
+		room.seats[2].hp = 30
+		room.company.act(room.seats[1], "mark", "danger")
+		seat.hp = 62
+		seat.motor.breath = 48.0
+		_hold(Vector2.ZERO, Config.B_AIM))
+	await _scene("map", 0.8, func() -> void:
+		for key: String in ["refuge", "cabin", "hamlet", "woods"]:
+			client.map.see(client.world.landmarks[key], true)
+			client.map.found[key] = true
+		client._on_ui(&"map"))
+	await _scene("chat", 0.6, func() -> void:
+		client.screens.close()
+		client._on_ui(&"chat"))
+	for page: String in ["Graphics", "Audio", "Accessibility", "Help"]:
+		await _scene("menu_" + page.to_lower(), 0.4, func() -> void:
+			client.chatter.close()
+			client.screens.close()
+			client._on_ui(&"menu")
+			client.screens._root.get_child(-1).show_page(page))
+	await _scene("lobby", 2.5, func() -> void:
+		client.screens.close()
+		_friends(3)
+		room.company.lobby = true
+		room.seats[1].ready = true
+		client.hosting = true
+		client.sky.change("dusk", true)
+		client.net.room = "K7Q2-M9XD"
+		room.company.tell_lobby())
+	room.company.lobby = false
+	room.company.tell_lobby()
+	client.sky.change("clear", true)
+	for i in range(1, 4):
+		if room.seats[i] != null:
+			room.seats[i].connected = false
+			room.seats[i].held_until = 0
+
+
+func _friends(n: int) -> void:
+	for i in range(1, n + 1):
+		if room.seats[i] == null:
+			var s: Room.Seat = room.join(["", "Aren", "Lyra", "Miro"][i], "", i).seat
+			s.motor.pos = room._ground(seat.motor.pos + Vector3(4.0 + i * 5.0, 6.0, -6.0 - i * 4.0))
+			s.yaw = 1.0 * i
 
 
 func _become(who: String) -> void:
