@@ -32,6 +32,13 @@ const VIEWS := {
 	"eyrie_in": [Vector3(56.6, 51.7, -160.4), Vector3(51, 52.4, -166)],
 	"eyrie_air": [Vector3(26, 66, -140), Vector3(54, 52, -162)],
 	"arch": [Vector3(-108, 25, -77), Vector3(-97, 24, -88)],
+	"hollow": [Vector3(93.87, 19.75, -118.0), Vector3(86, 20.3, -117.4)],
+	"hollow_out": [Vector3(93.87, 19.75, -118.0), Vector3(99, 20.6, -112)],
+	"perch": [Vector3(14, 16.2, 131), Vector3(8, 16.4, 140)],
+	"walker": [Vector3(-36, 7, 74), Vector3(-58, 6.5, 46)],
+	"ledge": [Vector3(-191, 60.4, -65), Vector3(-60, 20, -40)],
+	"crown": [Vector3(4, 49, -136), Vector3(18, 44, -156)],
+	"ravine": [Vector3(-106, 6, -47), Vector3(-119, 8, -60)],
 	"dome": [Vector3(80, 47, -121), Vector3(72, 50, -147)],
 }
 

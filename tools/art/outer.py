@@ -6,7 +6,7 @@ from wo.glb import Glb
 from wo.noise import fbm, value, sstep
 import terrain as T
 
-TARGET = 10900
+TARGET = 5600
 FAR = 1540.0
 
 
@@ -97,7 +97,7 @@ def build(path):
     # keep the canyon and the fjord mouth open
     c = np.array([(162, -158, 0), (196, -176, 0), (238, -186, 0), (290, -230, 0), (330, -300, 0)], float)
     f = f * (W.dist_poly(px, pz, c)[0] > 16)
-    idx = np.where(r.uniform(0, 1, len(px)) < f * .30)[0][:1000]
+    idx = np.where(r.uniform(0, 1, len(px)) < f * .30)[0][:800]
     tp, tn, tc = [], [], []
     for i in idx:
         hit = tree.ray_cast(Vector((px[i], 500, pz[i])), Vector((0, -1, 0)))

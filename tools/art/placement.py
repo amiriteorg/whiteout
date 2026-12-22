@@ -38,6 +38,10 @@ WORLD_SPACE = ["wayside", "lone", "fringe", "falls", "ice_arch"]          # mode
 # frozen water and the feet of the arch keep clear of trees and stones
 STREAMS = [([(90, -130.5), (88.8, -121.4), (89, -112.5), (84, -101), (80, -88)], 3.0), ([(-46, -118), (-45.5, -110), (-46, -101), (-37, -88), (-26, -72)], 3.2),
            ([(79, -112.5), (99, -114.5)], 3.5), ([(-57, -106), (-35, -103.5)], 3.0), ([(-29, -151), (-19, -151)], 4.5), ([(40, -148), (56, -150)], 5.0)]
+# where the owl comes down: open ground, x, z, yaw (it faces out over the drop)
+PERCHES = [(9, 137.5, 3.14), (122, 75, -1.9), (95, -38, -2.4), (-44, -114.5, .25), (156, -149, -2.6), (-62, 36, 1.2)]
+WALKER = [(-60, 90), (-58, 76), (-60, 64), (-55, 54), (-57, 42), (-51, 34), (-44, 42), (-41, 56), (-44, 72), (-52, 86)]      # along the edge of the west woods and back over the snow
+LEDGE = (-191.0, -65.0)
 SPAWNS = [(-1.6, 128.6), (1.6, 128.6), (-.7, 126.2), (2.4, 126.0)]
 
 
@@ -94,6 +98,9 @@ def _clear(x, z, pad, sp):
     for v in sp.values():
         ok &= np.hypot(x - v[0], z - v[1]) > 1.9 + pad
     ok &= (np.hypot(x - 53, z + 164) > 10.5 + pad) & (np.hypot(x + 124.5, z + 113.5) > 11 + pad) & (np.hypot(x + 111.7, z + 108.9) > 14 + pad)   # eyrie, sanctuary, its forecourt
+    for px, pz, _ in PERCHES:
+        ok &= np.hypot(x - px, z - pz) > 5.5 + pad
+    ok &= W.dist_poly(x, z, np.array(WALKER + WALKER[:1], float))[0] > 2.6 + pad
     for line, r in STREAMS:
         ok &= W.dist_poly(x, z, np.array(line, float))[0] > r + pad * .6
     for x0, z0 in SPAWNS:
@@ -252,7 +259,7 @@ def scatter():
     p = sstep(.60, .86, clump) * (.10 + .75 * np.exp(-((lk - 8.5) / 4.0) ** 2) + .55 * np.exp(-((dr - 4.2) / 1.8) ** 2) + .18 * sstep(.5, .8, big)) * (1 - .6 * f)
     ref = np.exp(-(((x - 3) / 14) ** 2 + ((z - 117) / 9) ** 2)) + np.exp(-(((x - 88) / 9) ** 2 + ((z + 16) / 8) ** 2)) + .8 * np.exp(-(((x - 120) / 14) ** 2 + ((z - 72) / 10) ** 2))
     p = np.clip(p + .30 * ref * sstep(.52, .75, clump), 0, 1)
-    ok = (r.uniform(0, 1, n) < p * 1.9) & (dr > 1.7) & (lk > 5.0) & (W.edge(x, z) < -2)
+    ok = (r.uniform(0, 1, n) < p * 2.1) & (dr > 1.7) & (lk > 5.0) & (W.edge(x, z) < -2)
     x, z, dr, lk, f = x[ok], z[ok], dr[ok], lk[ok], f[ok]
     ok = (slope(x, z) < .85) & _clear(x, z, .2, sp) & (W.dist_poly(x, z, W.RAVINE)[0] > 13)
     x, z, dr, lk, f = x[ok], z[ok], dr[ok], lk[ok], f[ok]

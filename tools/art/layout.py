@@ -32,6 +32,7 @@ def build(models, path):
     static = [{"model": m, "pos": [0, 0, 0], "yaw": 0, "scale": 1.0} for m in PL.WORLD_SPACE]
     for m, (x, z, yaw, y, *_) in PL.STATIC.items():
         static.append({"model": m, "pos": [R3(x), R3(ground(x, z) if y is None else y), R3(z)], "yaw": R3(yaw), "scale": 1.0})
+    static += [{"model": "perch", "pos": [R3(x), R3(ground(x, z)), R3(z)], "yaw": R3(yaw), "scale": 1.0} for x, z, yaw in PL.PERCHES]
     base = {s["model"]: s["pos"][1] for s in static}
     lm = {}
     for k, (x, z, y) in W.PLACES.items():
@@ -73,7 +74,7 @@ def build(models, path):
 def dump(o):
     """Compact JSON with one placement per line-group, stable for diffs."""
     s = json.dumps(o, separators=(",", ":"))
-    for k in ("landmarks", "spots", "enemies", "updrafts", "wildlife", "routes", "revision", "seals", "guardian", "nest", "static", "props", "scatter"):
+    for k in ("landmarks", "spots", "enemies", "updrafts", "wildlife", "routes", "revision", "seals", "guardian", "nest", "perches", "memories", "secrets", "manta_path", "walker_path", "serpent_path", "moth_trails", "wildlife_new", "static", "props", "scatter"):
         s = s.replace('"%s":' % k, '\n"%s":' % k, 1)
     for k in o["scatter"]:
         s = s.replace('"%s":{"collider"' % k, '\n"%s":{"collider"' % k, 1)

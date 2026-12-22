@@ -426,6 +426,60 @@ def main():
                 todo.append(k)
     ok(not esc, "no walkable way past the 200 m boundary %s" % (("escapes near %s" % sorted(set(esc))[::max(1, len(set(esc)) // 8)]) if esc else "(%d m2 reachable)" % (len(seen) * st * st)))
 
+    print("8. the ancient wilds")
+    trees = [(i[0], i[2]) for k, v in L["scatter"].items() if k in M.TREES for i in v["items"]]
+    tree = lambda x, z: min(math.hypot(a - x, b - z) for a, b in trees)
+    top = lambda x, z: max([surf(x, z)[0] if surf(x, z) else 0] + [t for _, s in near(x, z) for t in [s.top_at(x, z, 999)] if t is not None])
+    ok(L.get("revision") == 3 and set(L["seals"]) == {"sanctuary", "eyrie"}, "revision 3, two seals")
+    P, bad = L["perches"], []
+    placed = sorted((s["pos"], s["yaw"]) for s in L["static"] if s["model"] == "perch")
+    for i, (x, y, z, yaw) in enumerate(P):
+        around = [surf(x + 2.5 * math.cos(a), z + 2.5 * math.sin(a)) for a in (0, .8, 1.6, 2.4, 3.1, 3.9, 4.7, 5.5)]
+        out = (x + 1.6 * math.sin(yaw), 0, z + 1.6 * math.cos(yaw))
+        if max(q[1] for q in around) > 16 or abs(surf(x, z)[0] - y) > .05:
+            bad.append((i, "uneven", round(max(q[1] for q in around))))
+        if tree(x, z) < 5:
+            bad.append((i, "tree at", round(tree(x, z), 1)))
+        if not reach((out[0], surf(out[0], out[2])[0], out[2]), False):
+            bad.append((i, "not reachable on foot"))
+    ok(len(P) == 6 and placed == sorted((p[:3], p[3]) for p in P) and not bad, "6 perches stand on open, even ground and can be walked to %s" % (bad or ""))
+    bad = []
+    for k in ("lake_edge", "woods", "relay", "sanctuary"):
+        m = L["memories"][k]
+        n = sum(math.dist(a, b) for a, b in zip(m, m[1:]))
+        if not 12 <= n <= 30:
+            bad.append((k, "length", round(n, 1)))
+        for i, (x, y, z) in enumerate(m):
+            f = floor(x, z, y + .1)
+            if f is None or abs(f - y) > .12 or blocked(x, f, z, .3):
+                bad.append((k, i, "blocked by %s" % blocked(x, f, z, .3) if f is not None else "no floor"))
+            if i and abs(y - m[i - 1][1]) > math.hypot(x - m[i - 1][0], z - m[i - 1][2]) * .9:
+                bad.append((k, i, "too steep"))
+        if not reach(m[0], False) or not reach(m[-1], False):
+            bad.append((k, "ends not reachable"))
+    ok(set(L["memories"]) == {"lake_edge", "woods", "relay", "sanctuary"} and not bad, "4 memories are lines of 12 to 30 m that can be walked %s" % (bad or ""))
+    bad = [(i, blocked(x, y, z, .3), None if floor(x, z, y) is None else round(floor(x, z, y) - y, 2)) for i, (x, y, z) in enumerate(L["secrets"]) if floor(x, z, y) is None or abs(floor(x, z, y) - y) > .3 or blocked(x, y, z, .3)]
+    print("  note  secrets with a short walk from a path: %s; the others need wings or a longer way round" % ([i for i, p in enumerate(L["secrets"]) if reach(p, False)]))
+    ok(len(L["secrets"]) == 6 and not bad, "6 secrets, each with a floor under it and room to stand %s" % (bad or ""))
+
+    def loop(k, step=2.0):
+        p = L[k]
+        for a, b in zip(p, p[1:] + p[:1]):
+            n = max(1, int(math.dist(a, b) / step))
+            for i in range(n):
+                yield [a[j] + (b[j] - a[j]) * i / n for j in range(3)]
+    low = min(y - max(top(x + dx, z + dz) for dx in (-7, 0, 7) for dz in (-7, 0, 7)) for x, y, z in loop("manta_path", 4))
+    ok(low > 8, "manta path clears ground, trees' height aside, and buildings by %.1f m over its whole span" % low)
+    w = [(tree(x, z), surf(x, z)[1], abs(surf(x, z)[0] - y)) for x, y, z in loop("walker_path")]
+    ok(min(q[0] for q in w) > 2.5 and max(q[1] for q in w) < 35 and max(q[2] for q in w) < .8, "walker path: nearest tree %.1f m, steepest ground %.0f deg, off the ground by at most %.2f m between points" % (
+        min(q[0] for q in w), max(q[1] for q in w), max(q[2] for q in w)))
+    bad = [(round(x), round(z)) for x, y, z in loop("serpent_path") if not ice.at(x, z) or y > -4 or (ground.at(x, z) and ground.at(x, z)[0] > y)]
+    ok(not bad, "serpent path stays under the ice of the big lake %s" % (bad[:4] or ""))
+    bad = [(k, i, round(y - surf(x, z)[0], 1)) for k in ("relay", "archive", "pass") for i, (x, y, z) in enumerate(L["moth_trails"][k]) if not .7 < y - surf(x, z)[0] < 3 or any(s.dist((x, y, z)) < .15 for _, s in near(x, z))]
+    ok(set(L["moth_trails"]) == {"relay", "archive", "pass"} and not bad, "3 moth trails run at head height with nothing in the way %s" % (bad[:4] or ""))
+    bad = [(k, i) for k, v in L["wildlife_new"].items() for i, (x, y, z, r) in enumerate(v) if abs(surf(x, z)[0] - y) > .05 or surf(x, z)[1] > 25]
+    ok(set(L["wildlife_new"]) == {"musk_ox", "ptarmigan", "elk", "lynx"} and not bad, "4 new kinds of wildlife have ground %s" % (bad or ""))
+
     print("\n%s: %d failed" % ("FAILED" if FAIL else "PASSED", len(FAIL)))
     sys.exit(1 if FAIL else 0)
 
