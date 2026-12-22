@@ -9,7 +9,7 @@ ALL = list(PEOPLE) + ["wings"] + list(WEAPONS) + list(ANIMALS)
 
 
 def _info(cl, speeds=None):
-    return {k: dict(duration=float(c["t"][-1]), loop=bool(c["loop"]), **({"speed": speeds[k]} if speeds and k in speeds else {})) for k, c in cl.items()}
+    return {k: dict(duration=float(c["t"][-1]), loop=bool(c["loop"]), **({"speed": speeds[k]} if speeds and k in speeds else {}), **c.get("note", {})) for k, c in cl.items()}
 
 
 def build(name, out, only=None):
@@ -24,7 +24,9 @@ def build(name, out, only=None):
         cl = clips.bake(rig, st, only)
         clearance.clear(rig, S, cl)
         clips.settle(rig, S, cl)
-        info = export.skinned(path, name, S, rig, {k: dict(t=c["t"], rot=c["rot"], pos={"hips": c["hips"]}) for k, c in cl.items()})
+        if "more" in st:                      # the hostiles bring clips and loose parts of their own
+            st["more"](rig, S, st, cl, only)
+        info = export.skinned(path, name, S, rig, {k: dict(t=c["t"], rot=c["rot"], pos=dict({"hips": c["hips"]}, **c.get("pos", {})), scale=c.get("scale", {})) for k, c in cl.items()})
         info["clips"] = _info(cl, clips.GROUND_SPEED)
         info["report"] = {k: {a: round(float(b), 4) for a, b in c["rep"].items()} for k, c in cl.items()}
         info["kind"] = "person"

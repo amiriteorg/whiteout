@@ -518,6 +518,13 @@ def void_face(S, o, H):
     S.blob(o + np.array([0, .45, .02]) * H, np.array([.40, .56, .36]) * H, lin("#11131C"), 8, 5, {"head": 1.0}, smooth=False)
 
 
+def hunting(kind, rig, S, st):
+    """Frost, blade and horn, and the clips of a Still One that has noticed someone: they live in tools/art/enemies."""
+    from enemies.foes import standing
+    st["more"] = standing.dress(kind, rig, S)
+    return rig, S, st
+
+
 def sentinel():
     d = dims(.082, .385, .42, .088, 1.0, 1.16, 1.405, 1.475, .155, 1.335, .245, .225, 9, (-.062, .078, .150, .018), (0, 1.26, -.15), [(.085, 1.055, .125), (.09, .93, .165), (.095, .82, .185), (.10, .71, .20), (.105, .60, .21)], 1.09, .16, .30, .135, coat_open=1, dead_coat={"coat.side": 16, "coat.fwd": -12, "coat.side2": 6, "coat.fwd2": -4, "coat.back": -20, "coat.back2": -8},
              scarf_sim=dict(k=90.0, k2=45.0, damp=9.0, grav=9.8, drag=1.2, flut=.25))
@@ -556,7 +563,7 @@ def sentinel():
               # no lunge under a floor-length skirt: it glides in and the blow comes from the shoulders
               override=[({"strike", "throw"}, {"fL.z": lambda P, t: P["foot_l.z"] * .45, "h.y": lambda P, t: P["hips.y"] * .42, "h.pitch": lambda P, t: P["hips.pitch"] * .45, "chest.pitch": lambda P, t: P["chest.pitch"] * 1.3}),
                         ({"windup"}, {"fL.z": lambda P, t: P["foot_l.z"] * .6})])
-    return rig, S, st
+    return hunting("sentinel", rig, S, st)
 
 
 def warden():
@@ -623,4 +630,4 @@ def warden():
                         ({"throw"}, {"lance.w": 1, "lance.pitch": lambda P, t: 10 + 74 * sm(.05, .34, t) + 22 * sm(.52, .68, t) - 96 * sm(.72, .9, t)}),
                         ({"hit"}, {"lance.w": 1, "lance.pitch": lambda P, t: 10 - 24 * np.sin(np.pi * np.clip(t / t[-1], 0, 1))}),
                         ({"dead"}, {"lance.w": 1, "lance.pitch": 91, "lance.yaw": -24})])
-    return rig, S, st
+    return hunting("warden", rig, S, st)
