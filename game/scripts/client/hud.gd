@@ -201,10 +201,13 @@ func _draw() -> void:
 		var box := Rect2(middle.x - words.x * 0.5 - 22, 104 + inset.y, words.x + 44, words.y + 24)
 		draw_style_box(Look.box(Color(Look.CHARCOAL, 0.58 * a), 4), box)
 		draw_multiline_string(Look.serif_italic, Vector2(middle.x - 310, box.position.y + 12 + Look.serif_italic.get_ascent(23)), _caption, HORIZONTAL_ALIGNMENT_CENTER, 620, 23, -1, Color(Look.SUN, a))
-	var y := size.y * 0.72
+	var y := size.y * (0.76 if touch else 0.82)
 	for t in _toasts:
-		_centred(Vector2(middle.x, y), t[0], Look.serif_medium, 22, Color(Look.SUN, clampf(t[1], 0.0, 1.0)))
-		y += 32.0
+		var a := clampf(t[1], 0.0, 1.0)
+		var w := Look.serif_medium.get_string_size(t[0], 0, -1, 21).x
+		draw_style_box(Look.box(Color(Look.CHARCOAL, 0.5 * a), 4), Rect2(middle.x - w * 0.5 - 16, y - 24, w + 32, 34))
+		_text(Vector2(middle.x - w * 0.5, y), t[0], Look.serif_medium, 21, Color(Look.SUN, a), 0.0, false)
+		y += 38.0
 	if connection != "":
 		_centred(Vector2(middle.x, 96 + inset.y), connection, Look.sans_bold, 19, Look.SUN)
 	if touch:

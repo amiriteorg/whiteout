@@ -19,6 +19,12 @@ float vn(vec2 p, float wrap_) {
 	return mix(mix(h21(vec2(x0, i.y)), h21(vec2(x1, i.y)), f.x), mix(h21(vec2(x0, i.y + 1.0)), h21(vec2(x1, i.y + 1.0)), f.x), f.y);
 }
 
+void vertex() {
+	// No clean outline: the dome billows, and its rim dissolves (see fragment).
+	float n = sin(UV.x * TAU * 3.0 + TIME * 2.1 + UV.y * 9.0) + 0.6 * sin(UV.x * TAU * 7.0 - TIME * 3.4 + UV.y * 5.0);
+	VERTEX += NORMAL * n * 0.055;
+}
+
 void fragment() {
 	vec2 q = vec2(UV.x * 12.0, UV.y * 9.0);
 	float slow = vn(q + vec2(TIME * 1.4 + UV.y * 4.0, -TIME * 0.4), 12.0);
@@ -27,5 +33,6 @@ void fragment() {
 	ALBEDO = mix(shade.rgb, lit.rgb, smoothstep(0.25, 0.7, n + (0.5 - UV.y) * 0.3));
 	float body = smoothstep(0.10, 0.62, n);
 	float edge = smoothstep(0.52, 0.44, UV.y) * smoothstep(0.0, 0.08, UV.y);
-	ALPHA = (FRONT_FACING ? mix(0.62, 0.97, body) : body * 0.34) * edge * open;
+	float rim = smoothstep(0.02, 0.55, abs(dot(NORMAL, VIEW)));
+	ALPHA = (FRONT_FACING ? mix(0.72, 0.99, body) * rim * smoothstep(0.02, 0.3, n + rim * 0.4) : body * 0.30) * edge * open;
 }

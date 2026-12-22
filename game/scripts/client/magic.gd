@@ -19,6 +19,7 @@ var _opening := {}  # seal -> true while its doors turn
 var _strip: PlaneMesh
 var _streaks: MultiMesh
 var _lit_trail := ""
+var _air_shown := 0.38
 
 
 func setup(built: WorldBuilder.World, effects: Fx, sounds: Sound) -> void:
@@ -31,8 +32,11 @@ func setup(built: WorldBuilder.World, effects: Fx, sounds: Sound) -> void:
 	_streaks = MultiMesh.new()
 	_streaks.transform_format = MultiMesh.TRANSFORM_3D
 	_streaks.use_custom_data = true
-	_streaks.mesh = QuadMesh.new()
-	_streaks.instance_count = 54
+	var stroke := PlaneMesh.new()
+	stroke.size = Vector2.ONE
+	stroke.subdivide_depth = 12
+	_streaks.mesh = stroke
+	_streaks.instance_count = 26
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	for i in _streaks.instance_count:
@@ -49,6 +53,7 @@ func reset() -> void:
 		_drop_bloom(id, false)
 	for v in _veils:
 		v.node.queue_free()
+		v.storm.queue_free()
 	_veils.clear()
 	for id: int in _threads.keys():
 		thread(id, "")
@@ -115,7 +120,11 @@ func veil(at: Vector3, seconds: float) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	node.position = at + Vector3.DOWN * 0.3
-	_veils.append({"node": node, "material": material, "age": 0.0, "life": seconds})
+	# Snow tearing round it.
+	var storm := _wind(at + Vector3.DOWN * 0.5, 6.4, 5.0)
+	for pair: Array in [["speed", 1.2], ["spin", 2.6], ["stroke", 1.5], ["climb", 0.9], ["width", 0.55], ["near_fade", 1.5]]:
+		(storm.material_override as ShaderMaterial).set_shader_parameter(pair[0], pair[1])
+	_veils.append({"storm": storm, "node": node, "material": material, "age": 0.0, "life": seconds})
 	sound.play("veil", at, 5.0)
 	fx.puff(at + Vector3.UP * 0.6, 40, 8.0, 0.7, Color(0.97, 0.96, 1.0), 0.35, 1.0, 1.4)
 	fx.ring(at, 6.0, Color(Look.GLACIER, 0.9), 0.7)
@@ -253,7 +262,11 @@ func _step_ghost(g: Dictionary, delta: float) -> bool:
 
 # --- air and moths ------------------------------------------------------------------------------------------------
 
-func _column(at: Vector3, radius: float, height: float) -> MultiMeshInstance3D:
+func _column(at: Vector3, radius: float, height: float) -> void:
+	_air.append(_wind(at, radius, height))
+
+
+func _wind(at: Vector3, radius: float, height: float) -> MultiMeshInstance3D:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = _streaks
 	var material := ShaderMaterial.new()
@@ -266,7 +279,6 @@ func _column(at: Vector3, radius: float, height: float) -> MultiMeshInstance3D:
 	node.visibility_range_end = 340.0
 	add_child(node)
 	node.position = at
-	_air.append(node)
 	return node
 
 
@@ -323,7 +335,11 @@ func light_trail(landmark: String) -> void:
 # --- every frame --------------------------------------------------------------------------------------------------
 
 ## `hands`: player id -> world position of the hand that holds a thread.
-func update(delta: float, hands: Callable) -> void:
+func update(delta: float, hands: Callable, flying: bool) -> void:
+	# Someone in the air needs to find the lift; someone on the ground only a hint of it.
+	_air_shown = move_toward(_air_shown, 1.0 if flying else 0.38, delta * 0.8)
+	for node in _air:
+		(node.material_override as ShaderMaterial).set_shader_parameter("strength", _air_shown)
 	for b: Dictionary in blooms.values():
 		if b.age < 1.0:
 			b.age += delta
@@ -336,8 +352,10 @@ func update(delta: float, hands: Callable) -> void:
 		v.material.set_shader_parameter("open", open)
 		v.node.scale = Vector3.ONE * 6.0 * (0.35 + 0.65 * smoothstep(0.0, 0.6, v.age))
 		v.node.rotation.y -= delta * 0.6
+		(v.storm.material_override as ShaderMaterial).set_shader_parameter("strength", open * 1.2)
 		if v.age > v.life:
 			v.node.queue_free()
+			v.storm.queue_free()
 			_veils.erase(v)
 	for id: int in _threads:
 		var t: Dictionary = _threads[id]

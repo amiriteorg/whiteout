@@ -709,7 +709,7 @@ func _process(delta: float) -> void:
 		rig.orbit(delta, world.landmarks.lake + Vector3(-12, 16, -60), from, _clock)
 	creatures.update(delta, _render_tick(), rig.camera.global_position, player.view_position + Vector3.UP * 1.5 if _started else Vector3.INF)
 	magic.moving_air(PlayerMotor.moving_air)
-	magic.update(delta, _hand_of)
+	magic.update(delta, _hand_of, _started and player.motor.flying)
 	_update_suspects(delta)
 	_update_glints()
 	_update_sound(delta)

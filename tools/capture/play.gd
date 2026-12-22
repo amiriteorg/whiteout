@@ -65,6 +65,7 @@ func _run() -> void:
 	await _scene("wolves", 0.8, func() -> void: _near_animal("wolf", 9.0))
 	await _scene("reindeer", 0.8, func() -> void: _near_animal("reindeer", 12.0))
 	await _scene("fox", 0.8, func() -> void: _near_animal("fox", 6.0))
+	await _wilds()
 	await _scene("body", 0.8, func() -> void: _at_spot("body", 2.4))
 	await _scene("talk", 1.2, func() -> void:
 		room.case._mark("seen:body")
@@ -133,6 +134,130 @@ func _run() -> void:
 	quit()
 
 
+## The ancient wilds. Spirits the layout doesn't place yet are put in by hand.
+func _wilds() -> void:
+	for on: bool in [false, true]:
+		for who: String in ["person", "beast"]:
+			await _scene("feet_%s_%s" % [who, "ik" if on else "clip"], 1.2, func() -> void:
+				_slope_spot()
+				if who == "beast":
+					_ride("elk")
+				await _wait(0.4)
+				for f: Footing in client.find_children("*", "Footing", true, false) + client.find_children("*", "SkeletonModifier3D", true, false).filter(func(n: Node) -> bool: return n is Footing):
+					f.weight = 1.0
+					f.set_meta("off", not on)
+					f._legs = f._legs if on else ([] as Array[Array])
+				client.input.pitch = -0.02)
+	await _scene("elk_bow", 1.6, func() -> void:
+		_put("lake", Vector3(60, 0, 34), 0.0)
+		_spirit("elk", 5.5, 0.35).trust[0] = 0.9)
+	await _scene("elk_ride", 1.4, func() -> void:
+		_put("lake", Vector3(60, 0, 34), 0.3)
+		_ride("elk")
+		_hold(Vector2(0, -1), Config.B_SPRINT))
+	await _scene("elk_stand", 1.0, func() -> void:
+		_put("hamlet", Vector3(-6, 0, 10), 0.8)
+		_ride("elk")
+		await _wait(0.3)
+		client.input.yaw = 2.6)
+	await _scene("owl_perch", 1.2, func() -> void:
+		_put("lake", Vector3(66, 0, 20), 0.6)
+		_spirit("owl", 7.0, 0.0).awake = true)
+	await _scene("owl_fly", 2.2, func() -> void:
+		_put("lake", Vector3(40, 40, 70), 0.4)
+		_ride("owl")
+		seat.motor.flying = true
+		seat.motor.vel = Vector3(-6, 0, -16)
+		client.input.pitch = -0.16
+		_hold(Vector2(0, -1), 0))
+	await _scene("owl_side", 1.4, func() -> void:
+		_put("lake", Vector3(20, 30, 60), 0.4)
+		_ride("owl")
+		seat.motor.flying = true
+		seat.motor.vel = Vector3(-6, 0, -16)
+		_hold(Vector2(1, -0.4), Config.B_JUMP))
+	await _scene("bloom", 0.9, func() -> void:
+		_put("lake", Vector3(70, 0, 30), 0.9)
+		await _wait(0.2)
+		client.input.press(Config.B_BLOOM))
+	await _scene("veil_in", 1.4, func() -> void:
+		_put("lake", Vector3(78, 0, 40), 0.6)
+		await _wait(0.2)
+		client.input.press(Config.B_VEIL))
+	await _scene("veil_out", 1.4, func() -> void:
+		_put("lake", Vector3(60, 0, 44), 0.6)
+		await _wait(0.2)
+		room.veils.append({"pos": Vector3.ZERO, "until": 0})
+		client.magic.veil(room._ground(seat.motor.pos + Vector3(-8, 4, -12)), 8.0))
+	await _scene("thread", 1.4, func() -> void:
+		var key: String = room.world.seals.keys()[0] if not room.world.seals.is_empty() else ""
+		if key == "":
+			return
+		var seal: Dictionary = room.world.seals[key]
+		_place(seal.pos + Vector3(sin(seal.yaw), 0.3, cos(seal.yaw)).rotated(Vector3.UP, 0.4) * 8.0, 0.0)
+		var to: Vector3 = seal.pos - seat.motor.pos
+		client.input.yaw = atan2(-to.x, -to.z)
+		await _wait(0.3)
+		client._on_ui(&"interact"))
+	await _scene("echo", 3.6, func() -> void:
+		_put("lake", Vector3(66, 0, 34), 0.8)
+		var at := seat.motor.pos
+		var line := [[at.x - 10.0, at.y, at.z - 14.0], [at.x + 4.0, at.y, at.z - 7.0]]
+		client.world.memories["woods"] = line
+		client._on_event(["echo", "woods", room.case.data.echoes.woods.actors, room.case.data.echoes.woods.text]))
+	await _scene("updraft", 1.0, func() -> void:
+		var u: Array = PlayerMotor.updrafts[0]
+		_place(u[0] + Vector3(0, 42, 44), 0.0)
+		seat.motor.flying = true
+		seat.motor.vel = Vector3(0, 0, -9)
+		client.input.pitch = -0.2)
+
+
+func _clear_spirits() -> void:
+	room._unseat(seat)
+	for a in room.animals.duplicate():
+		if a.id >= 3000:
+			room.animals.erase(a)
+			client.creatures.animals[a.id].node.queue_free()
+			client.creatures.animals.erase(a.id)
+
+
+func _spirit(kind: String, ahead: float, turn: float) -> Spirit:
+	var at := room._ground(seat.motor.pos + Vector3.FORWARD.rotated(Vector3.UP, client.input.yaw) * ahead + Vector3.UP * 4.0)
+	if at == Vector3.INF:
+		at = seat.motor.pos
+	var spirit := Spirit.new(3000 + room.animals.size(), kind, [at.x, at.y, at.z, 0.0, client.input.yaw + turn], room.rng)
+	spirit.pos = at
+	spirit.home = at
+	spirit.yaw = client.input.yaw + turn
+	room.animals.append(spirit)
+	client.creatures._add_animal(spirit.id, kind)
+	return spirit
+
+
+## Somewhere steep, looked at from the side.
+func _slope_spot() -> void:
+	var centre: Vector3 = room.world.landmarks.cabin
+	for k in 400:
+		var at := centre + Vector3.FORWARD.rotated(Vector3.UP, k * 0.7) * (14.0 + k * 0.12)
+		var hit := room.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 40.0, at + Vector3.DOWN * 40.0, Config.LAYER_WORLD))
+		if not hit.is_empty() and hit.normal.y < 0.90 and hit.normal.y > 0.82 and not String(hit.collider.name).begins_with("Scatter"):
+			var downhill := Vector3(hit.normal.x, 0, hit.normal.z).normalized()
+			_place(hit.position, atan2(-downhill.z, downhill.x))
+			seat.motor.facing = client.input.yaw + PI * 0.5
+			return
+
+
+func _ride(kind: String) -> void:
+	var spirit := _spirit(kind, 1.0, 0.0)
+	spirit.awake = true
+	spirit.mount_by(0)
+	seat.steed = spirit
+	seat.motor.mount = spirit.spec.mount
+	seat.motor.facing = client.input.yaw + PI
+	room.events.append(["ride", 0, spirit.id])
+
+
 func _wants(label: String) -> bool:
 	return only.is_empty() or label in only
 
@@ -141,6 +266,7 @@ func _scene(label: String, settle: float, stage: Callable) -> void:
 	if not _wants(label):
 		return
 	client.input.bot = null
+	_clear_spirits()
 	await stage.call()
 	await _wait(settle)
 	await _shot(label)
