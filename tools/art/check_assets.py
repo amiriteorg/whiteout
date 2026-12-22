@@ -103,6 +103,23 @@ class Convex:
     def dist(self, q):
         return max(n[0] * q[0] + n[1] * q[1] + n[2] * q[2] - o for n, o in self.p)
 
+    def ray(self, o, d):
+        """True when a ray from o along d meets this solid."""
+        a, b = 0.0, 1e9
+        for n, k in self.p:
+            den = n[0] * d[0] + n[1] * d[1] + n[2] * d[2]
+            s = k - n[0] * o[0] - n[1] * o[1] - n[2] * o[2]
+            if abs(den) < 1e-12:
+                if s < 0:
+                    return False
+            elif den > 0:
+                b = min(b, s / den)
+            else:
+                a = max(a, s / den)
+            if a > b:
+                return False
+        return True
+
     def top_at(self, x, z, y0):
         """Highest surface point under (x, y0, z), or None."""
         if not (self.lo[0] <= x <= self.hi[0] and self.lo[2] <= z <= self.hi[2]):
@@ -357,7 +374,32 @@ def main():
                 bad.append((lx, lz, w or "npc_runa"))
     ok(not bad, "lodge approach open 1.1 m or more past both sides of the steps %s" % (bad[:4] or ""))
 
-    print("6. containment on foot")
+    print("6. sealed places")
+    for name, inside, r in (("sanctuary", [(0, 1.4, 1.5), (-2.4, 3.6, -1.0), (2.6, .9, 2.6), (0, 4.6, 3.0)], 13), ("eyrie", [(0, 1.5, 0), (0, 1.4, 4.6), (-4.0, 5.6, 1.0), (3.2, 2.0, -3.4)], 17)):
+        s = next(q for q in L["static"] if q["model"] == name)
+        X = lambda q: (s["pos"][0] + math.cos(s["yaw"]) * q[0] + math.sin(s["yaw"]) * q[2], s["pos"][1] + q[1], s["pos"][2] - math.sin(s["yaw"]) * q[0] + math.cos(s["yaw"]) * q[2])
+        here = [c for m, c in solids if m == name]
+        x, y, z, yaw = L["seals"][name]
+        for n in G["seal_door"].g["nodes"]:
+            if n["name"] in ("Left", "Right"):
+                h, t = G["seal_door"].g["nodes"][n["children"][0]], n["translation"][0]
+                here.append(Convex(*G["seal_door"].tris(h), (x + math.cos(yaw) * t, y, z - math.sin(yaw) * t), yaw))
+        N, out = 9000, []
+        for p0 in inside:
+            o = X(p0)
+            if any(c.dist(o) < 0 for c in here):
+                out.append(("start inside a wall", p0))
+            for i in range(N):
+                dy = 1 - 2 * (i + .5) / N
+                a = i * 2.399963
+                k = math.sqrt(1 - dy * dy)
+                d = (k * math.cos(a), dy, k * math.sin(a))
+                if not any(c.ray(o, d) for c in here):
+                    out.append((p0, tuple(round(v, 2) for v in d)))
+        ok(not out, "%s: %d rays from inside, none finds a way out with the doors shut %s" % (name, N * len(inside), out[:3] or ""))
+        ok(reach([*X((0, .5 if name == "sanctuary" else .3, 0))], False), "%s: its room can be walked into with the doors open" % name)
+
+    print("7. containment on foot")
     # the player's own rule: every place stood on is at most 46 deg steep, and no rise along the way is steeper either.
     # Sampled every 0.75 m so a narrow ramp through the cliffs is found.
     st, H = .75, {}

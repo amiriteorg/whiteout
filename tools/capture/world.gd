@@ -1,5 +1,6 @@
 extends SceneTree
-## Renders the valley from fixed viewpoints: tools/godot.sh --path game -s ../tools/capture/world.gd -- --out=DIR [--mood=NAME] [--only=a,b]
+## Renders the valley from fixed viewpoints: tools/godot.sh --path game -s ../tools/capture/world.gd -- --out=DIR [--mood=NAME] [--only=a,b] [--open]
+## The sealed doors are the game's to place; here they stand shut, or swung in with --open.
 
 const VIEWS := {
 	"opening": [Vector3(4, 19.5, 137), Vector3(20, 14, -60)],
@@ -23,8 +24,14 @@ const VIEWS := {
 	"falls_east": [Vector3(84, 24, -84), Vector3(92, 28, -120)],
 	"falls_west": [Vector3(-44, 18, -74), Vector3(-48, 26, -112)],
 	"ice_arch": [Vector3(12, 12, -96), Vector3(14, 30, -150)],
-	"sanctuary": [Vector3(-101, 31, -103), Vector3(-123, 32, -113)],
-	"eyrie": [Vector3(74, 58, -138), Vector3(53, 53, -164)],
+	"sanctuary": [Vector3(-98.5, 30.6, -102.5), Vector3(-123, 32.4, -112.5)],
+	"sanctuary_door": [Vector3(-110.5, 30.0, -107.6), Vector3(-119.6, 31.4, -111.7)],
+	"sanctuary_in": [Vector3(-120.4, 30.6, -112.0), Vector3(-126.4, 30.4, -114.3)],
+	"sanctuary_air": [Vector3(-88, 46, -92), Vector3(-119, 30, -111)],
+	"eyrie": [Vector3(61.5, 51.2, -148.5), Vector3(54, 53, -162)],
+	"eyrie_in": [Vector3(56.6, 51.7, -160.4), Vector3(51, 52.4, -166)],
+	"eyrie_air": [Vector3(26, 66, -140), Vector3(54, 52, -162)],
+	"dome": [Vector3(80, 47, -121), Vector3(72, 50, -147)],
 }
 
 
@@ -38,6 +45,16 @@ func _run() -> void:
 	var root_node := Node3D.new()
 	root.add_child(root_node)
 	var world := WorldBuilder.build(root_node, true)
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(WorldBuilder.LAYOUT))
+	for key: String in layout.get("seals", {}):
+		var at: Array = layout.seals[key]
+		var door: Node3D = (load("res://assets/models/seal_door.glb") as PackedScene).instantiate()
+		WorldBuilder.paint(door, "seal_door")
+		door.transform = Transform3D(Basis(Vector3.UP, at[3]), Vector3(at[0], at[1], at[2]))
+		if o.has("open"):
+			(door.get_node("Left") as Node3D).rotation.y = deg_to_rad(100)
+			(door.get_node("Right") as Node3D).rotation.y = deg_to_rad(-100)
+		root_node.add_child(door)
 	var sky := Atmosphere.new()
 	root_node.add_child(sky)
 	sky.adopt(world)
@@ -58,7 +75,7 @@ func _run() -> void:
 			fx.weather(0.016, sky.wind, sky.snow)
 			await process_frame
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(String(o.out).path_join("%s_%s.png" % [name, sky.mood]))
+		root.get_texture().get_image().save_png(String(o.out).path_join("%s_%s%s.png" % [name, sky.mood, "_open" if o.has("open") else ""]))
 		print(name, " draws=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			" tris=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	quit()

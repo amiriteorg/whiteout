@@ -686,6 +686,87 @@ def relay_mast():
     return b
 
 
+def old_dome(b):
+    """What the observatory was built inside: twelve arches in a ring and the ribs of a dome that let the sky in long ago. Ring radius 7.6 m, crown 13.2 m."""
+    n, R, r = 12, 7.6, b.rnd
+    A, AD, AL, AW = P.lin("#8D8798"), P.lin("#6A677E"), P.lin("#A79FAB"), P.lin("#A08E82")
+    tone = lambda: P.mix(r.choice((A, A, AL, AW)), AD, r.random() * .25)
+    ang = lambda i: 2 * PI * (i + .5) / n                    # a pier stands on each side of the door's bay
+    at = lambda a, rr, yy: np.array([math.sin(a) * rr, yy, math.cos(a) * rr])
+    Rc, half, spring, ra = R * math.cos(PI / n), R * math.sin(PI / n), 3.55, 1.50
+    fallen = {4, 5, 8}                                        # bays whose arch and cornice are gone
+    for i in range(n):
+        M = rot("y", math.degrees(ang(i)))
+        low = i == 4                                          # this pier went down with them
+        b.m.box(at(ang(i), R, .25), (1.25, 1.1, 1.35), P.mix(AD, A, .3), M, (.92, .92))
+        b.m.box(at(ang(i), R, 1.95 if low else 2.9), (.92, 2.5 if low else 4.4, 1.0), tone(), M, (.95, .95))
+        if low:
+            b.m.box(at(ang(i), R, 3.25), (.8, .26, .9), P.SNOW, M, (.7, .7))
+            b.collide(at(ang(i), R, 1.6), (.95, 3.2, 1.05), M)
+            continue
+        b.m.box(at(ang(i), R, 5.30), (1.12, .55, 1.25), tone(), M)
+        b.m.box(at(ang(i), R, 6.12), (1.02, 1.1, 1.1), tone(), M, (.92, .92))
+        b.collide(at(ang(i), R, 3.3), (1.0, 6.7, 1.1), M)
+    for k in range(n):
+        if k in fallen:
+            continue
+        a = 2 * PI * k / n
+        M, t = rot("y", math.degrees(a)), at(a, Rc, 0)
+        m, seg, T, top = Mesh(), 6, .74, 5.32
+        c0, c1 = tone(), tone()
+        cur = [(math.cos(PI * j / seg) * ra, spring + math.sin(PI * j / seg) * ra) for j in range(seg + 1)]
+        out = [(math.cos(PI * j / seg) * half, spring + (top - spring) * min(1, math.sin(PI * j / seg) * 1.3)) for j in range(seg + 1)]
+        for j in range(seg):
+            q = [cur[j], out[j], out[j + 1], cur[j + 1]]
+            f, g = m.add_v([(x, yy, T / 2) for x, yy in q]), m.add_v([(x, yy, -T / 2) for x, yy in q])
+            cc = P.mix(c0, c1, j % 2)
+            m.add_f([f, f + 1, f + 2, f + 3], cc)
+            m.add_f([g + 3, g + 2, g + 1, g], cc)
+            m.add_f([f + 3, g + 3, g, f], P.mix(cc, AD, .4))
+        b.m.merge(m, M, t)
+        p = lambda x, yy, z=0: t + M @ np.array([x, yy, z])
+        b.m.box(p(0, 5.62), (half * 2 - .5, .62, .92), tone(), M)
+        if k not in (3, 9):
+            b.m.box(p(0, 6.18), (half * 2 + .1, .50, 1.22), AL, M @ rot("z", r.uniform(-.8, .8)))
+            b.m.box(p(0, 6.50), (half * 2 - .3, .24, 1.0), P.SNOW, M, (.92, .6))
+        b.collide(p(0, 5.75), (half * 2, 1.4, 1.0), M)
+        for s_ in (-1, 1):
+            b.collide(p(s_ * 1.72, 4.4), (.75, 1.6, .74), M)
+    # ribs: how far up each one still goes
+    prof = [(1.0, 0), (.955, .30), (.80, .59), (.54, .83), (.20, .97)]
+    reach = [4, 4, 4, 2, 0, 1, 4, 4, 2, 3, 4, 4]
+    Y, H = 6.35, 6.9
+    pt = lambda i, j: at(ang(i % n), R * .985 * prof[j][0], Y + H * prof[j][1])
+    for i in range(n):
+        for j in range(reach[i]):
+            b.beam(pt(i, j), pt(i, j + 1) + (pt(i, j + 1) - pt(i, j)) * .03, .52 - .06 * j, .60 - .05 * j, tone(), solid=True)
+        if 0 < reach[i] < 4:                                  # snapped, not cut
+            q = pt(i, reach[i])
+            d = (q - pt(i, reach[i] - 1)) / np.linalg.norm(q - pt(i, reach[i] - 1))
+            b.beam(q, q + d * .55, .30, .34, AD)
+    for j, w in ((1, .34), (2, .30), (3, .26)):
+        for i in range(n):
+            if min(reach[i], reach[(i + 1) % n]) >= j and (i, j) not in ((1, 2), (6, 3)):
+                b.beam(pt(i, j), pt(i + 1, j), w, w * 1.1, tone(), solid=True)
+    c = [at(ang(i), R * .985 * prof[4][0], Y + H * prof[4][1]) for i in range(n)]
+    for i in range(n):
+        if reach[i] == 4 or reach[(i + 1) % n] == 4:
+            b.beam(c[i], c[(i + 1) % n], .36, .40, AL)
+    # the weather side still has its skin, in pieces, with the winter on it
+    for i, j in ((6, 1), (6, 2), (7, 1), (7, 2), (7, 3), (10, 2), (10, 3), (11, 3), (0, 2)):
+        if min(reach[i], reach[(i + 1) % n]) <= j:
+            continue
+        q = [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)]
+        up = [v * [1.03, 1, 1.03] + [0, .16, 0] for v in q]
+        b.quad(*up, P.SNOW)
+        b.quad(*q[::-1], P.lin("#6F8C93"))
+    # what came down
+    for x, z, s_, a in ((-8.6, -4.6, 1.0, 20), (-9.3, -1.2, .8, 50), (5.6, -8.4, .9, -15)):
+        b.m.box((x, s_ * .25, z), (s_ * 1.5, s_ * .9, s_), tone(), euler(10, a, 6))
+        b.m.box((x, s_ * .74, z), (s_ * 1.1, .16, s_ * .8), P.SNOW, rot("y", a), (.7, .7))
+        b.collide((x, s_ * .25, z), (s_ * 1.5, s_ * .9, s_), euler(10, a, 6))
+
+
 def observatory():
     b = B(43)
     N, R, y, h, t = 14, 4.7, .20, 3.3, .42
@@ -702,7 +783,7 @@ def observatory():
             ops = [(L / 2 - .80, L / 2 + .80, 0, 2.35)]
         elif i in (2, 5, 9, 12):
             ops = [(L / 2 - .38, L / 2 + .38, 1.0, 2.2)]
-        w = b.wall(a, c, y, h, t, ops, ext, (P.lin("#8F8790"), P.lin("#A19690")), bw=.86, stone=True)
+        w = b.wall(a, c, y, h, t, ops, ext, (P.lin("#8F8790"), P.lin("#A19690")), bw=1.25, stone=True)
         ws.append(w)
         for o in ops:
             if o[2] > 0:
@@ -718,31 +799,14 @@ def observatory():
     b.collide((0, y - .15, 0), (R * 1.9, .30, R * 1.9))
     b.m.loft([rg(R + .15, y + h), rg(R + .50, y + h + .10), rg(R + .50, y + h + .30), rg(R + .1, y + h + .42)], [P.WOOD_DARK] * 4, smooth=False, cap0=False, cap1=False)
     b.m.loft([rg(R + .46, y + h + .30), rg(R + .30, y + h + .52), rg(R - .3, y + h + .50)], [P.SNOW] * 3, smooth=False, cap0=False, cap1=False)
-    # dome: verdigris panels, snow on the weather side, open slit to the north-east
-    Y0 = y + h + .42
-    prof = [(1.0, 0), (.965, .30), (.83, .58), (.58, .82), (.26, .96), (.02, 1.0)]
-    slit = (N // 2 + 2)
-    for i in range(N):
-        a0, a1 = 2 * PI * i / N, 2 * PI * (i + 1) / N
-        for j in range(len(prof) - 1):
-            (r0, h0), (r1, h1) = prof[j], prof[j + 1]
-            q = [[math.sin(a) * rr * R, Y0 + hh * R * .86, math.cos(a) * rr * R] for a, rr, hh in ((a0, r0, h0), (a1, r0, h0), (a1, r1, h1), (a0, r1, h1))]
-            if i == slit and 0 < j < 4:
-                b.quad(*[np.array(v) * [.93, 1, .93] for v in q], P.lin("#3C4663"))
-                continue
-            snowy = j >= 2 + (1 if math.cos(a0 - 2.2) > .1 else 0) + b.rnd.choice((0, 0, 1)) - (1 if math.cos(a0 - 2.2) < -.6 else 0)
-            col = P.mix(P.TEAL, P.TEAL_LIGHT, b.rnd.random()) if not snowy else P.SNOW
-            if snowy:
-                q = [np.array(v) * [1.018, 1, 1.018] + [0, .06, 0] for v in q]
-            b.quad(*q, col)
-    # inner dome shell
-    n0 = len(b.m.f)
-    b.inside(lambda: b.m.loft([rg(R * .96, Y0 - .5), rg(R * .8, Y0 + R * .45), rg(R * .3, Y0 + R * .74)][::1], [P.WOOD_DARK] * 3, smooth=False, cap0=False))
-    for q in range(n0, len(b.m.f)):
-        idx, cs, es, sg = b.m.f[q]
-        b.m.f[q] = (idx[::-1], cs[::-1], es[::-1], sg)
-    for i in range(4):
-        b.collide((0, Y0 + R * (.10 + .2 * i), 0), (R * 1.9 * (1 - .02 * i * i * 3), R * .2, R * 1.9 * (1 - .02 * i * i * 3)))
+    # the keepers roofed the core low, under what was left of the old dome
+    Y0, slit = y + h + .42, N // 2 + 2
+    b.m.loft([rg(R + .42, Y0 - .02), rg(R * .55, Y0 + .95), rg(.5, Y0 + 1.35)], [P.TEAL_DARK, P.TEAL, P.TEAL], smooth=False, cap0=False)
+    b.m.loft([rg(R + .30, Y0 + .12), rg(R * .60, Y0 + 1.16), rg(.4, Y0 + 1.62)], [P.SNOW_DEEP, P.SNOW, P.SNOW], smooth=False, cap0=False)
+    b.collide((0, Y0 + .30, 0), (R * 1.9, .7, R * 1.9))
+    b.collide((0, Y0 + 1.0, 0), (R * 1.1, .8, R * 1.1))
+    b.inside(lambda: b.quad(*[(sx_ * R * .8, Y0 - .04, sz_ * R * .8) for sx_, sz_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))], P.WOOD_DARK))
+    old_dome(b)
     sa = 2 * PI * (slit + .5) / N
     d = np.array([math.sin(sa) * .75, .66, math.cos(sa) * .75])
     b.m.tube([np.array([0, y + 2.0, 0]) + d * .4, np.array([0, y + 2.0, 0]) + d * 7.4], [.30, .40], P.BRASS, 8, smooth=False)
@@ -756,9 +820,9 @@ def observatory():
         for a, w in ((180, 1.7), (205, 1.5), (90, 1.6), (270, 1.6)):
             q = math.radians(a)
             if a in (90, 270):
-                b.shelf((math.sin(q) * (R - .75), y, math.cos(q) * (R - .75) + .9), w, a + 180, 4, 2.2)
+                b.shelf((math.sin(q) * (R - .75), y, math.cos(q) * (R - .75) + .9), w, a + 180, 3, 2.0)
             else:
-                b.shelf((math.sin(q) * (R - .75), y, math.cos(q) * (R - .75)), w, a + 180, 4, 2.2)
+                b.shelf((math.sin(q) * (R - .75), y, math.cos(q) * (R - .75)), w, a + 180, 3, 2.0)
         b.chair((-1.75, y, -1.5), 228)
         b.hanging_lamp((-1.6, y + h + .5, .8), .9)
         b.hanging_lamp((1.8, y + h + .5, .4), .9)

@@ -10,10 +10,10 @@ from wo.mesh import Mesh, rot, euler
 
 GEN = "tools/art/ancient.py"
 PI = math.pi
-OLD = P.lin("#5E6178")
-OLD_DARK = P.lin("#43475C")
-OLD_LIGHT = P.lin("#7E8094")
-OLD_WARM = P.lin("#77706F")
+OLD = P.lin("#6C6F85")
+OLD_DARK = P.lin("#4E526A")
+OLD_LIGHT = P.lin("#8F90A2")
+OLD_WARM = P.lin("#877D79")
 LICHEN = P.lin("#8C9A84")
 RUNE = P.lin("#8FF2F4")
 RUNE_CORE = P.lin("#D8FFFB")
@@ -242,6 +242,7 @@ def bloom():
         a = 2 * PI * i / 9
         x, z = math.cos(a) * 2.15, math.sin(a) * .72
         p.snow((x, -.02, z), (r.uniform(.8, 1.2), r.uniform(.10, .18), r.uniform(.6, .9)), rot("y", r.uniform(0, 90)))
+    p.m.map(lambda v: v * [.915, 1, 1])
     return p
 
 
@@ -352,6 +353,326 @@ def perch(own=True):
     return p
 
 
+def lay(part, pts, y, w=.06, em=.8):
+    """The same cut light, on a floor."""
+    q = Part(1)
+    q.strip([(x, -z) for x, z in pts], 0, w, em)
+    part.m.merge(q.m, rot("x", -90), (0, y, 0))
+
+
+def ring_pts(r, n=18, a0=0.0, a1=360.0, c=(0, 0)):
+    return [(c[0] + r * math.sin(math.radians(a0 + (a1 - a0) * i / n)), c[1] + r * math.cos(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+
+
+def lit(part, start, c, r, col=VEIN, k=.42):
+    """Light that something throws on the faces added since `start`: baked, because nothing here burns."""
+    m = part.m
+    for i in range(start, len(m.f)):
+        idx, cs, es, sg = m.f[i]
+        nc, ne = [], []
+        for j, cc, e in zip(idx, cs, es):
+            g = k * math.exp(-(np.linalg.norm(m.v[j] - np.asarray(c)) / r) ** 2)
+            nc.append(cc if e > .5 else P.mix(cc, np.asarray(col) * .9, g))
+            ne.append(e if e > .5 else min(.9, e + g * 1.1))
+        m.f[i] = (idx, nc, ne, sg)
+
+
+def watcher(p, x, z, h, yaw, awake=False):
+    """A standing figure worn down to a shoulder and a bowed head."""
+    M = rot("y", yaw)
+    at = lambda q: np.array([x, 0, z]) + M @ np.asarray(q, float)
+    p.block(at((0, .5 + h * .36, 0)), (.86, h * .74, .62), M @ rot("x", 2), .06, taper=(.80, .8), dark=.25)
+    p.block(at((0, .5 + h * .80, .02)), (.98, h * .16, .66), M, .08, taper=(.62, .7), dark=.2)
+    p.block(at((0, .5 + h * .94, .12)), (.36, h * .17, .40), M @ rot("x", 16), .06, taper=(.8, .8), dark=.35)
+    if awake:
+        q = Part(2)
+        q.strip([(-.10, 0), (-.04, 0)], 0, .045, .95)
+        q.strip([(.04, 0), (.10, 0)], 0, .045, .95)
+        p.m.merge(q.m, M @ rot("x", 16), at((0, .5 + h * .94, .335)))
+    p.solid(at((0, .5 + h / 2, 0)), (.86, h, .62), M)
+
+
+def sanctuary():
+    """A hall for something larger than people, its forecourt between two broken colonnades. Door plane at z = 4, floor .5 m up, way in along +Z.
+    One room, x -3.5..3.5, z -5..3.5, 4.7 m high, closed by seal_door at (0, .5, 4)."""
+    p = Part(41)
+    r, F = p.rnd, .5
+    # ---- the shell: one solid core each, great blocks standing proud of it
+    p.solid((0, 0, -.6), (9.4, 2 * F, 11.4))
+    p.block((0, F - .28, -.6), (9.4, .56, 11.4), None, .02, OLD_DARK)
+    for sx in (-1, 1):
+        p.solid((sx * 4.05, 3.2, -1.0), (1.1, 6.4, 10.0))
+        p.m.box((sx * 4.05, 2.85, -.9), (.8, 5.1, 9.0), OLD_DARK)
+        for row, (y, h) in enumerate(((1.15, 1.7), (2.85, 1.65), (4.45, 1.5))):
+            z = -5.6 + (row % 2) * .5
+            while z < 3.0:
+                L = min(r.uniform(1.9, 2.9), 3.55 - z)
+                p.block((sx * (4.05 + r.uniform(0, .10)), y, z + L / 2), (1.12, h * .985, L * .985), rot("y", r.uniform(-1.5, 1.5)), .045, dark=.15 if row == 0 else 0)
+                z += L
+    p.solid((0, 3.2, -5.55), (9.2, 6.4, 1.1))
+    p.m.box((0, 2.85, -5.6), (7.4, 5.1, .7), OLD_DARK)
+    for y, h, xs in ((1.35, 1.7, (-2.35, 0, 2.35)), (3.05, 1.65, (-2.9, -1.1, 1.0, 2.8)), (4.62, 1.45, (-2.3, 0, 2.3))):
+        for x in xs:
+            p.block((x, y, -5.55), (7.05 / len(xs) * .985, h * .985, 1.05), None, .045)
+    # roof slabs, one of them broken-backed, and what forty winters left on them
+    p.solid((0, 5.75, -.75), (9.3, .9, 10.7))
+    for i, z in enumerate((-5.1, -3.0, -.9, 1.2, 3.1)):
+        tilt = (1.0, -1.5, .5, 1.8, -1)[i]
+        p.block((0, 5.62 + .05 * (i % 2), z), (10.1 + r.uniform(-.4, .4), .74, 2.06), rot("z", tilt), .06, dark=.1)
+    for i, (x, z, w, d, h) in enumerate(((-1.6, -3.4, 6.4, 4.6, .72), (2.4, -2.0, 5.0, 5.2, .58), (-1.2, .9, 7.2, 4.4, .66), (3.2, 2.0, 3.2, 3.0, .42))):
+        p.snow((x, 5.98, z), (w, h, d), rot("y", r.uniform(-8, 8)))
+    p.icicles((5.0, 5.3, -5.8), (5.0, 5.3, 3.4), 11, 1.3)
+    p.icicles((-5.0, 5.3, -5.8), (-5.0, 5.3, 3.4), 11, 1.3)
+    # ---- the front
+    T = 1.15
+    for sx in (-1, 1):
+        for i in range(3):
+            p.block((sx * 2.16, F + .45 + i * .90, 4.0), (.72, .885, T + .12 * (i % 2)), None, .035)
+        p.solid((sx * 3.35, 3.4, 4.0), (3.10, 6.8, 1.05))
+        # pylons, one of them long since broken
+        y, w, n = -.5, 2.35, 5 if sx < 0 else 4
+        for i in range(n):
+            h = 1.75 if i else 2.1
+            p.block((sx * (3.72 - .05 * i), y + h / 2, 4.05), (w, h * .985, 2.15 - .12 * i), rot("y", r.uniform(-2, 2)), .04, bevel=.10, dark=.2 if i == 0 else 0)
+            y, w = y + h, w - .14
+        if sx < 0:
+            p.block((sx * 3.5, y + .20, 4.05), (2.2, .42, 2.0), rot("z", -2), .05, OLD_LIGHT, snow=.42)
+        else:
+            p.block((sx * 3.25, y + .32, 4.1), (1.1, .75, 1.35), euler(4, 14, 9), .10, snow=.25)
+            p.snow((sx * 4.1, y - .05, 4.0), (.95, .34, 1.5), rot("z", -6))
+        p.solid((sx * 3.7, y / 2, 4.05), (2.2, y, 2.0))
+        p.snow((sx * 3.9, -.06, 5.5), (3.6, .85, 1.7), rot("y", sx * 8))
+    p.arch(0, F + DOOR_SPRING, DOOR_W, 2.58, 4.0, T + .16, 11, solid_to=6.8)
+    p.block((0, F + DOOR_SPRING + 2.22, 4.02), (.92, 1.10, T + .52), None, .02, OLD_LIGHT, bevel=.08)          # keystone
+    for x, w in ((-1.72, 1.6), (1.72, 1.6)):
+        p.block((x, 5.78, 3.98), (w, .95, T), None, .04)
+    p.block((0, 6.52, 4.0), (5.2, .62, T + .25), rot("z", .6), .05, OLD_LIGHT, dark=0)
+    p.strip([(-2.3, 6.50), (-1.5, 6.50), (-1.3, 6.68), (-1.1, 6.50), (-.4, 6.50), (0, 6.30), (.4, 6.50), (1.1, 6.50), (1.3, 6.68), (1.5, 6.50), (2.1, 6.50)], 4.0 + (T + .25) / 2 + .045, .055, .80)
+    p.snow((-1.0, 6.80, 4.0), (2.6, .30, 1.2))
+    p.icicles((-2.5, 6.24, 4.72), (2.5, 6.24, 4.72), 13, .95)
+    # the moon over the door, a third of it gone
+    for i in range(12):
+        a = math.radians(30 * i + 15)
+        if i in (0, 1, 11):
+            continue
+        p.block((math.sin(a - PI) * 1.42 - .1, 8.32 + math.cos(a - PI) * 1.42, 4.0), (.80, .52, .62), rot("z", -math.degrees(a - PI)), .05, dark=.05)
+    p.strip([(x - .1, y) for x, y in ring_pts(1.42, 9, -114, 144, (0, 8.32))], 4.335, .05, .85)
+    p.solid((-.1, 7.9, 4.0), (2.9, 2.2, .6))
+    p.snow((-.75, 9.55, 4.0), (1.3, .26, .55), rot("z", 26))
+    # steps
+    for i, (h, z1) in enumerate(((F, 5.05), (F * 2 / 3, 5.65), (F / 3, 6.25))):
+        p.block((0, h - .5, (z1 + 4.2) / 2), (5.0 + .5 * i, 1.0, z1 - 4.2), None, .02, P.mix(OLD_LIGHT, OLD, .5))
+        p.solid((0, h - .5, (z1 + 4.2) / 2), (5.0 + .5 * i, 1.0, z1 - 4.2))
+    p.snow((-1.9, .28, 5.7), (1.3, .20, 1.3)); p.snow((2.1, .14, 6.0), (1.1, .22, 1.2))
+    # ---- inside
+    n0 = len(p.m.f)
+    p.m.box((0, F + .012, -.75), (7.0, .02, 8.5), P.mix(OLD, OLD_DARK, .3))
+    for x in (-1.75, 0, 1.75):
+        for k in range(4):
+            p.block((x + r.uniform(-.03, .03), F + .03, -3.9 + k * 2.1), (1.70, .05, 2.02), rot("y", r.uniform(-1, 1)), .1)
+    p.block((0, F + .26, -3.35), (3.4, .52, 1.9), None, .04, dark=.2)
+    p.block((0, F + .92, -3.45), (2.1, .84, .95), None, .05, OLD_LIGHT, bevel=.07)
+    p.solid((0, F + .26, -3.35), (3.4, .52, 1.9)); p.solid((0, F + .92, -3.45), (2.1, .84, .95))
+    crystal(p.m, (0, F + 1.25, -3.45), (.05, F + 2.35, -3.42), .24, 6, r, em=.9)
+    crystal(p.m, (-.26, F + 1.25, -3.38), (-.52, F + 1.90, -3.28), .14, 5, r, em=.88)
+    crystal(p.m, (.24, F + 1.25, -3.52), (.46, F + 1.75, -3.50), .13, 5, r, em=.88)
+    for sx in (-1, 1):
+        watcher(p, sx * 2.95, -2.3, 3.7, -sx * 90, sx > 0)
+        watcher(p, sx * 2.95, .6, 3.5, -sx * 90 + 4)
+    z = -4.985
+    for q, w in (([(0, 2.0), (0, 4.75)], .08), ([(0, 2.7), (.9, 3.5), (.9, 4.4)], .06), ([(0, 2.7), (-.9, 3.5), (-.9, 4.4)], .06), ([(.45, 3.1), (1.6, 3.35), (1.85, 4.0)], .05),
+                 ([(-.45, 3.1), (-1.6, 3.35), (-1.85, 4.0)], .05), ([(.9, 3.9), (1.25, 4.15), (1.3, 4.65)], .04), ([(-.9, 3.9), (-1.25, 4.15), (-1.3, 4.65)], .04),
+                 ([(0, 4.75), (.28, 4.35), (0, 3.95), (-.28, 4.35), (0, 4.75)], .05)):
+        p.strip(q, z, w, .86)
+    lay(p, ring_pts(1.65, 20, c=(0, .3)), F + .062, .05, .8)
+    lay(p, ring_pts(1.20, 16, c=(0, .3)), F + .062, .03, .75)
+    for a in range(0, 360, 45):
+        lay(p, [(math.sin(math.radians(a)) * 1.2, .3 + math.cos(math.radians(a)) * 1.2), (math.sin(math.radians(a)) * 1.65, .3 + math.cos(math.radians(a)) * 1.65)], F + .062, .035, .8)
+    lay(p, [(0, 1.95), (0, 3.4)], F + .062, .05, .8)
+    lit(p, n0, (0, F + 1.7, -3.2), 3.6)
+    # ---- colonnades: x = +-8.8, 14 m clear between them round (0, 12)
+    H = 6.2
+    rows = {-1: [(6.5, H, 1), (10.0, H, 1), (13.5, H, 1), (17.0, 2.7, 0), (20.5, 4.9, 0)], 1: [(6.5, H, 1), (10.0, 3.5, 0), (13.5, H, 1), (17.0, H, 1), (20.5, 1.5, 0)]}
+    for sx, cols in rows.items():
+        for i, (z, h, whole) in enumerate(cols):
+            top = p.column(sx * 8.8, z, h, .56, cap=bool(whole), lean=0 if whole else .25)
+            if whole and i + 1 < len(cols) and cols[i + 1][2]:
+                p.block((sx * 8.8, top + .36, z + 1.75), (.98, .74, 3.62), rot("x", r.uniform(-.8, .8)), .05, solid=True)
+                p.block((sx * 8.8, top + .86, z + 1.75), (1.22, .28, 3.5), rot("x", r.uniform(-.8, .8)), .05, OLD_LIGHT, snow=.34)
+                p.icicles((sx * 8.8 - sx * .5, top + .02, z + .4), (sx * 8.8 - sx * .5, top + .02, z + 3.1), 5, .9)
+            elif not (whole and i and cols[i - 1][2]):
+                p.snow((sx * 8.8, top - .16, z), (.95, .30, .95))
+            p.snow((sx * 9.0, -.06, z + .1), (2.6, .42, 2.3), rot("y", r.uniform(0, 80)))
+    # arcades tie the hall to the first columns
+    for sx in (-1, 1):
+        q = Part(60 + sx)
+        q.arch(0, 2.7, 1.25, 1.85, 0, .85, 7, skip=() if sx < 0 else (4, 5, 6), solid_to=4.9 if sx < 0 else None)
+        for s2, h in ((-1, 2.7), (1, 2.7)):
+            q.block((s2 * 1.78, h / 2 - .2, 0), (1.05, h + .38, .95), None, .05, solid=True)
+        if sx < 0:
+            q.block((0, 5.0, 0), (4.5, .60, .95), rot("z", 1), .06, snow=.34)
+            q.solid((0, 4.9, 0), (4.4, .8, .9))
+            q.icicles((-2, 4.72, .5), (2, 4.72, .5), 7, .7)
+        else:
+            q.block((-1.75, 3.1, 0), (1.0, .8, .9), rot("z", 4), .08, snow=.22)
+            q.snow((1.75, 2.74, 0), (1.0, .28, .9))
+        p.merge(q, rot("y", sx * 32.6) if sx < 0 else rot("y", 32.6), (sx * 6.95, 0, 5.35))
+    # what fell
+    for x, z, a, L in ((10.9, 10.8, 62, 1.5), (11.6, 13.1, 25, 1.4), (-11.0, 17.8, -40, 1.5)):
+        q = Part(int(z * 7))
+        q.m.loft([np.array([[.55 * math.cos(PI * (2 * i + 1) / 8), .55 * math.sin(PI * (2 * i + 1) / 8), zz] for i in range(8)]) for zz in (-L / 2, L / 2)], [OLD, OLD_LIGHT], smooth=False)
+        q.solid((0, 0, 0), (1.0, 1.0, L))
+        q.snow((0, .48, 0), (.75, .24, L * .9))
+        p.merge(q, rot("y", a), (x, .30, z))
+    for x, z, s_, a in ((10.2, 8.0, 1.1, 30), (-10.8, 14.6, .9, 10), (-10.3, 20.0, 1.2, -25), (10.7, 19.3, 1.0, 50), (5.9, 7.6, .8, 20)):
+        p.block((x, s_ * .22, z), (s_ * 1.4, s_ * .9, s_), euler(9, a, 7), .08, snow=.22, solid=True)
+    # two stones at the threshold of the court, still awake
+    for sx in (-1, 1):
+        q = Part(70 + sx)
+        q.block((0, 1.55, 0), (1.25, 4.3, .72), None, .05, taper=(.72, .8), dark=.15)
+        q.solid((0, 1.6, 0), (1.15, 4.2, .72))
+        q.strip([(0, .8), (0, 2.9)], .40, .05, .86)
+        q.strip([(0, 2.75), (.22, 2.45), (0, 2.15), (-.22, 2.45), (0, 2.75)], .40, .04, .86)
+        q.strip([(-.25, 1.5), (0, 1.75), (.25, 1.5)], .40, .04, .86)
+        q.snow((0, 3.68, 0), (.85, .24, .56))
+        p.merge(q, rot("y", sx * -10) @ rot("z", sx * -5), (sx * 5.2, 0, 21.8))
+        p.snow((sx * 5.3, -.05, 21.9), (2.7, .5, 2.0), rot("y", sx * 25))
+    return [("Sanctuary", p, (0, 0, 0))]
+
+
+BAYS, ER = 9, 6.6
+
+
+def eyrie():
+    """A ring of nine arches on its own rock, frozen shut. Bay 0 looks to +Z and takes seal_door at (0, .3, 6.2); ice fills the others and grows into a
+    grille overhead. `Grille` is a node of its own with its own collider: the game breaks it when the owl leaves."""
+    p = Part(53)
+    r, F, top = p.rnd, .30, 6.9
+    Rc = ER * math.cos(PI / BAYS)
+    poly = lambda R, y: [(R * math.sin(2 * PI * (i + .5) / BAYS), y, R * math.cos(2 * PI * (i + .5) / BAYS)) for i in range(BAYS)]
+    deck = lambda q, R, y0, y1: q.hull(poly(R, y1) + poly(R, y0), [tuple(range(BAYS)), tuple(range(2 * BAYS - 1, BAYS - 1, -1))] + [(i + BAYS, (i + 1) % BAYS + BAYS, (i + 1) % BAYS, i) for i in range(BAYS)])
+    p.m.loft([np.array(poly(7.75, -.9)), np.array(poly(7.55, F))], [OLD_DARK, OLD], smooth=False, cap0=False)
+    deck(p, 7.55, -.9, F)
+    for k in range(BAYS):
+        th = 360.0 / BAYS * k
+        q = Part(100 + k)
+        broken = k in (3, 7)
+        if k == 0:
+            T = 1.0
+            for sx in (-1, 1):
+                for i in range(3):
+                    q.block((sx * 2.05, F + .45 + .9 * i, 0), (.52, .885, T), None, .03)
+                q.solid((sx * 2.25, top / 2, 0), (.90, top, .9))
+            q.arch(0, F + DOOR_SPRING, DOOR_W, 2.36, 0, T + .1, 9, solid_to=top)
+            q.block((0, F + DOOR_SPRING + 2.05, .04), (.70, .95, T + .4), None, .02, OLD_LIGHT, bevel=.07)
+            q.block((0, 5.62, 0), (4.5, .62, 1.05), rot("z", .8), .04)
+            q.block((0, 6.22, 0), (4.8, .60, 1.25), rot("z", -.6), .04, OLD_LIGHT, snow=.36)
+            q.strip([(-1.7, 5.62), (-.8, 5.62), (-.6, 5.80), (-.4, 5.62), (.4, 5.62), (.6, 5.80), (.8, 5.62), (1.7, 5.62)], .575, .05, .82)
+            q.icicles((-2.1, 5.92, .66), (2.1, 5.92, .66), 9, .8)
+        else:
+            q.solid((0, top / 2, 0), (4.8, top, .9))
+            if not broken:
+                q.arch(0, F + 3.05, 1.70, 2.22, 0, .92, 7)
+                q.block((0, 5.62, 0), (4.2, .55, .95), rot("z", r.uniform(-1.2, 1.2)), .05)
+                if k not in (2, 5):
+                    q.block((0, 6.18, 0), (4.7, .50, 1.18), rot("z", r.uniform(-1.2, 1.2)), .05, OLD_LIGHT, snow=.34)
+            # the ice that shut it: tall shards side by side, brightest where they meet
+            for i in range(6):
+                x = -1.72 + 3.44 * (i + .5) / 6
+                crown = F + 3.05 + math.sqrt(max(0.05, 1.72 ** 2 - x * x)) if not broken else 5.6 + r.uniform(-.4, 1.0)
+                h = crown + (.10 if not broken else 0)
+                crystal(q.m, (x, F - .15, r.uniform(-.06, .06)), (x + r.uniform(-.12, .12), h, r.uniform(-.05, .05)), .43, 5, r, FALL_DEEP, FALL, FALL_PALE, em=.78, shoulder=.86)
+            if not broken:                              # a sheet behind them, up into the crown
+                pane = [(-1.74, F), (1.74, F)] + [(1.74 * math.cos(PI * i / 8), F + 3.05 + 1.74 * math.sin(PI * i / 8)) for i in range(9)]
+                for zz, back in ((.10, False), (-.10, True)):
+                    v = q.m.add_v([(x, y, zz) for x, y in pane])
+                    f = [v + i for i in range(len(pane))]
+                    cc = [FALL_DEEP if y < 1.5 else FALL for _, y in pane]
+                    q.m.add_f(f[::-1] if back else f, cc[::-1] if back else cc, 0, .72)
+            for i in range(3):
+                x = r.uniform(-1.4, 1.4)
+                q.spike((x, F - .1, .42), (x * 1.1, F + r.uniform(.6, 1.3), .72), .20, FALL_PALE, P.SNOW, 4, .45)
+                q.spike((-x, F - .1, -.42), (-x * 1.1, F + r.uniform(.6, 1.4), -.80), .20, FALL_PALE, P.SNOW, 4, .5)
+            q.snow((0, -.05, 1.15), (4.0, .62, 1.4))
+        a = math.radians(th)
+        p.merge(q, rot("y", th), (math.sin(a) * Rc, 0, math.cos(a) * Rc))
+        # the pier to its left
+        b = math.radians(th + 180 / BAYS)
+        M, c = rot("y", math.degrees(b)), np.array([math.sin(b) * ER, 0, math.cos(b) * ER])
+        tall = k not in (2, 3, 6)
+        p.block(c + [0, F + .55, 0], (1.15, 1.7, 1.30), M, .04, dark=.2)
+        p.block(c + [0, 3.2, 0], (.92, 3.9, 1.06), M, .05, taper=(.92, .92))
+        p.block(c + [0, 5.72, 0], (1.05, 1.2, 1.18), M, .05)
+        if tall:
+            p.block(c + [0, 6.95, 0], (.80, 1.35, .92), M @ rot("z", r.uniform(-3, 3)), .06, taper=(.62, .62))
+            p.block(c + [0, 8.05, 0], (.42, .95, .46), M @ rot("z", r.uniform(-7, 7)), .06, taper=(.25, .25), dark=.2)
+        else:
+            p.snow(c + [0, 6.3, 0], (1.0, .30, 1.1), M)
+        p.solid(c + [0, 3.4, 0], (1.05, top + .1, 1.2), M)
+    p.block((0, .05, 7.75), (3.6, .26, 1.2), None, .03, OLD_LIGHT, solid=True)
+    # ---- inside: her beam, the nest under it, and the wheel in the floor
+    n0 = len(p.m.f)
+    p.merge(perch(), None, (0, F, -3.1))
+    for i in range(30):
+        a = r.uniform(0, 6.28)
+        R0 = r.uniform(1.0, 1.45)
+        c = np.array([math.cos(a) * R0, F + r.uniform(.05, .42), -1.1 + math.sin(a) * R0 * .85])
+        d = np.array([-math.sin(a) + r.uniform(-.5, .5), r.uniform(-.12, .16), math.cos(a) * .85 + r.uniform(-.5, .5)])
+        d /= np.linalg.norm(d)
+        p.m.tube([c - d * r.uniform(.5, .9), c + d * r.uniform(.5, .9)], [.045, .025], r.choice((P.WOOD_DARK, P.WOOD, P.WOOD_PALE)), 3, smooth=False)
+    p.snow((0, F - .02, -1.1), (2.0, .16, 1.7), rot("y", 20))
+    for i in range(8):                                  # drifts blown through before it froze
+        a = 2 * PI * (i + .4) / 8
+        if abs(math.sin(a / 2)) > .3:
+            p.snow((math.sin(a) * 5.0, F - .02, math.cos(a) * 5.0), (r.uniform(1.6, 2.6), r.uniform(.16, .34), r.uniform(1.0, 1.5)), rot("y", math.degrees(a)))
+    for i in range(7):
+        a, R0 = r.uniform(0, 6.28), r.uniform(1.6, 4.4)
+        q = p.m.add_v([(0, 0, .30), (.07, .02, .05), (0, 0, -.30), (-.07, .02, .05)] @ rot("y", r.uniform(0, 360)).T + [math.cos(a) * R0, F + .03, math.sin(a) * R0])
+        p.m.add_f([q, q + 1, q + 2, q + 3], [P.SNOW, P.PORCELAIN, CRYSTAL_PALE, P.PORCELAIN], 0, .2)
+    lay(p, ring_pts(4.55, 27), F + .02, .06, .8)
+    lay(p, ring_pts(3.95, 27), F + .02, .035, .75)
+    for a in range(0, 360, 40):
+        s, c = math.sin(math.radians(a)), math.cos(math.radians(a))
+        lay(p, [(s * 3.95, c * 3.95), (s * 4.55, c * 4.55)], F + .02, .05, .8)
+        s2, c2 = math.sin(math.radians(a + 20)), math.cos(math.radians(a + 20))
+        lay(p, [(s * 4.7, c * 4.7), (s2 * 5.1, c2 * 5.1), (math.sin(math.radians(a + 40)) * 4.7, math.cos(math.radians(a + 40)) * 4.7)], F + .02, .03, .7)
+    lit(p, n0, (0, F, 0), 6.5, k=.22)
+    # ---- the grille
+    g = Part(77)
+    base, crown = 6.35, 10.3
+    rib = lambda i, t: np.array([math.sin(2 * PI * (i + .5) / BAYS) * ER * .985 * math.cos(t * PI / 2) ** .8, base + (crown - base) * math.sin(t * PI / 2), math.cos(2 * PI * (i + .5) / BAYS) * ER * .985 * math.cos(t * PI / 2) ** .8])
+    T = (0, .26, .52, .78, .96)
+
+    def bar(a, b, w0, w1, em=.8):
+        g.m.tube([a, b], [w0, w1], [FALL, P.mix(FALL, FALL_PALE, .6)], 4, smooth=False, em=em, cap0=False, cap1=False)
+    for i in range(BAYS):
+        for k in range(4):
+            bar(rib(i, T[k]), rib(i, T[k + 1]), .20 - .03 * k, .17 - .03 * k)
+        for k in (1, 2, 3):
+            bar(rib(i, T[k]), rib(i + 1, T[k]), .11, .11)
+        for k in range(3):                              # secondary bars, so no gap is wider than an arm
+            for u in ((1 / 3, 2 / 3) if k == 0 else (.5,) if k == 1 else ()):
+                a, b = rib(i, T[k]) * (1 - u) + rib(i + 1, T[k]) * u, rib(i, T[k + 1]) * (1 - u) + rib(i + 1, T[k + 1]) * u
+                bar(a, b, .09, .07, .7)
+        a, b = rib(i, .12), rib(i + 1, .12)
+        bar(a, b, .08, .08, .7)
+        if i % 3 != 1:                                  # some panes have grown right over, with snow on them
+            k = i % 2 + 1
+            q = [rib(i, T[k]), rib(i + 1, T[k]), rib(i + 1, T[k + 1]), rib(i, T[k + 1])]
+            v = g.m.add_v(q)
+            w = g.m.add_v([x + [0, .10, 0] for x in q])
+            g.m.add_f([v + 3, v + 2, v + 1, v], FALL, 0, .75)
+            g.m.add_f([w, w + 1, w + 2, w + 3], P.SNOW)
+        if i % 2:
+            c = (rib(i, T[1]) + rib(i + 1, T[1])) / 2
+            g.spike(c, c - [0, r.uniform(.5, 1.1), 0], .10, FALL, FALL_PALE, 3, .7)
+    lo, mid, hi = [np.array(poly(R, y)) for R, y in ((7.0, base - .15), (4.9, 8.75), (1.5, crown + .1))]
+    n = BAYS
+    side = lambda a: [(a + i, a + (i + 1) % n, a + (i + 1) % n + n, a + i + n) for i in range(n)]
+    g.hull(np.concatenate([lo, mid, hi]), [tuple(range(n - 1, -1, -1)), tuple(range(2 * n, 3 * n))] + side(0) + side(n))
+    return [("Eyrie", p, (0, 0, 0)), ("Grille", g, (0, 0, 0))]
+
+
 # ---- output ------------------------------------------------------------
 def camel(n):
     return "".join(s.capitalize() for s in n.split("_"))
@@ -389,6 +710,8 @@ BUILD = {
     "bloom": lambda path: write(path, [("Bloom", bloom(), (0, 0, 0))], dist=.8, strength=.5),
     "shard": lambda path: write(path, [("Shard", shard(), (0, 0, 0))], ao=False),
     "seal_door": build_seal_door,
+    "sanctuary": lambda path: write(path, sanctuary()),
+    "eyrie": lambda path: write(path, eyrie()),
     "perch": lambda path: write(path, [("Perch", perch(), (0, 0, 0))]),
 }
 

@@ -25,7 +25,9 @@ STATIC = {
     "arch": (float(ARCH[0]), float(ARCH[1]), BRIDGE_YAW + PI, None, 9.0, 1.6),
     "relay_station": (-54, -143.5, 0.0, 38.0, 8.6, 4.6),
     "relay_mast": (-72, -150, .3, None, 3.0, 3.0),
-    "observatory": (72, -147, 0.0, 44.0, 5.6, 5.6),
+    "observatory": (72, -147, 0.0, 44.0, 8.4, 8.4),
+    "sanctuary": (*W.SITES["sanctuary"][:2], W.SITES["sanctuary"][3], W.SITES["sanctuary"][2], 5.2, 6.4),
+    "eyrie": (*W.SITES["eyrie"][:2], W.SITES["eyrie"][3], W.SITES["eyrie"][2], 7.6, 7.6),
     "pass_gate": (168, -161.2, math.atan2(-34, 18), 30.0, 11.5, 4.0),
 }
 
