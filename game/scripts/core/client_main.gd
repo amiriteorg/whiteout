@@ -157,7 +157,8 @@ func _join(who: String, look: int, code: String, address: String) -> void:
 		screens.set_status("Enter the host's address, for example 192.168.1.20.")
 		return
 	else:
-		options["join"] = address
+		if _host == null:
+			options["join"] = address
 		if not url.begins_with("ws"):
 			url = "ws://" + url
 		if url.count(":") < 2:
@@ -545,6 +546,7 @@ func _process(delta: float) -> void:
 	if input.touch_mode != touch.visible and _started:
 		touch.visible = input.touch_mode and not screens.is_open()
 	hud.touch = input.touch_mode
+	hud.visible = _started and (not screens.is_open() or screens.current == "dialogue")
 	screens.touch = input.touch_mode
 	_update_safe_area()
 

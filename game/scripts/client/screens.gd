@@ -35,7 +35,7 @@ var _console := ""
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
@@ -57,13 +57,13 @@ func _open(which: String, scrim := 0.0) -> Control:
 		_root.queue_free()
 	current = which
 	_root = Control.new()
-	_root.set_anchors_preset(PRESET_FULL_RECT)
+	_root.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_root.mouse_filter = MOUSE_FILTER_STOP
 	add_child(_root)
 	if scrim > 0.0:
 		var shade := ColorRect.new()
 		shade.color = Color(0.10, 0.13, 0.22, scrim)
-		shade.set_anchors_preset(PRESET_FULL_RECT)
+		shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		shade.mouse_filter = MOUSE_FILTER_IGNORE
 		_root.add_child(shade)
 	_root.modulate.a = 0.0
@@ -73,7 +73,7 @@ func _open(which: String, scrim := 0.0) -> Control:
 
 func _centre(child: Control) -> void:
 	var c := CenterContainer.new()
-	c.set_anchors_preset(PRESET_FULL_RECT)
+	c.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	_root.add_child(c)
 	c.add_child(child)
@@ -97,14 +97,14 @@ func title(who: String, code: String, address: String, message := "") -> void:
 	shade.texture = texture
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.set_anchors_preset(PRESET_LEFT_WIDE)
-	shade.anchor_right = 0.62
+	shade.set_anchors_and_offsets_preset(PRESET_LEFT_WIDE)
+	shade.set_anchor(SIDE_RIGHT, 0.62, true)
 	shade.mouse_filter = MOUSE_FILTER_IGNORE
 	root.add_child(shade)
 	var col := Look.column(14)
-	col.set_anchors_preset(PRESET_CENTER_LEFT)
+	col.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
 	col.grow_vertical = GROW_DIRECTION_BOTH
-	col.position.x = 72
+	col.offset_left = 72
 	col.custom_minimum_size.x = 430
 	root.add_child(col)
 	var name_label := Look.label("Whiteout", Look.serif, 84, Look.SUN)
@@ -125,8 +125,8 @@ func title(who: String, code: String, address: String, message := "") -> void:
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size", 17)
 		b.add_theme_stylebox_override("pressed", Look.box(Color(Look.SUN, 0.92), 3, Vector2(12, 10)))
-		b.add_theme_stylebox_override("normal", Look.box(Color(Look.PORCELAIN, 0.14), 3, Vector2(12, 10)))
-		b.add_theme_stylebox_override("hover", Look.box(Color(Look.PORCELAIN, 0.24), 3, Vector2(12, 10)))
+		b.add_theme_stylebox_override("normal", Look.box(Color(Look.CHARCOAL, 0.5), 3, Vector2(12, 10)))
+		b.add_theme_stylebox_override("hover", Look.box(Color(Look.CHARCOAL, 0.68), 3, Vector2(12, 10)))
 		b.add_theme_color_override("font_pressed_color", Look.CHARCOAL)
 		b.add_theme_color_override("font_hover_pressed_color", Look.CHARCOAL)
 		buttons.append(b)
@@ -232,7 +232,7 @@ func dialogue(d: Dictionary) -> void:
 	var panel := PanelContainer.new()
 	var style := Look.box(Color(0.12, 0.15, 0.24, 0.86), 0, Vector2(72, 24))
 	panel.add_theme_stylebox_override("panel", style)
-	panel.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	panel.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	panel.grow_vertical = GROW_DIRECTION_BEGIN
 	root.add_child(panel)
 	var across := Look.row(48)

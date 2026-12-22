@@ -51,6 +51,9 @@ func _run() -> void:
 		room.baseline(seats[i])
 	await physics_frame
 	await physics_frame
+	var astray := room.animals.filter(func(a: Animal) -> bool:
+		return a.kind != "eagle" and absf(a.pos.y - room._ground(a.pos + Vector3.UP * 0.5).y) > 0.3)
+	check(astray.is_empty(), "every animal starts on the ground (%d of %d don't)" % [astray.size(), room.animals.size()])
 	var began := Time.get_ticks_msec()
 	_flood(room.world.spawns[0].origin)
 	print("walkable cells: %d (%.0f m2) in %.1f s" % [cells.size(), cells.size() * CELL * CELL, (Time.get_ticks_msec() - began) / 1000.0])

@@ -74,6 +74,7 @@ func _build_puffs() -> void:
 	material.vertex_color_use_as_albedo = true
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.billboard_keep_scale = true
 	var image := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
 	for y in 32:
 		for x in 32:
@@ -107,7 +108,7 @@ func _build_puffs() -> void:
 func puff(at: Vector3, count: int, speed: float, size: float, colour := Color(0.95, 0.94, 0.99), up := 0.8, spread := 0.15, life := 0.7) -> void:
 	var p := _puffs[_next_puff]
 	_next_puff = (_next_puff + 1) % _puffs.size()
-	p.position = at
+	p.position = at + Vector3.UP * size * 0.8  # clear of the ground, which would cut the sprites off in a straight line
 	p.amount = maxi(int(count * detail), 3)
 	p.lifetime = life
 	p.initial_velocity_min = speed * 0.4

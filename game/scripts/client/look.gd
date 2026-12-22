@@ -66,9 +66,12 @@ static func button(text: String, action: Callable, primary := false, on_paper :=
 	b.add_theme_font_override("font", sans_bold)
 	b.add_theme_font_size_override("font_size", 19)
 	var ink := CHARCOAL if on_paper else PORCELAIN
-	var normal := EMBER if primary else Color(ink, 0.08)
-	for state: Array in [["normal", normal], ["hover", normal.lightened(0.1) if primary else Color(ink, 0.15)],
-			["pressed", normal.darkened(0.12) if primary else Color(ink, 0.24)], ["disabled", Color(ink, 0.05)]]:
+	# Off paper the button sits on the world itself, so it brings its own dark ground.
+	var fill := ink if on_paper else CHARCOAL
+	var rest := 0.08 if on_paper else 0.5
+	var normal := EMBER if primary else Color(fill, rest)
+	for state: Array in [["normal", normal], ["hover", normal.lightened(0.1) if primary else Color(fill, rest + 0.12)],
+			["pressed", normal.darkened(0.12) if primary else Color(fill, rest + 0.22)], ["disabled", Color(ink, 0.05)]]:
 		b.add_theme_stylebox_override(state[0], box(state[1], 3, Vector2(22, 10)))
 	var focus := box(Color.TRANSPARENT, 3, Vector2(22, 10), ink)
 	focus.set_border_width_all(2)

@@ -76,6 +76,7 @@ var noise: Array[Array] = []  # [position, expiry tick]
 var rng := RandomNumberGenerator.new()
 var ended := false
 var _next_id := 1000
+var _unsettled := true  # animals still have to be put on the ground, which needs a running physics space
 var _wave_at := 0
 var _escape_deadline := 0
 
@@ -99,6 +100,7 @@ func _populate() -> void:
 		h.queue_free()
 	hostiles.clear()
 	animals.clear()
+	_unsettled = true
 	lances.clear()
 	ended = false
 	_escape_deadline = 0
@@ -189,6 +191,12 @@ func player_count() -> int:
 
 func _physics_process(_delta: float) -> void:
 	tick += 1
+	if _unsettled and tick > 1:
+		_unsettled = false
+		for a in animals:
+			if a.kind != "eagle":
+				a.pos = _ground(a.pos + Vector3.UP * 25.0, 60.0)
+		animals = animals.filter(func(a: Animal) -> bool: return a.pos != Vector3.INF)
 	for i in seats.size():
 		var seat := seats[i]
 		if seat == null:
@@ -689,9 +697,9 @@ func _spot(key: String) -> Vector3:
 	return Vector3(s[0], s[1], s[2])
 
 
-func _ground(from: Vector3) -> Vector3:
+func _ground(from: Vector3, depth := 40.0) -> Vector3:
 	var hit := get_world_3d().direct_space_state.intersect_ray(
-		PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 40.0, Config.LAYER_WORLD))
+		PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * depth, Config.LAYER_WORLD))
 	return hit.position if not hit.is_empty() else Vector3.INF
 
 

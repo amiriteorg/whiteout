@@ -36,7 +36,7 @@ var _spread := 0.0
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
@@ -126,6 +126,7 @@ func _draw() -> void:
 		var a := 1.0 if _objective_age < 9.0 else lerpf(1.0, 0.0, clampf((_objective_age - 9.0) / 2.0, 0.0, 1.0))
 		if a > 0.0:
 			var at := Vector2(40 + inset.x, 52 + inset.y)
+			_shade(at + Vector2(-60, -52), Vector2(900, 150), a)
 			draw_rect(Rect2(at + Vector2(-14, -20), Vector2(3, 28)), Color(Look.EMBER, a))
 			_text(at, objective, Look.serif_medium, 23, Color(Look.SUN, a), 620.0)
 			if goal != "":
@@ -134,6 +135,7 @@ func _draw() -> void:
 	var base := Vector2(40 + inset.x, size.y - 40 - inset.w) if not touch else Vector2(middle.x - 130, size.y - 30 - inset.w)
 	var vitals := clampf(maxf(_hp_seen, _breath_seen), 0.0, 1.0)
 	if vitals > 0.0:
+		draw_style_box(Look.box(Color(Look.CHARCOAL, 0.42 * vitals), 4), Rect2(base + Vector2(-10, -31), Vector2(284, 33)))
 		for i in 5:
 			var filled := clampf((hp - i * 20) / 20.0, 0.0, 1.0)
 			var r := Rect2(base + Vector2(i * 54, -22), Vector2(48, 6))
@@ -147,6 +149,7 @@ func _draw() -> void:
 		var kind := weapon.kind()
 		var right := Vector2(size.x - 40 - inset.z, size.y - 40 - inset.w) if not touch else Vector2(middle.x + 140, size.y - 34 - inset.w - 30)
 		var count := "reloading" if weapon.reload > 0 else "%d / %d" % [weapon.ammo[weapon.slot], kind.mag]
+		draw_style_box(Look.box(Color(Look.CHARCOAL, 0.42 * ammo_a), 4), Rect2(right + Vector2(-150, -50), Vector2(164, 62)))
 		_text_right(right, count, Look.sans_bold, 24, Color(Look.PORCELAIN, ammo_a))
 		_text_right(right + Vector2(0, -28), kind.name, Look.sans, 16, Color(Look.PORCELAIN, ammo_a * 0.8))
 
@@ -191,9 +194,10 @@ func _reticle(c: Vector2) -> void:
 	var colour := Color("ffb59c") if on_target else Look.PORCELAIN
 	var a := 0.95 if aiming else 0.5
 	var gap := 7.0 + _spread * 9.0 + (0.0 if aiming else 4.0)
+	draw_circle(c, 3.2, Color(Look.CHARCOAL, a * 0.7))
 	draw_circle(c, 1.8, Color(colour, a))
 	for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-		draw_line(c + d * gap, c + d * (gap + 8.0), Color(Look.CHARCOAL, a * 0.4), 4.0, true)
+		draw_line(c + d * gap, c + d * (gap + 8.0), Color(Look.CHARCOAL, a * 0.75), 5.0, true)
 		draw_line(c + d * gap, c + d * (gap + 8.0), Color(colour, a), 2.0, true)
 	if _hit > 0.0:
 		var h := Color("ff8a66") if _hit_heavy else Look.SUN
@@ -227,10 +231,22 @@ func _marker(middle: Vector2) -> void:
 	if camera.is_position_behind(marker):
 		at = middle * 2.0 - at
 		at.y = size.y - 90.0
-	at = at.clamp(Vector2(80 + inset.x, 110), Vector2(size.x - 80 - inset.z, size.y - 110))
+	at = at.clamp(Vector2(80 + inset.x, 110), Vector2(size.x - 80 - inset.z, size.y - 150))
 	var d := 7.0
+	draw_circle(at, 15.0, Color(Look.CHARCOAL, a * 0.42))
 	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -d), at + Vector2(d, 0), at + Vector2(0, d), at + Vector2(-d, 0)]), Color(Look.SUN, a))
 	_centred(at + Vector2(0, 26), "%d m" % int(distance), Look.sans, 15, Color(Look.SUN, a))
+
+
+## A soft dark wash that fades to the right, so words stay readable over bright snow without a panel.
+func _shade(at: Vector2, extent: Vector2, strength: float) -> void:
+	var dark := Color(0.13, 0.16, 0.27, 0.5 * strength)
+	var none := Color(dark, 0.0)
+	var a := at
+	var b := at + Vector2(extent.x, 0)
+	var mid := Vector2(0, extent.y * 0.62)
+	draw_polygon(PackedVector2Array([a, b, b + mid, a + mid]), PackedColorArray([dark, none, none, dark]))
+	draw_polygon(PackedVector2Array([a + mid, b + mid, b + Vector2(0, extent.y), a + Vector2(0, extent.y)]), PackedColorArray([dark, none, none, none]))
 
 
 func _vignette(strength: float) -> void:
@@ -247,7 +263,7 @@ func _vignette(strength: float) -> void:
 func _text(at: Vector2, words: String, font: Font, points: int, colour: Color, width := 0.0, shade := true) -> void:
 	var w := width if width > 0.0 else -1.0
 	if shade:
-		draw_multiline_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, w, points, -1, 5, Color(Look.CHARCOAL, colour.a * 0.35))
+		draw_multiline_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, w, points, -1, 6, Color(Look.CHARCOAL, colour.a * 0.6))
 	draw_multiline_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, w, points, -1, colour)
 
 

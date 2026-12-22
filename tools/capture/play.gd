@@ -1,0 +1,197 @@
+extends SceneTree
+## Runs the real client against its own in-process server, stages moments and photographs them:
+##   tools/godot.sh --path game --resolution 1280x720 -s ../tools/capture/play.gd -- --solo --out=DIR [--only=a,b] [--look=0..3]
+## Staging moves the server's player, so everything on screen has gone through the network and the predictor.
+
+var client: Node
+var room: Room
+var seat: Room.Seat
+var out := ""
+var only := PackedStringArray()
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var o := Args.parse()
+	out = o.get("out", "/tmp")
+	only = String(o.get("only", "")).split(",", false)
+	client = (load("res://scripts/core/client_main.gd") as GDScript).new()
+	root.add_child(client)
+	if _wants("title"):
+		client._leave()
+		await _wait(1.5)
+		await _shot("title")
+		client._start_host("Ranger", int(o.get("look", "0")), "127.0.0.1")
+	for i in 600:
+		await process_frame
+		if client._started and client.player.ready_to_play:
+			break
+	if not client._started:
+		print("FAIL the client never joined")
+		quit(1)
+		return
+	room = client._host.room
+	seat = room.seats[0]
+	await _wait(1.0)
+	await _scene("start", 1.0, func() -> void: pass)
+	await _scene("run", 1.2, func() -> void:
+		_put("lake", Vector3(60, 0, 30), 2.4)
+		_hold(Vector2(0, -1), Config.B_SPRINT))
+	await _scene("windrun", 0.9, func() -> void:
+		_put("lake", Vector3(66, 0, 34), 1.2)
+		client.input.press(Config.B_DASH)
+		_hold(Vector2(0, -1), 0))
+	await _scene("jump", 0.42, func() -> void:
+		_put("cabin", Vector3(-14, 0, 8), 2.2)
+		_hold(Vector2(0, -1), Config.B_SPRINT)
+		client.input.press(Config.B_JUMP))
+	await _scene("fly", 1.6, func() -> void:
+		_put("lake", Vector3(40, 34, 60), 0.5)
+		seat.motor.flying = true
+		seat.motor.vel = Vector3(-6, 0, -12)
+		client.input.pitch = -0.12
+		_hold(Vector2(0, -1), 0))
+	await _scene("aim", 0.8, func() -> void:
+		_near_enemy("sentinel", 7.0)
+		_hold(Vector2.ZERO, Config.B_AIM))
+	await _scene("fight", 0.35, func() -> void:
+		_near_enemy("sentinel", 6.0)
+		room.hostiles[0].wake()
+		_hold(Vector2.ZERO, Config.B_AIM | Config.B_FIRE))
+	await _scene("warden", 1.3, func() -> void: _near_enemy("warden", 14.0))
+	await _scene("wolves", 0.8, func() -> void: _near_animal("wolf", 9.0))
+	await _scene("reindeer", 0.8, func() -> void: _near_animal("reindeer", 12.0))
+	await _scene("fox", 0.8, func() -> void: _near_animal("fox", 6.0))
+	await _scene("body", 0.8, func() -> void: _at_spot("body", 2.4))
+	await _scene("talk", 1.2, func() -> void:
+		room.case._mark("seen:body")
+		_at_spot("npc_runa", 2.0)
+		await _wait(0.4)
+		client._on_ui(&"interact"))
+	await _scene("clue", 1.0, func() -> void:
+		client.screens.close()
+		_at_spot("clue_storage", 1.8)
+		await _wait(0.4)
+		client._on_ui(&"interact"))
+	await _scene("console", 1.0, func() -> void:
+		client.screens.close()
+		_at_spot("console_a", 1.8)
+		await _wait(0.4)
+		client._on_ui(&"interact"))
+	await _scene("notebook", 0.8, func() -> void:
+		client.screens.close()
+		client._on_ui(&"notebook"))
+	await _scene("sight", 0.7, func() -> void:
+		client.screens.close()
+		_put("relay", Vector3(0, 0, 10), 0.0)
+		seat.sight_ready = 0
+		await _wait(0.4)
+		client._on_ui(&"sight"))
+	await _scene("menu", 0.6, func() -> void: client._on_ui(&"menu"))
+	await _scene("down", 0.8, func() -> void:
+		client.screens.close()
+		room._hurt(seat, 100))
+	print("done")
+	quit()
+
+
+func _wants(label: String) -> bool:
+	return only.is_empty() or label in only
+
+
+func _scene(label: String, settle: float, stage: Callable) -> void:
+	if not _wants(label):
+		return
+	client.input.bot = null
+	await stage.call()
+	await _wait(settle)
+	await _shot(label)
+	client.input.bot = null
+	client.input.release_all()
+
+
+func _shot(label: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(out.path_join("play_%s.png" % label))
+	print("%s fps=%d draws=%d tris=%d" % [label, Engine.get_frames_per_second(),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+
+
+func _wait(seconds: float) -> void:
+	await create_timer(seconds).timeout
+
+
+func _put(mark: String, offset: Vector3, yaw: float) -> void:
+	_place(room.world.landmarks[mark] + offset, yaw)
+
+
+func _place(at: Vector3, yaw: float) -> void:
+	var ground := room._ground(at + Vector3.UP * 30.0) if at.y < 80.0 else Vector3.INF
+	seat.motor = PlayerMotor.MotorState.new()
+	seat.motor.pos = at if ground == Vector3.INF or at.y > ground.y + 8.0 else ground + Vector3.UP * 0.05
+	seat.hp = Config.MAX_HP
+	seat.downed_until = 0
+	client.input.yaw = yaw
+	client.input.pitch = -0.08
+	client.rig.snap()
+
+
+func _look_at(target: Vector3, distance: float, from_yaw: float) -> void:
+	var at := target + Vector3(sin(from_yaw), 0, cos(from_yaw)) * distance
+	var ground := room._ground(at + Vector3.UP * 3.0)
+	_place(ground if ground != Vector3.INF else at, 0.0)
+	var to := target - seat.motor.pos
+	client.input.yaw = atan2(-to.x, -to.z)
+
+
+func _near_enemy(kind: String, distance: float) -> void:
+	for h in room.hostiles:
+		if h.kind == kind and h.state != Hostile.State.DOWN:
+			_look_at(h.global_position, distance, h.yaw)
+			return
+
+
+func _near_animal(kind: String, distance: float) -> void:
+	for a in room.animals:
+		if a.kind == kind:
+			_look_at(a.pos, distance, 0.6)
+			return
+
+
+func _at_spot(key: String, distance: float) -> void:
+	var s: Array = room.world.spots[key]
+	var target := Vector3(s[0], s[1], s[2])
+	var space := room.get_world_3d().direct_space_state
+	# Somewhere on foot with a clear line, preferably in front.
+	for turn in 16:
+		var yaw: float = s[3] + (turn / 2 + turn % 2) * (0.4 if turn % 2 else -0.4)
+		var ground := room._ground(target + Vector3(sin(yaw), 0.6, cos(yaw)) * Vector3(distance, 1, distance))
+		if ground != Vector3.INF and absf(ground.y - target.y) < 1.6 and WorldBuilder.can_reach(space, ground, target, Room.INTERACT_RANGE):
+			_place(ground, 0.0)
+			seat.motor.pos = ground + Vector3.UP * 0.03
+			var to := target - ground
+			client.input.yaw = atan2(-to.x, -to.z)
+			return
+	print("nowhere to stand near ", key)
+
+
+func _hold(move: Vector2, buttons: int) -> void:
+	client.input.bot = Held.new(move, buttons)
+
+
+class Held:
+	extends Bot
+	var _move: Vector2
+	var _buttons: int
+
+	func _init(move: Vector2, buttons: int) -> void:
+		_move = move
+		_buttons = buttons
+
+	func drive(input: InputHub, _delta: float) -> void:
+		input.move = _move
+		input._held = _buttons
