@@ -1,7 +1,7 @@
 """Every human clip. Gaits are computed from speed; everything else is keyed poses with overlap.
 Shorthand in key dicts: aL aR aB = arm left/right/both, lL.. = leg, fL.. = foot, hL.. = hand target, h = hips."""
 import numpy as np
-from . import xf, combat
+from . import xf, combat, feats
 from .pose import Curves, evaluate
 
 RIDE_H = .80          # metres: the hips bone in every riding clip, straight above the root, whoever rides
@@ -515,6 +515,7 @@ def make(rig, st):
     if st.get("glider"):
         extras(rig, st, B, air, rise, add)
         combat.upper(rig, st, B, add, keyed)
+        feats.moves(rig, st, B, air, add, keyed)
 
     # ---- hostiles use these three; everyone has them
     WU = {"h.yaw": -34, "spine.yaw": -14, "chest.yaw": -22, "h.z": -.12, "h.y": -.10, "h.pitch": -6, "spine.pitch": -6, "chest.pitch": -10, "aR.swing": 150, "aR.abd": 26, "aR.elbow": 74, "aR.shup": 16, "aL.swing": 62, "aL.abd": 12, "aL.elbow": 34,
@@ -634,6 +635,8 @@ def extras(rig, st, B, air, rise, add):
         (.13, {"h.pitch": 22, "spine.pitch": 2, "chest.pitch": -14, "h.y": .02, "aB.shup": 30, "lL.swing": 34, "lL.knee": 62, "lR.swing": 26, "lR.knee": 66, "lB.ankle": -20}),
         (.29, {"h.pitch": 50, "spine.pitch": -12, "chest.pitch": -14, "h.y": .13, "aB.shup": 12, "lL.swing": -20, "lL.knee": 6, "lR.swing": -16, "lR.knee": 10, "lB.ankle": -56}),
         (.5, gl)], gb))
+
+    feats.flight(rig, st, hg, hb, add, keyed)
 
     # ---- riding. The hips bone never leaves (0, RIDE_H, 0); the mount's seat bone brings the bounce, the body gives with it.
     def rider(hp, fwd, **k):

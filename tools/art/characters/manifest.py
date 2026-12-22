@@ -29,7 +29,10 @@ json.dump({"version": 1, "external_sources": [], "notes": {
     "hands": "short_bow and shield go on hand_socket_l, everything else on hand_socket_r; arrow and bolt go on the bone `string` of their weapon",
     "upper": "bow_*, crossbow_*, staff_*, axe_* and shield_* start and end in the plain stance from the hips down; lay them over the legs with spine, chest, neck, head, both arms, hand_socket_l/r and finger_l/r_1/2",
     "string": "short_bow/draw runs in step with bow_draw and is linear: scrub both to the same second. It stays at 0.65 s during bow_aim and goes to 0 when bow_loose starts. crossbow/reload runs in step with crossbow_reload; its last frame is the spanned bow, its first the loosed one",
-    "events": "seconds into the clip: when the string lets go, the staff looses or the blow lands",
+    "events": "seconds into the clip: when the string lets go, the staff looses or the blow lands; slam leave = off the ground, call voice = the shout, plant place = the thing stands, mantle hands_off, open give / let_go / up = the lid moves / leaves the hands / stands",
+    "mantle": "made for a ledge 1.6 m above the root with its edge 0.36 m ahead. While it plays the game lifts the root by root.up [metres, from, to] and pushes it forward by root.forward, both as smoothstep(from, to, t); it ends standing 0.20 m in from the edge. A higher or lower ledge: move the start of the root, not the clip",
+    "open": "stand with the middle of the chest lid.chest_ahead metres in front, its lock towards the person; Lid turns by -degrees * (gives[0] * smoothstep(gives[1], gives[2], t) + flies[0] * smoothstep(flies[1], flies[2], t))",
+    "flight": "glide_l, glide_r, glide_dive and glide_flare blend with glide; they bank and pitch the chest and so the wings on back_socket by themselves: about 25 degrees of bank, 47 nose down, 14 nose up. Do not add the same turn to the model",
     "faces": "d20: the turn (x, y, z, w) that puts this number on top, upright for a viewer who looks from +Z",
     "lid": "chest: turn the node Lid by up to -100 degrees about X to open it",
     "colour": "COLOR_0 is linear, alpha = 1 - emission; Godot Compatibility needs linear-to-sRGB in the shader"}, "files": files}, open(PATH, "w"), indent=1, sort_keys=True)

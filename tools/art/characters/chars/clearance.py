@@ -6,8 +6,8 @@ from .combat import UPPER          # there the legs stand still and the coat alr
 
 CH = ("coat_l", "coat_r", "coat_b")
 MARGIN = .017
-FLAT = ("roll", "dead", "slide", "glide", "hang", "flap")          # lying down or flying: cloth has nowhere to hang
-STILL = ("sit", "strike", "windup", "throw", "revive", "downed", "interact", "land_hard")
+FLAT = ("roll", "dead", "slide", "glide", "hang", "flap", "glide_l", "glide_r", "glide_dive", "glide_flare")          # lying down or flying: cloth has nowhere to hang
+STILL = ("sit", "strike", "windup", "throw", "revive", "downed", "interact", "land_hard", "plant", "open", "slam", "mantle")
 CAP = 1.15          # radians, most any coat bone may turn
 
 

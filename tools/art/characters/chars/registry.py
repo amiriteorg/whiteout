@@ -1,7 +1,7 @@
 """What exists and how to build it."""
 import os
 import numpy as np
-from . import players, others, gear, arsenal, wildlife, clips, combat, clearance, export
+from . import players, others, gear, arsenal, wildlife, clips, combat, feats, clearance, export
 
 PEOPLE = {f.__name__: f for f in (players.scout, players.tracker, players.courier, players.ranger, others.mira, others.ivar, others.runa, others.soren, others.aksel, others.sentinel, others.warden)}
 WEAPONS = {"launcher": gear.launcher, "longbow_rifle": gear.longbow_rifle}
@@ -11,8 +11,8 @@ PROPS = ("chest", "d20")
 ALL = list(PEOPLE) + ["wings"] + list(WEAPONS) + list(ARMS) + list(PROPS) + list(ANIMALS)
 
 
-def _info(cl, speeds=None, events=None):
-    return {k: dict(duration=float(c["t"][-1]), loop=bool(c["loop"]), **({"speed": speeds[k]} if speeds and k in speeds else {}), **({"events": {a: round(b, 4) for a, b in events[k].items()}} if events and k in events else {}))
+def _info(cl, speeds=None, events=None, paths={}):
+    return {k: dict(duration=float(c["t"][-1]), loop=bool(c["loop"]), **paths.get(k, {}), **({"speed": speeds[k]} if speeds and k in speeds else {}), **({"events": {a: round(b, 4) for a, b in events[k].items()}} if events and k in events else {}))
             for k, c in cl.items()}
 
 
@@ -29,7 +29,7 @@ def build(name, out, only=None):
         clearance.clear(rig, S, cl)
         clips.settle(rig, S, cl)
         info = export.skinned(path, name, S, rig, {k: dict(t=c["t"], rot=c["rot"], pos={"hips": c["hips"]}) for k, c in cl.items()})
-        info["clips"] = _info(cl, clips.GROUND_SPEED, combat.EVENTS)
+        info["clips"] = _info(cl, clips.GROUND_SPEED, dict(combat.EVENTS, **feats.EVENTS), feats.PATHS)
         info["report"] = {k: {a: round(float(b), 4) for a, b in c["rep"].items()} for k, c in cl.items()}
         info["kind"] = "person"
     elif name == "wings":

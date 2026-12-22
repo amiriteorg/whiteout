@@ -5,6 +5,7 @@ Conventions, same for both sides so poses mirror by swapping _l and _r:
  head.stab        1 keeps the gaze (gaze.*) in model space whatever the body does
  arm.swing fwd+  abd out+  twist  elbow  pron  hflex hdev; arm.ik blends to hand.x/y/z (arm lengths from the shoulder)
  foot.x out+  foot.y up  foot.z fwd  foot.pitch toe-up+  foot.yaw toe-out+ ; leg.ik=0 uses swing/abd/twist/knee/ankle
+ lance.w          1 keeps a pole in the right fist at lance.pitch (0 upright, 90 level) and lance.yaw; lance.butt: metres down to its end, which then stays above y = 0
  gun.w            1 puts both hands on a two-handed weapon at gun.x/y/z (arm lengths from the chest) gun.yaw/pitch/roll
  hand.turn        rolls the palm down about the fingers; arm.world=1 reads hand.x/y/z as metres from the root
  bar.w            both fists close round the glider's bar, which is fixed to back_socket (see BAR)
@@ -18,6 +19,7 @@ Conventions, same for both sides so poses mirror by swapping _l and _r:
                   the shield looks and the fist stays in line with the forearm. cx/cy/cz: what touches the target, in socket axes (SEAT)
  fing_l/r.curl    0 the open hand as sculpted, 1 a fist
  cloth.calm       0..1, how much of the body's own jerks the cloth is spared (it is carried along instead of whipped)
+ cloth.heavy      0..1, a plait or scarf end goes down and up with the back in a deep bow, as if it lay on it, and is not thrown over the head
 """
 import math
 import numpy as np
@@ -178,6 +180,12 @@ def evaluate(rig, P, fps=30.0, loop=False, T=None, chains=None, autodrop=True):
         if k == "r" and lw.max() > 0:      # a pole in the fist points where it is told: 0 up, 90 forward
             la_, ly = np.radians(P.g("lance.pitch")), np.radians(P.g("lance.yaw"))
             to = np.stack([np.sin(la_) * np.sin(ly), np.cos(la_), np.sin(la_) * np.cos(ly)], -1)
+            butt = P.g("lance.butt")
+            if butt.max() > 0:              # its lower end stays above the snow: the lower the fist, the flatter it lies
+                y = (X[ua] + xf.mv(G[ua], rig.J[la] - rig.J[ua]) + xf.mv(G[la], rig.J[ha] - rig.J[la]) + xf.mv(G[ha], rig.J["hand_socket_r"] - rig.J[ha]))[:, 1]
+                c_ = np.minimum(to[:, 1], np.clip((y - .02) / butt, -1, 1))
+                f_ = np.sqrt(np.maximum(1 - c_ ** 2, 0)) / np.maximum(np.hypot(to[:, 0], to[:, 2]), 1e-6)
+                to = np.stack([to[:, 0] * f_, c_, to[:, 2] * f_], -1)
             G[ha] = xf.blend(G[ha], xf.between(xf.mv(G[ha], rig.R["hand_socket_r"][:, 1]), to) @ G[ha], lw)
         mw = P.g("muzzle.w")
         if k == "r" and mw.max() > 0:      # a long gun swung in one hand: the muzzle keeps this heading, 0 level, 90 up
@@ -340,6 +348,7 @@ def simulate(rig, G, X, P, ch, fps, loop, T):
     wind = np.stack([P.g("wind.x"), P.g("wind.y"), P.g("wind.z")], -1)
     N = F - 1 if loop else F
     calm = float(P.g("cloth.calm", rig.d.get("calm", 0)).max())
+    heavy = float(P.g("cloth.heavy").max())
     period = N / fps
     chest_c = X["chest"]
     for c in ch:
@@ -369,11 +378,15 @@ def simulate(rig, G, X, P, ch, fps, loop, T):
             i1 = i0 + 1 if i0 + 1 < F else i0
             o = O[i0] * (1 - fr) + O[i1] * fr
             b = B[i0] * (1 - fr) + B[i1] * fr
+            cb = G["chest"][i0] * (1 - fr) + G["chest"][i1] * fr if heavy else None
             if calm and step > -pre:
                 R = b @ b_.T           # turns with the body, but a bow must not throw it over the head
                 ry = math.atan2(R[0, 2] - R[2, 0], R[0, 0] + R[2, 2])
-                x = x + calm * (o + (x - o_) @ np.array([[math.cos(ry), 0, -math.sin(ry)], [0, 1, 0], [math.sin(ry), 0, math.cos(ry)]]) - x)
-            o_, b_ = o, b
+                turn = np.array([[math.cos(ry), 0, -math.sin(ry)], [0, 1, 0], [math.sin(ry), 0, math.cos(ry)]])
+                if heavy:
+                    turn = (1 - heavy) * turn + heavy * (cb @ cb_.T).T
+                x = x + calm * (o + (x - o_) @ turn - x)
+            o_, b_, cb_ = o, b, cb
             bd = c["bend"][i0] * (1 - fr) + c["bend"][i1] * fr if c.get("bend") is not None else None
             w = wind[i0] * (1 - fr) + wind[i1] * fr
             if step >= 0 and step % SUB == 0:

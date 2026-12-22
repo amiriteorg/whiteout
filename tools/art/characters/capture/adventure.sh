@@ -25,4 +25,12 @@ if on upper; then     # each weapon on another person, from behind and from the 
     magick "$T/$1_b.png" "$T/$1_f.png" -append "$T/a.png"; jpg "$T/a.png" 1500 clips-$3
   done
 fi
+if on moves; then     # the whole body, and the four ways to steer the glider
+  shoot "$T" "rows:slam+call+plant:side:a,rows:slam+call+plant:fq:b" courier
+  magick "$T"/courier_{a,b}.png -append "$T/a.png"; jpg "$T/a.png" 1500 clips-slam-call-plant
+  shoot "$T" "rows:mantle+stagger+open:side:a,rows:mantle+stagger+open:q:b" scout
+  magick "$T"/scout_{a,b}.png -append "$T/a.png"; jpg "$T/a.png" 1500 clips-mantle-stagger-open
+  shoot "$T" "rows:glide+glide_l+glide_r+glide_dive+glide_flare:side:a,rows:glide+glide_l+glide_r+glide_dive+glide_flare:back:b" tracker
+  magick "$T"/tracker_{a,b}.png +append "$T/a.png"; jpg "$T/a.png" 2000 clips-flight
+fi
 rm -rf "$T"

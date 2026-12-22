@@ -41,10 +41,17 @@ def sheet(name, clip, out, view="side", n=8, path=ch, gap=1.25, h=2.3, attach=No
                 cam=dict(pos=[0, 1.3, 20], target=[0, cy, 0], ortho=w * size[1] / size[0]))
 
 
-def held(clip, t):
+def smooth(a, b, t):
+    u = min(max((t - a) / (b - a), 0), 1)
+    return u * u * (3 - 2 * u)
+
+
+def held(clip, t, who=""):
     """What the game would put in the hands during an upper clip, weapon clips in step."""
     p = clip.split("_")[0]
     R = lambda m, **k: dict(model=ch(m), bone="hand_socket_r", **k)
+    if who == "orm":
+        return [R("lamp_staff")]
     L_ = lambda m, **k: dict(model=ch(m), bone="hand_socket_l", **k)
     if p == "bow":
         k = {"bow_draw": t, "bow_aim": .65}.get(clip, .65 if t < .01 else 0)
@@ -60,7 +67,7 @@ def held(clip, t):
     return []
 
 
-LOOPS = set("bow_aim crossbow_aim staff_aim staff_charge axe_ready shield_up idle idle_look walk run sprint walk_back strafe_l strafe_r fall slide glide aim_idle talk talk_b sit downed revive dead graze sniff growl fly soar ride ride_fast hang cast_hold".split())
+LOOPS = set("glide_l glide_r glide_dive glide_flare lantern lean sit_fire bow_aim crossbow_aim staff_aim staff_charge axe_ready shield_up idle idle_look walk run sprint walk_back strafe_l strafe_r fall slide glide aim_idle talk talk_b sit downed revive dead graze sniff growl fly soar ride ride_fast hang cast_hold".split())
 shots = []
 for s in SETS:
     if s == "lineup":
@@ -111,7 +118,7 @@ for s in SETS:
         _, cl, view = s.split(":")[:3]
         cl = cl.split("+")
         yaw = {"side": 90, "back": 180, "front": 0, "q": 145, "fq": 35, "lq": -145}[view]
-        fly = [c in ("glide", "flap", "hang") for c in cl]
+        fly = [c in ("glide", "flap", "hang") or c.startswith("glide_") for c in cl]
         for a in NAMES:
             gun = {"ranger": "longbow_rifle"}.get(a, "launcher" if a in ("scout", "tracker", "courier") else None)
             d, gx, it, pr = dur(ch(a)), 1.45, [], []
@@ -121,18 +128,25 @@ for s in SETS:
             H, W = 0, n * gx
             for c, f in list(zip(cl, fly))[::-1]:
                 y0 = H
-                H += 2.95 if f else 2.25
+                H += 2.95 if f else (4.0 if c == "mantle" else 2.25)
                 for i in range(n):
                     at = [dict(model=ch(gun), bone="hand_socket_r")] if gun and c in "idle idle_look walk run sprint walk_back strafe_l strafe_r turn_l turn_r jump double_jump fall land land_hard roll slide dash aim_idle fire reload".split() else []
                     t = d[c] * (i / n if c in LOOPS else i / (n - 1))
-                    at += held(c, t)
+                    at += held(c, t, a)
                     if f:
-                        at.append(dict(model=ch("wings"), bone="back_socket", clip="glide" if c == "hang" else c, time=t))
+                        at.append(dict(model=ch("wings"), bone="back_socket", clip="glide" if c == "hang" or c.startswith("glide_") else c, time=min(t, 2.4)))
                     x = (i - (n - 1) / 2) * gx
-                    it.append(dict(model=ch(a), pos=[x, y0, 0], yaw=yaw, clip=c, time=t, attach=at))
+                    r, up, fw = math.radians(yaw), 0, 0
+                    if c == "mantle":     # the root moves as the game moves it (feats.root_path), past a ledge that stands still
+                        up, fw = 1.6 * smooth(.04, .35, t), .56 * smooth(.20, .47, t)
+                        pr.append(dict(kind="box", pos=[x + math.sin(r) * .76, y0 + .80, math.cos(r) * .76], size=[1.0, 1.6, .80], yaw=yaw))
+                    it.append(dict(model=ch(a), pos=[x + math.sin(r) * fw, y0 + up, math.cos(r) * fw], yaw=yaw, clip=c, time=t, attach=at))
+                    if c == "open":
+                        lid = 62 * (.06 * smooth(.30, .58, t) + .94 * smooth(.58, .84, t))
+                        it.append(dict(model=ch("chest"), pos=[x + math.sin(r) * .64, y0, math.cos(r) * .64], yaw=yaw + 180, turn=dict(node="Lid", x=-lid)))
                     if c in ("ride", "ride_fast") or (c == "mount" and i == n - 1):
                         pr.append(dict(kind="barrel", pos=[x, y0 + .80 - .115 - .43, 0], size=[.70, .86, .80], yaw=yaw))
-                    if c == "sit":
+                    if c in ("sit", "sit_fire"):
                         r = math.radians(yaw)
                         pr.append(dict(kind="box", pos=[x - math.sin(r) * .30, y0 + .21, -math.cos(r) * .30], size=[.62, .42, .44], yaw=yaw, color="#8a7a70"))
             H += .15
@@ -142,7 +156,7 @@ for s in SETS:
         yaw = {"side": 90, "back": 180, "front": 0, "q": 145, "fq": 35, "lq": -145, "lfq": -35}[view]
         cl = [(c.split("@")[0], float(c.split("@")[1])) for c in cl.split("+")]
         gx, gy = 1.5, 1.35
-        it = [dict(model=ch(a), pos=[(i - (len(cl) - 1) / 2) * gx, -j * gy * 10, 0], yaw=yaw, clip=c, time=t, attach=held(c, t)) for j, a in enumerate(NAMES) for i, (c, t) in enumerate(cl)]
+        it = [dict(model=ch(a), pos=[(i - (len(cl) - 1) / 2) * gx, -j * gy * 10, 0], yaw=yaw, clip=c, time=t, attach=held(c, t, a)) for j, a in enumerate(NAMES) for i, (c, t) in enumerate(cl)]
         for j, a in enumerate(NAMES):
             shots.append(dict(out=OUT + "/hold_%s_%s.png" % (a, view), size=(int(420 * len(cl)), int(420 * gy / gx)), ground=False, items=it[j * len(cl):(j + 1) * len(cl)],
                               cam=dict(pos=[0, -j * gy * 10 + 1.75, 9], target=[0, -j * gy * 10 + (1.0 if a == "scout" else 1.2), 0], ortho=gy)))
@@ -151,7 +165,7 @@ for s in SETS:
         c, t = c.split("@")
         p = [float(v) for v in at_.split("/")]
         for a in NAMES:
-            shots.append(dict(out=OUT + "/zoom_%s.png" % a, size=(560, 560), ground=False, items=[dict(model=ch(a), yaw=float(yw), clip=c, time=float(t), attach=held(c, float(t)))], cam=dict(pos=[p[0], p[1] + .5, 6], target=p, ortho=float(sz))))
+            shots.append(dict(out=OUT + "/zoom_%s.png" % a, size=(560, 560), ground=False, items=[dict(model=ch(a), yaw=float(yw), clip=c, time=float(t), attach=held(c, float(t), a))], cam=dict(pos=[p[0], p[1] + .5, 6], target=p, ortho=float(sz))))
     elif s.startswith("clip:"):
         _, clip, view = s.split(":")
         for a in NAMES:

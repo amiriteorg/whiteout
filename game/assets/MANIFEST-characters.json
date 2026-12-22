@@ -270,7 +270,7 @@
   },
   "courier": {
    "bones": 42,
-   "bytes": 1799752,
+   "bytes": 1985136,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -316,6 +316,13 @@
      "duration": 0.35,
      "events": {
       "release": 0.0
+     },
+     "loop": false
+    },
+    "call": {
+     "duration": 0.9,
+     "events": {
+      "voice": 0.3667
      },
      "loop": false
     },
@@ -379,6 +386,22 @@
      "duration": 2.4,
      "loop": true
     },
+    "glide_dive": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "glide_flare": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_l": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_r": {
+     "duration": 2.4,
+     "loop": true
+    },
     "hang": {
      "duration": 3.0,
      "loop": true
@@ -411,8 +434,58 @@
      "duration": 0.7,
      "loop": false
     },
+    "mantle": {
+     "duration": 0.5,
+     "events": {
+      "hands_off": 0.3333
+     },
+     "loop": false,
+     "root": {
+      "forward": [
+       0.56,
+       0.2,
+       0.47
+      ],
+      "ledge_ahead": 0.36,
+      "up": [
+       1.6,
+       0.04,
+       0.35
+      ]
+     }
+    },
     "mount": {
      "duration": 0.6,
+     "loop": false
+    },
+    "open": {
+     "duration": 1.0,
+     "events": {
+      "give": 0.6,
+      "let_go": 0.7,
+      "up": 0.84
+     },
+     "lid": {
+      "chest_ahead": 0.64,
+      "degrees": 62.0,
+      "flies": [
+       0.94,
+       0.58,
+       0.84
+      ],
+      "gives": [
+       0.06,
+       0.3,
+       0.58
+      ]
+     },
+     "loop": false
+    },
+    "plant": {
+     "duration": 0.6,
+     "events": {
+      "place": 0.3
+     },
      "loop": false
     },
     "reload": {
@@ -459,6 +532,14 @@
      "duration": 4.0,
      "loop": true
     },
+    "slam": {
+     "duration": 0.7,
+     "events": {
+      "leave": 0.1667,
+      "strike": 0.4
+     },
+     "loop": false
+    },
     "slide": {
      "duration": 0.6,
      "loop": true
@@ -488,6 +569,10 @@
      "events": {
       "release": 0.2
      },
+     "loop": false
+    },
+    "stagger": {
+     "duration": 0.6,
      "loop": false
     },
     "strafe_l": {
@@ -554,7 +639,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "d8d017b805ab7faa434de1980b84797dd8484df0e660e7434b16d2922f357bd1",
+   "sha256": "b2e9086dc89e9b7f0027d4a0f77110a8be6330f46ec1b87b6c675861140af7af",
    "triangles": 5886,
    "vertices": 13465
   },
@@ -1260,7 +1345,7 @@
   },
   "ranger": {
    "bones": 42,
-   "bytes": 1773836,
+   "bytes": 1965684,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1306,6 +1391,13 @@
      "duration": 0.35,
      "events": {
       "release": 0.0
+     },
+     "loop": false
+    },
+    "call": {
+     "duration": 0.9,
+     "events": {
+      "voice": 0.3667
      },
      "loop": false
     },
@@ -1369,6 +1461,22 @@
      "duration": 2.4,
      "loop": true
     },
+    "glide_dive": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "glide_flare": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_l": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_r": {
+     "duration": 2.4,
+     "loop": true
+    },
     "hang": {
      "duration": 3.0,
      "loop": true
@@ -1401,8 +1509,58 @@
      "duration": 0.7,
      "loop": false
     },
+    "mantle": {
+     "duration": 0.5,
+     "events": {
+      "hands_off": 0.3333
+     },
+     "loop": false,
+     "root": {
+      "forward": [
+       0.56,
+       0.2,
+       0.47
+      ],
+      "ledge_ahead": 0.36,
+      "up": [
+       1.6,
+       0.04,
+       0.35
+      ]
+     }
+    },
     "mount": {
      "duration": 0.6,
+     "loop": false
+    },
+    "open": {
+     "duration": 1.0,
+     "events": {
+      "give": 0.6,
+      "let_go": 0.7,
+      "up": 0.84
+     },
+     "lid": {
+      "chest_ahead": 0.64,
+      "degrees": 62.0,
+      "flies": [
+       0.94,
+       0.58,
+       0.84
+      ],
+      "gives": [
+       0.06,
+       0.3,
+       0.58
+      ]
+     },
+     "loop": false
+    },
+    "plant": {
+     "duration": 0.6,
+     "events": {
+      "place": 0.3
+     },
      "loop": false
     },
     "reload": {
@@ -1449,6 +1607,14 @@
      "duration": 4.0,
      "loop": true
     },
+    "slam": {
+     "duration": 0.7,
+     "events": {
+      "leave": 0.1667,
+      "strike": 0.4
+     },
+     "loop": false
+    },
     "slide": {
      "duration": 0.6,
      "loop": true
@@ -1478,6 +1644,10 @@
      "events": {
       "release": 0.2
      },
+     "loop": false
+    },
+    "stagger": {
+     "duration": 0.6,
      "loop": false
     },
     "strafe_l": {
@@ -1544,7 +1714,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "564f9af1f10a2107d91ecadc6e924667d048a9f8604d44402d9e9d7b46b10a52",
+   "sha256": "6c58b242db42b15c1debc136bd1f7f120cb2d37208ec7b03b7e53b936a24d58e",
    "triangles": 5058,
    "vertices": 12142
   },
@@ -1862,7 +2032,7 @@
   },
   "scout": {
    "bones": 42,
-   "bytes": 1710096,
+   "bytes": 1898656,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1908,6 +2078,13 @@
      "duration": 0.35,
      "events": {
       "release": 0.0
+     },
+     "loop": false
+    },
+    "call": {
+     "duration": 0.9,
+     "events": {
+      "voice": 0.3667
      },
      "loop": false
     },
@@ -1971,6 +2148,22 @@
      "duration": 2.4,
      "loop": true
     },
+    "glide_dive": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "glide_flare": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_l": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_r": {
+     "duration": 2.4,
+     "loop": true
+    },
     "hang": {
      "duration": 3.0,
      "loop": true
@@ -2003,8 +2196,58 @@
      "duration": 0.7,
      "loop": false
     },
+    "mantle": {
+     "duration": 0.5,
+     "events": {
+      "hands_off": 0.3333
+     },
+     "loop": false,
+     "root": {
+      "forward": [
+       0.56,
+       0.2,
+       0.47
+      ],
+      "ledge_ahead": 0.36,
+      "up": [
+       1.6,
+       0.04,
+       0.35
+      ]
+     }
+    },
     "mount": {
      "duration": 0.6,
+     "loop": false
+    },
+    "open": {
+     "duration": 1.0,
+     "events": {
+      "give": 0.6,
+      "let_go": 0.7,
+      "up": 0.84
+     },
+     "lid": {
+      "chest_ahead": 0.64,
+      "degrees": 62.0,
+      "flies": [
+       0.94,
+       0.58,
+       0.84
+      ],
+      "gives": [
+       0.06,
+       0.3,
+       0.58
+      ]
+     },
+     "loop": false
+    },
+    "plant": {
+     "duration": 0.6,
+     "events": {
+      "place": 0.3
+     },
      "loop": false
     },
     "reload": {
@@ -2051,6 +2294,14 @@
      "duration": 4.0,
      "loop": true
     },
+    "slam": {
+     "duration": 0.7,
+     "events": {
+      "leave": 0.1667,
+      "strike": 0.4
+     },
+     "loop": false
+    },
     "slide": {
      "duration": 0.6,
      "loop": true
@@ -2080,6 +2331,10 @@
      "events": {
       "release": 0.2
      },
+     "loop": false
+    },
+    "stagger": {
+     "duration": 0.6,
      "loop": false
     },
     "strafe_l": {
@@ -2146,7 +2401,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "28640dc8a95c4a53c1f962969d226cf651825b8cdd40c310e1ee87d4f453f820",
+   "sha256": "782e2684bfa375e5b485176b3567c5d68225e9b5997d8930e7aacfb1df947565",
    "triangles": 4898,
    "vertices": 11427
   },
@@ -2512,7 +2767,7 @@
   },
   "tracker": {
    "bones": 42,
-   "bytes": 1705532,
+   "bytes": 1890916,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -2558,6 +2813,13 @@
      "duration": 0.35,
      "events": {
       "release": 0.0
+     },
+     "loop": false
+    },
+    "call": {
+     "duration": 0.9,
+     "events": {
+      "voice": 0.3667
      },
      "loop": false
     },
@@ -2621,6 +2883,22 @@
      "duration": 2.4,
      "loop": true
     },
+    "glide_dive": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "glide_flare": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_l": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_r": {
+     "duration": 2.4,
+     "loop": true
+    },
     "hang": {
      "duration": 3.0,
      "loop": true
@@ -2653,8 +2931,58 @@
      "duration": 0.7,
      "loop": false
     },
+    "mantle": {
+     "duration": 0.5,
+     "events": {
+      "hands_off": 0.3333
+     },
+     "loop": false,
+     "root": {
+      "forward": [
+       0.56,
+       0.2,
+       0.47
+      ],
+      "ledge_ahead": 0.36,
+      "up": [
+       1.6,
+       0.04,
+       0.35
+      ]
+     }
+    },
     "mount": {
      "duration": 0.6,
+     "loop": false
+    },
+    "open": {
+     "duration": 1.0,
+     "events": {
+      "give": 0.6,
+      "let_go": 0.7,
+      "up": 0.84
+     },
+     "lid": {
+      "chest_ahead": 0.64,
+      "degrees": 62.0,
+      "flies": [
+       0.94,
+       0.58,
+       0.84
+      ],
+      "gives": [
+       0.06,
+       0.3,
+       0.58
+      ]
+     },
+     "loop": false
+    },
+    "plant": {
+     "duration": 0.6,
+     "events": {
+      "place": 0.3
+     },
      "loop": false
     },
     "reload": {
@@ -2701,6 +3029,14 @@
      "duration": 4.0,
      "loop": true
     },
+    "slam": {
+     "duration": 0.7,
+     "events": {
+      "leave": 0.1667,
+      "strike": 0.4
+     },
+     "loop": false
+    },
     "slide": {
      "duration": 0.6,
      "loop": true
@@ -2730,6 +3066,10 @@
      "events": {
       "release": 0.2
      },
+     "loop": false
+    },
+    "stagger": {
+     "duration": 0.6,
      "loop": false
     },
     "strafe_l": {
@@ -2796,7 +3136,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "e9b37f2db39e92903dbd8d893c812f2c3d13086393d13f2cfcc14a66c6170758",
+   "sha256": "7741f09d1fc93ddaf44e331432931e5cf7ec4c4566b2fd6f43299f57f8159aa3",
    "triangles": 4944,
    "vertices": 11630
   },
@@ -3059,12 +3399,15 @@
  },
  "notes": {
   "colour": "COLOR_0 is linear, alpha = 1 - emission; Godot Compatibility needs linear-to-sRGB in the shader",
-  "events": "seconds into the clip: when the string lets go, the staff looses or the blow lands",
+  "events": "seconds into the clip: when the string lets go, the staff looses or the blow lands; slam leave = off the ground, call voice = the shout, plant place = the thing stands, mantle hands_off, open give / let_go / up = the lid moves / leaves the hands / stands",
   "faces": "d20: the turn (x, y, z, w) that puts this number on top, upright for a viewer who looks from +Z",
+  "flight": "glide_l, glide_r, glide_dive and glide_flare blend with glide; they bank and pitch the chest and so the wings on back_socket by themselves: about 25 degrees of bank, 47 nose down, 14 nose up. Do not add the same turn to the model",
   "hands": "short_bow and shield go on hand_socket_l, everything else on hand_socket_r; arrow and bolt go on the bone `string` of their weapon",
   "hang": "wings.glb goes on back_socket; in hang, glide and flap the fists are 0.27 m to each side, 0.60 up and 0.34 forward of it, chest axes",
   "lid": "chest: turn the node Lid by up to -100 degrees about X to open it",
   "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
+  "mantle": "made for a ledge 1.6 m above the root with its edge 0.36 m ahead. While it plays the game lifts the root by root.up [metres, from, to] and pushes it forward by root.forward, both as smoothstep(from, to, t); it ends standing 0.20 m in from the edge. A higher or lower ledge: move the start of the root, not the clip",
+  "open": "stand with the middle of the chest lid.chest_ahead metres in front, its lock towards the person; Lid turns by -degrees * (gives[0] * smoothstep(gives[1], gives[2], t) + flies[0] * smoothstep(flies[1], flies[2], t))",
   "phase": "in every human gait the left foot lands at 0.0 and the right foot at 0.5 of the clip",
   "ride": "in ride and ride_fast the hips bone stays at (0, 0.80, 0): put the model 0.80 m under the mount's seat bone; the trousers reach 0.18 to 0.23 m below the hips bone, so the seat bone wants to be about 0.12 to 0.16 m above the back",
   "sockets": "hand_socket_r and hand_socket_l: Y runs along a haft through the closed fist and out at the thumb, Z the way the fingers point; X comes out of the right palm and out of the back of the left hand. Weapons attach with an identity transform",
