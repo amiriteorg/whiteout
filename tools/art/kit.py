@@ -394,7 +394,7 @@ KIT = {
     "birch_a": lambda: birch(4, 8.8, .9, 8),
     "birch_b": lambda: birch(9, 7.2, -.8, 7),
     "birch_c": lambda: birch(14, 5.2, 1.0, 6),
-    "spruce_a_lod": lambda: BO.conifer_lod(11.0, 2.75, 3, .15, (.9, .1), (-.7, 0), .7, 3, n=4), "spruce_b_lod": lambda: BO.conifer_lod(9.0, 2.75, 4, .14, (.2, .1), seed=5, n=3),
+    "spruce_a_lod": lambda: BO.conifer_lod(11.0, 2.75, 4, .15, (.9, .1), (-.7, 0), .8, 3, n=3), "spruce_b_lod": lambda: BO.conifer_lod(9.0, 2.75, 4, .14, (.2, .1), seed=5, n=3),
     "spruce_c_lod": lambda: BO.conifer_lod(10.5, 1.75, 4, .12, snow=.6, seed=8, n=3),
     "birch_a_lod": lambda: birch_lod(8.8, .9, 4), "birch_b_lod": lambda: birch_lod(7.2, -.8, 9), "birch_c_lod": lambda: birch_lod(5.2, 1.0, 14),
     "rock_a": lambda: hull_rock(3, (1.55, 1.05, 1.2), 26),
