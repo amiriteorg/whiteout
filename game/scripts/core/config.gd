@@ -1,0 +1,40 @@
+class_name Config
+## Constants both sides must agree on, plus the tunables from docs/01-game-design.md.
+
+const BUILD := "0.1.0-gate-a"
+const PROTOCOL := 1
+
+const TICK_RATE := 60
+const DT := 1.0 / TICK_RATE
+const SNAPSHOT_EVERY := 4  # ticks: 15 Hz
+const INPUT_EVERY := 2  # ticks: 30 frames per second, two commands each
+const INTERP_TICKS := 7.0  # remote avatars render ~117 ms behind the newest snapshot
+const MAX_REWIND_TICKS := 15  # 250 ms
+
+const MAX_PLAYERS := 4
+const MAX_HP := 100
+
+const LAYER_WORLD := 1
+const LAYER_PLAYERS := 2
+const LAYER_NPCS := 4
+
+# Buttons
+const B_JUMP := 1
+const B_SLIDE := 2
+const B_AIM := 4
+const B_FIRE := 8
+const B_WALK := 16
+const B_SPRINT := 32
+const B_RELOAD := 64
+const B_LEFT_SHOULDER := 128
+const B_MASK := 255
+
+# Player capsule
+const CAPSULE_RADIUS := 0.32
+const CAPSULE_HEIGHT := 1.6
+
+# Camera and aim geometry. Shared: the server derives the shot ray from the same numbers.
+const PIVOT_HEIGHT := 1.5
+const SHOULDER := 0.45
+const PITCH_MIN := -1.2
+const PITCH_MAX := 1.0

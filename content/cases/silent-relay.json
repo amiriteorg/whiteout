@@ -1,0 +1,40 @@
+{
+  "id": "silent_relay",
+  "version": 1,
+  "title": "The Silent Relay",
+  "status": "design-draft-server-only",
+  "players": [3, 4],
+  "suspects": ["mira", "ivar", "runa", "soren"],
+  "initial": ["refuge", "lake_cabin", "woodland"],
+  "stages": [
+    {"id": "lake_discovery", "requires_all": ["lake_cabin"], "unlocks": ["scene_secured", "e01"]},
+    {"id": "woodland_search", "requires_all": ["woodland"], "unlocks": ["e05", "relay_path"]},
+    {"id": "relay_access", "requires_all": ["scene_secured", "relay_path"], "unlocks": ["relay_station", "refuge_backup"]},
+    {"id": "refuge_backup_found", "requires_all": ["refuge_backup"], "unlocks": ["e07"]},
+    {"id": "relay_puzzle", "requires_all": ["relay_station"], "unlocks": ["e02", "e03", "archive_office", "ridge"]},
+    {"id": "archive_search", "requires_all": ["archive_office"], "unlocks": ["e04", "e08"]},
+    {"id": "ridge_search", "requires_all": ["ridge"], "unlocks": ["e06", "e09", "e10", "final_board"]},
+    {"id": "testimony_copy", "requires_all": ["final_board"], "unlocks": ["e11"]}
+  ],
+  "facts": [
+    {"id":"e01","category":"identity","claim":"Aksel had arranged to meet Mira at the relay.","essential_group":"identity"},
+    {"id":"e02","category":"motive","claim":"A manifest was altered under Mira's authorization.","essential_group":"motive"},
+    {"id":"e03","category":"contradiction","claim":"A transcript contradicts Mira's account of leaving.","essential_group":"contradiction"},
+    {"id":"e04","category":"red_herring","claim":"Soren's bookkeeping error was separately corrected."},
+    {"id":"e05","category":"red_herring","claim":"Ivar's route marker and witness note explain his whereabouts."},
+    {"id":"e06","category":"red_herring","claim":"Runa's travel note explains her departure."},
+    {"id":"e07","category":"identity","claim":"Refuge backup confirms the relay meeting.","essential_group":"identity","duplicate_of":"e01"},
+    {"id":"e08","category":"motive","claim":"Archive copy confirms the altered manifest.","essential_group":"motive","duplicate_of":"e02"},
+    {"id":"e09","category":"contradiction","claim":"Mountain office duplicate confirms transcript contradiction.","essential_group":"contradiction","duplicate_of":"e03"},
+    {"id":"e10","category":"corroboration","claim":"A recovered protected witness recording directly identifies Mira as responsible for Aksel's death.","essential_group":"corroboration"},
+    {"id":"e11","category":"corroboration","claim":"A protected archive duplicates the witness recording.","essential_group":"corroboration","duplicate_of":"e10"}
+  ],
+  "resolution": {
+    "culprit": "mira",
+    "motive": "conceal_diversion_of_supplies",
+    "evidence_any_by_group": [["e01","e07"],["e02","e08"],["e03","e09"],["e10","e11"]],
+    "requires": ["final_board"],
+    "outcomes": ["correct_extraction","recovery_investigation","partial_ending"]
+  },
+  "notes": "Draft logical fixture, not final authored dialogue. Physical stage completion requires game rules; all stages must be operable by both 3 and 4 players and have disconnect fallback."
+}

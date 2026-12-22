@@ -1,0 +1,7 @@
+.toolchain/
+build/
+.godot/
+.DS_Store
+__pycache__/
+node_modules/
+*.blend1
