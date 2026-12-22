@@ -1,0 +1,162 @@
+{
+ "external_sources": [],
+ "files": {
+  "elk": {
+   "ankle": {
+    "front_foot_l": 0.2,
+    "hind_foot_l": 0.2
+   },
+   "bones": 32,
+   "bytes": 714788,
+   "chains": {
+    "mane": [
+     "mane_1",
+     "mane_2",
+     "mane_3"
+    ],
+    "tail": [
+     "tail_1",
+     "tail_2",
+     "tail_3"
+    ]
+   },
+   "clips": {
+    "bow": {
+     "duration": 2.6,
+     "loop": false
+    },
+    "graze": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "idle": {
+     "duration": 6.0,
+     "loop": true
+    },
+    "jump": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.65,
+     "loop": false
+    },
+    "look": {
+     "duration": 2.8,
+     "loop": false
+    },
+    "rear": {
+     "duration": 1.9,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.7,
+     "loop": true,
+     "speed": 14.0
+    },
+    "walk": {
+     "duration": 1.2666666666666666,
+     "loop": true,
+     "speed": 2.0
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/elk.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 2.6,
+   "id": "elk",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "seat": [
+    0.0,
+    2.6,
+    -0.12
+   ],
+   "sha256": "d1687fdfd0f41dde1355e21af06792b4d74297cd7696695e5fb703d4a994dcd9",
+   "speeds": {
+    "run": 14.0,
+    "walk": 2.0
+   },
+   "triangles": 3446,
+   "vertices": 10338
+  },
+  "owl": {
+   "ankle": 0.15,
+   "bones": 30,
+   "bytes": 914664,
+   "clips": {
+    "dive": {
+     "duration": 1.2,
+     "loop": true,
+     "speed": 28.0
+    },
+    "fly": {
+     "duration": 1.1,
+     "loop": true,
+     "speed": 15.0
+    },
+    "land": {
+     "duration": 1.5,
+     "loop": false
+    },
+    "look": {
+     "duration": 3.0,
+     "loop": false
+    },
+    "perch": {
+     "duration": 6.0,
+     "loop": true
+    },
+    "ruffle": {
+     "duration": 2.0,
+     "loop": false
+    },
+    "soar": {
+     "duration": 4.0,
+     "loop": true,
+     "speed": 17.0
+    },
+    "takeoff": {
+     "duration": 1.5,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/owl.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 2.2,
+   "id": "owl",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "fold_l/r and wing_l/r_1 swap by scale when the wings open; the lower leg bends backwards at the hock; seat faces +Z in every clip",
+   "seat": [
+    0.0,
+    1.706,
+    -0.27
+   ],
+   "sha256": "5e1c47dec208b721d4fdce13f07c5ce5a1992ddc724d88c3fa0accbe8fc21ee9",
+   "speeds": {
+    "dive": 28.0,
+    "fly": 15.0,
+    "soar": 17.0
+   },
+   "triangles": 4944,
+   "vertices": 14832
+  }
+ },
+ "notes": {
+  "ankle": "height of the foot bones' origin above the sole in the rest pose, metres",
+  "chains": "loose parts for spring bones, root to tip; clips give them only slow, small motion",
+  "colour": "COLOR_0 is linear, alpha = 1 - emission; Godot Compatibility needs linear-to-sRGB in the shader",
+  "face_axis": "local axis of the head bone the face looks along; every bone's rest rotation is identity, so +Z is the model's front",
+  "height": "metres at the shoulder for four-legged animals, standing height otherwise, span for the manta, length for the serpent",
+  "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
+  "seat": "rest position of the bone `seat`: put the rider's hips bone there, facing +Z",
+  "speeds": "m/s each clip was made for; play at speed/speeds[clip] to keep the feet planted"
+ },
+ "version": 1
+}
