@@ -178,7 +178,7 @@ func shot(s: Dictionary) -> void:
 	for q: Array in s.get("lights", []):
 		var l := OmniLight3D.new()
 		l.position = v3(q)
-		l.light_color = Lamps.COLOUR
+		l.light_color = Lamps.COLOUR if q.size() < 6 else Color(q[5])
 		l.omni_range = float(q[3])
 		l.omni_attenuation = 1.3
 		l.light_specular = 0.0

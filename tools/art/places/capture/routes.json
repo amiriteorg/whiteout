@@ -1,0 +1,16 @@
+{
+"hall_wall": {},
+"hall_wall_niche": {"walk": {"into the niche and out": [[2, 0, 2], [0, 0, 1.6], [0, 0.34, -0.45], [0, 0, 1.6], [-2, 0, 1.6]]}},
+"hall_arch": {"walk": {"through and back": [[0, 0, 3], [0, 0, -3], [1.2, 0, -2], [1.2, 0, 2], [-1.2, 0, 2], [-1.2, 0, -2]]}},
+"hall_pillar": {},
+"hall_corner": {},
+"hall_stair": {"items": [{"model": "hall_stair"}, {"model": "hall_floor", "pos": [0, 3, -6]}], "walk": {"up the middle and down the side": [[0, 0, 4.5], [0, 3, -4.5], [1.8, 3, -4], [1.8, 0, 4.5]], "up the side": [[-1.8, 0, 4.5], [-1.8, 3, -4.5]]}},
+"bell_stone": {},
+"the hall": {"within": [-2.6, -2.6, 8.6, 8.6, 2.2], "items": [
+ {"model": "hall_floor", "pos": [0, 0, 0]}, {"model": "hall_floor", "pos": [6, 0, 0]}, {"model": "hall_floor", "pos": [0, 0, 6]}, {"model": "hall_floor", "pos": [6, 0, 6]},
+ {"model": "hall_vault", "pos": [0, 0, 0]}, {"model": "hall_vault", "pos": [6, 0, 0]}, {"model": "hall_vault", "pos": [0, 0, 6]}, {"model": "hall_vault", "pos": [6, 0, 6]},
+ {"model": "hall_wall", "pos": [0, 0, -3]}, {"model": "hall_arch", "pos": [6, 0, -3]}, {"model": "hall_wall_niche", "pos": [-3, 0, 0], "yaw": 90}, {"model": "hall_wall", "pos": [-3, 0, 6], "yaw": 90},
+ {"model": "hall_wall", "pos": [9, 0, 0], "yaw": -90}, {"model": "hall_wall_niche", "pos": [9, 0, 6], "yaw": -90}, {"model": "hall_wall", "pos": [0, 0, 9], "yaw": 180}, {"model": "hall_wall", "pos": [6, 0, 9], "yaw": 180},
+ {"model": "hall_corner", "pos": [-3, 0, -3]}, {"model": "hall_corner", "pos": [9, 0, -3]}, {"model": "hall_corner", "pos": [-3, 0, 9]}, {"model": "hall_corner", "pos": [9, 0, 9]}, {"model": "hall_pillar", "pos": [3, 0, 3]}, {"model": "bell_stone", "pos": [0, 0, 6]}],
+ "walk": {"in by the arch, along every wall, out again": [[6, 0, -6], [6, 0, 0], [7.8, 0, 1.5], [7.8, 0, 7.6], [3, 0, 7.8], [-1.7, 0, 7.8], [-1.7, 0, 3], [-1.6, 0, 0], [0, 0, -1.6], [3, 0, 1.4], [4.8, 0, 3], [3, 0, 4.8], [1.4, 0, 3], [6, 0, -0.5], [6, 0, -5]]}}
+}
