@@ -30,8 +30,8 @@ void vertex() {
 	vec3 to_eye = INV_VIEW_MATRIX[3].xyz - at;
 	float far_ = length(to_eye);
 	vec3 side = normalize(cross(along, to_eye));
-	float thick = width * (0.6 + 0.8 * r.w) * sin(UV.y * PI) + far_ * 0.0012;
-	fade = sin(clamp(rise, 0.0, 1.0) * PI) * smoothstep(near_fade * 0.4, near_fade, far_) * smoothstep(330.0, 180.0, far_);
+	float thick = width * (0.6 + 0.8 * r.w) * sin(UV.y * PI) + far_ * 0.0007;
+	fade = sin(clamp(rise, 0.0, 1.0) * PI) * smoothstep(near_fade * 0.4, near_fade, far_) * mix(0.22, 1.0, smoothstep(120.0, 55.0, far_)) * smoothstep(260.0, 140.0, far_);
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(at + side * (UV.x - 0.5) * thick, 1.0)).xyz;
 }
 

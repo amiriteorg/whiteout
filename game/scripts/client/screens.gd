@@ -10,8 +10,8 @@ signal closed
 signal leave
 
 const CHARACTERS := [
-	["scout", "Scout", "Ivory coat, rust-red scarf"], ["tracker", "Tracker", "Teal hood, broad shoulders"],
-	["courier", "Courier", "Ochre cape, light feet"], ["ranger", "Ranger", "Navy overcoat, long stride"],
+	["scout", "Kira", "Scout. Red coat, never still"], ["tracker", "Eli", "Cartographer. Draws what others miss"],
+	["courier", "Boden", "Mechanic. Big hands, careful work"], ["ranger", "Silva", "Guide. Knows when to turn back"],
 ]
 const CATEGORY := {"identity": "Who he was meeting", "motive": "Why", "contradiction": "A story that doesn't fit", "corroboration": "Proof",
 	"cleared": "Explains someone's night"}

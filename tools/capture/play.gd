@@ -148,6 +148,34 @@ func _wilds() -> void:
 					f.set_meta("off", not on)
 					f._legs = f._legs if on else ([] as Array[Array])
 				client.input.pitch = -0.02)
+	# Every creature in the valley's own light, posed on the client so none of them has to be waited for.
+	for pose: Array in [["elk", "idle", 5.5, 0.9], ["ribbon_fox", "walk", 4.0, 1.2], ["lynx", "prowl", 4.5, 1.1], ["spirit_wolf", "howl", 5.0, 0.8], ["guardian", "stand", 9.0, 0.3],
+			["guardian_sleeping", "rubble", 7.0, 0.3], ["branchwalker", "stand", 13.0, 0.4], ["serpent", "breach", 16.0, 1.2], ["manta", "glide", 16.0, 0.6], ["wisp", "drift", 3.0, 0.0], ["owl", "perch", 5.0, 0.5]]:
+		await _scene("beast_" + pose[0], 1.1, func() -> void:
+			_put("lake", Vector3(66, 0, 34), 0.8)
+			await _wait(0.2)
+			var kind: String = pose[0].trim_suffix("_sleeping")
+			client.creatures._add_animal(4000, kind)
+			var beast: Dictionary = client.creatures.animals[4000]
+			var ahead := Vector3.FORWARD.rotated(Vector3.UP, client.input.yaw - 0.12) * float(pose[2])
+			var at := room._ground(seat.motor.pos + ahead + Vector3.UP * 6.0)
+			beast.rider = 99  # nobody moves it but this
+			beast.node.position = at + Vector3.UP * (5.0 if kind == "manta" else (1.2 if kind == "wisp" else 0.0))
+			beast.node.rotation.y = client.input.yaw + pose[3]
+			beast.node.visible = true
+			beast.anim.active = true
+			if beast.footing != null:
+				beast.footing.active = kind != "guardian"
+			beast.anim.play(pose[1]))
+	for look in 4:
+		await _scene("cast_%d" % look, 1.0, func() -> void:
+			_put("lake", Vector3(66, 0, 34), 0.8)
+			var other := Avatar.create(Room.CHARACTERS[look], true)
+			client.add_child(other)
+			var ahead := Vector3.FORWARD.rotated(Vector3.UP, client.input.yaw - 0.25) * 2.2
+			other.position = room._ground(seat.motor.pos + ahead + Vector3.UP * 3.0)
+			other.rotation.y = client.input.yaw + 0.35
+			create_timer(1.2).timeout.connect(other.queue_free))
 	for k in 3:
 		await _scene("wilds_%d" % k, 1.6, func() -> void:
 			var a := k * 2.1 + 0.4
@@ -234,8 +262,10 @@ func _clear_spirits() -> void:
 	for a in room.animals.duplicate():
 		if a.id >= 3000:
 			room.animals.erase(a)
-			client.creatures.animals[a.id].node.queue_free()
-			client.creatures.animals.erase(a.id)
+	for id: int in client.creatures.animals.keys():
+		if id >= 3000:
+			client.creatures.animals[id].node.queue_free()
+			client.creatures.animals.erase(id)
 
 
 func _spirit(kind: String, ahead: float, turn: float) -> Spirit:

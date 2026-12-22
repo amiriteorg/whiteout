@@ -276,7 +276,7 @@ func _wind(at: Vector3, radius: float, height: float) -> MultiMeshInstance3D:
 	node.material_override = material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.custom_aabb = AABB(Vector3(-radius * 1.4, 0, -radius * 1.4), Vector3(radius * 2.8, height, radius * 2.8))
-	node.visibility_range_end = 340.0
+	node.visibility_range_end = 270.0
 	add_child(node)
 	node.position = at
 	return node
