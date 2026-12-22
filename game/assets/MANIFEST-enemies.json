@@ -1,0 +1,328 @@
+{
+ "external_sources": [],
+ "files": {
+  "shards_still": {
+   "bones": 0,
+   "bytes": 54784,
+   "chunks": {
+    "chunk_01": {
+     "at": [
+      0.0,
+      1.576,
+      0.01
+     ],
+     "size": [
+      0.609,
+      0.325,
+      0.297
+     ]
+    },
+    "chunk_02": {
+     "at": [
+      0.01,
+      1.271,
+      0.091
+     ],
+     "size": [
+      0.34,
+      0.324,
+      0.133
+     ]
+    },
+    "chunk_03": {
+     "at": [
+      0.119,
+      1.292,
+      -0.065
+     ],
+     "size": [
+      0.237,
+      0.324,
+      0.313
+     ]
+    },
+    "chunk_04": {
+     "at": [
+      -0.112,
+      1.284,
+      -0.057
+     ],
+     "size": [
+      0.277,
+      0.333,
+      0.328
+     ]
+    },
+    "chunk_05": {
+     "at": [
+      0.116,
+      0.946,
+      0.06
+     ],
+     "size": [
+      0.33,
+      0.426,
+      0.284
+     ]
+    },
+    "chunk_06": {
+     "at": [
+      0.04,
+      0.937,
+      -0.148
+     ],
+     "size": [
+      0.483,
+      0.408,
+      0.239
+     ]
+    },
+    "chunk_07": {
+     "at": [
+      -0.157,
+      0.929,
+      -0.048
+     ],
+     "size": [
+      0.276,
+      0.396,
+      0.333
+     ]
+    },
+    "chunk_08": {
+     "at": [
+      -0.013,
+      0.482,
+      0.105
+     ],
+     "size": [
+      0.323,
+      0.59,
+      0.151
+     ]
+    },
+    "chunk_09": {
+     "at": [
+      0.181,
+      0.462,
+      -0.042
+     ],
+     "size": [
+      0.266,
+      0.665,
+      0.369
+     ]
+    },
+    "chunk_10": {
+     "at": [
+      -0.016,
+      0.458,
+      -0.192
+     ],
+     "size": [
+      0.442,
+      0.667,
+      0.286
+     ]
+    },
+    "chunk_11": {
+     "at": [
+      -0.17,
+      0.476,
+      -0.036
+     ],
+     "size": [
+      0.254,
+      0.595,
+      0.362
+     ]
+    }
+   },
+   "creator": "WHITEOUT enemy_art (procedural, no external sources)",
+   "file": "models/enemies/shards_still.glb",
+   "generator": "tools/art/enemies/build.py",
+   "id": "shards_still",
+   "kind": "shards",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "4b2d90887b9e05c56a5515b9d0c08a195c2e87824837275b0fb1444f73840aa4",
+   "triangles": 494,
+   "vertices": 1482
+  },
+  "shards_warden": {
+   "bones": 0,
+   "bytes": 59984,
+   "chunks": {
+    "chunk_01": {
+     "at": [
+      0.0,
+      1.876,
+      0.004
+     ],
+     "size": [
+      0.692,
+      0.313,
+      0.317
+     ]
+    },
+    "chunk_02": {
+     "at": [
+      0.038,
+      1.548,
+      0.122
+     ],
+     "size": [
+      0.399,
+      0.452,
+      0.191
+     ]
+    },
+    "chunk_03": {
+     "at": [
+      0.138,
+      1.548,
+      -0.064
+     ],
+     "size": [
+      0.31,
+      0.452,
+      0.423
+     ]
+    },
+    "chunk_04": {
+     "at": [
+      -0.154,
+      1.552,
+      -0.093
+     ],
+     "size": [
+      0.308,
+      0.445,
+      0.365
+     ]
+    },
+    "chunk_05": {
+     "at": [
+      0.147,
+      1.128,
+      0.039
+     ],
+     "size": [
+      0.417,
+      0.524,
+      0.24
+     ]
+    },
+    "chunk_06": {
+     "at": [
+      0.064,
+      1.111,
+      -0.184
+     ],
+     "size": [
+      0.584,
+      0.576,
+      0.306
+     ]
+    },
+    "chunk_07": {
+     "at": [
+      -0.196,
+      1.108,
+      -0.054
+     ],
+     "size": [
+      0.335,
+      0.583,
+      0.426
+     ]
+    },
+    "chunk_08": {
+     "at": [
+      -0.001,
+      0.584,
+      0.14
+     ],
+     "size": [
+      0.489,
+      0.63,
+      0.168
+     ]
+    },
+    "chunk_09": {
+     "at": [
+      0.193,
+      0.532,
+      -0.115
+     ],
+     "size": [
+      0.387,
+      0.737,
+      0.53
+     ]
+    },
+    "chunk_10": {
+     "at": [
+      -0.176,
+      0.56,
+      -0.114
+     ],
+     "size": [
+      0.424,
+      0.679,
+      0.533
+     ]
+    },
+    "chunk_11": {
+     "at": [
+      0.201,
+      2.163,
+      0.086
+     ],
+     "size": [
+      0.283,
+      0.361,
+      0.179
+     ],
+     "whole": true
+    },
+    "chunk_12": {
+     "at": [
+      -0.36,
+      2.1,
+      0.32
+     ],
+     "size": [
+      0.085,
+      1.16,
+      0.085
+     ],
+     "whole": true
+    }
+   },
+   "creator": "WHITEOUT enemy_art (procedural, no external sources)",
+   "file": "models/enemies/shards_warden.glb",
+   "generator": "tools/art/enemies/build.py",
+   "id": "shards_warden",
+   "kind": "shards",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "ced45d57d393bd0661b876d97242c52ef6b6d361d469568d06fce68bba2c5824",
+   "triangles": 542,
+   "vertices": 1626
+  }
+ },
+ "notes": {
+  "chains": "loose cloth for spring bones, root to tip, named <chain>_1..n; clips give them only slow motion unless a clip is about the cloth",
+  "chunks": "separate child meshes, each with its origin at its own centre; the node's translation puts it where it was in the body, model facing +Z",
+  "colour": "COLOR_0 is linear, alpha = 1 - emission; Godot Compatibility needs linear-to-sRGB in the shader",
+  "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
+  "moves": "[from, to]: the game carries the root between these seconds, the clip itself stays in place",
+  "reach": "metres in front of the root the weapon's point gets at that moment",
+  "sentinel, warden": "listed in MANIFEST-characters.json; their hunting clips carry the same notes as here",
+  "speed": "m/s the clip was made for; play at speed/speed to keep the feet planted",
+  "strike": "seconds from the start at which the blow lands",
+  "travel": "[metres, from, to]: sideways way of the root, eased as u*u*(3-2u); feet are planted for exactly this way"
+ },
+ "version": 1
+}

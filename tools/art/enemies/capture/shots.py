@@ -37,7 +37,15 @@ LOOPS = set("idle idle_look walk run sprint stalk chase search listen hover drif
 AIR = {"drifter"}
 
 
+T = tempfile.mkdtemp(prefix="wo_enemy_")
+
+
 def path(n):
+    if "@" in n:                               # shards_still@apart: laid out by burst.py
+        n, how = n.split("@")
+        o = "%s/%s_%s.glb" % (T, n, how)
+        subprocess.run([sys.executable, os.path.join(HERE, "burst.py"), path(n), o, how], check=True)
+        return o
     for d in ("enemies", "characters", "creatures"):
         p = os.path.join(M, d, n + ".glb")
         if os.path.exists(p):
@@ -51,13 +59,12 @@ def info(n):
     return {x["name"]: max(g["accessors"][s["input"]]["max"][0] for s in x["samplers"]) for x in g.get("animations", [])}
 
 
-T = tempfile.mkdtemp(prefix="wo_enemy_")
 shots, rows = [], []
 for w in ROWS:
     p = w.split(":")
     if p[0] == "views":
         n = p[1]
-        y, h, _ = SIZE[n]
+        y, h, _ = SIZE[n.split("@")[0]]
         clip = p[2] if len(p) > 2 else ""
         t = float(p[3]) if len(p) > 3 else 0.0
         light = p[4] if len(p) > 4 else "clear"
@@ -71,7 +78,7 @@ for w in ROWS:
     n, cl, view = p[:3]
     k = int(p[3]) if len(p) > 3 else 8
     light = p[4] if len(p) > 4 else "clear"
-    y, h, gap = SIZE[n]
+    y, h, gap = SIZE[n.split("@")[0]]
     d = info(n)
     for c in cl.split("+"):
         ts = AT or [d[c] * i / (k if c in LOOPS else k - 1) for i in range(k)]

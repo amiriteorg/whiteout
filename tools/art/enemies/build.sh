@@ -13,7 +13,7 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$OUT/enemies"
 export BLENDER OUT TMP PYTHONDONTWRITEBYTECODE=1
 PEOPLE="$(echo "$NAMES" | tr ',' '\n' | grep -E '^(sentinel|warden)$' | paste -sd, - || true)"
-REST="$(echo "$NAMES" | tr ',' '\n' | grep -vE '^(sentinel|warden|)$' || true)"
+REST="$(echo "$NAMES" | tr ',' '\n' | grep -v '^$' | grep -vE '^(sentinel|warden)$' || true)"
 if [ -n "$PEOPLE" ]; then ../characters/build.sh "$PEOPLE"; fi
 if [ -n "$REST" ]; then
 	echo "$REST" | xargs -P "${JOBS:-5}" -I{} bash -c \

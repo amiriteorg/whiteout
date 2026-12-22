@@ -23,5 +23,6 @@ for w in ${*:-sentinel warden shards drifter first night}; do
 	warden)
 		sheet warden-moves views:warden:search:2.4 warden:stalk+chase:side:8 warden:stalk:front:8 warden:search+listen:front:8 warden:wake+stagger:fq:8 warden:knockdown+get_up:side:8 warden:sidestep_l+sidestep_r:front:8
 		sheet warden-attacks warden:fan+ground_slam+horn:side:10 warden:fan+ground_slam+horn:fq:10 ;;
+	shards) sheet shards views:shards_still views:shards_still@apart views:shards_still@inside views:shards_warden views:shards_warden@apart views:shards_warden@inside ;;
 	esac
 done

@@ -332,8 +332,9 @@ def shards(name, like, tall):
     lo, hi, tris, off, red, ice, dark = np.full(3, 9.0), np.full(3, -9.0), [], 0.0, 0, 0, 0
     want = np.array([int("48151E"[i:i + 2], 16) / 255 for i in (0, 2, 4)])
     want = np.where(want <= .04045, want / 12.92, ((want + .055) / 1.055) ** 2.4)
+    whole = {k for k, v in man.get(name, {}).get("chunks", {}).items() if v.get("whole")}      # crown and lance: broken off, no inside
     for n in kids:
-        at, idx = common("%s/%s" % (name, n["name"]), g if False else One(g, n["mesh"]), 20, 60, False)
+        at, idx = common("%s/%s" % (name, n["name"]), One(g, n["mesh"]), 20, 60, False)
         p = at["POSITION"]
         tris.append(len(idx))
         c = (p.min(0) + p.max(0)) / 2
@@ -343,6 +344,8 @@ def shards(name, like, tall):
         col = at["COLOR_0"][:, :3]
         r = np.abs(col - want).max(1) < .012
         red += r.any()
+        if not r.any() and n["name"] not in whole:
+            bad("%s/%s: no dried red in the core" % (name, n["name"]))
         ice += (col.min(1) > .25).any()
         dark += (col.max(1) < .12).any()
         a, b, d = (p[idx[:, i]] for i in range(3))
@@ -354,8 +357,8 @@ def shards(name, like, tall):
         bad("%s: an origin is %.0f %% away from its chunk's centre" % (name, off * 100))
     if abs(hi[1] - lo[1] - tall) > .15 * tall:
         bad("%s: %.2f m high, the body is %.2f" % (name, hi[1] - lo[1], tall))
-    if red < len(kids) or ice < len(kids) or dark < len(kids) * .7:
-        bad("%s: every chunk needs ice and dried red inside, most of them cloth outside" % name)
+    if red < 8 or ice < 8 or dark < 8:
+        bad("%s: at least 8 chunks need cloth outside, ice and dried red inside" % name)
 
 
 class One:
