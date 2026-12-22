@@ -1,6 +1,7 @@
 """Writes shot lists for capture.gd and runs Godot in a scratch project.
 python3 shots.py MODELS_DIR OUT_DIR set[,set...] [names]"""
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -40,7 +41,7 @@ def sheet(name, clip, out, view="side", n=8, path=ch, gap=1.25, h=2.3, attach=No
                 cam=dict(pos=[0, 1.3, 20], target=[0, cy, 0], ortho=w * size[1] / size[0]))
 
 
-LOOPS = set("idle idle_look walk run sprint walk_back strafe_l strafe_r fall slide glide aim_idle talk talk_b sit downed revive dead graze sniff growl fly soar".split())
+LOOPS = set("idle idle_look walk run sprint walk_back strafe_l strafe_r fall slide glide aim_idle talk talk_b sit downed revive dead graze sniff growl fly soar ride ride_fast hang cast_hold".split())
 shots = []
 for s in SETS:
     if s == "lineup":
@@ -54,9 +55,13 @@ for s in SETS:
                 shots.append(dict(out=OUT + "/close_%s_%s.png" % (a, v), size=(700, 900), items=[dict(model=ch(a), yaw=y, clip="idle", time=0.0)], cam=dict(pos=[0, 1.15, 6], target=[0, .92, 0], fov=20)))
     elif s == "face":
         for a in NAMES:
-            y = {"scout": 1.30, "tracker": 1.31, "courier": 1.40, "ranger": 1.60, "mira": 1.46, "ivar": 1.53, "runa": 1.31, "soren": 1.35, "aksel": 1.53, "sentinel": 1.57, "warden": 1.85}.get(a, 1.5)
+            y = {"scout": 1.36, "tracker": 1.60, "courier": 1.61, "ranger": 1.62, "mira": 1.46, "ivar": 1.53, "runa": 1.31, "soren": 1.35, "aksel": 1.53, "sentinel": 1.57, "warden": 1.85}.get(a, 1.5)
             for v, r in (("f", 0), ("q", 50)):
                 shots.append(dict(out=OUT + "/face_%s_%s.png" % (a, v), size=(600, 600), items=[dict(model=ch(a), yaw=r, clip="idle", time=0.0)], cam=dict(pos=[0, y, 4], target=[0, y, 0], fov=9)))
+    elif s == "grip":                    # both fists on the bar, from the front and from behind
+        for a in NAMES:
+            for v, r in (("f", 20), ("b", 160)):
+                shots.append(dict(out=OUT + "/grip_%s_%s.png" % (a, v), size=(700, 500), ground=False, items=[dict(model=ch(a), yaw=r, clip="hang", time=0.0, attach=[dict(model=ch("wings"), bone="back_socket", clip="glide", time=0.0)])], cam=dict(pos=[0, 1.95, 5], target=[0, 1.85, 0], fov=13)))
     elif s == "wild":
         z = [("reindeer", -2.5, 0), ("wolf", -1.0, .1), ("fox", .15, .3), ("hare", .95, .5), ("raven", 1.6, .4), ("eagle", 2.4, .2)]
         for v, yw in (("side", 62), ("back", 205)):
@@ -69,24 +74,37 @@ for s in SETS:
     elif s == "gear":
         for a, sc in (("launcher", .7), ("longbow_rifle", 1.3)):
             shots.append(dict(out=OUT + "/%s.png" % a, size=(1100, 520), ground=False, items=[dict(model=ch(a), pos=[0, 0, 0], yaw=90), dict(model=ch(a), pos=[0, -sc * .33, 0], yaw=-60)], cam=dict(pos=[0, .1, 5], target=[.0, -sc * .13, 0], ortho=sc * .85)))
-        it = [dict(model=ch("wings"), pos=[(i % 4 - 1.5) * 3.0, 1.4 - 1.5 * (i // 4), 0], yaw=180, clip=c, time=t) for i, (c, t) in enumerate((("fold", .3), ("unfold", .1), ("unfold", .2), ("glide", 0), ("flap", .13), ("flap", .2), ("flap", .3), ("flap", .4)))]
-        shots.append(dict(out=OUT + "/wings.png", size=(1800, 640), ground=False, items=it, cam=dict(pos=[0, .6, 12], target=[0, .6, 0], ortho=4.2)))
-    elif s.startswith("rows:"):          # rows:<clip+clip+..>:<view>[:out]  one clip per row, 8 frames each, weapon in hand, wings when gliding
+        it = [dict(model=ch("wings"), pos=[(i % 4 - 1.5) * 4.6, 2.2 - 2.4 * (i // 4), 0], yaw=155, clip=c, time=t) for i, (c, t) in enumerate((("fold", .3), ("unfold", .1), ("unfold", .2), ("glide", 0), ("flap", .13), ("flap", .2), ("flap", .26), ("flap", .4)))]
+        shots.append(dict(out=OUT + "/wings.png", size=(1900, 620), ground=False, items=it, cam=dict(pos=[0, 3.2, 12], target=[0, 1.6, 0], ortho=6.0)))
+    elif s.startswith("rows:"):          # rows:<clip+clip+..>:<view>[:out]  one clip per row, 8 frames each, weapon in hand, glider overhead, stand-in mount and seat
         _, cl, view = s.split(":")[:3]
         cl = cl.split("+")
         yaw = {"side": 90, "back": 180, "front": 0, "q": 145, "fq": 35}[view]
+        fly = [c in ("glide", "flap", "hang") for c in cl]
         for a in NAMES:
             gun = {"ranger": "longbow_rifle"}.get(a, "launcher" if a in ("scout", "tracker", "courier") else None)
-            d, gx, gy, it = dur(ch(a)), 1.45, 2.25, []
-            for r, c in enumerate(cl):
-                for i in range(8):
-                    at = [dict(model=ch(gun), bone="hand_socket_r")] if gun and c not in ("downed", "revive", "sit", "dead", "talk", "talk_b") else []
-                    t = d[c] * (i / 8 if c in LOOPS else i / 7)
-                    if c in ("glide", "flap"):
-                        at.append(dict(model=ch("wings"), bone="back_socket", clip=c, time=t))
-                    it.append(dict(model=ch(a), pos=[(i - 3.5) * gx, (len(cl) - 1 - r) * gy, 0], yaw=yaw, clip=c, time=t, attach=at))
-            W, H = 8 * gx, len(cl) * gy + .15
-            shots.append(dict(out=OUT + "/%s_%s.png" % (a, s.split(":")[3] if s.count(":") > 2 else cl[0] + "_" + view), size=(1800, int(1800 * H / W)), items=it, cam=dict(pos=[0, H / 2 + .5, 24], target=[0, H / 2 - .12, 0], ortho=H)))
+            d, gx, it, pr = dur(ch(a)), 1.45, [], []
+            if any(fly):
+                gx = 2.6 if view == "side" else 4.4
+            n = 8 if gx < 2 else (6 if gx < 3 else 4)
+            H, W = 0, n * gx
+            for c, f in list(zip(cl, fly))[::-1]:
+                y0 = H
+                H += 2.95 if f else 2.25
+                for i in range(n):
+                    at = [dict(model=ch(gun), bone="hand_socket_r")] if gun and c in "idle idle_look walk run sprint walk_back strafe_l strafe_r turn_l turn_r jump double_jump fall land land_hard roll slide dash aim_idle fire reload".split() else []
+                    t = d[c] * (i / n if c in LOOPS else i / (n - 1))
+                    if f:
+                        at.append(dict(model=ch("wings"), bone="back_socket", clip="glide" if c == "hang" else c, time=t))
+                    x = (i - (n - 1) / 2) * gx
+                    it.append(dict(model=ch(a), pos=[x, y0, 0], yaw=yaw, clip=c, time=t, attach=at))
+                    if c in ("ride", "ride_fast") or (c == "mount" and i == n - 1):
+                        pr.append(dict(kind="barrel", pos=[x, y0 + .80 - .115 - .43, 0], size=[.70, .86, .80], yaw=yaw))
+                    if c == "sit":
+                        r = math.radians(yaw)
+                        pr.append(dict(kind="box", pos=[x - math.sin(r) * .30, y0 + .21, -math.cos(r) * .30], size=[.62, .42, .44], yaw=yaw, color="#8a7a70"))
+            H += .15
+            shots.append(dict(out=OUT + "/%s_%s.png" % (a, s.split(":")[3] if s.count(":") > 2 else cl[0] + "_" + view), size=(1800, int(1800 * H / W)), items=it, prims=pr, cam=dict(pos=[0, H / 2 + .5, 24], target=[0, H / 2 - .12, 0], ortho=H)))
     elif s.startswith("clip:"):
         _, clip, view = s.split(":")
         for a in NAMES:

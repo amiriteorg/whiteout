@@ -164,11 +164,19 @@
    "vertices": 7300
   },
   "courier": {
-   "bones": 34,
-   "bytes": 1102492,
+   "bones": 37,
+   "bytes": 1443960,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
+     "loop": true
+    },
+    "cast": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "cast_hold": {
+     "duration": 1.6,
      "loop": true
     },
     "dash": {
@@ -203,6 +211,10 @@
      "duration": 2.4,
      "loop": true
     },
+    "hang": {
+     "duration": 3.0,
+     "loop": true
+    },
     "hit": {
      "duration": 0.3,
      "loop": false
@@ -231,12 +243,24 @@
      "duration": 0.7,
      "loop": false
     },
+    "mount": {
+     "duration": 0.6,
+     "loop": false
+    },
     "reload": {
      "duration": 1.1,
      "loop": false
     },
     "revive": {
      "duration": 1.2,
+     "loop": true
+    },
+    "ride": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride_fast": {
+     "duration": 0.5,
      "loop": true
     },
     "roll": {
@@ -295,6 +319,10 @@
      "duration": 0.5,
      "loop": false
     },
+    "veil": {
+     "duration": 0.7,
+     "loop": false
+    },
     "victory": {
      "duration": 1.6,
      "loop": false
@@ -321,9 +349,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "ecec687bf4b266dab78251e4cface741cbfb3312b6553852a5b3410acb81f5d6",
-   "triangles": 4134,
-   "vertices": 9735
+   "sha256": "3d99fee70fce3016cfb8870a5946c129e24501791e30bac3c8856967c11998bc",
+   "triangles": 5886,
+   "vertices": 13465
   },
   "eagle": {
    "bones": 18,
@@ -834,11 +862,19 @@
    "vertices": 7752
   },
   "ranger": {
-   "bones": 34,
-   "bytes": 1109068,
+   "bones": 37,
+   "bytes": 1408572,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
+     "loop": true
+    },
+    "cast": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "cast_hold": {
+     "duration": 1.6,
      "loop": true
     },
     "dash": {
@@ -873,6 +909,10 @@
      "duration": 2.4,
      "loop": true
     },
+    "hang": {
+     "duration": 3.0,
+     "loop": true
+    },
     "hit": {
      "duration": 0.3,
      "loop": false
@@ -901,12 +941,24 @@
      "duration": 0.7,
      "loop": false
     },
+    "mount": {
+     "duration": 0.6,
+     "loop": false
+    },
     "reload": {
      "duration": 1.1,
      "loop": false
     },
     "revive": {
      "duration": 1.2,
+     "loop": true
+    },
+    "ride": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride_fast": {
+     "duration": 0.5,
      "loop": true
     },
     "roll": {
@@ -965,12 +1017,16 @@
      "duration": 0.5,
      "loop": false
     },
+    "veil": {
+     "duration": 0.7,
+     "loop": false
+    },
     "victory": {
      "duration": 1.6,
      "loop": false
     },
     "walk": {
-     "duration": 0.7333333333333333,
+     "duration": 0.6666666666666666,
      "loop": true,
      "speed": 2.8
     },
@@ -991,9 +1047,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "fc27fe06e006e4bdf9ff266566906b38808b6f1ea08ad2e615ba469679879b15",
-   "triangles": 4216,
-   "vertices": 9706
+   "sha256": "c4b3964558a7ebc2525420e8888b3f2cc874afc174b7f8764efa27bcfb600618",
+   "triangles": 5058,
+   "vertices": 12142
   },
   "raven": {
    "bones": 18,
@@ -1254,11 +1310,19 @@
    "vertices": 7278
   },
   "scout": {
-   "bones": 34,
-   "bytes": 1133008,
+   "bones": 37,
+   "bytes": 1349780,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
+     "loop": true
+    },
+    "cast": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "cast_hold": {
+     "duration": 1.6,
      "loop": true
     },
     "dash": {
@@ -1293,6 +1357,10 @@
      "duration": 2.4,
      "loop": true
     },
+    "hang": {
+     "duration": 3.0,
+     "loop": true
+    },
     "hit": {
      "duration": 0.3,
      "loop": false
@@ -1321,12 +1389,24 @@
      "duration": 0.7,
      "loop": false
     },
+    "mount": {
+     "duration": 0.6,
+     "loop": false
+    },
     "reload": {
      "duration": 1.1,
      "loop": false
     },
     "revive": {
      "duration": 1.2,
+     "loop": true
+    },
+    "ride": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride_fast": {
+     "duration": 0.5,
      "loop": true
     },
     "roll": {
@@ -1385,6 +1465,10 @@
      "duration": 0.5,
      "loop": false
     },
+    "veil": {
+     "duration": 0.7,
+     "loop": false
+    },
     "victory": {
      "duration": 1.6,
      "loop": false
@@ -1411,9 +1495,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "0ca3f69890fbaeb08cddd5a6f7255078220771406bed7d4e081e1765d4e67e26",
-   "triangles": 4372,
-   "vertices": 10406
+   "sha256": "2030f32fc5257900be2e6d2aff7ffde72eb10ee7bd584ef3f5450a2e4611e2e4",
+   "triangles": 4898,
+   "vertices": 11427
   },
   "sentinel": {
    "bones": 34,
@@ -1740,11 +1824,19 @@
    "vertices": 6951
   },
   "tracker": {
-   "bones": 34,
-   "bytes": 1088732,
+   "bones": 37,
+   "bytes": 1350008,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
+     "loop": true
+    },
+    "cast": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "cast_hold": {
+     "duration": 1.6,
      "loop": true
     },
     "dash": {
@@ -1779,6 +1871,10 @@
      "duration": 2.4,
      "loop": true
     },
+    "hang": {
+     "duration": 3.0,
+     "loop": true
+    },
     "hit": {
      "duration": 0.3,
      "loop": false
@@ -1807,6 +1903,10 @@
      "duration": 0.7,
      "loop": false
     },
+    "mount": {
+     "duration": 0.6,
+     "loop": false
+    },
     "reload": {
      "duration": 1.1,
      "loop": false
@@ -1815,12 +1915,20 @@
      "duration": 1.2,
      "loop": true
     },
+    "ride": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride_fast": {
+     "duration": 0.5,
+     "loop": true
+    },
     "roll": {
      "duration": 0.6,
      "loop": false
     },
     "run": {
-     "duration": 0.4666666666666667,
+     "duration": 0.6,
      "loop": true,
      "speed": 4.7
     },
@@ -1833,17 +1941,17 @@
      "loop": true
     },
     "sprint": {
-     "duration": 0.4666666666666667,
+     "duration": 0.5333333333333333,
      "loop": true,
      "speed": 6.5
     },
     "strafe_l": {
-     "duration": 0.4666666666666667,
+     "duration": 0.6,
      "loop": true,
      "speed": 2.6
     },
     "strafe_r": {
-     "duration": 0.4666666666666667,
+     "duration": 0.6,
      "loop": true,
      "speed": 2.6
     },
@@ -1871,17 +1979,21 @@
      "duration": 0.5,
      "loop": false
     },
+    "veil": {
+     "duration": 0.7,
+     "loop": false
+    },
     "victory": {
      "duration": 1.6,
      "loop": false
     },
     "walk": {
-     "duration": 0.5333333333333333,
+     "duration": 0.6666666666666666,
      "loop": true,
      "speed": 2.8
     },
     "walk_back": {
-     "duration": 0.4666666666666667,
+     "duration": 0.6,
      "loop": true,
      "speed": 2.6
     },
@@ -1897,9 +2009,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "b63c9d8e238e37e52b453a0be06317a91eecc41a7d65f58fe0dcb6b617de11f6",
-   "triangles": 4029,
-   "vertices": 9582
+   "sha256": "8e28b04848369cf64ae77b2cb78c66a16eaccc25e588ea6150abb720d558d6eb",
+   "triangles": 4944,
+   "vertices": 11630
   },
   "warden": {
    "bones": 34,
@@ -2064,8 +2176,8 @@
    "vertices": 7887
   },
   "wings": {
-   "bones": 7,
-   "bytes": 165280,
+   "bones": 19,
+   "bytes": 213244,
    "clips": {
     "flap": {
      "duration": 0.5,
@@ -2091,9 +2203,9 @@
    "kind": "wings",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "6d754e2f9c4e1c9eebcbf4152c4308cf8a4da342b3bd515680d130620926fa4e",
-   "triangles": 1200,
-   "vertices": 2954
+   "sha256": "d366d5e72a40cdc3bd7363b60cddf3085b90221719a17035ccd1ad864eb6ea68",
+   "triangles": 1484,
+   "vertices": 3278
   },
   "wolf": {
    "bones": 28,
@@ -2160,8 +2272,10 @@
  },
  "notes": {
   "colour": "COLOR_0 is linear, alpha = 1 - emission; Godot Compatibility needs linear-to-sRGB in the shader",
+  "hang": "wings.glb goes on back_socket; in hang, glide and flap the fists are 0.27 m to each side, 0.60 up and 0.34 forward of it, chest axes",
   "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
   "phase": "in every human gait the left foot lands at 0.0 and the right foot at 0.5 of the clip",
+  "ride": "in ride and ride_fast the hips bone stays at (0, 0.80, 0): put the model 0.80 m under the mount's seat bone; the trousers reach 0.18 to 0.23 m below the hips bone, so the seat bone wants to be about 0.12 to 0.16 m above the back",
   "speed": "m/s the clip was made for; play at speed/speed to keep feet planted"
  },
  "version": 1

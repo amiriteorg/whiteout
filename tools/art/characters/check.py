@@ -23,6 +23,10 @@ BONES = ("root hips spine chest neck head shoulder_l shoulder_r upper_arm_l uppe
 LOOPS = "idle idle_look walk run sprint walk_back strafe_l strafe_r fall slide glide aim_idle talk talk_b sit downed revive dead".split()
 SHOTS = "turn_l turn_r jump double_jump land land_hard roll dash flap fire reload interact hit victory windup strike throw".split()
 FIXED = {"double_jump": .45, "dash": .35, "flap": .5, "reload": 1.1, "windup": .8, "strike": .35, "throw": .9}
+PLAY = "scout tracker courier ranger".split()          # the playable four can also ride, hang from the glider and cast
+PLOOPS, PSHOTS = "ride ride_fast hang cast_hold".split(), "cast veil mount".split()
+PFIXED = {"cast": .6, "veil": .7, "mount": .6}
+SEAT, BAR = (0, .80, 0), (.27, .60, .34)               # hips bone while riding; left fist from back_socket, chest axes, right is mirrored
 SPEED = {"walk": (2.8, 0), "run": (4.7, 0), "sprint": (6.5, 0), "walk_back": (2.6, 180), "strafe_l": (2.6, 90), "strafe_r": (2.6, -90)}
 WINGS = dict(bones=["wing_%s_%d" % (s, i) for s in "lr" for i in (1, 2, 3)], clips=["fold", "unfold", "glide", "flap"], loops=["glide"], fixed={"fold": .3, "unfold": .3, "flap": .5})
 GROUND = "idle look walk run jump".split()
@@ -157,6 +161,26 @@ def closure(g, name):
     return r, p
 
 
+def rider(name, g):
+    """The hips stay on the seat in the riding clips, and both fists stay on the glider's bar."""
+    far = off = 0.0
+    for c in ("ride", "ride_fast"):
+        T, tr = g.clip(c)
+        far = max([far] + [np.linalg.norm(pose(g, tr, t)(g.id["hips"])[:3, 3] - SEAT) for t in np.linspace(0, T, 25)])
+    for c in ("hang", "glide"):
+        T, tr = g.clip(c)
+        for t in np.linspace(0, T, 25):
+            f = pose(g, tr, t)
+            B, C = f(g.id["back_socket"]), f(g.id["chest"])[:3, :3]
+            for i, s in ((g.id["hand_socket_r"], -1),):
+                off = max(off, np.linalg.norm(C.T @ (f(i)[:3, 3] - B[:3, 3]) - np.array(BAR) * [s, 1, 1]))
+    if far > .002:
+        bad("%s: hips leave the seat by %.0f mm while riding" % (name, far * 1000))
+    if off > .035:
+        bad("%s: right fist is %.0f mm off the glider's bar" % (name, off * 1000))
+    return far, off
+
+
 def common(name, path, lo, hi):
     if not os.path.exists(path):
         bad("%s: file missing" % name)
@@ -201,7 +225,8 @@ for n in PEOPLE:
     for b in BONES:
         if b not in g.id:
             bad("%s: bone %s missing" % (n, b))
-    k, lw = clips(n, g, LOOPS + SHOTS, LOOPS, FIXED)
+    pl = n in PLAY
+    k, lw = clips(n, g, LOOPS + SHOTS + (PLOOPS + PSHOTS if pl else []), LOOPS + PLOOPS, dict(FIXED, **PFIXED))
     o = []
     for c, (s, h) in SPEED.items():
         m, w, low, per = slide(g, at, c, ["foot_l", "foot_r"], s, h)
@@ -213,6 +238,8 @@ for n in PEOPLE:
             bad("%s/%s: planted foot off by %.1f%% (limit %.0f)" % (n, c, w, SLIDE))
         if low < -.012:
             bad("%s/%s: sole %.0f mm under the ground" % (n, c, -low * 1000))
+    if pl:
+        o.append("seat %.1f mm, bar %.0f mm" % tuple(1000 * v for v in rider(n, g)))
     print("%-14s %6d %6d %6.2f  %s" % (n, len(idx), k, lw, " | ".join(o)))
 r = common("wings", MODELS + "/characters/wings.glb", 1, 1500)
 if r:

@@ -12,7 +12,7 @@ HUMAN = [("root", None), ("hips", "root"), ("spine", "hips"), ("chest", "spine")
          ("scarf_1", "chest"), ("scarf_2", "scarf_1"), ("scarf_3", "scarf_2"), ("scarf_4", "scarf_3"),
          ("coat_l_1", "hips"), ("coat_l_2", "coat_l_1"), ("coat_r_1", "hips"), ("coat_r_2", "coat_r_1"),
          ("coat_b_1", "hips"), ("coat_b_2", "coat_b_1"),
-         ("hair_1", "head"), ("hair_2", "hair_1")]
+         ("hair_1", "head"), ("hair_2", "hair_1"), ("hair_3", "hair_2"), ("hair_4", "hair_3"), ("crown_1", "head")]
 
 
 class Skel:
@@ -74,9 +74,16 @@ class Human(Skel):
             J[b] = d[b]
         for b in ("coat_l_1", "coat_l_2"):
             J[b.replace("_l_", "_r_")] = np.asarray(d[b]) * [-1, 1, 1]
+        # a long braid uses four joints, everyone else two; the bobble of a hat has its own
+        for b in ("hair_3", "hair_4"):
+            J[b] = d.get(b, d["hair_tip"])
+        J["crown_1"] = d.get("crown_1", J["head"])
+        self.hair_n = 4 if "hair_3" in d else 2
         super().__init__(HUMAN, J, {"hand_socket_r": self.A["r"] @ self.SOCK})
         self.tips = {"scarf": np.asarray(d["scarf_tip"], float), "hair": np.asarray(d["hair_tip"], float),
                      "coat_l": np.asarray(d["coat_l_tip"], float), "coat_b": np.asarray(d["coat_b_tip"], float)}
+        if "crown_tip" in d:
+            self.tips["crown"] = np.asarray(d["crown_tip"], float)
         self.tips["coat_r"] = self.tips["coat_l"] * [-1, 1, 1]
         # sole support points in the foot frame (y down is negative, z forward)
         self.sole = dict(h=d["ankle"], heel=d["heel"], ball=d["ball"], toe=d["toe"], ty=d["toe_y"])
