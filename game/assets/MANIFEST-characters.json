@@ -270,7 +270,7 @@
   },
   "courier": {
    "bones": 42,
-   "bytes": 1985136,
+   "bytes": 2007992,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -433,6 +433,10 @@
     "land_hard": {
      "duration": 0.7,
      "loop": false
+    },
+    "lantern": {
+     "duration": 2.4,
+     "loop": true
     },
     "mantle": {
      "duration": 0.5,
@@ -639,7 +643,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "b2e9086dc89e9b7f0027d4a0f77110a8be6330f46ec1b87b6c675861140af7af",
+   "sha256": "476c3c266e35a3e7983479c1963e00cd0483c958d7fcf152244f3c5d4b2031b0",
    "triangles": 5886,
    "vertices": 13465
   },
@@ -1165,6 +1169,33 @@
    "triangles": 1122,
    "vertices": 2146
   },
+  "lantern": {
+   "bones": 2,
+   "bytes": 90296,
+   "clips": {
+    "swing": {
+     "duration": 2.4,
+     "loop": true
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/lantern.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "lantern",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Flame": [
+     -0.236,
+     0.0,
+     0.0
+    ]
+   },
+   "sha256": "1618abd3fa783b3307fd96d74099d8cfb920f08aef88c3d6214fdcddbdf345b2",
+   "triangles": 850,
+   "vertices": 1718
+  },
   "launcher": {
    "bones": 0,
    "bytes": 53696,
@@ -1556,7 +1587,7 @@
   },
   "ranger": {
    "bones": 42,
-   "bytes": 1965684,
+   "bytes": 1989692,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1719,6 +1750,10 @@
     "land_hard": {
      "duration": 0.7,
      "loop": false
+    },
+    "lantern": {
+     "duration": 2.4,
+     "loop": true
     },
     "mantle": {
      "duration": 0.5,
@@ -1925,7 +1960,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "6c58b242db42b15c1debc136bd1f7f120cb2d37208ec7b03b7e53b936a24d58e",
+   "sha256": "6046abc6d2ff715efc6fed63152cd716ced71b298cf81e7478041de818c81c4c",
    "triangles": 5058,
    "vertices": 12142
   },
@@ -2243,7 +2278,7 @@
   },
   "scout": {
    "bones": 42,
-   "bytes": 1898656,
+   "bytes": 1922088,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -2406,6 +2441,10 @@
     "land_hard": {
      "duration": 0.7,
      "loop": false
+    },
+    "lantern": {
+     "duration": 2.4,
+     "loop": true
     },
     "mantle": {
      "duration": 0.5,
@@ -2612,7 +2651,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "782e2684bfa375e5b485176b3567c5d68225e9b5997d8930e7aacfb1df947565",
+   "sha256": "6c525157aaf5003052dee3f9a58a64f2a829b6003bcd0a0d08c70429283c8ced",
    "triangles": 4898,
    "vertices": 11427
   },
@@ -2978,7 +3017,7 @@
   },
   "tracker": {
    "bones": 42,
-   "bytes": 1890916,
+   "bytes": 1913768,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -3141,6 +3180,10 @@
     "land_hard": {
      "duration": 0.7,
      "loop": false
+    },
+    "lantern": {
+     "duration": 2.4,
+     "loop": true
     },
     "mantle": {
      "duration": 0.5,
@@ -3347,7 +3390,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "7741f09d1fc93ddaf44e331432931e5cf7ec4c4566b2fd6f43299f57f8159aa3",
+   "sha256": "3f242e7ac481fd29cfad5ca7341658cfaea75d085b1e76bc3f1867689c092a6c",
    "triangles": 4944,
    "vertices": 11630
   },
@@ -3613,8 +3656,9 @@
   "events": "seconds into the clip: when the string lets go, the staff looses or the blow lands; slam leave = off the ground, call voice = the shout, plant place = the thing stands, mantle hands_off, open give / let_go / up = the lid moves / leaves the hands / stands",
   "faces": "d20: the turn (x, y, z, w) that puts this number on top, upright for a viewer who looks from +Z",
   "flight": "glide_l, glide_r, glide_dive and glide_flare blend with glide; they bank and pitch the chest and so the wings on back_socket by themselves: about 25 degrees of bank, 47 nose down, 14 nose up. Do not add the same turn to the model",
-  "hands": "short_bow and shield go on hand_socket_l, everything else on hand_socket_r; arrow and bolt go on the bone `string` of their weapon",
+  "hands": "short_bow, shield and lantern go on hand_socket_l, everything else on hand_socket_r; arrow and bolt go on the bone `string` of their weapon",
   "hang": "wings.glb goes on back_socket; in hang, glide and flap the fists are 0.27 m to each side, 0.60 up and 0.34 forward of it, chest axes",
+  "lantern": "lantern.glb hangs along -X, because the back of the left hand is up in the clip `lantern`; turn it 90 degrees about Z to stand it upright in the world. All of it hangs on the bone swing, which turns about the bail: play its clip swing in step with lantern, or drive the bone so that its -X stays plumb while the bearer runs. Flame is the place for the light and follows the bone",
   "lid": "chest: turn the node Lid by up to -100 degrees about X to open it",
   "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
   "mantle": "made for a ledge 1.6 m above the root with its edge 0.36 m ahead. While it plays the game lifts the root by root.up [metres, from, to] and pushes it forward by root.forward, both as smoothstep(from, to, t); it ends standing 0.20 m in from the edge. A higher or lower ledge: move the start of the root, not the clip",
@@ -3625,7 +3669,7 @@
   "speed": "m/s the clip was made for; play at speed/speed to keep feet planted",
   "staff": "lamp_staff goes on orm's hand_socket_r in every clip and is never put away: its tip stands on the snow in idle, idle_look, talk, talk_b, interact, sit, sit_fire, lean, point, laugh, downed and revive, and is set down with the left foot in walk. Bone stone: turn it to let the amber swing; Flame is where the light sits and follows it",
   "string": "short_bow/draw runs in step with bow_draw and is linear: scrub both to the same second. It stays at 0.65 s during bow_aim and goes to 0 when bow_loose starts. crossbow/reload runs in step with crossbow_reload; its last frame is the spanned bow, its first the loosed one",
-  "upper": "bow_*, crossbow_*, staff_*, axe_* and shield_* start and end in the plain stance from the hips down; lay them over the legs with spine, chest, neck, head, both arms, hand_socket_l/r and finger_l/r_1/2"
+  "upper": "bow_*, crossbow_*, staff_*, axe_*, shield_* and lantern start and end in the plain stance from the hips down; lay them over the legs with spine, chest, neck, head, both arms, hand_socket_l/r and finger_l/r_1/2"
  },
  "version": 1
 }

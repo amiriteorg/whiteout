@@ -8,7 +8,7 @@ from . import xf
 from . import arsenal as W
 from .pose import SEAT
 
-LOOPS = {"bow_aim": 2.4, "crossbow_aim": 2.4, "staff_aim": 2.4, "staff_charge": 1.2, "axe_ready": 2.4, "shield_up": 2.4}
+LOOPS = {"bow_aim": 2.4, "crossbow_aim": 2.4, "staff_aim": 2.4, "staff_charge": 1.2, "axe_ready": 2.4, "shield_up": 2.4, "lantern": 2.4}
 SHOTS = {"bow_draw": W.BOW_T, "bow_loose": .35, "crossbow_fire": .4, "crossbow_reload": W.XB_T, "staff_bolt": .35, "staff_orb": .5, "axe_a": .45, "axe_b": .45, "axe_c": .7,
          "shield_hit": .3, "shield_parry": .35}
 UPPER = list(LOOPS) + list(SHOTS)
@@ -241,3 +241,13 @@ def upper(rig, st, B, add, keyed):
         (.15, dict(at("l", sg + [.76, .16, -.02], xf.unit([.80, .12, .58])), **twist(27, 4, -4), **{"arm_l.shfwd": 0, "arm_l.shup": 9})),
         (.22, dict(at("l", sg + [.54, .10, .00], xf.unit([.62, .08, .78])), **twist(15, 7, -2))),
         (.35, u0)], sb, lag=.15))
+
+    # ---- lantern: held out to the left at the height of the shoulder, clear of the body, so the light falls ahead and the figure stays dark against it.
+    # The palm looks down and the bail lies across; what is in the right hand hangs low
+    lp, lh, le = a_([.80, .17, .66]), xf.unit([-.90, .02, .44]), xf.unit([.44, -.08, .90])
+    l0 = dict(at("l", lp, lh, le), **twist(7, 3), **{"arm_l.shup": 7, "arm_l.shfwd": 10, "arm_r.swing": -7, "arm_r.abd": 15, "arm_r.elbow": 26, "arm_r.shfwd": -3, "arm_r.shup": 0, "gaze.pitch": 3, "gaze.yaw": 0})
+    lan = dict(U, **l0)
+    lan.update({"arm_r.ik": 0, "grip_l.w": 1, "grip_l.auto": .25, "fing_l.curl": 1, "arm_l.pout": .75, "arm_l.pdown": 1.0, "arm_l.pback": .1})
+    add("lantern", keyed(2.4, [      # the arm tires and is lifted again; the lamp's own `swing` runs in step
+        (0, l0), (.7, dict(at("l", lp + [.006, .022, -.004], xf.unit([-.90, .05, .44])), **{"arm_l.shup": 9, "chest.pitch": 1.2, "arm_r.abd": 16.5})),
+        (1.6, dict(at("l", lp + [-.006, -.024, .006], xf.unit([-.90, -.02, .45])), **{"arm_l.shup": 5.5, "chest.pitch": 2.4, "arm_r.abd": 14, "gaze.yaw": 3})), (2.4, l0)], lan, True, 1.0))

@@ -677,5 +677,49 @@ def lamp_staff():
     return sk, S, {}, [("Flame", "stone", (0, -.098, 0))]
 
 
+def lantern():
+    """The hand lantern of the relics sheet: iron gone rusty, a waist of glass behind crossed wires, a turned grip on the bail. It hangs from the fist, so in the
+    hand's axes it hangs along -X (palm down, the back of the hand is up); all of it is on the bone `swing`, which turns about the bail."""
+    o = SEAT * [-1, 1, 1]
+    M = np.array([[0, 1.0, 0], [1, 0, 0], [0, 0, -1]])          # columns are where x (along the bail), y (up) and z (depth) of the upright lantern go
+    sk = Skel([("root", None), ("swing", "root")], {"root": (0, 0, 0), "swing": o})
+    S = Sculpt()
+    W = {"swing": 1.0}
+    RUST, IR, IR_L = lin("#7A4A33"), lin("#4F4F53"), lin("#6B6A6B")
+    n = 10
+    ring = lambda y, r, k=n: np.stack([np.sin((np.arange(k) + .5) * 2 * math.pi / k) * r, np.full(k, float(y)), np.cos((np.arange(k) + .5) * 2 * math.pi / k) * r], 1)
+    worn = lambda i, j: RUST if (i * 5 + j * 3) % 7 == 0 else (IR_L if (i + j) % 3 == 0 else IR)
+    # cap, chimney and shoulder in one stack
+    S.shell([ring(-.052, .010), ring(-.060, .017), ring(-.070, .010)], IR_L, W, True, False)
+    S.shell([ring(-.068, .018), ring(-.082, .047), ring(-.090, .047), ring(-.092, .030), ring(-.108, .032)], worn, W, True, False)
+    S.shell([ring(-.106, .036), ring(-.116, .049), ring(-.142, .055), ring(-.150, .080), ring(-.166, .082), ring(-.168, .050)], worn, W, True, True)
+    # glass, brightest round the flame
+    f0 = len(S.f)
+    warm = (lin("#EDB45E"), lin("#F7CE85"), lin("#DE9540"))
+    S.shell([ring(-.166, .046), ring(-.196, .060), ring(-.234, .064), ring(-.272, .058), ring(-.292, .048)], lambda i, j: warm[1] if i in (1, 2) and j % 2 else warm[0] if i in (1, 2) else warm[2], W)
+    for i in range(f0, len(S.f)):
+        a, b, _, e = S.f[i]
+        r = (i - f0) // n
+        S.f[i] = (a, b, [(.40, .66, .72, .48)[min(r, 3)]] * len(a), e)
+    # foot
+    S.shell([ring(-.288, .050), ring(-.290, .074), ring(-.302, .076), ring(-.306, .066), ring(-.330, .088), ring(-.334, .096), ring(-.352, .096)], worn, W, True, True)
+    # the two tubes, their ears, and the bail with its turned grip
+    for s in (1, -1):
+        S.pole([(s * .066, -.140, 0), (s * .098, -.156, 0), (s * .106, -.200, 0), (s * .104, -.262, 0), (s * .080, -.312, 0)], [.0095, .0105, .0095, .0095, .0095], IR, 5, W)
+        S.pole([(s * .080, -.134, 0), (s * .108, -.134, 0)], [.011, .011], RUST, 6, W)
+        S.pole([(s * .097, -.134, 0), (s * .103, -.096, 0), (s * .090, -.044, 0), (s * .060, -.012, 0), (s * .036, 0, 0)], [.0058] * 5, IR_L, 4, W)
+    S.pole([(-.044, 0, 0), (-.036, 0, 0), (0, 0, 0), (.036, 0, 0), (.044, 0, 0)], [.0095, .0125, .0145, .0125, .0095], WOOD_D, 7, W)
+    # wires: a cross on each of the four sides, held by a hoop at the waist
+    for a in (0, 90, 180, 270):
+        d = lambda t, y, r: np.array([math.sin(math.radians(a + t)) * r, y, math.cos(math.radians(a + t)) * r])
+        for k in (1, -1):
+            S.pole([d(-36 * k, -.168, .068), d(0, -.230, .0725 + .002 * k), d(36 * k, -.290, .068)], [.0036] * 3, RUST if k > 0 else IR, 3, W)
+    S.v = [M @ np.asarray(v, float) + o for v in S.v]
+    t = np.linspace(0, 2.4, 25)
+    a = 2 * np.pi * t / 2.4
+    cl = {"swing": dict(t=t, loop=True, rot={"swing": np.array([xf.ry(5.0 * math.sin(x + .9)) @ xf.rz(2.0 * math.sin(x - .4)) for x in a])}, pos={})}
+    return sk, S, cl, [("Flame", "swing", tuple(M @ np.array([0, -.236, 0])))]
+
+
 STATIC = {"arrow": arrow, "bolt": bolt, "frost_staff": frost_staff, "axe": axe, "shield": shield, "bell_mace": bell_mace}
-SKINNED = {"short_bow": short_bow, "crossbow": crossbow, "lamp_staff": lamp_staff}
+SKINNED = {"short_bow": short_bow, "crossbow": crossbow, "lamp_staff": lamp_staff, "lantern": lantern}

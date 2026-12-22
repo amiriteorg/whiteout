@@ -28,7 +28,7 @@ PLAY = "scout tracker courier ranger".split()          # the playable four can a
 PLOOPS, PSHOTS = "ride ride_fast hang cast_hold".split(), "cast veil mount".split()
 PFIXED = {"cast": .6, "veil": .7, "mount": .6}
 # the adventure's weapons: clips for the upper body, laid by the game over running legs
-ULOOPS = "bow_aim crossbow_aim staff_aim staff_charge axe_ready shield_up".split()
+ULOOPS = "bow_aim crossbow_aim staff_aim staff_charge axe_ready shield_up lantern".split()
 UFIXED = {"bow_draw": .65, "bow_loose": .35, "crossbow_fire": .4, "crossbow_reload": 1.8, "staff_bolt": .35, "staff_orb": .5, "axe_a": .45, "axe_b": .45, "axe_c": .7, "shield_hit": .3, "shield_parry": .35}
 FLOOPS = "glide_l glide_r glide_dive glide_flare".split()
 FFIXED = {"slam": .7, "call": .9, "plant": .6, "mantle": .5, "stagger": .6, "open": 1.0}
@@ -41,7 +41,7 @@ ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axi
     "short_bow": (1200, [], ["limb_u", "limb_l", "string"], {"draw": .65}, None), "arrow": (1200, ["Tip"], [], {}, (2, .75)), "crossbow": (1200, ["Muzzle"], ["arm_l", "arm_r", "string"], {"reload": 1.8}, None),
     "bolt": (1200, ["Tip"], [], {}, (2, .40)), "frost_staff": (1200, ["Muzzle"], [], {}, (1, 1.70)), "axe": (1200, ["Edge"], [], {}, None), "shield": (1200, [], [], {}, (1, .75)), "bell_mace": (1200, ["Bell"], [], {}, None),
     "lamp_staff": (1200, ["Flame"], ["stone"], {}, None),
-    "chest": (1200, ["Lid"], [], {}, None), "d20": (1200, [], [], {}, None)}
+    "lantern": (1200, ["Flame"], ["swing"], {"swing": 2.4}, None), "chest": (1200, ["Lid"], [], {}, None), "d20": (1200, [], [], {}, None)}
 SEAT, BAR = (0, .80, 0), (.27, .60, .34)               # hips bone while riding; left fist from back_socket, chest axes, right is mirrored
 SPEED = {"walk": (2.8, 0), "run": (4.7, 0), "sprint": (6.5, 0), "walk_back": (2.6, 180), "strafe_l": (2.6, 90), "strafe_r": (2.6, -90)}
 WINGS = dict(bones=["wing_%s_%d" % (s, i) for s in "lr" for i in (1, 2, 3)], clips=["fold", "unfold", "glide", "flap"], loops=["glide"], fixed={"fold": .3, "unfold": .3, "flap": .5})
@@ -246,6 +246,11 @@ def armed(name, g, W):
         a = np.degrees(np.arccos(np.clip(pose(g, g.clip(c)[1], 0)(g.id["hand_socket_" + k])[2, ax], -1, 1)))
         if a > lim:
             bad("%s/%s: looks %.0f degrees away from straight ahead" % (name, c, a))
+    f = pose(g, g.clip("lantern")[1], 0)                 # out to the left and ahead, the back of the hand up, so that the lamp hangs plumb
+    q = f(g.id["hand_socket_l"])
+    tilt = np.degrees(np.arccos(np.clip(q[1, 0], -1, 1)))
+    if tilt > 10 or q[0, 3] < .32 or q[2, 3] < .20:
+        bad("%s/lantern: hangs %.0f degrees askew, %.2f m to the left, %.2f m ahead" % (name, tilt, q[0, 3], q[2, 3]))
     # blows land when the manifest says: the head is out in front and within a frame of its best speed
     for c, k, p, ev in (("axe_a", "r", AXE_HEAD, "strike"), ("axe_b", "r", AXE_HEAD, "strike"), ("axe_c", "r", AXE_HEAD, "strike"), ("staff_bolt", "r", (.012, .755, .044), "release"), ("staff_orb", "r", (.012, .755, .044), "release"), ("shield_parry", "l", SHIELD_MID, "strike")):
         T, tr = g.clip(c)
@@ -404,7 +409,7 @@ for n, (hi, nodes, bones, cl, size) in ARMS.items():
     for b in nodes + bones:
         if b not in g.id:
             bad("%s: %s missing" % (n, b))
-    clips(n, g, list(cl), [], cl)
+    clips(n, g, list(cl), ["swing"], cl)
     if size and abs(np.ptp(P[:, size[0]]) - size[1]) > .03 * size[1]:
         bad("%s: %.3f m, contract says %.2f" % (n, np.ptp(P[:, size[0]]), size[1]))
     if n not in ("chest", "d20", "shield") and np.linalg.norm(P, axis=1).min() > .05:

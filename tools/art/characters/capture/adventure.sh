@@ -43,4 +43,11 @@ if on orm; then
   jpg "$T/orm_c.png" 1500 clips-orm-common
   shoot "$T" "arms,zoom:idle@0:20:-.42/1.72/.24:.62" orm; magick "$T/arm_lamp_staff.png" \( "$T/zoom_orm.png" -resize x420 \) +append "$T/a.png"; jpg "$T/a.png" 1900 lamp-staff
 fi
+if on lantern; then
+  shoot "$T" "lantern,rows:lantern:back:a,rows:lantern:fq:b" tracker
+  shoot "$T" "hold:lantern@0:back,hold:lantern@0:fq" $P4
+  magick \( "$T"/hold_{scout,tracker,courier,ranger}_back.png +append \) \( "$T"/hold_{scout,tracker,courier,ranger}_fq.png +append \) -append "$T/h.png"
+  magick "$T"/tracker_{a,b}.png -append "$T/c.png"
+  magick "$T/lantern.png" "$T/h.png" "$T/c.png" -resize 1500x -append "$T/a.png"; jpg "$T/a.png" 1500 lantern
+fi
 rm -rf "$T"
