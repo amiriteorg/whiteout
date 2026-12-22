@@ -3,7 +3,7 @@ extends Node
 ## Measures real frame times and trades resolution, shadow reach and particle count for a steady frame rate.
 ## Also reports samples to the server's benchmark log.
 
-const STEPS := [1.0, 0.85, 0.72, 0.6, 0.5, 0.42]
+const STEPS := [1.0, 0.88, 0.77, 0.67, 0.58, 0.5]
 const WINDOW := 2.5
 
 var level := 0
@@ -22,12 +22,23 @@ var _apply: Callable
 
 func setup(apply: Callable) -> void:
 	_apply = apply
-	# A phone's native resolution is far beyond what this art needs: aim for about 800 lines of 3D.
-	var lines := float(DisplayServer.window_get_size().y)
-	_base = clampf(820.0 / maxf(lines, 1.0), 0.3, 1.0) if OS.has_feature("web") or OS.has_feature("mobile") else clampf(1500.0 / maxf(lines, 1.0), 0.5, 1.0)
+	_measure()
+	get_window().size_changed.connect(func() -> void:
+		_measure()
+		set_level(level))
 	if OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile"):
 		level = 1
 	set_level(level)
+
+
+## A phone's native resolution is far beyond what this art needs: aim for about 820 lines of 3D in a browser
+## and 1100 in the app. The short side counts,
+## because a page can load while the phone is still upright.
+func _measure() -> void:
+	var size := DisplayServer.window_get_size()
+	var lines := maxf(minf(size.x, size.y), 1.0)
+	var want := 820.0 if OS.has_feature("web") else (1100.0 if OS.has_feature("mobile") else 1500.0)
+	_base = clampf(want / lines, 0.3, 1.0)
 
 
 func set_level(to: int) -> void:

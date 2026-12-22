@@ -28,7 +28,9 @@ var touch_mode := false:
 		touch_mode = v
 		# Phones are held close but small: a fifth larger keeps body text near 11 pt and every button above 44 pt.
 		if is_inside_tree():
-			get_window().content_scale_factor = 1.2 if v else 1.0
+			var window := get_window().size
+			var tablet := float(maxi(window.x, window.y)) / maxf(mini(window.x, window.y), 1.0) < 1.6
+			get_window().content_scale_factor = 1.2 if v and not tablet else 1.0
 var left_shoulder := false
 var invert_y := false
 var mouse_speed := 0.0024

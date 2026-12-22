@@ -49,8 +49,8 @@ func _run() -> void:
 		seats.append(room.join("Bot %d" % i, "", i).seat)
 		_seq[i] = 0
 		room.baseline(seats[i])
-	await physics_frame
-	await physics_frame
+	while room.tick < 3:  # the room puts its animals down on its second tick
+		await physics_frame
 	var astray := room.animals.filter(func(a: Animal) -> bool:
 		return a.kind != "eagle" and absf(a.pos.y - room._ground(a.pos + Vector3.UP * 0.5).y) > 0.3)
 	check(astray.is_empty(), "every animal starts on the ground (%d of %d don't)" % [astray.size(), room.animals.size()])
@@ -267,6 +267,11 @@ func _flood(from: Vector3) -> void:
 				var rise := there.y - here.y
 				if rise > maxf(run * 0.95, PlayerMotor.STEP_HEIGHT) or rise < -run * 1.2:
 					continue
+				if rise > PlayerMotor.STEP_HEIGHT:  # a slope has ground halfway up; the edge of a table doesn't
+					var half := (here + there) * 0.5
+					var under := space.intersect_ray(PhysicsRayQueryParameters3D.create(half + Vector3.UP, half + Vector3.DOWN, Config.LAYER_WORLD))
+					if under.is_empty() or absf(under.position.y - half.y) > 0.25:
+						continue
 				var up := Vector3.UP * 0.75
 				if not space.intersect_ray(PhysicsRayQueryParameters3D.create(here + up, there + up, Config.LAYER_WORLD)).is_empty():
 					continue

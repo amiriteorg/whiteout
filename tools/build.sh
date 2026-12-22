@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# tools/build.sh web|macos: release export into build/, then the checks a public package has to pass.
+# tools/build.sh web|macos|ios: release export into build/. The web package then has to pass the audit for case truth.
+# The native apps can host a game, so the case travels inside them, and only them.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-target=${1:?usage: tools/build.sh web|macos}
+target=${1:?usage: tools/build.sh web|macos|ios}
 game=${GAME:-game}
 out=build/$target; mkdir -p "$out"; touch build/.gdignore
 tools/godot.sh --headless --path "$game" --import >/dev/null 2>&1
+hosting() {
+	mkdir -p "$game/hosting"
+	trap 'rm -rf "$game/hosting"' EXIT
+	cp server_content/cases/silent_relay.json "$game/hosting/"
+}
 case $target in
 web)
 	rm -f "$out"/index.*
@@ -23,12 +29,23 @@ for r in rows: print(f"{r[0]:12}" + "".join(f"{v/1e6:10.2f}" for v in r[1:]))
 PY
 	;;
 macos)
+	hosting
 	rm -rf "$out/Whiteout.zip" "$out/Whiteout.app"
 	tools/godot.sh --headless --path "$game" --export-release macOS "$PWD/$out/Whiteout.zip" 2>&1 | grep -E 'ERROR' && exit 1
-	(cd "$out" && unzip -q -o Whiteout.zip && rm Whiteout.zip && mkdir -p Whiteout.app/Contents/MacOS/server_content/cases)
-	cp server_content/cases/silent_relay.json "$out/Whiteout.app/Contents/MacOS/server_content/cases/"
-	codesign --force --deep -s - "$out/Whiteout.app"
+	(cd "$out" && unzip -q -o Whiteout.zip -d . && rm Whiteout.zip)
+	app=$(find "$out" -maxdepth 1 -name '*.app' | head -1)
+	[ "$app" = "$out/Whiteout.app" ] || mv "$app" "$out/Whiteout.app"
+	codesign --verify --deep --strict "$out/Whiteout.app"
 	du -sh "$out/Whiteout.app"
+	;;
+ios)
+	hosting
+	rm -rf "$out"; mkdir -p "$out"
+	tools/godot.sh --headless --path "$game" --export-release iOS "$PWD/$out/Whiteout.ipa" 2>&1 | grep -E 'ERROR' && exit 1
+	xcodebuild -project "$out/Whiteout.xcodeproj" -scheme Whiteout -configuration Release -destination generic/platform=iOS \
+		-derivedDataPath "$out/derived" CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="${TEAM:-XKA8CGC2AB}" CODE_SIGN_IDENTITY="Apple Development" \
+		PROVISIONING_PROFILE_SPECIFIER= build > "$out/xcodebuild.log" 2>&1 || { grep -E "error:" "$out/xcodebuild.log" | sort -u | head; exit 1; }
+	du -sh "$out/derived/Build/Products/Release-iphoneos/Whiteout.app"
 	;;
 *) echo "unknown target $target"; exit 2 ;;
 esac

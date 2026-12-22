@@ -4,7 +4,7 @@ extends Control
 
 signal play_alone(who: String, look: int)
 signal host(who: String, look: int)
-signal join(who: String, look: int, code: String, address: String)
+signal join(who: String, look: int, code: String)
 signal act(target: String, action: String, arg: String)
 signal closed
 signal leave
@@ -27,7 +27,6 @@ var _root: Control
 var _look_index := 0
 var _name := ""
 var _code := ""
-var _address := ""
 var _status: Label
 var _choice := {"suspect": "", "motive": "", "evidence": {}}
 var _board := {}
@@ -82,10 +81,9 @@ func _centre(child: Control) -> void:
 
 # --- title --------------------------------------------------------------------------------------------------------
 
-func title(who: String, code: String, address: String, message := "") -> void:
+func title(who: String, code: String, message := "") -> void:
 	_name = who
 	_code = code
-	_address = address
 	var root := _open("title")
 	var shade := TextureRect.new()
 	var gradient := Gradient.new()
@@ -153,16 +151,11 @@ func title(who: String, code: String, address: String, message := "") -> void:
 		hosting.add_child(party)
 		col.add_child(hosting)
 	var join_row := Look.row(10)
-	var code_edit := _field(_code, "Room code", 12)
+	var code_edit := _field(_code, "Room code", 80)
 	code_edit.text_changed.connect(func(t: String) -> void: _code = t)
 	code_edit.size_flags_horizontal = SIZE_EXPAND_FILL
 	join_row.add_child(code_edit)
-	if not web:
-		var address_edit := _field(_address, "Host address", 80)
-		address_edit.text_changed.connect(func(t: String) -> void: _address = t)
-		address_edit.size_flags_horizontal = SIZE_EXPAND_FILL
-		join_row.add_child(address_edit)
-	join_row.add_child(Look.button("Join", func() -> void: join.emit(_clean(), _look_index, _code.strip_edges().to_upper(), _address.strip_edges()),
+	join_row.add_child(Look.button("Join", func() -> void: join.emit(_clean(), _look_index, _code.strip_edges()),
 		not can_host, false))
 	col.add_child(join_row)
 	_status = Look.paragraph(message, Look.sans, 17, Color("ffc9b3"), 430)
@@ -464,7 +457,7 @@ func vote(v: Dictionary, mine: bool, by: String) -> void:
 
 # --- menu and ending ----------------------------------------------------------------------------------------------
 
-func menu(room: String) -> void:
+func menu(room: String, hosting := false) -> void:
 	var root := _open("menu", 0.45)
 	root.gui_input.connect(_dismiss)
 	var sheet := Look.sheet()
@@ -475,7 +468,9 @@ func menu(room: String) -> void:
 	across.add_child(col)
 	col.add_child(Look.label("Paused for you", Look.serif_medium, 30, Look.CHARCOAL))
 	if room != "":
-		col.add_child(Look.label("Room code: " + room, Look.sans_bold, 20, Look.CHARCOAL))
+		col.add_child(Look.label(room, Look.sans_bold, 34 if hosting else 22, Look.EMBER))
+		col.add_child(Look.paragraph("Friends on the same Wi-Fi join with this code. Keep this device awake: the valley lives on it." if hosting
+			else "Room code", Look.sans, 16, Look.CHARCOAL, 330))
 	col.add_child(_slider("Look speed", 0.3, 2.5, settings.sensitivity, func(v: float) -> void: settings.sensitivity = v))
 	col.add_child(_slider("Music", 0.0, 1.0, settings.music, func(v: float) -> void: settings.music = v))
 	col.add_child(_switch("Invert vertical look", "invert_y"))

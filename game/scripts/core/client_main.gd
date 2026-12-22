@@ -1,10 +1,13 @@
 extends Node3D
 ## The client: builds the valley, connects, predicts the local player, shows everyone else, and runs the interface.
 ##
-## Options after `--`: --join=ws://host:port --room=CODE --name=NAME --solo --bot --touch --lag=MS --look=0..3 --quality=0..4 --print-perf
+## Options after `--`: --join=ws://host:port --room=CODE --name=NAME --solo --bot --touch --lag=MS --look=0..3 --quality=0..4 --print-perf --keep-perf
 ## Web page parameters with the same names work too.
 
 const PLAYER_VIEW := 220.0
+const PORT := 9080
+const SEAT_FILE := "user://seat.json"
+const SEAT_AGE := 900.0  # seconds; the host decides whether the seat is still there
 const PROPS := {
 	"clue_cabin": "journal", "clue_refuge": "map_note", "clue_relay_a": "ledger", "clue_relay_b": "radio", "clue_storage": "ledger",
 	"clue_woods": "map_note", "clue_archive_a": "ledger", "clue_archive_b": "tape", "clue_ridge": "radio", "clue_pass": "map_note",
@@ -51,6 +54,8 @@ var _boot_ms := 0
 var _report_in := 10.0
 var _goal := {}
 var _friend_down := -1
+var hosting := false
+var _kept := 0
 var _req := 0
 var _frames := 0
 
@@ -94,7 +99,11 @@ func _ready() -> void:
 	screens.leave.connect(_leave)
 	screens.play_alone.connect(func(who: String, look: int) -> void: _start_host(who, look, "127.0.0.1"))
 	screens.host.connect(func(who: String, look: int) -> void: _start_host(who, look, "*"))
-	screens.join.connect(_join)
+	screens.join.connect(func(who: String, look: int, code: String) -> void: _join(who, look, code))
+	if OS.has_feature("mobile"):
+		DisplayServer.screen_set_keep_on(true)
+	elif OS.has_feature("macos") and OS.has_feature("template") and options.is_empty():
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if options.has("touch"):
 		input.touch_mode = true
 	quality.setup(_on_quality)
@@ -115,7 +124,7 @@ func _ready() -> void:
 	_boot_ms = Time.get_ticks_msec()
 	if options.has("solo"):
 		_start_host(options.get("name", "Ranger"), int(options.get("look", "0")), "127.0.0.1")
-	elif screens.web and _resume_seat():
+	elif not options.has("join") and not options.has("bot") and _resume_seat():
 		pass
 	elif options.has("join") or (screens.web and options.has("bot")):
 		_join(options.get("name", "Ranger"), int(options.get("look", "0")), String(options.get("room", "")).to_upper(), options.get("join", ""))
@@ -123,9 +132,10 @@ func _ready() -> void:
 		_title()
 
 
+## The case ships inside the native apps, which can host; the web build has neither it nor the server.
 func _case_path() -> String:
-	var beside := OS.get_executable_path().get_base_dir().path_join("server_content/cases/silent_relay.json")
-	return beside if FileAccess.file_exists(beside) else ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json")
+	var packed := "res://hosting/silent_relay.json"
+	return packed if FileAccess.file_exists(packed) else ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json")
 
 
 func _title(message := "") -> void:
@@ -134,63 +144,86 @@ func _title(message := "") -> void:
 	touch.visible = false
 	input.enabled = false
 	input.capture_mouse(false)
-	screens.title(options.get("name", ""), String(options.get("room", "")).to_upper(), options.get("join", ""), message)
+	screens.title(options.get("name", ""), String(options.get("room", "")), message)
 
 
 func _start_host(who: String, look: int, bind: String) -> void:
-	if _host != null:
-		_host.queue_free()
+	_stop_host()
 	_host = (load("res://scripts/server/server_main.gd") as GDScript).new()
-	var port := 9080 if bind == "*" else 20000 + randi() % 20000
+	var port := PORT if bind == "*" else 20000 + randi() % 20000
 	_host.options = {"port": str(port), "bind": bind, "case": _case_path()}
+	if bind == "*":
+		var code := RoomCode.make(RoomCode.local_address(), Crypto.new().generate_random_bytes(2).decode_u16(0))
+		if code == "":
+			_stop_host()
+			_title("You're not on a network your friends can reach. Join a Wi-Fi network and try again.")
+			return
+		_host.options["room"] = code
 	add_child(_host)
 	if _host.failed:
-		_host.queue_free()
-		_host = null
-		_title("Couldn't open a room on this computer. Is another game already hosting?")
+		_stop_host()
+		_title("Couldn't open a room on this device. Is another game already hosting?")
 		return
+	hosting = bind == "*"
 	_join(who, look, _host.code, "ws://127.0.0.1:%d" % port)
 
 
-func _join(who: String, look: int, code: String, address: String) -> void:
+## At once, not at the end of the frame: a new room may want the same port straight away.
+func _stop_host() -> void:
+	hosting = false
+	if _host != null:
+		_host.free()
+		_host = null
+
+
+## `code` is a room code, or CODE@host for a server elsewhere.
+func _join(who: String, look: int, code: String, address := "") -> void:
 	options["name"] = who
-	options["room"] = code
 	var url := address
 	if screens.web:
 		url = JavaScriptBridge.eval("(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws'", true)
 	elif url == "":
-		screens.set_status("Enter the host's address, for example 192.168.1.20.")
-		return
-	else:
-		if _host == null:
-			options["join"] = address
-		if not url.begins_with("ws"):
-			url = "ws://" + url
-		if url.count(":") < 2:
-			url += ":9080"
+		url = code.get_slice("@", 1) if "@" in code else RoomCode.address(code)
+		if url == "":
+			screens.set_status("That isn't a room code. It has eight letters and numbers; the host finds it in their menu.")
+			return
+	if not url.begins_with("ws"):
+		url = "ws://%s" % url if ":" in url else "ws://%s:%d" % [url, PORT]
+	options["room"] = code if _host == null else ""
 	screens.set_status("Joining…")
-	net.open(url, code, who, look)
+	net.open(url, code.get_slice("@", 0), who, look)
 
 
-## Web only: a page that reloads, or that iOS threw away, comes back to its own seat. Lasts as long as the tab.
+## A game that was closed or thrown away by the system comes back to its own seat while the host still holds it.
 func _remember_seat() -> void:
+	if _host != null:
+		return
+	var seat := {"room": net.room, "name": net.player_name, "look": net.look, "token": net.token, "url": net.url, "at": Time.get_unix_time_from_system()}
 	if screens.web:
-		var seat := JSON.stringify({"room": net.room, "name": net.player_name, "look": net.look, "token": net.token})
-		JavaScriptBridge.eval("sessionStorage.setItem('whiteout-seat',%s)" % JSON.stringify(seat), true)
+		JavaScriptBridge.eval("sessionStorage.setItem('whiteout-seat',%s)" % JSON.stringify(JSON.stringify(seat)), true)
+	else:
+		var file := FileAccess.open(SEAT_FILE, FileAccess.WRITE)
+		if file != null:
+			file.store_string(JSON.stringify(seat))
 
 
 func _forget_seat() -> void:
 	if screens.web:
 		JavaScriptBridge.eval("sessionStorage.removeItem('whiteout-seat')", true)
+	elif FileAccess.file_exists(SEAT_FILE):
+		DirAccess.remove_absolute(SEAT_FILE)
 
 
 func _resume_seat() -> bool:
-	var raw: Variant = JavaScriptBridge.eval("sessionStorage.getItem('whiteout-seat')", true)
-	var seat: Variant = JSON.parse_string(raw) if raw is String else null
-	if not seat is Dictionary or not seat.has_all(["room", "name", "look", "token"]):
+	var raw: Variant = JavaScriptBridge.eval("sessionStorage.getItem('whiteout-seat')", true) if screens.web \
+		else FileAccess.get_file_as_string(SEAT_FILE) if FileAccess.file_exists(SEAT_FILE) else ""
+	var seat: Variant = JSON.parse_string(raw) if raw is String and raw != "" else null
+	if not seat is Dictionary or not seat.has_all(["room", "name", "look", "token", "url", "at"]) \
+			or Time.get_unix_time_from_system() - float(seat.at) > SEAT_AGE:
+		_forget_seat()
 		return false
-	net.token = seat.token
-	_join(seat.name, int(seat.look), seat.room, "")
+	net.token = str(seat.token)
+	_join(str(seat.name), int(seat.look), str(seat.room), str(seat.url))
 	return true
 
 
@@ -204,9 +237,7 @@ func _leave() -> void:
 	states.clear()
 	me = -1
 	_have_tick = false
-	if _host != null:
-		_host.queue_free()
-		_host = null
+	_stop_host()
 	screens.facts.clear()
 	screens.fact_order.clear()
 	sky.change("clear", true)
@@ -352,6 +383,7 @@ func _on_event(e: Array) -> void:
 		"hit":
 			if int(e[1]) == me:
 				hud.hurt()
+				_buzz(45)
 				rig.kick(0.5)
 				sound.ui("hurt", -2.0)
 			if avatars.has(int(e[1])):
@@ -542,9 +574,16 @@ func _show_fx(a: Avatar, bits: int, at: Vector3, mine: bool) -> void:
 		fx.puff(at, 14, 3.0, 0.26, Color(0.95, 0.94, 0.99), 0.4, 0.2)
 
 
+func _buzz(ms: int) -> void:
+	if OS.has_feature("mobile"):
+		Input.vibrate_handheld(ms)
+
+
 func _on_local_shot(from: Vector3, dir: Vector3, slot: int) -> void:
 	hud.fired()
 	rig.kick(0.42 if slot == 1 else 0.12)
+	if slot == 1:
+		_buzz(25)
 	sound.play("shot_rifle" if slot == 1 else "shot_burst", player.view_position + Vector3.UP, 0.0)
 	input.pitch = minf(input.pitch + (0.035 if slot == 1 else 0.004), Config.PITCH_MAX)
 	if avatars.has(me):
@@ -738,7 +777,7 @@ func _on_ui(action: StringName) -> void:
 			screens.notebook()
 		&"menu":
 			_release_for_ui()
-			screens.menu(options.get("room", ""))
+			screens.menu(net.room if hosting or _host == null else "", hosting)
 
 
 var _last_act := ""
@@ -930,9 +969,32 @@ func _report(delta: float) -> void:
 	net.send("perf", s)
 	if options.has("print-perf"):
 		print("perf ", JSON.stringify(s))
+	if options.has("keep-perf"):
+		_keep(s)
+
+
+## For test runs on phones, whose release builds keep print() to themselves: numbers and a picture in the app's own folder.
+func _keep(s: Dictionary) -> void:
+	_kept += 1
+	s.merge({"t": Time.get_ticks_msec() / 1000.0, "window": str(DisplayServer.window_get_size()), "safe": str(DisplayServer.get_display_safe_area()),
+		"inset": str(hud.inset), "memory": roundi(OS.get_static_memory_usage() / 1e6), "video": roundi(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1e6),
+		"at": str(player.view_position.round()), "goal": case_state.get("stage", "")})
+	var file := FileAccess.open("user://perf.jsonl", FileAccess.WRITE if _kept == 1 else FileAccess.READ_WRITE)
+	file.seek_end()
+	file.store_line(JSON.stringify(s))
+	file.close()
+	get_viewport().get_texture().get_image().save_jpg("user://shot_%02d.jpg" % (_kept % 60), 0.85)
 
 
 func _update_safe_area() -> void:
+	if OS.has_feature("ios") or OS.has_feature("android"):
+		if Engine.get_process_frames() % 60 == 0:
+			var window := Vector2(DisplayServer.window_get_size())
+			var safe := DisplayServer.get_display_safe_area()
+			var scale_ := get_viewport().get_visible_rect().size.x / maxf(window.x, 1.0)
+			hud.inset = Vector4(safe.position.x, safe.position.y, window.x - safe.end.x, window.y - safe.end.y).max(Vector4.ZERO) * scale_
+			touch.inset = hud.inset
+		return
 	if not OS.has_feature("web") or Engine.get_process_frames() % 60 != 0:
 		return
 	var raw: Variant = JavaScriptBridge.eval("window.whiteoutInsets?window.whiteoutInsets():''", true)

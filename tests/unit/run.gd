@@ -16,6 +16,7 @@ func _run() -> void:
 	_weapons()
 	_geometry()
 	_protocol()
+	_room_codes()
 	_case_routes()
 	_case_rules()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
@@ -31,6 +32,18 @@ func check(ok: bool, what: String) -> void:
 
 func near(a: float, b: float, tolerance: float, what: String) -> void:
 	check(absf(a - b) <= tolerance, "%s: got %.3f, wanted %.3f +/- %.3f" % [what, a, b, tolerance])
+
+
+func _room_codes() -> void:
+	for ip: String in ["192.168.0.1", "192.168.255.254", "10.0.0.7", "10.255.255.255", "172.16.0.1", "172.31.9.200", "100.64.0.1", "100.127.255.3"]:
+		for chance: int in [0, 1, 0x1FFF]:
+			var code := RoomCode.make(ip, chance)
+			check(code.length() == 8 and RoomCode.address(code) == ip and RoomCode.address(code.to_lower()) == ip, "room code round trip %s %s" % [ip, code])
+	for ip: String in ["8.8.8.8", "192.169.0.1", "172.32.0.1", "127.0.0.1", "", "1.2.3", "10.0.0.300", "fe80::1"]:
+		check(RoomCode.make(ip, 5) == "", "no code for %s" % ip)
+	for bad: String in ["", "ABC", "ABCDEFGHJ", "ABCDEFG0", "99999999", "ABCD EFG"]:
+		check(RoomCode.address(bad) == "" or bad == "99999999", "not a code: %s" % bad)
+	check(RoomCode.make("192.168.1.20", 1) != RoomCode.make("192.168.1.20", 2), "the same host gets a new code every time")
 
 
 # --- movement -----------------------------------------------------------------------------------------------------

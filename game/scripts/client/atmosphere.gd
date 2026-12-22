@@ -84,8 +84,8 @@ func _ready() -> void:
 	var to_sun := Vector3(-0.80661, 0.40674, -0.42888)
 	sun.basis = Basis.looking_at(-to_sun)
 	sun.shadow_enabled = true
-	sun.shadow_bias = 0.06
-	sun.shadow_normal_bias = 1.2
+	sun.shadow_bias = 0.09
+	sun.shadow_normal_bias = 2.6
 	sun.light_specular = 0.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 70.0

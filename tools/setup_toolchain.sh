@@ -18,6 +18,6 @@ touch ._sc_   # self-contained mode: editor settings and templates live in .tool
 dest="editor_data/export_templates/${GODOT_TEMPLATE_DIR}"
 mkdir -p "$dest"
 unzip -q -o -j "dl/$tpz" templates/version.txt templates/web_nothreads_release.zip templates/web_nothreads_debug.zip \
-  templates/linux_release.x86_64 templates/linux_release.arm64 -d "$dest"
+  templates/linux_release.x86_64 templates/linux_release.arm64 templates/ios.zip templates/macos.zip -d "$dest"
 [ "$(cat "$dest/version.txt")" = "$GODOT_TEMPLATE_DIR" ] || { echo "template version mismatch" >&2; exit 1; }
 Godot.app/Contents/MacOS/Godot --version

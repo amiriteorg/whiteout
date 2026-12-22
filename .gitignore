@@ -5,3 +5,4 @@ build/
 __pycache__/
 node_modules/
 *.blend1
+game/hosting/

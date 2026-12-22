@@ -126,7 +126,7 @@ func _draw() -> void:
 		var a := 1.0 if _objective_age < 9.0 else lerpf(1.0, 0.0, clampf((_objective_age - 9.0) / 2.0, 0.0, 1.0))
 		if a > 0.0:
 			var at := Vector2(40 + inset.x, 52 + inset.y)
-			_shade(at + Vector2(-60, -52), Vector2(900, 150), a)
+			_shade(Vector2.ZERO, Vector2(at.x + 860, at.y + 98), a)
 			draw_rect(Rect2(at + Vector2(-14, -20), Vector2(3, 28)), Color(Look.EMBER, a))
 			_text(at, objective, Look.serif_medium, 23, Color(Look.SUN, a), 620.0)
 			if goal != "":
