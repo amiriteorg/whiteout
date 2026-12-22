@@ -240,6 +240,10 @@ for n in only:
             worst = max(worst, r)
             if r > .5 or p > .001 * max(1, size):
                 bad("%s/%s: loop does not close (%.2f deg, %.4f m)" % (n, c, r, p))
+    dt = min((float(np.diff(t).min()) for _, tr in g.tr.values() for t, _ in tr.values() if len(t) > 2), default=1)
+    im = "%s/creatures/%s.glb.import" % (MODELS, n)
+    if dt < 1 / 45 and os.path.exists(im) and "animation/fps=60" not in open(im).read():
+        bad("%s: has clips keyed at 60 fps, but its .import resamples at 30 (set animation/fps=60)" % n)
     feet = [b for b in want if "foot" in b]
     if want:
         h = size

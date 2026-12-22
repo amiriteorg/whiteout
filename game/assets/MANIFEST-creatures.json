@@ -74,13 +74,87 @@
     2.6,
     -0.12
    ],
-   "sha256": "d1687fdfd0f41dde1355e21af06792b4d74297cd7696695e5fb703d4a994dcd9",
+   "sha256": "44c2bcbb8a997cd85115595d4d1fc7a2f762a4b716b008867b20f02b983acb41",
    "speeds": {
     "run": 14.0,
     "walk": 2.0
    },
    "triangles": 3446,
    "vertices": 10338
+  },
+  "manta": {
+   "bones": 36,
+   "bytes": 412148,
+   "chains": {
+    "fin_l": [
+     "fin_l_1",
+     "fin_l_2"
+    ],
+    "fin_r": [
+     "fin_r_1",
+     "fin_r_2"
+    ],
+    "ribbon_l": [
+     "ribbon_l_1",
+     "ribbon_l_2",
+     "ribbon_l_3",
+     "ribbon_l_4",
+     "ribbon_l_5"
+    ],
+    "ribbon_r": [
+     "ribbon_r_1",
+     "ribbon_r_2",
+     "ribbon_r_3",
+     "ribbon_r_4",
+     "ribbon_r_5"
+    ],
+    "tail": [
+     "tail_1",
+     "tail_2"
+    ]
+   },
+   "clips": {
+    "glide": {
+     "duration": 6.0,
+     "loop": true
+    },
+    "turn": {
+     "duration": 4.0,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/manta.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 2.2,
+   "id": "manta",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "origin in the body's middle; `turn` banks to its own left and returns to the first frame of glide (mirror the node for the right)",
+   "sha256": "4ff5e835f63475e75367e75a7ab4a466ca5a10e52f6a81dc5e00391b4e7d9f2c",
+   "speeds": {},
+   "triangles": 2069,
+   "vertices": 6207
+  },
+  "moth": {
+   "bones": 0,
+   "bytes": 6200,
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/moth.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 0.02,
+   "id": "moth",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "wings lie in the XZ plane, raised slightly; fold them about the Z axis by |x|",
+   "sha256": "0a641b1713df79294bd7a0847efebc4d673f9f135b647ab398e1e8b2008cf42a",
+   "speeds": {},
+   "triangles": 56,
+   "vertices": 168
   },
   "owl": {
    "ankle": 0.15,
@@ -138,7 +212,7 @@
     1.706,
     -0.27
    ],
-   "sha256": "5e1c47dec208b721d4fdce13f07c5ce5a1992ddc724d88c3fa0accbe8fc21ee9",
+   "sha256": "ff21a280d7d5f58f4c0ddf7796741f14c671e3dec2d41644f26371788bc799ac",
    "speeds": {
     "dive": 28.0,
     "fly": 15.0,
@@ -146,6 +220,142 @@
    },
    "triangles": 4944,
    "vertices": 14832
+  },
+  "ribbon_fox": {
+   "ankle": {
+    "front_foot_l": 0.0352,
+    "hind_foot_l": 0.0352
+   },
+   "bones": 38,
+   "bytes": 446708,
+   "chains": {
+    "ribbon_l": [
+     "ribbon_l_1",
+     "ribbon_l_2",
+     "ribbon_l_3",
+     "ribbon_l_4",
+     "ribbon_l_5"
+    ],
+    "ribbon_r": [
+     "ribbon_r_1",
+     "ribbon_r_2",
+     "ribbon_r_3",
+     "ribbon_r_4",
+     "ribbon_r_5"
+    ],
+    "tail": [
+     "tail_1",
+     "tail_2",
+     "tail_3"
+    ]
+   },
+   "clips": {
+    "beckon": {
+     "duration": 2.6,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.8,
+     "loop": true
+    },
+    "jump": {
+     "duration": 0.85,
+     "loop": false
+    },
+    "look": {
+     "duration": 2.2,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.4,
+     "loop": true,
+     "speed": 8.5
+    },
+    "vanish": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.5,
+     "loop": true,
+     "speed": 1.5
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/ribbon_fox.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 0.7,
+   "id": "ribbon_fox",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "vanish ends with the hips bone scaled to 0.01; spawn the snow puff there",
+   "sha256": "5f900c359af1b77c1a2c66b45afb7f1b3df16f19bffedfa3a058062f01e23c31",
+   "speeds": {
+    "run": 8.5,
+    "walk": 1.5
+   },
+   "triangles": 1891,
+   "vertices": 5673
+  },
+  "wisp": {
+   "bones": 23,
+   "bytes": 163648,
+   "chains": {
+    "petal": [
+     "petal_1",
+     "petal_2",
+     "petal_3",
+     "petal_4",
+     "petal_5",
+     "petal_6",
+     "petal_7"
+    ],
+    "petal_in": [
+     "petal_in_1",
+     "petal_in_2",
+     "petal_in_3",
+     "petal_in_4",
+     "petal_in_5"
+    ],
+    "shard": [
+     "shard_1",
+     "shard_2",
+     "shard_3",
+     "shard_4",
+     "shard_5",
+     "shard_6"
+    ]
+   },
+   "clips": {
+    "drift": {
+     "duration": 6.0,
+     "loop": true
+    },
+    "fade": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "open": {
+     "duration": 1.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/wisp.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 0.6,
+   "id": "wisp",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "origin at the light; `open` ends wide open and holds there; `fade` starts from drift and ends scaled to 0.01",
+   "sha256": "2e5d172fa8ac5881a29bc0107843b2cef1f1d32934a3c0f8ac9bfc2f0da4e1b7",
+   "speeds": {},
+   "triangles": 372,
+   "vertices": 1116
   }
  },
  "notes": {

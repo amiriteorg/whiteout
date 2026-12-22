@@ -18,8 +18,12 @@ class Clean(Sculpt):
 
     def bake(self, **k):
         p, n, c, t, w = super().bake(**k)
-        i = np.asarray(t).reshape(-1)
-        p, n, c, w = p[i], n[i], c[i].reshape(-1, 3, 4), [w[a] for a in i]
+        _, _, r, u, _ = super().bake(**dict(k, ao=False))
+        i, j = np.asarray(t).reshape(-1), np.asarray(u).reshape(-1)
+        assert len(i) == len(j)
+        p, n, c, r, w = p[i], n[i], np.array(c)[i], np.array(r)[j], [w[a] for a in i]
+        e = np.clip((1 - c[:, 3:]) * 1.25, 0, 1)             # light is not dimmed by the folds it sits in
+        c = np.concatenate([c[:, :3] * (1 - e) + r[:, :3] * e, c[:, 3:]], 1).reshape(-1, 3, 4)
         c[..., :3] = c[..., :3] * (1 - self.flat) + c[..., :3].mean(1, keepdims=True) * self.flat
         return p, n, c.reshape(-1, 4), np.arange(len(i)).reshape(-1, 3), w
 
@@ -185,9 +189,9 @@ def leaf(S, base, d, l, wd, out, col, w, ridge=.16, col2=None, curl=0.0, wide=.4
     return i
 
 
-def blade(S, pts, wid, out, cols, w, ridge=.10, back=True, em=0.0, cols2=None, sharp=True, skew=0.0, under=None):
+def blade(S, pts, wid, out, cols, w, ridge=.10, back=True, em=0.0, cols2=None, sharp=True, skew=0.0, under=None, glow=None):
     """Long feather or ribbon along pts with a raised quill. wid per point (last is the tip). cols per span. w: dict or list per point.
-    skew moves the widest side: feathers have a narrow leading vane."""
+    skew moves the widest side: feathers have a narrow leading vane. glow: emission of the underside when it differs."""
     p = np.asarray(pts, float)
     n = len(p)
     o_ = np.asarray(out, float)
@@ -223,7 +227,7 @@ def blade(S, pts, wid, out, cols, w, ridge=.10, back=True, em=0.0, cols2=None, s
         _face(S, i0, v, f, o, ee(i))
         if back:
             u = dk(c(i), .22) if under is None else (under[min(i, len(under) - 1)] if isinstance(under, list) else under)
-            _face(S, i0, v, [(q, u) for q, _ in g], -np.asarray(o), ee(i))
+            _face(S, i0, v, [(q, u) for q, _ in g], -np.asarray(o), ee(i) if glow is None else glow)
     return i0
 
 
@@ -351,7 +355,7 @@ def branch(S, pts, rad, col, w, n=5, snow=0.0, ice=(), rg=None, seed=0, tipcol=N
         icicle(S, c, l, w)
 
 
-def icicle(S, c, l, w, r=None, col=ICE, em=.12):
+def icicle(S, c, l, w, r=None, col=ICE, em=0.0):
     r = r or l * .11
     a = np.arange(3) * 2 * math.pi / 3 + c[0] * 7
     i = S.add_v([np.array(c) + [math.cos(x) * r, 0, math.sin(x) * r] for x in a] + [np.array(c) - [0, l, 0]], w)
@@ -401,3 +405,44 @@ def ear(S, j, d, l, wd, face, col, inn, w, cup=.35):
         p = [S.v[k + a] for a in range(len(q))]
         _face(S, k, p, [(tuple(range(len(q))), c)], -f)
     return i
+
+
+# ------------------------------------------------------------------ rigs without legs
+class Free(Skel):
+    """Bones [(name, parent, position)] turned directly: curves '<bone>.yaw/pitch/roll' (degrees), '.x/.y/.z' (metres from rest), '.s' (scale)."""
+
+    def __init__(self, bones):
+        super().__init__([(n, p) for n, p, _ in bones], {n: j for n, _, j in bones})
+
+    def pose(self, P, t, loop):
+        F = len(t)
+        v = lambda n: np.array(np.broadcast_to(np.asarray(P.get(n, 0.0), float), (F,)))
+        bad = {k.rsplit(".", 1)[0] for k in P} - set(self.names)
+        assert not bad, bad
+        rot, pos, sc = {}, {}, {}
+        for b in self.names:
+            rot[b] = xf.ypr(v(b + ".yaw"), v(b + ".pitch"), v(b + ".roll"))
+            if any(b + a in P for a in (".x", ".y", ".z")):
+                pos[b] = self.local_rest(b)[1] + np.stack([v(b + ".x"), v(b + ".y"), v(b + ".z")], 1)
+            if b + ".s" in P:
+                sc[b] = np.repeat(np.maximum(v(b + ".s"), .01)[:, None], 3, 1)
+        return dict(t=t, rot=rot, pos=pos, scale=sc, loop=loop)
+
+    def clip(self, T, loop, f=None, keys=(), base=None, fps=FPS):
+        """f(p, C) -> curves added to the keyed ones. p runs 0..1, C(phase, harmonic) is a cosine that closes with the loop."""
+        t = np.minimum(np.arange(int(math.ceil(T * fps - 1e-6)) + 1) / fps, T)
+        P = {k: np.full(len(t), float(x)) for k, x in (base or {}).items()}
+        for n in {n for _, d in keys for n in d}:
+            kv = [(a, d[n]) for a, d in keys if n in d]
+            if kv[0][0] > 1e-6:
+                kv = [(0, (base or {}).get(n, 0))] + kv
+            if loop and kv[-1][0] < T - 1e-6:
+                kv.append((T, kv[0][1]))
+            elif loop:
+                kv[-1] = (T, kv[0][1])
+            P[n] = xf.pchip([a for a, _ in kv], [b for _, b in kv], t, loop)
+        if f:
+            p = t / T
+            for k, x in f(p, lambda ph, h=1: np.cos(2 * np.pi * h * (p - ph))).items():
+                P[k] = P.get(k, 0) + x
+        return self.pose(P, t, loop)
