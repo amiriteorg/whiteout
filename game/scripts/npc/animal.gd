@@ -1,19 +1,23 @@
 class_name Animal
 extends RefCounted
-## Wildlife. Cheap kinematic agents on the server: no bodies, one ground ray per decision tick, ten decisions a second.
-## They graze, wander, startle at noise and fast movement, and settle again. They are never a combat target.
+## One creature with a mind: needs that grow, senses, a memory of who and where frightened it, trust in each player, and kin.
+## Ten times a second it scores everything it could do and does what matters most to it, with some reluctance to change its mind.
+## No bodies: position is kinematic with a ground ray and one whisker. Ordinary wildlife is never a combat target.
 
-enum State { IDLE, GRAZE, WALK, RUN, LOOK, FLY, SOAR, PERCH, HOWL }
+enum State { IDLE, GRAZE, WALK, RUN, LOOK, FLY, SOAR, PERCH, HOWL, BOW, CROUCH, PROWL, LEAP, STAND, RISE, BLOCK, SLAM, RUBBLE, SWIM, BREACH,
+	VANISH, DRIFT, GLIDE, RIDDEN, STAMP, GROWL, HIDDEN, DIVE }
 
 const SPECS := {
-	"reindeer": {"walk": 1.3, "run": 8.5, "fear": 11.0, "calm": 7.0, "herd": true},
-	"fox": {"walk": 1.5, "run": 7.5, "fear": 6.0, "calm": 4.0, "herd": false},
-	"hare": {"walk": 1.0, "run": 9.0, "fear": 9.0, "calm": 3.0, "herd": false},
-	"wolf": {"walk": 1.6, "run": 8.0, "fear": 5.0, "calm": 5.0, "herd": true},
-	"raven": {"walk": 0.4, "run": 9.0, "fear": 8.0, "calm": 14.0, "herd": false},
-	"eagle": {"walk": 9.0, "run": 12.0, "fear": 0.0, "calm": 0.0, "herd": false},
+	"reindeer": {"walk": 1.3, "run": 8.5, "fear": 11.0, "calm": 7.0, "herd": 14.0, "size": 1.0, "prey_of": ["wolf"]},
+	"fox": {"walk": 1.5, "run": 7.5, "fear": 6.0, "calm": 4.0, "herd": 0.0, "size": 0.4, "hunts": ["hare", "ptarmigan"]},
+	"hare": {"walk": 1.0, "run": 9.0, "fear": 9.0, "calm": 3.0, "herd": 0.0, "size": 0.3, "prey_of": ["wolf", "fox"]},
+	"wolf": {"walk": 1.6, "run": 8.0, "fear": 5.0, "calm": 5.0, "herd": 12.0, "size": 0.7, "hunts": ["hare", "reindeer"]},
+	"raven": {"walk": 0.4, "run": 9.0, "fear": 8.0, "calm": 14.0, "herd": 18.0, "size": 0.2, "wings": true},
+	"ptarmigan": {"walk": 0.5, "run": 8.0, "fear": 5.0, "calm": 9.0, "herd": 5.0, "size": 0.2, "wings": true, "prey_of": ["fox"]},
+	"musk_ox": {"walk": 1.2, "run": 6.0, "fear": 7.0, "calm": 12.0, "herd": 9.0, "size": 1.2, "stands": true, "prey_of": ["wolf"]},
+	"eagle": {"walk": 9.0, "run": 12.0, "fear": 0.0, "calm": 0.0, "herd": 0.0, "size": 0.4},
 }
-const STEP := 0.1  # seconds per decision tick
+const STEP := Senses.STEP
 
 var id := 0
 var kind := ""
@@ -25,130 +29,340 @@ var yaw := 0.0
 var state := State.IDLE
 var timer := 0.0
 var goal := Vector3.ZERO
-var guide := false  # a fox leading players to something
+var guide := false  # leading players to something
+
+# The mind
+var doing := &"rest"
+var hunger := 0.0
+var tired := 0.0
+var fear := 0.0
+var bold := 0.5  # temperament, different in each one
+var trust := {}  # player id -> 0..1, earned by being near without frightening it
+var scares: Array[Array] = []  # [place, seconds it stays bad]
+var quarry: Animal
 var _rng: RandomNumberGenerator
 var _angle := 0.0
+var _turn := 1.0
+var _blocked := 0.0
 
 
 func _init(new_id: int, new_kind: String, area: Array, rng: RandomNumberGenerator) -> void:
 	id = new_id
 	kind = new_kind
-	spec = SPECS[new_kind]
+	spec = SPECS.get(new_kind, {})
 	_rng = rng
 	home = Vector3(area[0], area[1], area[2])
-	radius = area[3]
+	radius = area[3] if area.size() > 3 else 20.0
 	var a := rng.randf() * TAU
 	pos = home + Vector3(cos(a), 0, sin(a)) * radius * sqrt(rng.randf())
 	yaw = rng.randf() * TAU
 	timer = rng.randf() * 4.0
+	hunger = rng.randf()
+	tired = rng.randf() * 0.5
+	bold = rng.randf()
 	_angle = a
+	_turn = 1.0 if rng.randf() < 0.5 else -1.0
 	if kind == "eagle":
 		state = State.SOAR
 
 
-## `threats`: [position, speed] per player. `noise`: positions of recent gunshots.
-func decide(threats: Array, noise: Array, space: PhysicsDirectSpaceState3D) -> void:
+func think(s: Senses) -> void:
 	timer -= STEP
 	if kind == "eagle":
 		_soar()
 		return
-	if state != State.FLY and not guide:
-		for n: Vector3 in noise:
-			if pos.distance_to(n) < 60.0:
-				_flee(n)
-		for t: Array in threats:
-			# Walking up slowly is fine at half the distance: patience is rewarded.
-			var fear: float = spec.fear * (1.0 if t[1] > 3.2 else 0.4)
-			if pos.distance_to(t[0]) < fear and state != State.RUN:
-				_flee(t[0])
-	match state:
-		State.WALK, State.RUN, State.FLY:
-			var to := goal - pos
-			to.y = 0.0
-			var speed: float = spec.walk if state == State.WALK else spec.run
-			if to.length() < 1.0 or timer <= 0.0:
-				_settle(space)
-				return
-			yaw = rotate_toward(yaw, atan2(to.x, to.z), (2.0 if state == State.WALK else 5.0) * STEP)
-			var next := pos + Vector3(sin(yaw), 0, cos(yaw)) * speed * STEP
-			if state == State.FLY:
-				var height := 9.0 if to.length() > 14.0 else 0.0
-				next.y = move_toward(pos.y, _ground(space, next, 60.0).y + height, 6.0 * STEP)
-				pos = next
-			else:
-				_walk_to(space, next)
+	hunger = minf(hunger + STEP * 0.012, 1.0)
+	tired = minf(tired + STEP * (0.03 if state == State.RUN else 0.005), 1.0)
+	var danger := _feel(s)
+	if guide:
+		var near := s.nearest_player(pos, true)
+		lead(goal, near.pos if not near.is_empty() else pos, s)
+		return
+	if state == State.FLY:
+		_travel(s, spec.run, true)
+		return
+	var kin := _kin(s)
+	var scores := {
+		&"flee": fear * 2.4,
+		&"stand": fear * 2.6 if spec.get("stands", false) and kin.size() > 1 and danger.distance_to(pos) < 26.0 else 0.0,
+		&"gather": 0.0,
+		&"watch": 0.0,
+		&"hunt": 0.0,
+		&"graze": hunger * 0.75,
+		&"rest": tired * 0.8,
+		&"wander": 0.30 + 0.1 * bold,
+		&"howl": 0.42 if kind == "wolf" and s.night and _rng.randf() < 0.02 else 0.0,
+	}
+	if spec.herd > 0.0 and not kin.is_empty():
+		var middle := Vector3.ZERO
+		for k in kin:
+			middle += k.pos
+			if k.doing == &"flee" and pos.distance_to(k.pos) < spec.herd * 1.5:
+				fear = maxf(fear, k.fear * 0.85)  # panic travels
+				danger = k.pos - (k.goal - k.pos).normalized() * 8.0 if danger == Vector3.INF else danger
+		middle /= kin.size()
+		scores[&"gather"] = clampf((pos.distance_to(middle) - spec.herd) / 20.0, 0.0, 0.95)
+		if doing != &"gather":
+			_gather_at = middle
+	var watcher := s.nearest_player(pos)
+	if not watcher.is_empty() and pos.distance_to(watcher.pos) < spec.fear * 2.2:
+		scores[&"watch"] = 0.35 + 0.35 * bold + 0.2 * _trust(watcher.id)
+	if spec.has("hunts") and hunger > 0.55 and fear < 0.2:
+		if quarry == null or quarry.pos.distance_to(pos) > 60.0:
+			quarry = _pick_quarry(s)
+		if quarry != null:
+			scores[&"hunt"] = hunger * (1.05 if s.night else 0.7)
+	scores[doing] = scores.get(doing, 0.0) + (0.22 if timer > 0.0 else 0.0)  # it finishes what it started
+	var best := doing
+	for what: StringName in scores:
+		if scores[what] > scores.get(best, 0.0):
+			best = what
+	if best != doing or timer <= 0.0:
+		_begin(best, s, danger)
+	_act(s, danger, watcher)
+
+
+var _gather_at := Vector3.ZERO
+
+
+## Updates fear and trust from what it can see and hear; returns the place it is most afraid of.
+func _feel(s: Senses) -> Vector3:
+	var worst := Vector3.INF
+	var level := 0.0
+	for n in s.noise:
+		var d := pos.distance_to(n)
+		if d < 60.0:
+			var f := 1.0 - d / 90.0
+			if f > level:
+				level = f
+				worst = n
+			if scares.is_empty() or scares[-1][0].distance_to(n) > 10.0:
+				scares.append([n, 60.0])
+	for p in s.players:
+		var d: float = pos.distance_to(p.pos)
+		var t := _trust(p.id)
+		if p.hidden:
+			continue
+		if t > spec.get("patient", 2.0) and p.speed < 3.4:
+			continue  # it has made up its mind about this one, as long as they don't rush
+		# Walking up slowly is fine at half the distance, and closer still once it knows you: patience is rewarded.
+		var reach: float = spec.fear * (1.0 if p.speed > 3.2 else 0.4) * (1.0 - 0.6 * t) * (1.25 - 0.5 * bold)
+		if d < reach:
+			var f := 1.0 - 0.4 * d / reach
+			if f > level:
+				level = f
+				worst = p.pos
+			trust[p.id] = maxf(t - STEP * 0.25, 0.0)
+		elif d < 14.0 and p.speed < 3.2:
+			trust[p.id] = minf(t + STEP * 0.035, 1.0)
+	for h in s.hunters:
+		var d: float = pos.distance_to(h.pos)
+		if d < 22.0 and 1.0 - d / 30.0 > level:
+			level = 1.0 - d / 30.0
+			worst = h.pos
+	for other: String in spec.get("prey_of", []):
+		for a in s.around(pos, 20.0):
+			if a.kind == other and a.doing == &"hunt" and a.quarry == self or a.kind == other and pos.distance_to(a.pos) < 7.0 * (1.0 + spec.size):
+				var f := 1.0 - pos.distance_to(a.pos) / 30.0
+				if f > level:
+					level = f
+					worst = a.pos
+	for place in scares:
+		place[1] -= STEP
+	scares = scares.filter(func(x: Array) -> bool: return x[1] > 0.0)
+	fear = level if level > fear else move_toward(fear, level, STEP * 0.22)
+	return worst
+
+
+func _trust(player: int) -> float:
+	return trust.get(player, 0.0)
+
+
+func _kin(s: Senses) -> Array[Animal]:
+	if spec.herd <= 0.0:
+		return []
+	var out: Array[Animal] = []
+	for a in s.around(pos, 45.0):
+		if a != self and a.kind == kind:
+			out.append(a)
+	return out
+
+
+func _pick_quarry(s: Senses) -> Animal:
+	var best: Animal = null
+	var reach := 45.0
+	for a in s.around(pos, reach):
+		if a.kind in spec.hunts and a.state != State.FLY and pos.distance_to(a.pos) < reach:
+			reach = pos.distance_to(a.pos)
+			best = a
+	return best
+
+
+func _begin(what: StringName, s: Senses, danger: Vector3) -> void:
+	doing = what
+	match what:
+		&"flee":
+			_flee(danger if danger != Vector3.INF else pos + Vector3(sin(yaw), 0, cos(yaw)))
+		&"stand", &"watch":
+			timer = _rng.randf_range(1.5, 4.0)
+		&"gather":
+			goal = _gather_at + _near(4.0)
+			timer = 12.0
+		&"hunt":
+			timer = 9.0
+		&"graze":
+			state = State.GRAZE
+			timer = _rng.randf_range(4.0, 11.0)
+		&"rest":
+			state = State.IDLE
+			timer = spec.calm * _rng.randf_range(0.7, 1.6)
+		&"howl":
+			state = State.HOWL
+			timer = 3.2
+			for a in s.around(pos, 45.0):  # the pack answers
+				if a != self and a.kind == kind and a.fear < 0.2:
+					a.doing = &"howl"
+					a.state = State.HOWL
+					a.timer = _rng.randf_range(2.6, 4.4)
 		_:
-			if timer <= 0.0:
-				_wander()
+			goal = home + _near(radius)
+			for place in scares:
+				if goal.distance_to(place[0]) < 18.0:
+					goal = home + _near(radius)  # it remembers what happened there
+			timer = 20.0
 
 
-## A fox that knows the way: trots ahead, waits for the players to catch up.
-func lead(target: Vector3, nearest: Vector3, space: PhysicsDirectSpaceState3D) -> void:
+func _act(s: Senses, danger: Vector3, watcher: Dictionary) -> void:
+	match doing:
+		&"flee":
+			_travel(s, spec.run, false)
+			if pos.distance_to(goal) < 1.5:
+				timer = 0.0
+				tired = minf(tired + 0.1, 1.0)
+		&"stand":
+			# Musk oxen: rumps together, horns out.
+			var out := danger - pos if danger != Vector3.INF else Vector3(sin(yaw), 0, cos(yaw))
+			_turn_to(out, 3.0)
+			state = State.STAMP if fmod(s.now + id, 5.0) < 1.2 else State.LOOK
+		&"watch":
+			state = State.LOOK
+			if not watcher.is_empty():
+				_turn_to(watcher.pos - pos, 1.4)
+				if _trust(watcher.id) > 0.6 and pos.distance_to(watcher.pos) > 4.5 and watcher.speed < 1.0:
+					goal = watcher.pos  # curiosity wins
+					_travel(s, spec.walk, false)
+		&"hunt":
+			if quarry == null or timer <= 0.0:
+				hunger *= 0.7
+				quarry = null
+				return
+			goal = quarry.pos
+			var d := pos.distance_to(goal)
+			_travel(s, spec.walk * 1.2 if d > 18.0 else spec.run, false)
+			if d < 1.6:
+				# Never shown: the prey bolts clear at the last moment and the hunter gives up, out of breath.
+				quarry._begin(&"flee", s, pos)
+				quarry = null
+				hunger = 0.15
+				tired = 0.9
+				timer = 0.0
+		&"graze":
+			hunger = maxf(hunger - STEP * 0.09, 0.0)
+		&"rest":
+			tired = maxf(tired - STEP * 0.09, 0.0)
+		&"howl":
+			pass
+		_:
+			_travel(s, spec.walk * (1.6 if doing == &"gather" else 1.0), false)
+			if pos.distance_to(goal) < 1.5:
+				timer = 0.0
+
+
+## Knows the way: goes ahead, waits for the players to catch up, looks back.
+func lead(target: Vector3, nearest: Vector3, s: Senses) -> void:
 	var to := target - pos
 	to.y = 0.0
 	if to.length() < 3.0:
 		guide = false
-		_settle(space)
+		doing = &"rest"
+		timer = 3.0
+		state = State.LOOK
 		return
 	if pos.distance_to(nearest) > 13.0:
 		state = State.LOOK
-		yaw = rotate_toward(yaw, atan2(nearest.x - pos.x, nearest.z - pos.z), 4.0 * STEP)
+		_turn_to(nearest - pos, 4.0)
 		return
-	state = State.RUN
-	yaw = rotate_toward(yaw, atan2(to.x, to.z), 4.0 * STEP)
-	_walk_to(space, pos + Vector3(sin(yaw), 0, cos(yaw)) * 5.5 * STEP)
+	goal = target
+	_travel(s, 5.5, false)
 
 
-func _walk_to(space: PhysicsDirectSpaceState3D, next: Vector3) -> void:
-	var ground := _ground(space, next, 6.0)
-	if ground == Vector3.INF or absf(ground.y - pos.y) > 0.9:
-		yaw += 0.7 if id % 2 == 0 else -0.7  # wall or drop: turn along it
+## One step toward `goal`, bending round trees and rocks and refusing cliffs.
+func _travel(s: Senses, speed: float, flying: bool) -> void:
+	var to := goal - pos
+	to.y = 0.0
+	if flying:
+		state = State.FLY
+		if to.length() < 1.5 or timer < -8.0:
+			var ground := s.ground(pos, 1.0, 80.0)
+			if ground != Vector3.INF:
+				pos = ground
+			state = State.IDLE
+			doing = &"rest"
+			timer = spec.calm
+			return
+		_turn_to(to, 5.0)
+		var air := pos + Vector3(sin(yaw), 0, cos(yaw)) * speed * STEP
+		var below := s.ground(air, 20.0, 80.0)
+		var height := 9.0 if to.length() > 14.0 else to.length() * 0.5
+		air.y = move_toward(pos.y, (below.y if below != Vector3.INF else pos.y) + height, 6.0 * STEP)
+		pos = air
 		return
-	pos = ground
+	state = State.RUN if speed > spec.walk * 2.0 else State.WALK
+	if to.length() < 0.5:
+		return
+	_turn_to(to, 5.0 if state == State.RUN else 2.2)
+	var ahead := Vector3(sin(yaw), 0, cos(yaw))
+	var chest: Vector3 = pos + Vector3.UP * (0.35 + 0.35 * spec.size)
+	if s.blocked(chest, chest + ahead * (0.7 + speed * 0.22 + spec.size)):
+		yaw += 0.55 * _turn
+		_blocked += STEP
+		if _blocked > 1.2:
+			_blocked = 0.0
+			_turn = -_turn
+		speed *= 0.45
+		ahead = Vector3(sin(yaw), 0, cos(yaw))
+	else:
+		_blocked = maxf(_blocked - STEP * 0.5, 0.0)
+	var next := s.ground(pos + ahead * speed * STEP, 3.0)
+	if next == Vector3.INF or absf(next.y - pos.y) > 0.35 + speed * STEP * 1.1:
+		yaw += 0.7 * _turn
+		return
+	pos = next
 
 
-func _ground(space: PhysicsDirectSpaceState3D, at: Vector3, up: float) -> Vector3:
-	var from := Vector3(at.x, pos.y + up * 0.5, at.z)
-	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * (up + 30.0), Config.LAYER_WORLD)
-	var hit := space.intersect_ray(query)
-	return hit.position if not hit.is_empty() else Vector3.INF
+func _turn_to(to: Vector3, rate: float) -> void:
+	if Vector2(to.x, to.z).length_squared() > 0.01:
+		yaw = rotate_toward(yaw, atan2(to.x, to.z), rate * STEP)
+
+
+func _near(reach: float) -> Vector3:
+	var a := _rng.randf() * TAU
+	return Vector3(cos(a), 0, sin(a)) * reach * sqrt(_rng.randf())
 
 
 func _flee(from: Vector3) -> void:
 	var away := pos - from
 	away.y = 0.0
-	away = away.normalized().rotated(Vector3.UP, _rng.randf_range(-0.6, 0.6))
+	away = away.normalized().rotated(Vector3.UP, _rng.randf_range(-0.5, 0.5))
 	goal = pos + away * _rng.randf_range(22.0, 34.0)
-	if goal.distance_to(home) > radius * 2.5:
-		goal = home
-	state = State.FLY if kind == "raven" else State.RUN
+	if goal.distance_to(home) > maxf(radius * 2.5, 60.0):
+		# At the edge of its range it doubles back past the danger, never into it.
+		var side := away.cross(Vector3.UP)
+		if side.dot(home - pos) < 0.0:
+			side = -side
+		goal = pos + (side + away * 0.3).normalized() * 28.0
+	state = State.FLY if spec.get("wings", false) else State.RUN
 	timer = 6.0
-
-
-func _settle(space: PhysicsDirectSpaceState3D) -> void:
-	if state == State.FLY:
-		var ground := _ground(space, pos, 60.0)
-		if ground != Vector3.INF:
-			pos = ground
-	state = State.LOOK if state == State.RUN else State.IDLE
-	timer = spec.calm * _rng.randf_range(0.6, 1.4)
-
-
-func _wander() -> void:
-	var roll := _rng.randf()
-	timer = _rng.randf_range(3.0, 9.0)
-	if roll < 0.45:
-		state = State.GRAZE
-	elif roll < 0.55:
-		state = State.HOWL if kind == "wolf" else State.LOOK
-		timer = 3.0
-	elif roll < 0.65:
-		state = State.IDLE
-	else:
-		state = State.WALK
-		var a := _rng.randf() * TAU
-		goal = home + Vector3(cos(a), 0, sin(a)) * radius * sqrt(_rng.randf())
-		timer = 20.0
 
 
 func _soar() -> void:

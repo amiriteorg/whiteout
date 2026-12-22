@@ -30,7 +30,9 @@ const B_LEFT_SHOULDER := 128
 const B_DASH := 256
 const B_WINGS := 512
 const B_SWAP := 1024
-const B_MASK := 2047
+const B_BLOOM := 2048
+const B_VEIL := 4096
+const B_MASK := 8191
 
 # Player capsule
 const CAPSULE_RADIUS := 0.32

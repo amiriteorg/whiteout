@@ -6,7 +6,7 @@ extends CharacterBody3D
 ## Enough damage (or the relay tone in the finale) wakes it, and then being watched no longer holds it.
 ## A warden never hides: it walks slowly and throws ice lances with a long, readable wind-up.
 
-enum State { STILL, STALK, AWAKE, WINDUP, STRIKE, RECOVER, THROW, DOWN }
+enum State { STILL, STALK, AWAKE, WINDUP, STRIKE, RECOVER, THROW, DOWN, SEARCH }
 
 const SPECS := {
 	"sentinel": {"hp": 110, "wake_at": 70, "stalk": 6.4, "chase": 5.2, "reach": 2.1, "damage": 28, "sight": 26.0, "height": 1.9},
@@ -21,6 +21,10 @@ const THROW_TIME := 0.9
 const THROW_RELEASE := 0.3  # seconds left on the timer when the lance leaves the hand
 const THROW_MIN := 7.0
 const DOWN_TIME := 75.0
+const SEARCH_TIME := 9.0
+const PACK := 2  # how many press one player at a time; the rest circle
+
+static var pressing := {}  # player id -> how many are striking at them right now; the room clears it every tick
 
 var id := 0
 var kind := "sentinel"
@@ -39,6 +43,8 @@ var active := false
 var history: Array[Vector3] = []  # newest last, one per tick, for lag compensation
 var _stuck := 0.0
 var _detour := 0.0
+var last_known := Vector3.INF  # where it lost someone, or heard a shot
+var views := {}  # player id -> yaw, so it can come from behind
 var _seen_at := 0  # ticks since the target was last visible
 
 
@@ -81,14 +87,33 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 			var back := _flat(home - global_position)
 			if target != null:
 				_enter(State.AWAKE if awake or kind == "warden" else State.STALK)
+			elif last_known != Vector3.INF:
+				_enter(State.SEARCH, SEARCH_TIME)
 			elif back.length() > 0.8 and not observed:
 				walk = _steer(back) * spec.stalk
 				_face(walk, 6.0)
 			elif not observed:
 				_face(Vector3(sin(home_yaw), 0, cos(home_yaw)), 2.0)
+		State.SEARCH:
+			# Goes to where it last knew someone to be, then stands and turns its head. Unwoken, it still can't be seen moving.
+			var there := _flat(last_known - global_position) if last_known != Vector3.INF else Vector3.ZERO
+			if target != null:
+				_enter(State.AWAKE if awake or kind == "warden" else State.STALK)
+			elif timer == 0.0 or last_known == Vector3.INF or home.distance_to(last_known) > LEASH:
+				last_known = Vector3.INF
+				_enter(State.STILL)
+			elif observed and not awake and kind != "warden":
+				velocity.x = 0.0
+				velocity.z = 0.0
+			elif there.length() > 2.0:
+				walk = _steer(there) * (spec.chase if awake else spec.stalk) * 0.7
+				_face(walk, 6.0)
+				timer = maxf(timer, 4.0)
+			else:
+				yaw += sin(now * 0.03 + id) * 1.4 * Config.DT
 		State.STALK:
 			if target == null:
-				_enter(State.STILL)
+				_enter(State.SEARCH, SEARCH_TIME)
 			elif not observed:
 				walk = _approach(target)
 			if observed:
@@ -96,7 +121,7 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 				velocity.z = 0.0
 		State.AWAKE:
 			if target == null:
-				_enter(State.STILL)
+				_enter(State.SEARCH, SEARCH_TIME)
 			else:
 				var gap := _flat(target - global_position).length()
 				if kind == "warden" and throw_cooldown == 0.0 and gap > THROW_MIN and _sees(target):
@@ -131,6 +156,7 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 			if timer == 0.0 and not observed:
 				hp = spec.hp
 				awake = false
+				last_known = Vector3.INF
 				global_position = home
 				yaw = home_yaw
 				target_id = -1
@@ -167,15 +193,21 @@ func damage(amount: int, by: int) -> bool:
 		return true
 	if hp <= spec.wake_at:
 		wake()
-	elif state == State.STILL:
+	elif state in [State.STILL, State.SEARCH]:
 		_enter(State.STALK if kind == "sentinel" else State.AWAKE)
 	return false
 
 
 func wake() -> void:
 	awake = true
-	if state == State.STILL or state == State.STALK:
+	if state in [State.STILL, State.STALK, State.SEARCH]:
 		_enter(State.AWAKE)
+
+
+## A shot somewhere near. The ones standing about go to see.
+func hear(at: Vector3) -> void:
+	if state == State.STILL and target_id < 0 and global_position.distance_to(at) < 38.0:
+		last_known = at
 
 
 func position_at(ticks_ago: float) -> Vector3:
@@ -188,9 +220,19 @@ func position_at(ticks_ago: float) -> Vector3:
 func _approach(target: Vector3) -> Vector3:
 	var to := _flat(target - global_position)
 	_face(to, 9.0)
+	var pack: int = pressing.get(target_id, 0)
 	if to.length() < spec.reach * 0.85 and absf(target.y - global_position.y) < 1.6:
+		if pack >= PACK:
+			return Vector3.ZERO
+		pressing[target_id] = pack + 1
 		_enter(State.WINDUP, WINDUP_TIME)
 		return Vector3.ZERO
+	if pack >= PACK and to.length() < 6.0:
+		return to.normalized().rotated(Vector3.UP, 1.45 if id % 2 == 0 else -1.45) * spec.chase * 0.6
+	if kind == "sentinel" and to.length() > 7.0 and views.has(target_id):
+		# Spread out and come from where they aren't looking.
+		var behind := Vector3(sin(views[target_id]), 0, cos(views[target_id])).rotated(Vector3.UP, (id % 5 - 2) * 0.45)
+		to = to + behind * minf(to.length() * 0.45, 9.0)
 	return _steer(to) * (spec.chase if state == State.AWAKE else spec.stalk)
 
 
@@ -210,7 +252,10 @@ func _steer(to: Vector3) -> Vector3:
 func _look_for(targets: Dictionary) -> void:
 	var current: Variant = targets.get(target_id)
 	if current != null:
-		_seen_at = 0 if _sees(current) else _seen_at + 12
+		_seen_at += 12
+		if _sees(current):
+			_seen_at = 0
+			last_known = current
 		if _seen_at < 420 and global_position.distance_to(home) < LEASH and global_position.distance_to(current) < LEASH:
 			return
 		target_id = -1

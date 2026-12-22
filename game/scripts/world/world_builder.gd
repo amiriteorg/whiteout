@@ -16,6 +16,12 @@ class World:
 	var spots := {}
 	var enemies: Array = []
 	var wildlife := {}
+	var seals := {}  # key -> {pos, yaw, node}
+	var perches: Array = []
+	var memories := {}
+	var secrets: Array = []
+	var paths := {}  # manta, walker, serpent
+	var moth_trails := {}
 	var near_nodes: Array[MultiMeshInstance3D] = []
 	var far_nodes: Array[MeshInstance3D] = []
 	var grass_nodes: Array[MultiMeshInstance3D] = []
@@ -24,7 +30,7 @@ class World:
 ## Returns null when the layout is missing or from another version; nothing can run without a valley.
 static func build(parent: Node, visual: bool) -> World:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
-	if not parsed is Dictionary or int(parsed.get("version", 0)) != 2:
+	if not parsed is Dictionary or not int(parsed.get("version", 0)) in [2, 3]:
 		push_error("no usable world layout at %s" % LAYOUT)
 		return null
 	var layout: Dictionary = parsed
@@ -42,6 +48,12 @@ static func build(parent: Node, visual: bool) -> World:
 	world.spots = layout.spots
 	world.enemies = layout.enemies
 	world.wildlife = layout.wildlife
+	world.perches = layout.get("perches", [])
+	world.memories = layout.get("memories", {})
+	world.secrets = layout.get("secrets", [])
+	world.moth_trails = layout.get("moth_trails", {})
+	for key: String in ["manta", "walker", "serpent"]:
+		world.paths[key] = points(layout.get(key + "_path", []))
 	var updrafts: Array[Array] = []
 	for u: Array in layout.updrafts:
 		updrafts.append([Vector3(u[0], u[1], u[2]), float(u[3]), float(u[4])])
@@ -76,8 +88,47 @@ static func build(parent: Node, visual: bool) -> World:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world.root.add_child(node)
 		world.far_nodes.append(node)
+	for key: String in layout.get("seals", {}):
+		var at: Array = layout.seals[key]
+		var door := _place(world.root, "seal_door", Transform3D(Basis(Vector3.UP, at[3]), Vector3(at[0], at[1], at[2])), visual)
+		door.name = "seal_" + key
+		world.seals[key] = {"pos": Vector3(at[0], at[1], at[2]), "yaw": float(at[3]), "node": door, "open": 0.0}
 	set_detail(world, 1.0)
 	return world
+
+
+static func points(list: Array) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for p: Array in list:
+		out.append(Vector3(p[0], p[1], p[2]))
+	return out
+
+
+## Swings the two leaves of an ancient door; 1 is fully open. The colliders hang on the leaves, so they go along.
+static func set_seal(world: World, key: String, amount: float) -> void:
+	var seal: Dictionary = world.seals[key]
+	seal.open = amount
+	for side: Array in [["Left", 1.0], ["Right", -1.0]]:
+		var leaf := (seal.node as Node3D).find_child(side[0], true, false) as Node3D
+		if leaf != null:
+			leaf.rotation.y = side[1] * 1.9 * smoothstep(0.0, 1.0, amount)
+
+
+## The crystal wall of Ice Bloom: solid for people, Still Ones and lances alike, low enough at the sides to be climbed.
+static func bloom_body(at: Vector3, yaw: float) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = Config.LAYER_WORLD
+	body.collision_mask = 0
+	for part: Array in [[0.0, 2.2, 1.5], [-1.5, 1.6, 1.6], [1.5, 1.7, 1.6], [-2.4, 0.8, 0.9], [2.4, 0.9, 0.9]]:
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(part[2], part[1] + 0.6, 0.9)
+		shape.shape = box
+		shape.position = Vector3(part[0], part[1] * 0.5 - 0.3, 0.0)
+		body.add_child(shape)
+	body.position = at
+	body.rotation.y = yaw
+	return body
 
 
 ## Close enough to touch, and nothing solid in between: a clue on a desk can't be read through the wall.
@@ -100,7 +151,7 @@ static func set_detail(world: World, amount: float) -> void:
 		node.visibility_range_end = RANGES.grass * amount
 
 
-static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -> void:
+static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -> Node3D:
 	var node: Node3D = (load(MODELS % model) as PackedScene).instantiate()
 	node.transform = at
 	node.name = model
@@ -118,6 +169,7 @@ static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -
 	if visual and model in ["backdrop", "outer", "ice"]:
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
 
 
 ## The GLBs carry vertex colour only; the game decides which painted material each one gets.

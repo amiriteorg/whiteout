@@ -195,6 +195,8 @@ func _movement() -> void:
 	await _steps(120, Vector2(-1, 0))
 	check(_state.pos.x > -55.1, "does not walk up a 1.2 m ledge")
 
+	await _magic_movement()
+
 	# Restoring a packed state and replaying the same commands must land in the same place: this is reconciliation.
 	_reset(Vector3(0, 0, 0))
 	await _steps(5)
@@ -215,6 +217,84 @@ func _movement() -> void:
 	for c: Array in script:  # all in one frame, as the client does it
 		PlayerMotor.step(_body, saved, c[0], c[2], -0.2, c[1])
 	check(first.distance_to(saved.pos) < 0.03, "replay matches (%.4f m apart)" % first.distance_to(saved.pos))
+
+
+## Frost Dash, Snowstep, spells and the two mounts.
+func _magic_movement() -> void:
+	const NORTH := Vector2(0, -1)
+	_box(Vector3(60, 1.2, -20), Vector3(10, 2.4, 10), "High")
+	_box(Vector3(80, 2.5, -20), Vector3(10, 5.0, 10), "TooHigh")
+	var landed := {}
+	for x: float in [60.0, 80.0]:
+		_reset(Vector3(x, 0, -11.5))
+		await _steps(5)
+		await _steps(1, NORTH, Config.B_JUMP)
+		await _steps(12, NORTH)
+		var fx := await _steps(1, NORTH, Config.B_JUMP)
+		await _steps(60, NORTH)
+		landed[x] = [_state.pos.y, fx & PlayerMotor.FX_LEDGE != 0]
+	check(landed[60.0][1] and absf(landed[60.0][0] - 2.4) < 0.1, "Snowstep lands on a 2.4 m ledge (%s)" % [landed[60.0]])
+	check(not landed[80.0][1] and landed[80.0][0] < 0.1, "but not on a 5 m one (%s)" % [landed[80.0]])
+
+	var spent := []
+	var covered := []
+	for z: float in [0.0, 180.0]:
+		_reset(Vector3(0, 0, z))
+		await _steps(5)
+		await _steps(1, NORTH, Config.B_DASH)
+		spent.append(100.0 - _state.breath)
+		await _steps(11, NORTH)
+		covered.append(z - _state.pos.z)
+	check(spent[1] < spent[0] * 0.7 and covered[1] > covered[0] * 1.2, "Frost Dash is cheaper and longer on ice (%s, %s)" % [spent, covered])
+
+	_reset(Vector3.ZERO)
+	await _steps(5)
+	var cast := await _steps(1, Vector2.ZERO, Config.B_BLOOM)
+	check(cast & PlayerMotor.FX_BLOOM != 0 and _state.breath < 71.0, "Ice Bloom costs breath")
+	await _steps(1)
+	check(await _steps(1, Vector2.ZERO, Config.B_VEIL) & PlayerMotor.FX_VEIL == 0, "two spells can't be cast at once")
+	await _steps(PlayerMotor.CAST_TICKS)
+	check(await _steps(1, Vector2.ZERO, Config.B_VEIL) & PlayerMotor.FX_VEIL != 0, "the next one can, a moment later")
+	_state.breath = 5.0
+	await _steps(PlayerMotor.CAST_TICKS + 1)
+	_state.breath = 5.0
+	check(await _steps(1, Vector2.ZERO, Config.B_BLOOM) & PlayerMotor.FX_BLOOM == 0, "no breath, no spell")
+
+	_reset(Vector3(0, 0, 80))
+	_state.mount = PlayerMotor.ELK
+	_state.facing = PI
+	await _steps(5)
+	await _steps(150, NORTH, Config.B_SPRINT)
+	near(_flat_speed(), PlayerMotor.ELK_GALLOP, 0.3, "the elk's gallop")
+	var before := _state.pos.y
+	await _steps(1, NORTH, Config.B_SPRINT | Config.B_JUMP)
+	await _steps(20, NORTH, Config.B_SPRINT)
+	check(_state.pos.y > before + 1.5, "it jumps higher than anyone on foot (%.2f)" % _state.pos.y)
+	var fx := await _steps(1, NORTH, Config.B_SLIDE)
+	check(fx & PlayerMotor.FX_DISMOUNT != 0 and _state.mount == 0, "and lets you down")
+
+	_reset(Vector3.ZERO)
+	_state.mount = PlayerMotor.OWL
+	await _steps(5)
+	await _steps(1, NORTH, Config.B_JUMP)
+	check(_state.flying, "the owl takes off")
+	await _steps(240, NORTH, Config.B_JUMP, 0.0, 0.1)
+	var height := _state.pos.y
+	check(height > 25.0, "climbs under its own power (%.0f m)" % height)
+	await _steps(180, NORTH, 0, 0.0, -0.12)
+	check(absf(_state.pos.y - height) < 14.0, "holds its height without beating (%.0f to %.0f m)" % [height, _state.pos.y])
+	await _steps(1, NORTH, Config.B_SLIDE)
+	await _steps(2)
+	await _steps(1, NORTH, Config.B_WINGS)
+	check(_state.mount == 0 and _state.flying, "letting go of it, the glider opens")
+
+	_reset(Vector3(0, 20, 0))
+	_state.flying = true
+	_state.vel = Vector3(0, 0, -13)
+	PlayerMotor.moving_air = [[Vector3(0, 0, 0), 200.0, 60.0]]
+	await _steps(120)
+	check(_state.pos.y > 22.0, "the air behind a manta carries a glider up (%.1f)" % _state.pos.y)
+	PlayerMotor.moving_air = []
 
 
 # --- combat -------------------------------------------------------------------------------------------------------

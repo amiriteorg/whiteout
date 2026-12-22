@@ -1,0 +1,412 @@
+extends SceneTree
+## The ancient wilds on the host: minds, mounts, spells, seals, memories, secrets, and how the Still Ones hunt.
+##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/wilds.gd
+## Runs in the real valley. What a layout doesn't have (seals before version 3) is stood in for beside the spawn.
+
+var failures := 0
+var checks := 0
+var room: Room
+var seat: Room.Seat
+var other: Room.Seat
+var heard := {}  # event name -> Array of events
+var texts: Array[Dictionary] = []
+var _seq := {}
+var _open := Vector3.ZERO  # flat open ground
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+	print("  ok   " if ok else " FAIL  ", what)
+
+
+func _run() -> void:
+	room = _room(77)
+	if room.case == null:
+		print("FAIL no world or no case")
+		quit(1)
+		return
+	_same_seed()
+	seat = room.join("One", "", 0).seat
+	other = room.join("Two", "", 1).seat
+	room.send.connect(_on_send)
+	await _ticks(5)
+	_open = _find_open()
+	check(_open != Vector3.INF, "there is open ground to test on")
+	for h in room.hostiles:
+		h.queue_free()
+	room.hostiles.clear()
+	await _herd()
+	await _elk()
+	await _bloom_and_veil()
+	await _seal()
+	await _memory_and_secret()
+	await _residents()
+	await _protectors()
+	await _hunt()
+	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
+	quit(1 if failures else 0)
+
+
+func _room(with_seed: int) -> Room:
+	var r := Room.new()
+	r.valley_seed = with_seed
+	r.case_path = ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json")
+	root.add_child(r)
+	return r
+
+
+## The same seed is the same valley, another seed is another one, and none of it touches the story.
+func _same_seed() -> void:
+	var shape := func(r: Room) -> String: return str(r.animals.map(func(a: Animal) -> Array: return [a.kind, a.pos.snappedf(0.1)]))
+	var first: String = shape.call(room)
+	var goal := JSON.stringify(room.case.objective())
+	room.valley_seed = 78
+	room._populate()
+	var second: String = shape.call(room)
+	check(JSON.stringify(room.case.objective()) == goal, "the story is the same in every valley")
+	room.valley_seed = 77
+	room._populate()
+	check(shape.call(room) == first, "a seed always makes the same valley")
+	check(first != second, "and another seed makes another")
+
+
+func _find_open() -> Vector3:
+	var space := room.get_world_3d().direct_space_state
+	for ring in range(1, 14):
+		for k in 16:
+			var at: Vector3 = room.world.landmarks.lake + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 16.0) * ring * 6.0
+			var ground := room._ground(at + Vector3.UP * 20.0, 60.0)
+			if ground == Vector3.INF:
+				continue
+			var ok := true
+			for j in 12:
+				for reach: float in [6.0, 14.0, 22.0]:
+					var side := ground + Vector3.FORWARD.rotated(Vector3.UP, j * TAU / 12.0) * reach
+					var g := room._ground(side + Vector3.UP * 5.0, 12.0)
+					ok = ok and g != Vector3.INF and absf(g.y - ground.y) < 0.8
+				ok = ok and space.intersect_ray(PhysicsRayQueryParameters3D.create(ground + Vector3.UP, ground + Vector3.UP
+					+ Vector3.FORWARD.rotated(Vector3.UP, j * TAU / 12.0) * 22.0, Config.LAYER_WORLD)).is_empty()
+			if ok:
+				return ground
+	return Vector3.INF
+
+
+func _put(s: Room.Seat, at: Vector3, yaw := 0.0) -> void:
+	s.motor = PlayerMotor.MotorState.new()
+	s.motor.pos = at + Vector3.UP * 0.05
+	s.yaw = yaw
+	s.motor.facing = yaw + PI
+	s.hp = Config.MAX_HP
+	s.downed_until = 0
+
+
+func _ticks(n: int, move := Vector2.ZERO, buttons := 0, who: Room.Seat = null) -> void:
+	for i in n:
+		if who == null:
+			who = seat
+		if who != null:
+			_seq[who.id] = _seq.get(who.id, 0) + 1
+			room.commands(who, [[_seq[who.id], move, who.yaw, who.pitch, buttons]], room.tick)
+		await physics_frame
+
+
+func _on_send(s: Room.Seat, text: String) -> void:
+	var m := Protocol.parse_server(text)
+	m["to"] = s.id
+	texts.append(m)
+	if m.t == "ev" and s == seat:
+		for e: Array in m.e:
+			heard.get_or_add(e[0], []).append(e)
+
+
+func _act(s: Room.Seat, target: String, action: String, arg := "") -> String:
+	texts.clear()
+	room.act(s, 1, target, action, arg)
+	for m in texts:
+		if m.t == "res":
+			return m.code
+	return "?"
+
+
+func _add_spirit(kind: String, at: Vector3, yaw := 0.0) -> Spirit:
+	var spirit := Spirit.new(900 + room.animals.size(), kind, [at.x, at.y, at.z, 0.0, yaw], room.rng)
+	spirit.pos = at
+	spirit.home = at
+	room.animals.append(spirit)
+	return spirit
+
+
+func _forward(yaw: float) -> Vector3:
+	return Vector3.FORWARD.rotated(Vector3.UP, yaw)
+
+
+# --- wildlife -----------------------------------------------------------------------------------------------------
+
+func _herd() -> void:
+	room.animals.clear()
+	for k in 5:
+		var a := Animal.new(500 + k, "reindeer", [_open.x, _open.y, _open.z, 5.0], room.rng)
+		a.pos = room._ground(_open + Vector3(k * 1.6 - 3.0, 4, -2), 10.0)
+		a.home = _open
+		room.animals.append(a)
+	_put(seat, _open + _forward(0) * -34.0)
+	_put(other, _open + Vector3.UP * 0.1 + _forward(0) * -36.0)
+	await _ticks(120)
+	var before: Vector3 = _middle()
+	room.noise.append([seat.motor.pos, room.tick + 30])
+	await _ticks(180)
+	var fled := _middle().distance_to(before)
+	check(fled > 8.0, "a shot sends the herd running, together (%.0f m)" % fled)
+	check(room.animals.all(func(a: Animal) -> bool: return a.pos.distance_to(_middle()) < 26.0), "and it stays a herd")
+	check(room.animals.all(func(a: Animal) -> bool: return absf(a.pos.y - room._ground(a.pos + Vector3.UP * 1.5, 6.0).y) < 0.5), "with its hooves on the ground")
+
+
+func _middle() -> Vector3:
+	var sum := Vector3.ZERO
+	for a in room.animals:
+		sum += a.pos
+	return sum / room.animals.size()
+
+
+func _elk() -> void:
+	room.animals.clear()
+	_put(other, _open + _forward(0) * -60.0)
+	var elk := _add_spirit("elk", _open + _forward(0) * 6.0)
+	_put(seat, _open)
+	check(_act(seat, str(elk.id), "ride") == "range", "an elk can't be mounted from afar")
+	_put(seat, elk.pos + Vector3(2.0, 0, 0))
+	check(_act(seat, str(elk.id), "ride") == "wary", "nor before it knows you")
+	await _ticks(240)
+	elk.pos = _open + _forward(0) * 11.0
+	elk.fear = 0.0
+	_put(seat, _open)
+	while seat.motor.pos.distance_to(elk.pos) > 3.0 and room.tick < 5000 and elk.pos.distance_to(_open) < 25.0:
+		var to := elk.pos - seat.motor.pos
+		seat.yaw = atan2(-to.x, -to.z)
+		await _ticks(1, Vector2(0, -1), Config.B_WALK)
+	await _ticks(30)
+	check(elk.state == Animal.State.BOW, "walk up slowly and it bows (%s, trust %.2f)" % [Animal.State.keys()[elk.state], elk._trust(seat.id)])
+	check(_act(seat, str(elk.id), "ride") == "" and seat.motor.mount == PlayerMotor.ELK, "then it carries you")
+	check(_act(other, str(elk.id), "ride") != "", "one rider at a time")
+	seat.yaw = 0.0
+	var from := seat.motor.pos
+	await _ticks(130, Vector2(0, -1), Config.B_SPRINT)
+	check(from.distance_to(seat.motor.pos) > 8.0 and elk.pos.distance_to(seat.motor.pos) < 1.0, "and it goes where you go (%.0f m)" % from.distance_to(seat.motor.pos))
+	await _ticks(1, Vector2.ZERO, Config.B_SLIDE)
+	await _ticks(2)
+	check(seat.motor.mount == 0 and elk.rider < 0 and elk.state != Animal.State.RIDDEN, "getting off frees it")
+	elk.mount_by(seat.id)
+	seat.steed = elk
+	seat.motor.mount = PlayerMotor.ELK
+	room._hurt(seat, 9999)
+	check(elk.rider < 0 and seat.motor.mount == 0, "being struck down frees it too")
+	_put(seat, _open)
+
+
+# --- spells -------------------------------------------------------------------------------------------------------
+
+func _bloom_and_veil() -> void:
+	room.animals.clear()
+	_put(seat, _open)
+	await _ticks(5)
+	heard.clear()
+	await _ticks(1, Vector2.ZERO, Config.B_BLOOM)
+	await _ticks(3)
+	check(room.blooms.size() == 1 and heard.has("bloom"), "Ice Bloom grows a wall")
+	var eye := seat.motor.pos + Vector3.UP
+	var ray := PhysicsRayQueryParameters3D.create(eye, eye + _forward(0) * 8.0, Config.LAYER_WORLD)
+	check(not room.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(), "that stops what comes at you")
+	check(JSON.parse_string(room.welcome(seat)).blooms.size() == 1, "someone who joins now sees it")
+	await _ticks(Room.BLOOM_TIME)
+	check(room.blooms.is_empty() and room.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(), "and it melts")
+	_put(seat, _open)
+	await _ticks(5)
+	await _ticks(1, Vector2.ZERO, Config.B_VEIL)
+	await _ticks(2)
+	check(seat.hidden, "White Veil hides you")
+	await _ticks(110, Vector2(0, -1), Config.B_SPRINT)
+	check(not seat.hidden, "only while you stay in it")
+	await _ticks(Room.VEIL_TIME)
+	check(room.veils.is_empty(), "and it blows away")
+
+
+# --- seals, memories, secrets ----------------------------------------------------------------------------------------
+
+func _seal() -> void:
+	room.animals.clear()
+	var at := _open + _forward(0) * 8.0
+	var made_up := not room.world.seals.has("sanctuary")
+	var kept: Dictionary = room.world.seals.get("sanctuary", {})
+	room.world.seals["sanctuary"] = {"pos": at, "yaw": 0.0, "node": Node3D.new(), "open": 0.0}
+	_put(seat, _open, PI)
+	check(_act(seat, "sanctuary", "thread") == "range", "a thread needs you to look at the seal")
+	seat.yaw = 0.0
+	check(_act(seat, "nowhere", "thread") == "range", "an invented seal can't be threaded")
+	var guardian := _add_spirit("guardian", at + Vector3(3, 0, 0))
+	guardian.awake = true
+	guardian.angry = 1000.0
+	guardian.post = guardian.pos
+	check(_act(seat, "sanctuary", "thread") == "", "Aurora Thread takes hold")
+	await _ticks(60)
+	check(room.threads.get("sanctuary", 0.0) == 0.0, "but not while the guardian stands before it")
+	room.animals.clear()
+	heard.clear()
+	await _ticks(60)
+	var alone: float = room.threads.get("sanctuary", 0.0)
+	_put(other, _open + Vector3(1.5, 0, 0))
+	check(_act(other, "sanctuary", "thread") == "", "a second person can join in")
+	await _ticks(60)
+	var both: float = room.threads.get("sanctuary", 0.0) - alone
+	check(both > alone * 1.7, "and two are twice as fast (%.2f, then %.2f a second)" % [alone, both])
+	await _ticks(200)
+	check(room.opened.has("sanctuary") and heard.has("opened") and seat.thread == "", "the seal opens")
+	check("sanctuary" in JSON.parse_string(room.welcome(seat)).seals, "and stays open for those who come later")
+	(room.world.seals.sanctuary.node as Node).free()
+	room.opened.clear()
+	if made_up:
+		room.world.seals.erase("sanctuary")
+	else:
+		room.world.seals["sanctuary"] = kept
+	_put(other, _open + _forward(0) * -60.0)
+
+
+func _memory_and_secret() -> void:
+	var memories: Dictionary = room.world.memories
+	room.world.memories = {"woods": [[_open.x, _open.y, _open.z], [_open.x + 12.0, _open.y, _open.z]]}
+	_put(seat, _open)
+	seat.sight_ready = 0
+	heard.clear()
+	check(_act(seat, "", "sight") == "", "Echo Sight can be used")
+	await _ticks(3)
+	check(heard.has("echo") and heard.echo[0][1] == "woods" and not heard.echo[0][2].is_empty(), "where something happened, it shows")
+	var shown := JSON.stringify(heard.get("echo", [])).to_lower()
+	var named := ["mira", "ivar", "runa", "soren", "killer", "murder"].filter(func(w: String) -> bool: return shown.contains(w))
+	check(named.is_empty(), "without naming anybody (%s)" % [named])
+	room.world.memories = memories
+
+	room.secrets.assign([{"pos": _open + _forward(0) * 40.0, "title": "T", "text": "only for the finder", "found": false}])
+	var fox := _add_spirit("ribbon_fox", _open)
+	fox.wait = 0.0
+	await _ticks(60)
+	check(fox.shown() and fox.secret == 0, "a Ribbon Fox turns up near something nobody has found")
+	var start := fox.pos.distance_to(room.secrets[0].pos)
+	texts.clear()
+	for i in 14:
+		var to := fox.pos - seat.motor.pos
+		seat.yaw = atan2(-to.x, -to.z)
+		await _ticks(30, Vector2(0, -1))
+	check(fox.pos.distance_to(room.secrets[0].pos) < start - 12.0 or not fox.shown(), "and leads whoever follows it there")
+	_put(seat, room.secrets[0].pos)
+	await _ticks(15)
+	check(room.secrets[0].found, "standing on it finds it")
+	var got := texts.filter(func(m: Dictionary) -> bool: return m.t == "read")
+	check(got.size() == 1 and got[0].to == seat.id, "and only the finder reads it")
+	room.animals.clear()
+	room.secrets.clear()
+
+
+# --- people -------------------------------------------------------------------------------------------------------
+
+func _residents() -> void:
+	check(room.residents.size() == 4, "four people live here")
+	var r: Resident = room.residents[0]
+	_put(seat, r.post + Vector3(40, 0, 0))
+	_put(other, r.post + Vector3(42, 0, 0))
+	var far := 0.0
+	var strolled := false
+	for i in 90:
+		await _ticks(30)
+		far = maxf(far, r.pos.distance_to(r.post))
+		strolled = strolled or r.act == Resident.Act.STROLL
+	check(strolled and far > 0.6, "left alone, they move about (%.1f m)" % far)
+	check(far < Resident.TETHER + 0.8, "but keep near their post")
+	var stand := WorldBuilder.points([room.world.spots[r.key]])[0]
+	for x in room.residents:
+		x.pos = x.post
+	for i in 24:
+		var at := stand + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 24.0) * 1.6
+		var ground := room._ground(at + Vector3.UP * 1.5, 3.0)
+		if ground != Vector3.INF and WorldBuilder.can_reach(room.get_world_3d().direct_space_state, ground, stand, Room.INTERACT_RANGE):
+			_put(seat, ground)
+			break
+	check(_act(seat, r.key, "talk") == "" and r.act == Resident.Act.TALK, "spoken to, they turn to you")
+	room.noise.append([r.pos + Vector3(10, 0, 0), room.tick + 30])
+	await _ticks(12)
+	check(r.act == Resident.Act.FLINCH, "and a shot makes them flinch")
+
+
+# --- those on your side, and those that aren't --------------------------------------------------------------------
+
+func _still_one(kind: String, at: Vector3) -> Hostile:
+	var h := Hostile.create(700 + room.hostiles.size(), kind, room._ground(at + Vector3.UP * 3.0, 9.0), 0.0)
+	room.add_child(h)
+	room.hostiles.append(h)
+	return h
+
+
+func _protectors() -> void:
+	room.animals.clear()
+	_put(seat, _open)
+	_put(other, _open + _forward(0) * -80.0)
+	var h := _still_one("sentinel", _open + _forward(0) * 16.0)
+	h.state = Hostile.State.AWAKE
+	h.target_id = seat.id
+	var wolf := _add_spirit("spirit_wolf", _open)
+	wolf.wait = 0.0
+	heard.clear()
+	await _ticks(20)
+	check(wolf.shown() and heard.has("howl"), "a Wolf Spirit comes when a Still One hunts you")
+	room.animals.clear()
+	var guardian := _add_spirit("guardian", _open + _forward(0) * 9.0)
+	guardian.awake = true
+	guardian.angry = 20.0
+	h.global_position = room._ground(guardian.pos + Vector3(3, 3, 0), 9.0)
+	h.state = Hostile.State.AWAKE
+	await _ticks(12)
+	check(h.state == Hostile.State.DOWN, "the Stone Guardian strikes a Still One down")
+	h.queue_free()
+	room.hostiles.clear()
+	room.animals.clear()
+
+
+func _hunt() -> void:
+	_put(seat, _open)
+	_put(other, _open + _forward(0) * -80.0)
+	var pack: Array[Hostile] = []
+	for k in 4:
+		var h := _still_one("sentinel", _open + _forward(0.5 * k - 0.75) * 13.0)
+		h.state = Hostile.State.AWAKE
+		h.target_id = seat.id
+		pack.append(h)
+	var most := 0
+	var struck := false
+	for i in 600:
+		await _ticks(1)
+		seat.hp = Config.MAX_HP
+		var busy := pack.filter(func(h: Hostile) -> bool: return h.state in [Hostile.State.WINDUP, Hostile.State.STRIKE]).size()
+		most = maxi(most, busy)
+		struck = struck or busy > 0
+	check(struck and most <= Hostile.PACK, "they take turns: at most %d of 4 strike at once (%d)" % [Hostile.PACK, most])
+	# Out of sight they go and look where they last saw you, instead of knowing.
+	for h in pack.slice(1):
+		h.queue_free()
+	room.hostiles.assign([pack[0]])
+	var one := pack[0]
+	one.global_position = room._ground(_open + _forward(0) * 14.0 + Vector3.UP * 3.0, 9.0)
+	one.state = Hostile.State.AWAKE
+	one.target_id = seat.id
+	_put(seat, _open)
+	await _ticks(20)
+	room.veils.append({"pos": _open, "until": room.tick + 1200})
+	var searched := false
+	for i in 500:
+		await _ticks(1)
+		searched = searched or one.state == Hostile.State.SEARCH
+	check(searched, "hidden, you are searched for (%s)" % Hostile.State.keys()[one.state])
+	check(seat.hp == Config.MAX_HP, "and not found")

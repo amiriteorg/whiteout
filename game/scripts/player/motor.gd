@@ -39,6 +39,32 @@ const COST_AIR_JUMP := 16.0
 const COST_DASH := 20.0
 const COST_FLAP := 13.0
 const COST_WINDRUN := 11.0 * Config.DT
+const COST_BLOOM := 30.0
+const COST_VEIL := 38.0
+const CAST_TICKS := 45  # nothing else can be cast for this long
+
+const ICE_DASH := 1.3  # Frost Dash: ice makes the burst faster and cheaper
+const ICE_DASH_COST := 0.6
+
+# Snowstep: the jump in the air bends toward a ledge just out of reach.
+const LEDGE_REACH := 3.4
+const LEDGE_UP := 3.1
+
+# Mounts
+const NO_MOUNT := 0
+const ELK := 1
+const OWL := 2
+const ELK_WALK := 4.0
+const ELK_RUN := 11.0
+const ELK_GALLOP := 15.5
+const ELK_ACCEL := 11.0
+const ELK_BRAKE := 16.0
+const ELK_TURN := 2.6  # rad/s at a gallop; tighter when slow
+const ELK_JUMP := 9.6
+const OWL_CRUISE := 17.0
+const OWL_MAX := 38.0
+const OWL_BEAT_LIFT := 8.0
+const OWL_BEAT_EVERY := 26  # ticks between wing beats while climbing
 
 const AIR_JUMP_SPEED := 7.4
 const DASH_SPEED := 19.0
@@ -67,9 +93,15 @@ const FX_FLAP := 16
 const FX_LAND := 32
 const FX_LAND_HARD := 64
 const FX_SLIDE := 128
+const FX_BLOOM := 256
+const FX_VEIL := 512
+const FX_LEDGE := 1024
+const FX_DISMOUNT := 2048
 
 ## Columns of rising air: [centre at the base, radius, height]. Set once by the world builder on both sides.
 static var updrafts: Array[Array] = []
+## The same, for air that moves: it rises under the Sky Mantas. Both sides refresh it before stepping.
+static var moving_air: Array[Array] = []
 
 
 class MotorState:
@@ -88,6 +120,8 @@ class MotorState:
 	var flying := false
 	var windrun := false
 	var lift := 0.0
+	var mount := NO_MOUNT
+	var cast := 0  # ticks until the next spell
 
 	func pack() -> Array:
 		return [
@@ -95,7 +129,7 @@ class MotorState:
 			snappedf(vel.x, 0.0001), snappedf(vel.y, 0.0001), snappedf(vel.z, 0.0001),
 			snappedf(facing, 0.001),
 			int(grounded) | int(on_ice) << 1 | int(sliding) << 2 | int(flying) << 3 | int(windrun) << 4,
-			coyote, jump_buffer, held, snappedf(breath, 0.001), air_jumps, dash, snappedf(lift, 0.0001),
+			coyote, jump_buffer, held, snappedf(breath, 0.001), air_jumps, dash, snappedf(lift, 0.0001), mount, cast,
 		]
 
 	static func unpack(a: Array) -> MotorState:
@@ -116,6 +150,8 @@ class MotorState:
 		s.air_jumps = int(a[12])
 		s.dash = int(a[13])
 		s.lift = a[14]
+		s.mount = int(a[15])
+		s.cast = int(a[16])
 		return s
 
 	func copy() -> MotorState:
@@ -123,7 +159,7 @@ class MotorState:
 
 	func differs(o: MotorState) -> bool:
 		return pos.distance_squared_to(o.pos) > 0.0004 or vel.distance_squared_to(o.vel) > 0.01 \
-			or sliding != o.sliding or grounded != o.grounded or flying != o.flying or dash != o.dash \
+			or sliding != o.sliding or grounded != o.grounded or flying != o.flying or dash != o.dash or mount != o.mount \
 			or absf(breath - o.breath) > 0.5
 
 
@@ -162,10 +198,23 @@ static func step(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float
 	s.coyote = GRACE_TICKS if s.grounded else maxi(s.coyote - 1, 0)
 	if s.dash < 0:
 		s.dash += 1
+	s.cast = maxi(s.cast - 1, 0)
 	if s.grounded:
 		s.air_jumps = 1
 	if not s.windrun:
 		s.breath = minf(s.breath + (BREATH_GROUND if s.grounded else BREATH_AIR), BREATH_MAX)
+
+	if s.cast == 0:
+		if pressed & Config.B_BLOOM and s.breath >= COST_BLOOM:
+			s.breath -= COST_BLOOM
+			s.cast = CAST_TICKS
+			fx |= FX_BLOOM
+		elif pressed & Config.B_VEIL and s.breath >= COST_VEIL:
+			s.breath -= COST_VEIL
+			s.cast = CAST_TICKS
+			fx |= FX_VEIL
+	if s.mount != NO_MOUNT:
+		return fx | _ride(body, s, move, wish, yaw, pitch, pressed, buttons, was_grounded, fall_speed)
 
 	if pressed & Config.B_WINGS:
 		if s.flying:
@@ -203,13 +252,17 @@ static func step(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float
 				var redirected := wish.normalized() * maxf(carried, RUN)
 				s.vel.x = redirected.x
 				s.vel.z = redirected.z
+				if _snowstep(body, s, wish.normalized()):
+					fx |= FX_LEDGE
 			fx |= FX_AIR_JUMP
 		elif pressed & Config.B_JUMP and s.air_jumps == 0:
 			s.jump_buffer = 0
 			fx |= _open_wings(s)
 
-	if pressed & Config.B_DASH and s.dash == 0 and s.breath >= COST_DASH:
-		s.breath -= COST_DASH
+	var frost := s.on_ice and s.grounded
+	var dash_cost := COST_DASH * (ICE_DASH_COST if frost else 1.0)
+	if pressed & Config.B_DASH and s.dash == 0 and s.breath >= dash_cost:
+		s.breath -= dash_cost
 		s.sliding = false
 		fx |= FX_DASH
 		if s.flying:
@@ -218,7 +271,7 @@ static func step(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float
 		else:
 			s.dash = DASH_TICKS
 			var dir := wish.normalized() if wish.length_squared() > 0.04 else Vector3.FORWARD.rotated(Vector3.UP, yaw)
-			s.vel = dir * DASH_SPEED
+			s.vel = dir * DASH_SPEED * (ICE_DASH if frost else 1.0)
 
 	if s.flying:
 		_fly(s, move, yaw, pitch)
@@ -228,7 +281,7 @@ static func step(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float
 		if s.dash == 0:
 			s.dash = -DASH_COOLDOWN
 			s.windrun = move.length() > 0.6
-			var flat := Vector3(s.vel.x, 0.0, s.vel.z).limit_length(WINDRUN)
+			var flat := Vector3(s.vel.x, 0.0, s.vel.z).limit_length(WINDRUN * (ICE_DASH if s.on_ice else 1.0))
 			s.vel = Vector3(flat.x, s.vel.y, flat.z)
 	else:
 		fx |= _walk(body, s, wish, move.length(), pressed, buttons)
@@ -256,6 +309,140 @@ static func step(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float
 	return fx
 
 
+## Looks for a ledge in the way that the jump alone would miss, and gives exactly the push that lands on it.
+static func _snowstep(body: CharacterBody3D, s: MotorState, dir: Vector3) -> bool:
+	var space := body.get_world_3d().direct_space_state
+	for reach: float in [0.8, 1.6, 2.5, LEDGE_REACH]:
+		var above := s.pos + dir * reach + Vector3.UP * (LEDGE_UP + 0.5)
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(s.pos + Vector3.UP * 1.0, s.pos + Vector3.UP * (LEDGE_UP + 0.5), Config.LAYER_WORLD)).is_empty():
+			return false  # something overhead
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(above, above + Vector3.DOWN * LEDGE_UP, Config.LAYER_WORLD))
+		if hit.is_empty() or hit.normal.y < cos(FLOOR_ANGLE):
+			continue
+		var rise: float = hit.position.y - s.pos.y
+		if rise < 1.1:
+			continue  # an ordinary jump reaches this
+		s.vel.y = sqrt(2.0 * GRAVITY * (rise + 0.35))
+		var along := maxf(reach / (s.vel.y / GRAVITY) * 1.15, 2.2)
+		s.vel.x = dir.x * along
+		s.vel.z = dir.z * along
+		return true
+	return false
+
+
+static func dismount(s: MotorState) -> void:
+	s.mount = NO_MOUNT
+	s.air_jumps = 1
+	s.windrun = false
+	if s.flying:
+		s.flying = false
+		s.vel.y = maxf(s.vel.y, 0.0) + 5.0  # push off, then the glider is one press away
+		s.lift = 0.0
+
+
+static func _ride(body: CharacterBody3D, s: MotorState, move: Vector2, wish: Vector3, yaw: float, pitch: float, pressed: int, buttons: int,
+		was_grounded: bool, fall_speed: float) -> int:
+	var fx := 0
+	if pressed & Config.B_SLIDE:
+		dismount(s)
+		return FX_DISMOUNT
+	var leaving := false
+	if s.mount == OWL and s.flying:
+		_fly_owl(s, move, yaw, pitch, buttons)
+		if s.dash == 0 and buttons & (Config.B_JUMP | Config.B_SPRINT):
+			s.dash = -OWL_BEAT_EVERY
+			s.lift = minf(maxf(s.lift, 0.0) + (OWL_BEAT_LIFT if buttons & Config.B_JUMP else 2.0), LIFT_MAX)
+			fx |= FX_FLAP
+	elif s.mount == OWL:
+		s.vel.x = move_toward(s.vel.x, wish.x * WALK, SNOW_ACCEL * Config.DT)
+		s.vel.z = move_toward(s.vel.z, wish.z * WALK, SNOW_ACCEL * Config.DT)
+		s.vel.y = maxf(s.vel.y - GRAVITY * Config.DT, FALL_LIMIT)
+		if s.jump_buffer > 0 or not s.grounded and s.vel.y < -4.0:
+			s.jump_buffer = 0
+			s.flying = true
+			s.lift = LIFT_MAX
+			s.vel = Vector3.FORWARD.rotated(Vector3.UP, yaw) * maxf(Vector2(s.vel.x, s.vel.z).length(), 8.0)
+			s.dash = -OWL_BEAT_EVERY
+			leaving = true
+			fx |= FX_WINGS | FX_FLAP
+	else:
+		var flat := Vector3(s.vel.x, 0.0, s.vel.z)
+		var speed := flat.length()
+		var heading := Vector3(sin(s.facing), 0.0, cos(s.facing))
+		var top := (ELK_GALLOP if buttons & Config.B_SPRINT else ELK_RUN if move.length() > 0.6 else ELK_WALK) * minf(move.length() * 1.2, 1.0)
+		if buttons & Config.B_AIM:
+			top = minf(top, ELK_RUN)
+		if s.grounded:
+			if wish.length_squared() > 0.04:
+				var angle := heading.signed_angle_to(wish.normalized(), Vector3.UP)
+				var limit := lerpf(6.0, ELK_TURN, clampf(speed / ELK_GALLOP, 0.0, 1.0)) * Config.DT
+				s.facing = wrapf(s.facing + clampf(angle, -limit, limit), -PI, PI)
+				heading = Vector3(sin(s.facing), 0.0, cos(s.facing))
+				if absf(angle) > 2.0:
+					top = 0.0  # turns on the spot instead of sliding backwards
+			speed = move_toward(speed, top, (ELK_ACCEL if top > speed else ELK_BRAKE) * Config.DT)
+			flat = heading * speed
+		s.vel.x = flat.x
+		s.vel.z = flat.z
+		if s.jump_buffer > 0 and s.coyote > 0:
+			s.jump_buffer = 0
+			s.coyote = 0
+			s.vel.y = ELK_JUMP
+			leaving = true
+			fx |= FX_JUMP
+		else:
+			s.vel.y = maxf((minf(s.vel.y, 0.0) if s.grounded else s.vel.y) - GRAVITY * Config.DT, FALL_LIMIT)
+	_move(body, s, leaving or s.vel.y > 0.5)
+	if s.grounded and not was_grounded:
+		fx |= FX_LAND_HARD if fall_speed > 13.0 else FX_LAND
+		s.flying = false
+		s.lift = 0.0
+	if s.mount == OWL:
+		var flat_vel := Vector3(s.vel.x, 0.0, s.vel.z)
+		if flat_vel.length_squared() > 0.09:
+			s.facing = rotate_toward(s.facing, atan2(flat_vel.x, flat_vel.z), TURN_RATE * Config.DT)
+	return fx
+
+
+## The owl holds height by itself, climbs when asked and stoops like a stone when you look down.
+static func _fly_owl(s: MotorState, move: Vector2, yaw: float, pitch: float, buttons: int) -> void:
+	var air := s.vel - Vector3.UP * s.lift
+	var heading := air.normalized() if air.length() > 1.0 else Aim.direction(yaw, pitch)
+	var speed := clampf(air.length(), FLY_MIN, OWL_MAX)
+	var goal := Aim.direction(yaw - move.x * 0.85, clampf(pitch + 0.12, -1.15, 0.6))
+	heading = _steer(heading, goal, FLY_TURN * 1.1 * Config.DT)
+	speed -= heading.y * FLY_GRAVITY * (1.5 if heading.y < 0.0 else 0.35) * Config.DT
+	var want := OWL_CRUISE * (1.35 if buttons & Config.B_SPRINT else 1.0)
+	if move.y > 0.3:
+		want = FLY_MIN
+	speed = move_toward(speed, want, (9.0 if move.y > 0.3 else 3.0) * Config.DT)
+	s.lift = move_toward(s.lift, _rising_air(s, 0.0), 6.0 * Config.DT)
+	if s.pos.y > CEILING * 1.6:
+		s.lift = minf(s.lift, -2.0)
+	s.vel = heading * clampf(speed, FLY_MIN, OWL_MAX) + Vector3.UP * s.lift
+
+
+## Turns round the vertical and tips up or down, never over the top: turning about must not lead through the ground.
+static func _steer(heading: Vector3, goal: Vector3, limit: float) -> Vector3:
+	var flat := Vector2(heading.x, heading.z)
+	var from := atan2(-heading.x, -heading.z) if flat.length_squared() > 0.0001 else atan2(-goal.x, -goal.z)
+	var turn := angle_difference(from, atan2(-goal.x, -goal.z))
+	var up := asin(clampf(heading.y, -1.0, 1.0))
+	var tip := asin(clampf(goal.y, -1.0, 1.0)) - up
+	var part := minf(limit / maxf(Vector2(turn * cos(up), tip).length(), 0.0001), 1.0)
+	return Aim.direction(from + turn * part, up + tip * part)
+
+
+static func _rising_air(s: MotorState, otherwise: float) -> float:
+	for columns: Array[Array] in [updrafts, moving_air]:
+		for u in columns:
+			var base: Vector3 = u[0]
+			if s.pos.y < base.y + u[2] and s.pos.y > base.y - 3.0 \
+					and Vector2(s.pos.x - base.x, s.pos.z - base.z).length() < u[1]:
+				return UPDRAFT_LIFT
+	return otherwise
+
+
 static func _open_wings(s: MotorState) -> int:
 	s.flying = true
 	s.sliding = false
@@ -277,9 +464,7 @@ static func _fly(s: MotorState, move: Vector2, yaw: float, pitch: float) -> void
 	var heading := _heading(s, yaw, pitch)
 	# The camera looks slightly down at rest, so level flight sits a little below the view centre.
 	var goal := Aim.direction(yaw - move.x * 0.75, clampf(pitch + 0.12, -1.1, 0.75))
-	var angle := heading.angle_to(goal)
-	if angle > 0.001:
-		heading = heading.slerp(goal, minf(FLY_TURN * Config.DT / angle, 1.0)).normalized()
+	heading = _steer(heading, goal, FLY_TURN * Config.DT)
 	speed -= heading.y * FLY_GRAVITY * Config.DT
 	speed = move_toward(speed, FLY_CRUISE, (2.2 if speed > FLY_CRUISE else 0.6) * Config.DT)
 	if move.y > 0.3:  # pull back to flare
@@ -288,11 +473,7 @@ static func _fly(s: MotorState, move: Vector2, yaw: float, pitch: float) -> void
 	var target_lift := 0.0
 	if speed < FLY_MIN + 1.5 and heading.y > -0.1:
 		target_lift = -5.0  # too slow to hold: mush downward until the nose drops
-	for u in updrafts:
-		var base: Vector3 = u[0]
-		if s.pos.y < base.y + u[2] and s.pos.y > base.y - 3.0 \
-				and Vector2(s.pos.x - base.x, s.pos.z - base.z).length() < u[1]:
-			target_lift = UPDRAFT_LIFT
+	target_lift = _rising_air(s, target_lift)
 	s.lift = move_toward(s.lift, target_lift, (13.0 if target_lift > s.lift else 5.0) * Config.DT)
 	if s.pos.y > CEILING:
 		s.lift = minf(s.lift, -2.0)
@@ -319,7 +500,7 @@ static func _walk(body: CharacterBody3D, s: MotorState, wish: Vector3, stick: fl
 	if s.sliding:
 		flat = _slide(body, s, flat, wish)
 	else:
-		flat = _run(s, flat, wish, WINDRUN if s.windrun else _target_speed(buttons, stick))
+		flat = _run(s, flat, wish, WINDRUN * (ICE_DASH if s.on_ice else 1.0) if s.windrun else _target_speed(buttons, stick))
 	s.vel.x = flat.x
 	s.vel.z = flat.z
 	return fx
