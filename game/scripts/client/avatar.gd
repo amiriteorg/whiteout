@@ -60,6 +60,10 @@ var footing: Footing
 var steed: Node3D  # what carries this person; has a bone `seat`
 var _seat: Array = []  # [skeleton, bone] of the steed
 var _hips := -1
+var _lamp: Node3D  # the lantern at the hip, made the first time it is lit
+var _flame: OmniLight3D
+var _swing := Vector2.ZERO
+var _swing_speed := Vector2.ZERO
 
 
 static func create(name_: String, armed: bool) -> Avatar:
@@ -317,6 +321,82 @@ func drive(delta: float, m: Dictionary) -> void:
 		for hand in _hands:
 			hand.visible = not m.downed
 	_steps(delta, speed, m.grounded and not m.sliding and not m.dash and m.mount == 0)
+
+
+## The lantern hangs from the belt and swings with every step; its light is what the night is seen by.
+func lantern(delta: float, on: bool, dark: float) -> void:
+	if _lamp == null:
+		if not on:
+			return
+		var belt := BoneAttachment3D.new()
+		skeleton.add_child(belt)
+		belt.bone_name = "hips"
+		_lamp = Node3D.new()
+		belt.add_child(_lamp)
+		_lamp.top_level = true
+		if ResourceLoader.exists(RIG % "lantern"):
+			var model: Node3D = (load(RIG % "lantern") as PackedScene).instantiate()
+			for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+				mesh.material_override = _material
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_lamp.add_child(model)
+		else:
+			_lamp.add_child(_plain_lantern())
+		_flame = OmniLight3D.new()
+		_flame.light_color = Color(1.0, 0.60, 0.27)
+		_flame.omni_range = 13.0
+		_flame.omni_attenuation = 1.15
+		_flame.light_specular = 0.0
+		_flame.light_energy = 0.0
+		_flame.distance_fade_enabled = true
+		_flame.distance_fade_begin = 80.0
+		_flame.distance_fade_length = 20.0
+		add_child(_flame)
+	_lamp.visible = on
+	_flame.visible = on
+	if not on:
+		_flame.light_energy = 0.0
+		return
+	var beside := global_basis.orthonormalized() * Vector3(0.30, 0, 0.06)
+	var hips := skeleton.global_transform * skeleton.get_bone_global_pose(_hips).origin
+	_swing_speed += (-_swing * 60.0 - _swing_speed * 2.6 - Vector2(_last_velocity.x, _last_velocity.z) * 0.8 + Vector2(sin(_stride * 7.0), 0) * _loco.length() * 1.2) * delta
+	_swing = (_swing + _swing_speed * delta).limit_length(0.7)
+	_lamp.global_transform = Transform3D(Basis.from_euler(Vector3(_swing.y, rotation.y, -_swing.x)), hips + beside + Vector3.UP * 0.02)
+	_flame.global_position = hips + beside * 2.2 + Vector3.UP * 0.35
+	var t := Time.get_ticks_msec() * 0.001 + float(get_instance_id() % 97)
+	_flame.light_energy = lerpf(_flame.light_energy, lerpf(0.10, 0.62, dark) * (1.0 + 0.05 * sin(t * 9.0) + 0.04 * sin(t * 23.0)), 1.0 - exp(-6.0 * delta))
+
+
+## Four panes in an iron frame, for as long as there is no better one.
+func _plain_lantern() -> Node3D:
+	var out := Node3D.new()
+	for part: Array in [[0.045, 0.055, 0.13, -0.145, Color(1.0, 0.72, 0.36, 0.0)], [0.02, 0.07, 0.05, -0.055, Color(0.03, 0.035, 0.045)], [0.07, 0.065, 0.02, -0.22, Color(0.03, 0.035, 0.045)]]:
+		var node := MeshInstance3D.new()
+		var tin := CylinderMesh.new()
+		tin.top_radius = part[0]
+		tin.bottom_radius = part[1]
+		tin.height = part[2]
+		tin.radial_segments = 6
+		tin.rings = 0
+		var tool := SurfaceTool.new()
+		tool.create_from(tin, 0)
+		var arrays := tool.commit_to_arrays()
+		var colours := PackedColorArray()
+		colours.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		colours.fill(part[4])
+		arrays[Mesh.ARRAY_COLOR] = colours
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		node.mesh = mesh
+		node.material_override = _material
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.position.y = part[3]
+		out.add_child(node)
+	return out
+
+
+func mouth() -> Vector3:
+	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("head")).origin + global_basis.orthonormalized() * Vector3(0, 0.05, 0.16)
 
 
 ## Puts the hips where the saddle is, turned the way the animal's back is turned.

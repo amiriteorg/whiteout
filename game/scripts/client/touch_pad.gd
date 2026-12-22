@@ -16,6 +16,7 @@ const BUTTONS := [
 	[&"swap", Vector2(-62, -296), 34.0, Config.B_SWAP],
 	[&"sight", Vector2(-62, -384), 34.0, 0],
 	[&"magic", Vector2(-158, -384), 36.0, 0],
+	[&"lantern", Vector2(-254, -384), 30.0, Config.B_LANTERN],
 ]
 const HOLD := 0.32  # seconds: a tap on the magic button is Ice Bloom, holding it is White Veil
 

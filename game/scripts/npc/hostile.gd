@@ -64,6 +64,7 @@ var timer := 0.0
 var throw_cooldown := 2.0
 var target_id := -1
 var awake := false
+static var shows := {}  # player id -> how well they can be seen: a lantern in the dark carries far, a squall hides everybody
 var observed := false
 var aimed_at := false  # someone's weapon is pointed at it
 var active := false
@@ -237,6 +238,7 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 					_face(target - global_position, 8.0)
 				if timer == 0.0:
 					_hit_in_leap = false
+					velocity = _ahead() * LEAP_SPEED  # at once: from the far end of its range it would otherwise fall short
 					_enter(State.LEAP, LEAP_TIME)
 		State.LEAP:
 			walk = _ahead() * LEAP_SPEED
@@ -502,7 +504,7 @@ func _look_for(targets: Dictionary) -> void:
 		target_id = -1
 	var best: float = spec.sight if not awake else LEASH
 	for pid: int in targets:
-		var distance: float = global_position.distance_to(targets[pid])
+		var distance: float = global_position.distance_to(targets[pid]) / float(shows.get(pid, 1.0))
 		if distance < best and home.distance_to(targets[pid]) < LEASH and _sees(targets[pid]):
 			target_id = pid
 			best = distance

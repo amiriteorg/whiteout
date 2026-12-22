@@ -341,6 +341,9 @@ func _on_welcome(m: Dictionary) -> void:
 	magic.reset()
 	battle.me = me
 	battle.reset(m.get("loose", []))
+	var wall: Array = m.get("squall", [])
+	if not wall.is_empty():
+		sky.squall(Vector2(wall[0], wall[1]), (float(m.tick) - float(wall[2])) * Config.DT)
 	for key: String in m.get("seals", []):
 		magic.open_seal(key, true)
 	for b: Array in m.get("blooms", []):
@@ -493,6 +496,9 @@ func _on_event(e: Array) -> void:
 			if Vector3(e[1], e[2], e[3]).distance_to(player.view_position) < 25.0:
 				rig.kick(0.35)
 				_buzz(35)
+		"squall":
+			sky.squall(Vector2(e[1], e[2]), (_server_tick - float(e[3])) * Config.DT)
+			sound.play("horn", player.view_position - Vector3(e[1], 0, e[2]) * 90.0, 14.0, 0.45)
 		"horn":
 			var h: Variant = creatures.hostiles.get(int(e[1]))
 			if h != null:
@@ -856,6 +862,8 @@ func _update_avatars(delta: float) -> void:
 			sound.play("draw" if player.weapon.id() == 2 else "thread", a.position + Vector3.UP, -8.0, 1.0 if player.weapon.id() == 2 else 1.8)
 		_drawing = player.weapon.drawn() > 0.0
 		_bleeding(me, a.position, hud.hp, m.who)
+		a.lantern(delta, states.has(me) and int(states[me][9]) >> 18 & 1 != 0, sky.darkness())
+		_breathe(a, delta, m.vel.length())
 		# Too close to a wall the camera would sit inside the player's own head.
 		a.visible = rig.camera.global_position.distance_to(a.position + Vector3.UP * 1.4) > 0.75
 	for id: int in tracks:
@@ -874,8 +882,23 @@ func _update_avatars(delta: float) -> void:
 			"windrun": bits & 256 != 0, "dash": bits & 512 != 0, "aiming": bits & 8 != 0, "downed": bits & 16 != 0, "pitch": now[2][1],
 			"weapon": now[2][3], "drawn": now[2][4], "turn": now[2][5], "guard": bits >> 17 & 1 != 0, "reload": bits & 64 != 0, "mount": bits >> 13 & 3,
 			"thread": bits >> 16 & 1 != 0})
+		a.lantern(delta, bits >> 18 & 1 != 0, sky.darkness())
+		_breathe(a, delta, now[2][0].length())
 		if bits & 1:
 			_bleeding(id, a.position, float(states[id][10]), Kit.by_model(a.character))
+
+
+var _breaths := {}
+
+
+## Warm breath in the cold: slow when standing, quick after a run.
+func _breathe(a: Avatar, delta: float, speed: float) -> void:
+	var left: float = _breaths.get(a, 1.0) - delta * (1.0 + speed * 0.22)
+	if left <= 0.0:
+		left = 3.4
+		if a.visible and a.position.distance_to(rig.camera.global_position) < 14.0:
+			fx.puff(a.mouth(), 4, 0.35, 0.07, Color(1, 1, 1, 0.32), 0.4, 0.02, 1.1)
+	_breaths[a] = left
 
 
 ## Puts the animal under its rider, or takes it away again.
@@ -1254,6 +1277,7 @@ func _on_quality(level: int) -> void:
 	fx.detail = [1.0, 0.8, 0.6, 0.5, 0.4, 0.3][level]
 	Footing.reach = [34.0, 26.0, 18.0, 12.0, 8.0, 5.0][level]
 	WorldBuilder.set_detail(world, [1.0, 0.85, 0.72, 0.62, 0.55, 0.5][level])
+	sky.lamps_lit = [7, 6, 5, 4, 3, 2][level]
 	sky.sun.directional_shadow_max_distance = [90.0, 60.0, 45.0, 36.0, 28.0, 22.0][level]
 
 

@@ -65,6 +65,7 @@ func _run() -> void:
 	await _scene("wolves", 0.8, func() -> void: _near_animal("wolf", 9.0))
 	await _scene("reindeer", 0.8, func() -> void: _near_animal("reindeer", 12.0))
 	await _scene("fox", 0.8, func() -> void: _near_animal("fox", 6.0))
+	await _moods()
 	await _fights()
 	await _wilds()
 	await _scene("body", 0.8, func() -> void: _at_spot("body", 2.4))
@@ -160,6 +161,33 @@ func _foe(kind: String, ahead: float, aside := 0.0) -> Hostile:
 			h._enter(Hostile.State.AWAKE)
 			return h
 	return null
+
+
+## The same places under every sky the story can bring.
+func _moods() -> void:
+	for mood: String in Atmosphere.MOODS:
+		for view: Array in [["shore", "lake", Vector3(78, 0, 40), 0.6], ["wood", "lake", Vector3(-150, 0, 120), 2.4], ["high", "lake", Vector3(40, 46, 60), 0.5], ["sun", "hamlet", Vector3(20, 0, 20), 1.08]]:
+			await _scene("mood_%s_%s" % [mood, view[0]], 0.6, func() -> void:
+				_put(view[1], view[2], view[3])
+				client.sky.change(mood, true)
+				seat.lamp = 1 if mood in ["dusk", "night", "storm"] else 2
+				if view[0] == "high":
+					seat.motor.flying = true
+					seat.motor.vel = Vector3(0, 0, -12).rotated(Vector3.UP, view[3]))
+	for mood: String in ["clear", "night"]:
+		await _scene("up_" + mood, 0.8, func() -> void:
+			client.sky.change(mood, true)
+			seat.lamp = 0 if mood == "clear" else 1
+			_put("lake", Vector3(60, 0, -40), 1.08)
+			client.input.pitch = 0.22)
+	for k in 3:
+		await _scene("squall_%d" % k, 0.5, func() -> void:
+			client.sky.change("clear", true)
+			seat.lamp = 0
+			_put("lake", Vector3(78, 0, 40), 0.6)
+			var ahead := Vector3.FORWARD.rotated(Vector3.UP, 0.6)
+			var here := Vector2(seat.motor.pos.x, seat.motor.pos.z).dot(-Vector2(ahead.x, ahead.z))
+			client.sky.squall(-Vector2(ahead.x, ahead.z), (here - [260.0, 70.0, -90.0][k] - Atmosphere.SQUALL_START) / Atmosphere.SQUALL_SPEED))
 
 
 func _fights() -> void:

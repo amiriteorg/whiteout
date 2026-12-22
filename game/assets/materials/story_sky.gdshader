@@ -1,4 +1,5 @@
 shader_type sky;
+#include "air.gdshaderinc"
 // The painted sky from sky.gdshader, plus what the story needs: stars and an aurora for the night.
 uniform vec3 zenith : source_color = vec3(0.55, 0.64, 0.85);
 uniform vec3 body : source_color = vec3(0.72, 0.69, 0.87);
@@ -13,6 +14,7 @@ uniform float cloud_amount = 1.0;
 uniform float glow = 1.0;
 uniform float night = 0.0;
 uniform float aurora = 0.0;
+uniform float veil = 0.0;  // how far up from the horizon the air hides the sky
 
 float h21(vec2 p) {
 	p = fract(p * vec2(123.34, 345.45));
@@ -77,6 +79,29 @@ void sky() {
 	float m = smoothstep(0.560, 0.605, n) * win * cloud_amount;
 	float shade = smoothstep(-0.06, 0.12, n2 - n + 0.02);
 	c = mix(c, mix(cloud_lit, cloud_shade, shade * (1.0 - 0.5 * az)), m * 0.80);
-	c = mix(c, sun_col, smoothstep(0.99885, 0.99905, sd) * glow);
+	c = mix(c, sun_col, smoothstep(0.99885, 0.99905, sd) * glow * (1.0 - night));
+	if (night > 0.01 && sd > 0.98) {
+		// The moon: larger than life, cold, with its seas.
+		vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), s));
+		vec2 face = vec2(dot(d, right), dot(d, cross(s, right))) / 0.052;
+		float r2 = length(face);
+		float seas = smoothstep(0.42, 0.62, vn(face * 2.3 + 4.0) * 0.65 + vn(face * 5.5 + 1.0) * 0.35);
+		vec3 moon = mix(vec3(0.90, 0.95, 0.96), vec3(0.62, 0.73, 0.78), seas * 0.75) * (1.0 - 0.22 * r2 * r2);
+		c += vec3(0.42, 0.58, 0.66) * pow(max(1.0 - r2 * 0.26, 0.0), 3.0) * 0.55 * night;
+		c = mix(c, moon, smoothstep(1.0, 0.97, r2) * night * (1.0 - 0.55 * m));
+	}
+	c = mix(c, air_tone(d), veil * smoothstep(0.75, 0.02, y));
+	if (squall.w > 0.0) {
+		// The wall seen from outside: its height above the horizon grows as it comes.
+		float across = dot(normalize(d.xz + vec2(1e-5)), squall.xy);
+		float a = dot(POSITION.xz, squall.xy);
+		float gap = across < 0.0 ? (a - squall.z) / -across : (squall.z - SQUALL_DEEP - a) / max(across, 0.001);
+		bool within = a < squall.z && a > squall.z - SQUALL_DEEP;
+		float top = within ? 1.0 : 170.0 / max(gap, 60.0);
+		float ragged = vn(vec2(atan(d.x, -d.z) * 9.0 + TIME * 0.05, y * 6.0 - TIME * 0.12)) * 0.6 + vn(vec2(atan(d.x, -d.z) * 24.0, y * 15.0 - TIME * 0.3)) * 0.4;
+		float hidden = (gap > 0.0 || within) ? smoothstep(top * (0.65 + 0.6 * ragged), top * (0.25 + 0.4 * ragged), y) : 0.0;
+		vec3 wall = mix(air_tone(d), vec3(0.80, 0.84, 0.90), 0.45 * (1.0 - to_sun_dark.w));
+		c = mix(c, wall * (0.90 + 0.14 * ragged), hidden * (within ? 0.97 : 0.94));
+	}
 	COLOR = c;
 }

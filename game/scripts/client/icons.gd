@@ -52,6 +52,10 @@ static func draw(on: CanvasItem, which: StringName, c: Vector2, r: float, colour
 			_path(on, c, r, [Vector2(-0.8, 0.75), Vector2(0.8, 0.75)], colour, w)
 		&"book":
 			_path(on, c, r, [Vector2(0, -0.5), Vector2(-0.8, -0.7), Vector2(-0.8, 0.55), Vector2(0, 0.75), Vector2(0.8, 0.55), Vector2(0.8, -0.7), Vector2(0, -0.5), Vector2(0, 0.75)], colour, w)
+		&"lantern":
+			_path(on, c, r, [Vector2(-0.45, -0.35), Vector2(0.45, -0.35), Vector2(0.55, 0.75), Vector2(-0.55, 0.75), Vector2(-0.45, -0.35)], colour, w)
+			on.draw_arc(c + Vector2(0, -0.42) * r, r * 0.4, PI, TAU, 16, colour, w, true)
+			_path(on, c, r, [Vector2(0, -0.05), Vector2(0.2, 0.35), Vector2(0, 0.52), Vector2(-0.2, 0.35), Vector2(0, -0.05)], colour, w)
 		&"menu":
 			for i in 3:
 				_path(on, c, r, [Vector2(-0.7, (i - 1) * 0.5), Vector2(0.7, (i - 1) * 0.5)], colour, w)

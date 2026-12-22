@@ -35,6 +35,7 @@ class World:
 	var near_nodes: Array[MultiMeshInstance3D] = []
 	var far_nodes: Array[MeshInstance3D] = []
 	var grass_nodes: Array[MultiMeshInstance3D] = []
+	var lamps: Array[OmniLight3D] = []  # what glows, once it is dark enough to matter
 
 
 ## Returns null when the layout is missing or from another version; nothing can run without a valley.
@@ -78,7 +79,10 @@ static func build(parent: Node, visual: bool) -> World:
 		_place(world.root, "backdrop", Transform3D.IDENTITY, visual)
 	for item: Dictionary in layout.static:
 		var basis := Basis(Vector3.UP, item.yaw).scaled(Vector3.ONE * float(item.scale))
-		_place(world.root, item.model, Transform3D(basis, Vector3(item.pos[0], item.pos[1], item.pos[2])), visual)
+		var at := Transform3D(basis, Vector3(item.pos[0], item.pos[1], item.pos[2]))
+		var node := _place(world.root, item.model, at, visual)
+		if visual:
+			Lamps.add(world.root, item.model, node, at, world.lamps)
 
 	var colliders := StaticBody3D.new()
 	colliders.name = "ScatterColliders"
@@ -98,6 +102,11 @@ static func build(parent: Node, visual: bool) -> World:
 				world.trunks[model] = entry.collider
 		if visual:
 			_scatter_visuals(world, world.root, model, entry.items, far, CELL, TREE_NEAR)
+			if model in ["lantern", "firepit", "tent"]:
+				var one: Node3D = (load(MODELS % model) as PackedScene).instantiate()
+				for i: Array in entry.items:
+					Lamps.add(world.root, model, one, _item_transform(i), world.lamps)
+				one.free()
 	_far_nodes(world, world.root, far, TREE_NEAR)
 	for key: String in layout.get("seals", {}):
 		var at: Array = layout.seals[key]

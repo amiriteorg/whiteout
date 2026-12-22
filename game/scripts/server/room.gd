@@ -60,6 +60,8 @@ class Seat:
 	var steed: Spirit  # what this player is riding
 	var thread := ""  # the seal they are holding a thread on
 	var hidden := false  # inside a White Veil
+	var lamp := 0  # 0: lit whenever it is dark, 1: lit, 2: put out
+	var pressing := 0
 	var line: Variant = null  # whom the Frostline under way has cut already
 	var unseen_until := 0  # nobody looks for them before this tick
 	var stats := {"flown": 0.0, "befriended": 0, "downs": 0, "found": 0, "shots": 0, "hits": 0, "falls": 0}
@@ -97,6 +99,15 @@ var _unsettled := true  # animals still have to be put on the ground, which need
 var _wave_at := 0
 var _suited := 0  # the party size the Still Ones are matched to
 var _escape_deadline := 0
+const SQUALL_SPEED := 17.0  # with SQUALL_START and SQUALL_DEEP, the same as in Atmosphere, which the server never loads
+const SQUALL_START := -700.0
+const SQUALL_DEEP := 420.0
+const SQUALL_SIGHT := 0.3
+
+var dark := false
+var squall: Array = []  # [way x, way z, tick it set out], or empty
+var _next_squall := 200 * Config.TICK_RATE
+var _sky_rng := RandomNumberGenerator.new()
 var tonight := 0  # the seed this game grew from; clients need it to grow the same wilds
 var valley_seed := 0  # 0: a new one every game. Tests set it.
 var residents: Array[Resident] = []
@@ -140,6 +151,9 @@ func _populate() -> void:
 	case.public.connect(func(type: String, fields: Dictionary) -> void: _broadcast(Protocol.encode(type, fields)))
 	for h in hostiles:
 		h.queue_free()
+	squall = []
+	_next_squall = tick + 200 * Config.TICK_RATE
+	_sky_rng.seed = tonight
 	hostiles.clear()
 	animals.clear()
 	_unsettled = true
@@ -248,7 +262,7 @@ func welcome(seat: Seat) -> String:
 	return Protocol.encode("welcome", {
 		"wilds": tonight,
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
-		"loose": loose.moved(),
+		"loose": loose.moved(), "squall": squall,
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
 			func(h: Hostile) -> Array: return [h.id, h.kind]),
@@ -302,6 +316,7 @@ func _physics_process(_delta: float) -> void:
 	loose.step()
 	if tick % ANIMAL_EVERY == 0:
 		_step_animals()
+		_step_squall()
 	_step_case()
 	if not events.is_empty():
 		_broadcast(Protocol.encode("ev", {"k": tick, "e": events}))
@@ -338,6 +353,9 @@ func _step_seat(seat: Seat) -> void:
 		seat.yaw = c[2]
 		seat.pitch = c[3]
 		seat.buttons = c[4] if seat.alive() else 0
+		if seat.buttons & ~seat.pressing & Config.B_LANTERN:
+			seat.lamp = 2 if lit(seat) else 1
+		seat.pressing = seat.buttons
 		var before := seat.motor.pos
 		fx |= PlayerMotor.step(seat.body, seat.motor, c[1] if seat.alive() else Vector2.ZERO, seat.yaw, seat.pitch, seat.buttons)
 		if seat.motor.flying:
@@ -445,7 +463,7 @@ func _is_observed(h: Hostile, eyes: Array[Seat]) -> bool:
 		var dir := Aim.direction(s.yaw, s.pitch)
 		var eye := s.motor.pos + Vector3.UP * Config.PIVOT_HEIGHT - dir * 2.0
 		var to := chest - eye
-		if to.length() > 90.0:
+		if to.length() > (24.0 if in_squall(chest) or in_squall(s.motor.pos) else 90.0):
 			continue
 		var flat := Vector2(dir.x, dir.z).angle_to(Vector2(to.x, to.z))
 		if absf(flat) > 0.74 or absf(to.normalized().y - dir.y) > 0.6:
@@ -508,6 +526,33 @@ func _step_rings() -> void:
 				_hurt(s, ring.damage, ring.pos, Vector3(to.x, 0, to.z).normalized() * 5.0 + Vector3.UP * 4.0)
 
 
+func lit(seat: Seat) -> bool:
+	return seat.alive() and (seat.lamp == 1 or (seat.lamp == 0 and dark))
+
+
+func in_squall(at: Vector3) -> bool:
+	if squall.is_empty():
+		return false
+	var behind: float = SQUALL_START + (tick - int(squall[2])) * Config.DT * SQUALL_SPEED - Vector2(at.x, at.z).dot(Vector2(squall[0], squall[1]))
+	return behind > 0.0 and behind < SQUALL_DEEP
+
+
+## Now and then a wall of snow crosses the valley. Inside it nobody sees further than a few steps, and what stands still when it is
+## watched is no longer watched.
+func _step_squall() -> void:
+	if not squall.is_empty():
+		if (tick - int(squall[2])) * Config.DT * SQUALL_SPEED > SQUALL_DEEP - 2.0 * SQUALL_START:
+			squall = []
+		return
+	if tick < _next_squall:
+		return
+	_next_squall = tick + int(_sky_rng.randf_range(300.0, 520.0) * Config.TICK_RATE)
+	if case.objective().weather in ["clear", "haze", "dusk", "night"]:
+		var way := Vector2.from_angle(_sky_rng.randf_range(-0.7, 0.7))
+		squall = [_r(way.x), _r(way.y), tick]
+		events.append(["squall", squall[0], squall[1], tick])
+
+
 ## Everything that has a mind decides here, ten times a second.
 func _step_animals() -> void:
 	noise = noise.filter(func(n: Array) -> bool: return n[1] > tick)
@@ -528,7 +573,12 @@ func _step_animals() -> void:
 		if h.active and not h.state in [Hostile.State.STILL, Hostile.State.DOWN, Hostile.State.SEARCH]:
 			senses.hunters.append({"id": h.id, "pos": h.global_position, "target": h.target_id})
 	var weather: String = case.objective().weather
+	dark = weather in ["dusk", "night", "storm"]
 	senses.night = weather in ["dusk", "night"]
+	Hostile.shows.clear()
+	for s in seats:
+		if s != null and s.connected:
+			Hostile.shows[s.id] = SQUALL_SIGHT if in_squall(s.motor.pos) else ((1.5 if lit(s) else 0.6) if dark else 1.0)
 	senses.storm = weather in ["storm", "whiteout"]
 	senses.animals = animals
 	senses.index()
@@ -1088,7 +1138,7 @@ func _snapshot() -> void:
 			| int(s.buttons & (Config.B_AIM | Config.B_FIRE) != 0) << 3 | int(not s.alive()) << 4 \
 			| int(not s.connected) << 5 | int(s.weapon.reload > 0) << 6 | int(m.flying) << 7 | int(m.windrun) << 8 \
 			| int(m.dash > 0) << 9 | s.weapon.slot << 10 | int(s.reviving >= 0) << 11 | int(s.escaped) << 12 | m.mount << 13 | int(s.hidden) << 15 | int(s.thread != "") << 16 \
-			| int(s.weapon.blocking()) << 17
+			| int(s.weapon.blocking()) << 17 | int(lit(s)) << 18
 		players.append([s.id, _r(m.pos.x), _r(m.pos.y), _r(m.pos.z), _r(m.vel.x), _r(m.vel.y), _r(m.vel.z), _r(m.facing),
 			_r(s.pitch), bits, s.hp, s.weapon.id(), snappedf(s.weapon.drawn(), 0.01), _r(m.turn)])
 	for s in seats:

@@ -144,7 +144,7 @@ class MotorState:
 		return [
 			snappedf(pos.x, 0.0001), snappedf(pos.y, 0.0001), snappedf(pos.z, 0.0001),
 			snappedf(vel.x, 0.0001), snappedf(vel.y, 0.0001), snappedf(vel.z, 0.0001),
-			snappedf(facing, 0.001),
+			snappedf(facing, 0.0001),
 			int(grounded) | int(on_ice) << 1 | int(sliding) << 2 | int(flying) << 3 | int(windrun) << 4,
 			coyote, jump_buffer, held, snappedf(breath, 0.001), air_jumps, dash, snappedf(lift, 0.0001), mount, cast,
 			who, snappedf(turn, 0.0001), snappedf(tip, 0.0001), flap, stun,
@@ -177,6 +177,17 @@ class MotorState:
 		s.stun = int(a[21])
 		return s
 
+	## What a tick leaves behind is exactly what a snapshot can carry. Otherwise whoever is corrected starts again from rounded numbers,
+	## and on uneven ground a hair's difference grows into the next correction.
+	func settle() -> void:
+		pos = pos.snappedf(0.0001)
+		vel = vel.snappedf(0.0001)
+		facing = snappedf(facing, 0.0001)
+		breath = snappedf(breath, 0.001)
+		lift = snappedf(lift, 0.0001)
+		turn = snappedf(turn, 0.0001)
+		tip = snappedf(tip, 0.0001)
+
 	func copy() -> MotorState:
 		return unpack(pack())
 
@@ -207,6 +218,12 @@ static func make_body() -> CharacterBody3D:
 
 ## Must run inside a physics frame: move_and_slide takes its delta from there. Returns FX_* bits.
 static func step(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float, pitch: float, buttons: int) -> int:
+	var fx := _advance(body, s, move, yaw, pitch, buttons)
+	s.settle()
+	return fx
+
+
+static func _advance(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float, pitch: float, buttons: int) -> int:
 	var fx := 0
 	var pressed := buttons & ~s.held
 	s.held = buttons

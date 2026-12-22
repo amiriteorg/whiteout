@@ -8,46 +8,50 @@ const MOODS := {
 		"ground": Color(0.71, 0.71, 0.86), "cloud_lit": Color(1.0, 0.82, 0.78), "cloud_shade": Color(0.80, 0.68, 0.82), "sun_col": Color(1.0, 0.95, 0.82),
 		"cloud_amount": 1.0, "glow": 1.0, "night": 0.0, "aurora": 0.0,
 		"sun": Color(1.00, 0.73, 0.32), "sun_energy": 0.130, "ambient": Color(0.650, 0.675, 0.875), "ambient_energy": 1.0,
-		"fog": Color(0.80, 0.73, 0.87), "fog_begin": 35.0, "fog_end": 1500.0, "fog_density": 0.8, "snow": 0.22, "wind": Vector3(1.6, 0, 0.6)},
+		"fog": Color(0.80, 0.73, 0.87), "fog_begin": 35.0, "fog_end": 1500.0, "fog_density": 0.8, "toward": 0.55, "mist": 0.0035, "mist_top": 5.0, "clouds": 0.55, "snow": 0.22, "wind": Vector3(1.6, 0, 0.6)},
 	"haze": {
 		"zenith": Color(0.60, 0.62, 0.84), "body": Color(0.80, 0.70, 0.84), "band": Color(1.0, 0.70, 0.64), "band_sun": Color(1.0, 0.77, 0.58),
 		"ground": Color(0.74, 0.69, 0.83), "cloud_lit": Color(1.0, 0.76, 0.70), "cloud_shade": Color(0.76, 0.60, 0.77), "sun_col": Color(1.0, 0.91, 0.74),
 		"cloud_amount": 1.0, "glow": 1.2, "night": 0.0, "aurora": 0.0,
 		"sun": Color(1.00, 0.63, 0.29), "sun_energy": 0.145, "ambient": Color(0.675, 0.636, 0.855), "ambient_energy": 0.94,
-		"fog": Color(0.90, 0.71, 0.78), "fog_begin": 25.0, "fog_end": 1000.0, "fog_density": 0.86, "snow": 0.35, "wind": Vector3(2.2, 0, 0.9)},
+		"fog": Color(0.90, 0.71, 0.78), "fog_begin": 25.0, "fog_end": 1000.0, "fog_density": 0.86, "toward": 0.8, "mist": 0.012, "mist_top": 9.0, "clouds": 0.4, "snow": 0.35, "wind": Vector3(2.2, 0, 0.9)},
 	"dusk": {
-		"zenith": Color(0.26, 0.30, 0.55), "body": Color(0.47, 0.41, 0.66), "band": Color(0.93, 0.52, 0.53), "band_sun": Color(1.0, 0.60, 0.42),
-		"ground": Color(0.42, 0.40, 0.62), "cloud_lit": Color(0.96, 0.55, 0.54), "cloud_shade": Color(0.45, 0.35, 0.58), "sun_col": Color(1.0, 0.76, 0.55),
+		"zenith": Color(0.26, 0.30, 0.55), "body": Color(0.40, 0.40, 0.58), "band": Color(0.80, 0.52, 0.55), "band_sun": Color(1.0, 0.60, 0.42),
+		"ground": Color(0.36, 0.38, 0.52), "cloud_lit": Color(0.96, 0.55, 0.54), "cloud_shade": Color(0.45, 0.35, 0.58), "sun_col": Color(1.0, 0.76, 0.55),
 		"cloud_amount": 0.9, "glow": 1.1, "night": 0.35, "aurora": 0.15,
-		"sun": Color(1.00, 0.44, 0.25), "sun_energy": 0.153, "ambient": Color(0.489, 0.489, 0.795), "ambient_energy": 0.78,
-		"fog": Color(0.60, 0.47, 0.68), "fog_begin": 25.0, "fog_end": 1100.0, "fog_density": 0.84, "snow": 0.4, "wind": Vector3(2.8, 0, 1.2)},
+		"sun": Color(1.00, 0.50, 0.33), "sun_energy": 0.105, "ambient": Color(0.400, 0.450, 0.640), "ambient_energy": 0.78,
+		"fog": Color(0.415, 0.430, 0.560), "fog_begin": 25.0, "fog_end": 1100.0, "fog_density": 0.84, "toward": 0.85, "mist": 0.014, "mist_top": 8.0, "clouds": 0.3, "snow": 0.4, "wind": Vector3(2.8, 0, 1.2)},
 	"night": {
-		"zenith": Color(0.055, 0.09, 0.22), "body": Color(0.10, 0.16, 0.34), "band": Color(0.24, 0.30, 0.50), "band_sun": Color(0.34, 0.40, 0.60),
-		"ground": Color(0.13, 0.18, 0.34), "cloud_lit": Color(0.30, 0.38, 0.56), "cloud_shade": Color(0.13, 0.17, 0.33), "sun_col": Color(0.90, 0.95, 1.0),
-		"cloud_amount": 0.45, "glow": 0.45, "night": 1.0, "aurora": 1.0,
-		"sun": Color(0.55, 0.71, 1.00), "sun_energy": 0.077, "ambient": Color(0.333, 0.440, 0.755), "ambient_energy": 0.62,
-		"fog": Color(0.17, 0.25, 0.45), "fog_begin": 25.0, "fog_end": 1200.0, "fog_density": 0.84, "snow": 0.3, "wind": Vector3(1.8, 0, 0.5)},
+		"zenith": Color(0.035, 0.065, 0.130), "body": Color(0.075, 0.130, 0.215), "band": Color(0.155, 0.225, 0.315), "band_sun": Color(0.300, 0.390, 0.480),
+		"ground": Color(0.100, 0.150, 0.215), "cloud_lit": Color(0.26, 0.35, 0.44), "cloud_shade": Color(0.09, 0.135, 0.20), "sun_col": Color(0.90, 0.95, 1.0),
+		"cloud_amount": 0.45, "glow": 0.45, "night": 1.0, "aurora": 0.8,
+		"sun": Color(0.56, 0.74, 0.92), "sun_energy": 0.070, "ambient": Color(0.235, 0.335, 0.470), "ambient_energy": 0.62,
+		"fog": Color(0.125, 0.195, 0.275), "fog_begin": 25.0, "fog_end": 1200.0, "fog_density": 0.84, "toward": 0.35, "mist": 0.013, "mist_top": 7.0, "clouds": 0.5, "snow": 0.3, "wind": Vector3(1.8, 0, 0.5)},
 	"storm": {
 		"zenith": Color(0.17, 0.23, 0.37), "body": Color(0.27, 0.34, 0.49), "band": Color(0.44, 0.50, 0.63), "band_sun": Color(0.60, 0.60, 0.68),
 		"ground": Color(0.38, 0.45, 0.59), "cloud_lit": Color(0.44, 0.50, 0.63), "cloud_shade": Color(0.22, 0.28, 0.42), "sun_col": Color(0.85, 0.90, 1.0),
 		"cloud_amount": 1.0, "glow": 0.25, "night": 0.5, "aurora": 0.25,
-		"sun": Color(0.65, 0.73, 0.98), "sun_energy": 0.046, "ambient": Color(0.489, 0.567, 0.795), "ambient_energy": 0.75,
-		"fog": Color(0.40, 0.48, 0.63), "fog_begin": 14.0, "fog_end": 230.0, "fog_density": 0.93, "snow": 0.8, "wind": Vector3(9.0, 0, 3.5)},
+		"sun": Color(0.65, 0.73, 0.98), "sun_energy": 0.046, "ambient": Color(0.430, 0.510, 0.630), "ambient_energy": 0.75,
+		"fog": Color(0.36, 0.43, 0.52), "fog_begin": 14.0, "fog_end": 230.0, "fog_density": 0.93, "toward": 0.2, "mist": 0.01, "mist_top": 20.0, "clouds": 0.2, "snow": 0.8, "wind": Vector3(9.0, 0, 3.5)},
 	"whiteout": {
 		"zenith": Color(0.47, 0.54, 0.67), "body": Color(0.60, 0.66, 0.77), "band": Color(0.72, 0.76, 0.84), "band_sun": Color(0.84, 0.82, 0.85),
 		"ground": Color(0.70, 0.75, 0.84), "cloud_lit": Color(0.74, 0.78, 0.86), "cloud_shade": Color(0.55, 0.61, 0.73), "sun_col": Color(1.0, 0.97, 0.93),
 		"cloud_amount": 0.7, "glow": 0.3, "night": 0.0, "aurora": 0.0,
 		"sun": Color(0.90, 0.86, 0.98), "sun_energy": 0.054, "ambient": Color(0.685, 0.734, 0.895), "ambient_energy": 0.92,
-		"fog": Color(0.70, 0.75, 0.84), "fog_begin": 7.0, "fog_end": 95.0, "fog_density": 0.96, "snow": 1.0, "wind": Vector3(14.0, 0, 5.0)},
+		"fog": Color(0.70, 0.75, 0.84), "fog_begin": 7.0, "fog_end": 95.0, "fog_density": 0.96, "toward": 0.3, "mist": 0.012, "mist_top": 30.0, "clouds": 0.0, "snow": 1.0, "wind": Vector3(14.0, 0, 5.0)},
 	"lull": {
 		"zenith": Color(0.42, 0.58, 0.84), "body": Color(0.74, 0.78, 0.92), "band": Color(1.0, 0.85, 0.76), "band_sun": Color(1.0, 0.92, 0.76),
 		"ground": Color(0.80, 0.80, 0.90), "cloud_lit": Color(1.0, 0.92, 0.86), "cloud_shade": Color(0.84, 0.77, 0.87), "sun_col": Color(1.0, 0.98, 0.90),
 		"cloud_amount": 0.6, "glow": 1.3, "night": 0.0, "aurora": 0.0,
 		"sun": Color(1.00, 0.81, 0.41), "sun_energy": 0.168, "ambient": Color(0.685, 0.724, 0.914), "ambient_energy": 1.02,
-		"fog": Color(0.90, 0.84, 0.90), "fog_begin": 45.0, "fog_end": 1800.0, "fog_density": 0.76, "snow": 0.2, "wind": Vector3(1.2, 0, 0.4)},
+		"fog": Color(0.90, 0.84, 0.90), "fog_begin": 45.0, "fog_end": 1800.0, "fog_density": 0.76, "toward": 0.6, "mist": 0.005, "mist_top": 6.0, "clouds": 0.45, "snow": 0.2, "wind": Vector3(1.2, 0, 0.4)},
 }
 const SKY_KEYS := ["zenith", "body", "band", "band_sun", "ground", "cloud_lit", "cloud_shade", "sun_col", "cloud_amount", "glow", "night", "aurora"]
 const CHANGE_TIME := 14.0
+const TO_SUN := Vector3(-0.80661, 0.40674, -0.42888)
+const SQUALL_SPEED := 17.0  # metres a second; Room uses the same number
+const SQUALL_START := -700.0
+const SQUALL_DEEP := 420.0
 
 var wind := Vector3.ZERO
 var snow := 0.0
@@ -56,11 +60,19 @@ var now := {}
 var sun := DirectionalLight3D.new()
 var _from := {}
 var _t := 1.0
+var _drifted := Vector2.ZERO
+var _squall_way := Vector2.RIGHT
+var _squall_age := -1.0  # seconds since it came over the mountains, or -1
+var inside := 0.0  # how deep in a squall the camera is, 0 to 1
 var _clock := 0.0
 var _env := Environment.new()
 var _sky := ShaderMaterial.new()
 var _ice: ShaderMaterial
 var _far := ShaderMaterial.new()
+var _lamps: Array[OmniLight3D] = []
+var _burning: Array[OmniLight3D] = []
+var _lamp_wait := 0.0
+var lamps_lit := 7
 
 
 func _ready() -> void:
@@ -81,8 +93,7 @@ func _ready() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = _env
 	add_child(world)
-	var to_sun := Vector3(-0.80661, 0.40674, -0.42888)
-	sun.basis = Basis.looking_at(-to_sun)
+	sun.basis = Basis.looking_at(-TO_SUN)
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.09
 	sun.shadow_normal_bias = 2.6
@@ -100,6 +111,7 @@ func _ready() -> void:
 
 ## Gives the distant mountains a material that follows the mood.
 func adopt(world: WorldBuilder.World) -> void:
+	_lamps = world.lamps
 	for mesh: MeshInstance3D in world.root.get_node("backdrop").find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = _far
 
@@ -126,6 +138,61 @@ func update(delta: float) -> void:
 	var gust := 0.75 + 0.35 * sin(_clock * 0.31) + 0.25 * sin(_clock * 0.83 + 1.0)
 	wind = now.wind * gust
 	snow = now.snow
+	inside = 0.0
+	if _squall_age >= 0.0:
+		_squall_age += delta
+		var front := SQUALL_START + _squall_age * SQUALL_SPEED
+		var eye := get_viewport().get_camera_3d()
+		if eye != null:
+			var here := Vector2(eye.global_position.x, eye.global_position.z).dot(_squall_way)
+			inside = smoothstep(-25.0, 30.0, front - here) * (1.0 - smoothstep(SQUALL_DEEP - 60.0, SQUALL_DEEP + 10.0, front - here))
+		wind = wind.lerp(Vector3(_squall_way.x, 0, _squall_way.y) * 15.0, inside)
+		snow = lerpf(snow, 1.0, inside)
+		RenderingServer.global_shader_parameter_set("squall", Vector4(_squall_way.x, _squall_way.y, front, 0.055))
+		if front > -SQUALL_START + SQUALL_DEEP:
+			_squall_age = -1.0
+			RenderingServer.global_shader_parameter_set("squall", Vector4(1, 0, -99999.0, 0))
+	var dark := darkness()
+	_choose_lamps(delta, dark)
+	_drifted += Vector2(wind.x, wind.z) * delta * 0.7
+	RenderingServer.global_shader_parameter_set("air_wind", Vector4(-_drifted.x, -_drifted.y, now.clouds, 0.16))
+
+
+## The renderer can light one piece of ground with only so many lamps, so the nearest few burn and the rest fade out unseen.
+func _choose_lamps(delta: float, dark: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or _lamps.is_empty():
+		return
+	_lamp_wait -= delta
+	if _lamp_wait <= 0.0:
+		_lamp_wait = 0.3
+		var eye := camera.global_position
+		var order := _lamps.duplicate()
+		order.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool: return a.position.distance_squared_to(eye) < b.position.distance_squared_to(eye))
+		_burning.clear()
+		if dark > 0.05:
+			_burning.assign(order.slice(0, lamps_lit))
+	for i in _lamps.size():
+		var lamp := _lamps[i]
+		var goal := dark * 0.75 if lamp in _burning else 0.0
+		if goal == 0.0 and not lamp.visible:
+			continue
+		var steady: float = move_toward(lamp.get_meta(&"steady", 0.0), goal, delta * 0.9)
+		lamp.set_meta(&"steady", steady)
+		lamp.visible = steady > 0.001
+		var lively := 0.16 if lamp.get_meta(&"flicker") else 0.02
+		lamp.light_energy = steady * (1.0 + lively * (sin(_clock * 11.0 + i * 1.7) * 0.6 + sin(_clock * 27.0 + i) * 0.4))
+
+
+## How much a lamp matters now, 0 to 1.
+func darkness() -> float:
+	return clampf(maxf(now.night, inside * 0.35), 0.0, 1.0)
+
+
+## A wall of snow comes over the mountains and crosses the valley. `age`: how long ago it set out.
+func squall(way: Vector2, age := 0.0) -> void:
+	_squall_way = way.normalized()
+	_squall_age = age
 
 
 func _apply() -> void:
@@ -137,13 +204,20 @@ func _apply() -> void:
 	_env.fog_depth_begin = now.fog_begin
 	_env.fog_depth_end = now.fog_end
 	_env.fog_density = now.fog_density
+	var haze: Color = now.fog
+	var warm: Color = haze.lerp(now.band_sun, 0.75)
+	RenderingServer.global_shader_parameter_set("air_colour", Vector4(haze.r, haze.g, haze.b, now.fog_density))
+	RenderingServer.global_shader_parameter_set("air_sun", Vector4(warm.r, warm.g, warm.b, now.toward))
+	RenderingServer.global_shader_parameter_set("air_range", Vector4(now.fog_begin, now.fog_end, now.mist, now.mist_top))
+	RenderingServer.global_shader_parameter_set("to_sun_dark", Vector4(TO_SUN.x, TO_SUN.y, TO_SUN.z, now.night))
 	sun.light_color = now.sun
 	sun.light_energy = now.sun_energy
 	var day: Color = MOODS.clear.ambient * MOODS.clear.ambient_energy
 	var lit: Color = now.ambient * now.ambient_energy
 	_far.set_shader_parameter("tint", Color(lit.r / day.r, lit.g / day.g, lit.b / day.b))
-	_far.set_shader_parameter("haze", now.fog)
-	_far.set_shader_parameter("veil", clampf(1.0 - now.fog_end / 1500.0, 0.0, 1.0) * now.fog_density)
+	var veil: float = clampf(1.0 - now.fog_end / 1500.0, 0.0, 1.0) * now.fog_density
+	_far.set_shader_parameter("veil", veil)
+	_sky.set_shader_parameter("veil", veil * veil)
 	if _ice != null:
 		_ice.set_shader_parameter("sky_tint", now.body)
 		_ice.set_shader_parameter("sun_tint", now.sun)

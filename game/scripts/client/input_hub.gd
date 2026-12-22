@@ -7,13 +7,13 @@ signal ui_action(action: StringName)
 const KEYS := {
 	KEY_SPACE: Config.B_JUMP, KEY_C: Config.B_SLIDE, KEY_CTRL: Config.B_SLIDE, KEY_SHIFT: Config.B_SPRINT, KEY_ALT: Config.B_WALK,
 	KEY_Q: Config.B_DASH, KEY_F: Config.B_WINGS, KEY_R: Config.B_RELOAD, KEY_X: Config.B_SWAP,
-	KEY_1: Config.B_SPELL_A, KEY_2: Config.B_SPELL_B,
+	KEY_1: Config.B_SPELL_A, KEY_2: Config.B_SPELL_B, KEY_L: Config.B_LANTERN,
 }
 const UI_KEYS := {KEY_E: &"interact", KEY_V: &"sight", KEY_TAB: &"notebook", KEY_ESCAPE: &"menu", KEY_J: &"notebook", KEY_G: &"share"}
 const PAD := {
 	JOY_BUTTON_A: Config.B_JUMP, JOY_BUTTON_B: Config.B_SLIDE, JOY_BUTTON_LEFT_SHOULDER: Config.B_DASH, JOY_BUTTON_Y: Config.B_SWAP,
 	JOY_BUTTON_LEFT_STICK: Config.B_SPRINT, JOY_BUTTON_RIGHT_SHOULDER: Config.B_WINGS,
-	JOY_BUTTON_DPAD_LEFT: Config.B_SPELL_A, JOY_BUTTON_DPAD_RIGHT: Config.B_SPELL_B,
+	JOY_BUTTON_DPAD_LEFT: Config.B_SPELL_A, JOY_BUTTON_DPAD_RIGHT: Config.B_SPELL_B, JOY_BUTTON_DPAD_DOWN: Config.B_LANTERN,
 }
 const PAD_UI := {JOY_BUTTON_X: &"interact", JOY_BUTTON_DPAD_UP: &"sight", JOY_BUTTON_BACK: &"notebook", JOY_BUTTON_START: &"menu"}
 const DEAD_ZONE := 0.18

@@ -33,7 +33,8 @@ const B_WINGS := 512
 const B_SWAP := 1024
 const B_SPELL_A := 2048  # which spells these are depends on who you are: Kit.PEOPLE
 const B_SPELL_B := 4096
-const B_MASK := 8191
+const B_LANTERN := 8192  # lights it or puts it out
+const B_MASK := 16383
 
 # Player capsule
 const CAPSULE_RADIUS := 0.32

@@ -12,7 +12,7 @@ const KINDS := [
 	{"name": "Long rifle", "model": "longbow_rifle", "how": "hit", "mag": 5, "cooldown": 52, "reload": 100, "damage": 65, "range": 170.0,
 		"spread": 0.0, "auto": false, "push": 3.0, "poise": 40, "kick": 0.42, "climb": 0.035},
 	{"name": "Short bow", "model": "short_bow", "how": "draw", "mag": 0, "cooldown": 16, "reload": 0, "damage": 62, "least": 18, "charge": 40, "range": 120.0,
-		"speed": 60.0, "slowest": 26.0, "drop": 9.8, "push": 1.5, "poise": 26, "kick": 0.12, "climb": 0.0, "auto": false, "spread": 0.0, "shaft": "arrow"},
+		"speed": 60.0, "slowest": 34.0, "drop": 9.8, "push": 1.5, "poise": 26, "kick": 0.12, "climb": 0.0, "auto": false, "spread": 0.0, "shaft": "arrow"},
 	{"name": "Crossbow", "model": "crossbow", "how": "bolt", "mag": 1, "cooldown": 20, "reload": 108, "damage": 95, "range": 160.0,
 		"speed": 78.0, "slowest": 78.0, "drop": 6.0, "push": 5.0, "poise": 80, "pierce": 1, "kick": 0.36, "climb": 0.02, "auto": false, "spread": 0.0, "shaft": "bolt"},
 	{"name": "Frost staff", "model": "frost_staff", "how": "draw", "mag": 0, "cooldown": 20, "reload": 0, "damage": 55, "least": 18, "charge": 52, "range": 70.0,
