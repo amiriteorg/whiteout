@@ -1,0 +1,336 @@
+class_name CaseEngine
+extends RefCounted
+## Runs one authored case. Pure rules: no nodes, no sockets, no clock beyond `tick_hold`. It is the only code that ever
+## reads the truth; what players may know leaves through `private` and `public`.
+
+signal private(player: int, type: String, fields: Dictionary)
+signal public(type: String, fields: Dictionary)
+
+const HOLD_SECONDS := 70.0
+
+var data: Dictionary
+var stage := 0
+var tokens := {}  # team-wide state
+var facts := {}  # fact id -> {"holders": {player: true}, "shared": bool, "finder": player}
+var consoles := {"channel": 1, "bearing": 1}
+var wrong := 0
+var proposal := {}
+var hold_left := 0.0
+var outcome := ""
+var party_size := 1
+
+
+static func from_file(path: String) -> CaseEngine:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary or not parsed.has("facts"):
+		return null
+	var engine := CaseEngine.new()
+	engine.data = parsed
+	return engine
+
+
+func objective() -> Dictionary:
+	var s: Dictionary = data.stages[stage]
+	return {"stage": s.id, "text": s.objective, "marker": s.marker, "weather": s.weather, "hold": snappedf(hold_left, 0.1),
+		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome}
+
+
+## Everything one player is entitled to know, for a first join or a reconnect.
+func baseline(player: int) -> void:
+	public_to(player, "obj", objective())
+	for id: String in facts:
+		if facts[id].shared or facts[id].holders.has(player):
+			_send_fact(player, id)
+	if not proposal.is_empty():
+		private.emit(player, "vote", _public_proposal())
+
+
+func public_to(player: int, type: String, fields: Dictionary) -> void:
+	private.emit(player, type, fields)
+
+
+## Which spots can still be examined; used for prompts and Snowsight. Ids only.
+func open_spots() -> Array[String]:
+	var out: Array[String] = []
+	for scene: String in data.scenes:
+		if not tokens.has("seen:" + scene):
+			out.append(scene)
+	for id: String in data.facts:
+		var f: Dictionary = data.facts[id]
+		if f.spot != "" and _met(f.get("requires", []), -1) and not (facts.has(id) and facts[id].shared):
+			out.append(f.spot)
+	return out
+
+
+func examine(player: int, spot: String) -> String:
+	if data.scenes.has(spot):
+		var scene: Dictionary = data.scenes[spot]
+		private.emit(player, "read", {"title": scene.title, "text": scene.text})
+		for token: String in scene.sets:
+			_mark(token)
+		return ""
+	for id: String in data.facts:
+		var f: Dictionary = data.facts[id]
+		if f.spot == spot:
+			if not _met(f.get("requires", []), player):
+				return "locked"
+			_grant(player, id)
+			return ""
+	return "unknown"
+
+
+func console(which: String, value: int) -> String:
+	var dial: String = data.puzzle.get(which, "")
+	if dial == "":
+		return "unknown"
+	if tokens.has("relay_on"):
+		return "done"
+	if value < 1 or value > int(data.puzzle.max):
+		return "range"
+	consoles[dial] = value
+	if consoles.channel == int(data.puzzle.channel) and consoles.bearing == int(data.puzzle.bearing) and tokens.has("seen:body"):
+		_mark("relay_on")
+	public.emit("obj", objective())
+	return ""
+
+
+func talk(player: int, npc: String) -> String:
+	if not data.npcs.has(npc):
+		return "unknown"
+	for g: Dictionary in data.npcs[npc].greeting:
+		if _met(g.requires, player):
+			_dialogue(player, npc, g.text)
+			return ""
+	return "unknown"
+
+
+func ask(player: int, npc: String, topic: String) -> String:
+	if not data.npcs.has(npc):
+		return "unknown"
+	for t: Dictionary in data.npcs[npc].topics:
+		if t.id == topic and _met(t.requires, player):
+			_mark("asked:%s.%s" % [npc, topic])
+			for token: String in t.get("sets", []):
+				_mark(token)
+			_dialogue(player, npc, t.text)
+			if t.has("gives"):
+				_grant(player, t.gives)
+			return ""
+	return "unknown"
+
+
+func share(player: int, id: String) -> String:
+	if not facts.has(id) or not facts[id].holders.has(player):
+		return "not_yours"
+	if not facts[id].shared:
+		facts[id].shared = true
+		_announce(id)
+	return ""
+
+
+func board(player: int) -> String:
+	if data.stages[stage].id != "accuse":
+		return "too_early"
+	private.emit(player, "board", {"suspects": data.suspects, "motives": data.motives})
+	return ""
+
+
+## One player proposes, the others agree or not. A strict majority of the connected party carries it.
+func propose(player: int, suspect: String, motive: String, evidence: Array) -> String:
+	if data.stages[stage].id != "accuse":
+		return "too_early"
+	if not data.suspects.has(suspect) or not data.motives.has(motive) or evidence.is_empty() or evidence.size() > 11:
+		return "bad_vote"
+	for id: Variant in evidence:
+		if not id is String or not facts.has(id) or not (facts[id].shared or facts[id].holders.has(player)):
+			return "not_yours"
+	for id: String in evidence:
+		share_for_board(id)
+	proposal = {"by": player, "suspect": suspect, "motive": motive, "evidence": evidence.duplicate(), "yes": {player: true}, "no": {}}
+	public.emit("vote", _public_proposal())
+	_count()
+	return ""
+
+
+func share_for_board(id: String) -> void:
+	if not facts[id].shared:
+		facts[id].shared = true
+		_announce(id)
+
+
+func vote(player: int, agree: bool) -> String:
+	if proposal.is_empty():
+		return "no_vote"
+	proposal.yes.erase(player)
+	proposal.no.erase(player)
+	proposal["yes" if agree else "no"][player] = true
+	public.emit("vote", _public_proposal())
+	_count()
+	return ""
+
+
+func party_changed(size: int, gone := -1) -> void:
+	party_size = maxi(size, 1)
+	if gone >= 0:
+		# Whatever a departed player was holding goes to the team, so no clue can leave with them.
+		for id: String in facts:
+			if facts[id].holders.has(gone) and not facts[id].shared:
+				facts[id].shared = true
+				_announce(id)
+		if not proposal.is_empty():
+			proposal.yes.erase(gone)
+			proposal.no.erase(gone)
+	if not proposal.is_empty():
+		_count()
+
+
+func winch() -> String:
+	if data.stages[stage].id != "pass":
+		return "too_early"
+	hold_left = HOLD_SECONDS
+	_mark("winch")
+	return ""
+
+
+func tick_hold(delta: float) -> void:
+	if hold_left > 0.0:
+		hold_left = maxf(hold_left - delta, 0.0)
+		if hold_left == 0.0:
+			_mark("gate_open")
+
+
+func escape() -> Dictionary:
+	if data.stages[stage].id != "leave":
+		return {}
+	tokens["escaped"] = true
+	var ending: Dictionary = data.endings[outcome]
+	return {"outcome": outcome, "title": ending.title, "text": ending.text, "chain": data.chain,
+		"culprit": data.suspects[data.resolution.culprit]}
+
+
+func stage_id() -> String:
+	return data.stages[stage].id
+
+
+func _count() -> void:
+	var needed := party_size / 2 + 1
+	if proposal.yes.size() >= needed:
+		var p := proposal
+		proposal = {}
+		_resolve(p)
+	elif proposal.no.size() >= maxi(party_size - needed + 1, 1):
+		proposal = {}
+		public.emit("vote", {"open": false, "result": "rejected"})
+
+
+func _resolve(p: Dictionary) -> void:
+	var r: Dictionary = data.resolution
+	var have := {}
+	for id: String in p.evidence:
+		if data.facts[id].has("group"):
+			have[data.facts[id].group] = true
+	var hint := ""
+	if p.suspect != r.culprit:
+		hint = r.wrong_suspect
+	elif p.motive != r.motive:
+		hint = r.wrong_motive
+	else:
+		for group: String in r.groups:
+			if not have.has(group):
+				hint = r.hints[group]
+				break
+	if hint == "":
+		outcome = "solved"
+		public.emit("vote", {"open": false, "result": "solved", "text": r.solved})
+		_mark("solved")
+		return
+	wrong += 1
+	if wrong > int(r.max_wrong):
+		outcome = "unsolved"
+		public.emit("vote", {"open": false, "result": "unsolved", "text": r.unsolved})
+		_mark("unsolved")
+	else:
+		public.emit("vote", {"open": false, "result": "wrong", "text": hint, "left": int(r.max_wrong) + 1 - wrong})
+
+
+func _public_proposal() -> Dictionary:
+	return {"open": true, "by": proposal.by, "suspect": data.suspects[proposal.suspect], "motive": data.motives[proposal.motive],
+		"evidence": proposal.evidence, "yes": proposal.yes.size(), "need": party_size / 2 + 1}
+
+
+func _dialogue(player: int, npc: String, text: String) -> void:
+	var topics := []
+	for t: Dictionary in data.npcs[npc].topics:
+		if _met(t.requires, player):
+			topics.append([t.id, t.label, tokens.has("asked:%s.%s" % [npc, t.id])])
+	private.emit(player, "dlg", {"npc": npc, "name": data.suspects[npc], "text": text, "topics": topics})
+
+
+func _grant(player: int, id: String) -> void:
+	var first := not facts.has(id)
+	if first:
+		facts[id] = {"holders": {}, "shared": false, "finder": player}
+	facts[id].holders[player] = true
+	_send_fact(player, id)
+	for token: String in data.facts[id].get("gives", []):
+		_mark(token)
+	if party_size == 1 and not facts[id].shared:
+		facts[id].shared = true
+		_announce(id)
+	elif first:
+		public.emit("found", {"player": player})  # that something was found, never what
+	_advance()
+
+
+func _announce(id: String) -> void:
+	public.emit("fact", _fact_fields(id))
+	_advance()
+
+
+func _send_fact(player: int, id: String) -> void:
+	private.emit(player, "fact", _fact_fields(id))
+
+
+func _fact_fields(id: String) -> Dictionary:
+	var f: Dictionary = data.facts[id]
+	return {"id": id, "title": f.title, "text": f.text, "category": f.category, "shared": facts[id].shared, "finder": facts[id].finder}
+
+
+func _mark(token: String) -> void:
+	if not tokens.has(token):
+		tokens[token] = true
+		_advance()
+
+
+func _advance() -> void:
+	var before := stage
+	while stage < data.stages.size() - 1 and _stage_done(data.stages[stage].done):
+		stage += 1
+	if stage != before:
+		public.emit("obj", objective())
+
+
+func _stage_done(done: Dictionary) -> bool:
+	for token: String in done.get("any", []):
+		if tokens.has(token):
+			return true
+	return done.has("all") and _met(done.all, -1)
+
+
+## `player` -1 asks on behalf of the team, which only counts shared facts.
+func _met(requirements: Array, player: int) -> bool:
+	for r: String in requirements:
+		if r.begins_with("group:") or r.begins_with("team:"):
+			var who := player if r.begins_with("group:") else -1
+			if not _has_group(r.get_slice(":", 1), who):
+				return false
+		elif not tokens.has(r):
+			return false
+	return true
+
+
+func _has_group(group: String, player: int) -> bool:
+	for id: String in facts:
+		if data.facts[id].get("group", "") == group and (facts[id].shared or facts[id].holders.has(player)):
+			return true
+	return false

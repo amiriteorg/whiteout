@@ -2,7 +2,7 @@ extends Node
 ## Headless WebSocket front end for one Room. Binds to loopback by default: TLS, static files and the Origin check
 ## belong to the reverse proxy in front of it.
 ##
-## Options after `--`: --server --port=9080 --bind=127.0.0.1 --room=CODE --hold=90 --perf-log=PATH
+## Options after `--`: --server --port=9080 --bind=127.0.0.1 --room=CODE --hold=90 --perf-log=PATH --case=PATH
 
 const CODE_ALPHABET := "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 const JOIN_TIMEOUT := 5.0
@@ -40,9 +40,14 @@ func _ready() -> void:
 	perf_log = o.get("perf-log", "")
 	room = Room.new()
 	room.name = "Room"
+	room.case_path = o.get("case", ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json"))
 	room.hold_ticks = int(float(o.get("hold", "90")) * Config.TICK_RATE)
 	room.send.connect(_on_room_send)
 	add_child(room)
+	if room.case == null:
+		push_error("no case at %s" % room.case_path)
+		get_tree().quit(1)
+		return
 	var port := int(o.get("port", "9080"))
 	var bind: String = o.get("bind", "127.0.0.1")
 	var err := _listener.listen(port, bind)
@@ -124,7 +129,7 @@ func _receive(client: Client, packet: PackedByteArray, now: float) -> void:
 		"in":
 			room.commands(client.seat, msg.c, msg.rt)
 		"act":
-			room.act(client.seat, msg.req, msg.target, msg.action)
+			room.act(client.seat, msg.req, msg.target, msg.action, msg.arg)
 		"ping":
 			_send(client, Protocol.encode("pong", {"n": msg.n, "k": room.tick}))
 		"perf":
@@ -150,6 +155,7 @@ func _join(client: Client, msg: Dictionary) -> void:
 			_reject(other, "replaced", 4005)
 	client.seat = result.seat
 	_send(client, room.welcome(client.seat))
+	room.baseline(client.seat)
 	print("join seat=%d resumed=%s players=%d" % [client.seat.id, result.resumed, room.player_count()])
 
 

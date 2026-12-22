@@ -1,0 +1,315 @@
+extends SceneTree
+## Unit tests: tools/godot.sh --headless --path game -s ../tests/unit/run.gd
+
+var failures := 0
+var checks := 0
+var _body: CharacterBody3D
+var _state: PlayerMotor.MotorState
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await _movement()
+	_weapons()
+	_geometry()
+	_protocol()
+	_case_routes()
+	_case_rules()
+	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
+	quit(1 if failures > 0 else 0)
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		print("  FAIL: ", what)
+
+
+func near(a: float, b: float, tolerance: float, what: String) -> void:
+	check(absf(a - b) <= tolerance, "%s: got %.3f, wanted %.3f +/- %.3f" % [what, a, b, tolerance])
+
+
+# --- movement -----------------------------------------------------------------------------------------------------
+
+func _arena() -> void:
+	_box(Vector3(0, -0.5, 0), Vector3(200, 1, 200), "Floor")
+	_box(Vector3(0, -0.5, 200), Vector3(200, 1, 200), "Ice", true)
+	_box(Vector3(20, 1.5, 0), Vector3(1, 3, 40), "Wall")
+	_box(Vector3(-20, 0.15, 0), Vector3(10, 0.3, 40), "Step")
+	_box(Vector3(-60, 0.6, 0), Vector3(10, 1.2, 40), "Ledge")
+	_body = PlayerMotor.make_body()
+	root.add_child(_body)
+
+
+func _box(at: Vector3, size: Vector3, label: String, ice := false) -> void:
+	var body := StaticBody3D.new()
+	body.name = label
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	body.position = at
+	if ice:
+		body.add_to_group(&"ice")
+	root.add_child(body)
+
+
+func _reset(at: Vector3) -> void:
+	_state = PlayerMotor.MotorState.new()
+	_state.pos = at
+
+
+func _steps(n: int, move := Vector2.ZERO, buttons := 0, yaw := 0.0, pitch := 0.0) -> int:
+	var fx := 0
+	for i in n:
+		await physics_frame
+		fx |= PlayerMotor.step(_body, _state, move, yaw, pitch, buttons)
+	return fx
+
+
+func _flat_speed() -> float:
+	return Vector2(_state.vel.x, _state.vel.z).length()
+
+
+func _movement() -> void:
+	_arena()
+	await physics_frame
+	const NORTH := Vector2(0, -1)
+
+	_reset(Vector3(0, 0.5, 0))
+	await _steps(30)
+	check(_state.grounded, "settles on the floor")
+	near(_state.pos.y, 0.0, 0.02, "rest height")
+
+	await _steps(30, NORTH)
+	near(_flat_speed(), PlayerMotor.RUN, 0.05, "run speed")
+	await _steps(20, NORTH, Config.B_SPRINT)
+	near(_flat_speed(), PlayerMotor.SPRINT, 0.05, "sprint speed")
+	await _steps(20)
+	near(_flat_speed(), 0.0, 0.01, "stops on snow within a third of a second")
+
+	_reset(Vector3(0, 0.0, 0))
+	await _steps(5)
+	var peak := 0.0
+	var fx := await _steps(1, Vector2.ZERO, Config.B_JUMP)
+	check(fx & PlayerMotor.FX_JUMP != 0, "jump reports itself")
+	for i in 40:
+		await _steps(1, Vector2.ZERO, Config.B_JUMP)
+		peak = maxf(peak, _state.pos.y)
+	near(peak, 0.85, 0.08, "jump height")
+
+	# Mashing one button: jump, air jump, wings, flap.
+	_reset(Vector3(0, 0.0, 0))
+	await _steps(5)
+	fx = 0
+	for press in 4:
+		fx |= await _steps(1, NORTH, Config.B_JUMP)
+		fx |= await _steps(9, NORTH)
+	check(fx & PlayerMotor.FX_AIR_JUMP != 0, "second press jumps in the air")
+	check(fx & PlayerMotor.FX_WINGS != 0 and _state.flying, "third press opens the wings")
+	check(fx & PlayerMotor.FX_FLAP != 0, "fourth press beats them")
+	check(_state.breath < 80.0, "abilities cost breath")
+
+	# A dive gains speed, pulling out turns it back into height.
+	_reset(Vector3(0, 60.0, 0))
+	_state.flying = true
+	_state.vel = Vector3(0, 0, -13)
+	await _steps(60, Vector2.ZERO, 0, 0.0, -0.8)
+	var dive := _state.vel.length()
+	check(dive > 17.0, "dive accelerates (%.1f)" % dive)
+	var low := _state.pos.y
+	await _steps(60, Vector2.ZERO, 0, 0.0, 0.5)
+	check(_state.pos.y > low, "pulling out climbs (%.1f to %.1f)" % [low, _state.pos.y])
+	_reset(Vector3(0, 40.0, 0))
+	_state.flying = true
+	_state.vel = Vector3(0, 0, -13)
+	await _steps(240, Vector2.ZERO, 0, 0.0, 0.7)
+	check(_state.pos.y < 48.0, "holding the nose up does not climb for free (%.1f)" % _state.pos.y)
+	PlayerMotor.updrafts = [[Vector3(0, 0, 0), 500.0, 90.0]]
+	var before := _state.pos.y
+	await _steps(120)
+	check(_state.pos.y > before + 4.0, "an updraft lifts")
+	PlayerMotor.updrafts = []
+
+	_reset(Vector3(0, 3.0, 0))
+	_state.flying = true
+	_state.vel = Vector3(0, -4, -14)
+	fx = await _steps(90, NORTH, 0, 0.0, -0.5)
+	check(not _state.flying and fx & (PlayerMotor.FX_LAND | PlayerMotor.FX_LAND_HARD) != 0, "touching down folds the wings")
+
+	_reset(Vector3(0, 0, 0))
+	await _steps(5)
+	var from := _state.pos
+	fx = await _steps(1, NORTH, Config.B_DASH)
+	await _steps(12, NORTH)
+	check(fx & PlayerMotor.FX_DASH != 0 and from.distance_to(_state.pos) > 3.0, "dash covers ground (%.1f m)" % from.distance_to(_state.pos))
+	check(_state.windrun, "holding on after a dash becomes a wind-run")
+	await _steps(30, NORTH)
+	near(_flat_speed(), PlayerMotor.WINDRUN, 0.3, "wind-run speed")
+	await _steps(700, NORTH)
+	check(not _state.windrun and _flat_speed() < PlayerMotor.SPRINT + 0.1, "wind-run ends when breath runs out")
+
+	_reset(Vector3(0, 0, 150))
+	await _steps(5)
+	check(_state.on_ice, "knows it is on ice")
+	_state.vel = Vector3(0, 0, 5)
+	await _steps(20)
+	check(_flat_speed() > 3.5, "ice drifts")
+	await _steps(160)
+	near(_flat_speed(), 0.0, 0.05, "ice drift ends")
+
+	_reset(Vector3(10, 0, 0))
+	await _steps(5)
+	await _steps(120, Vector2(1, 0), Config.B_SPRINT)
+	check(_state.pos.x < 19.6, "walls stop a sprint")
+	_reset(Vector3(17, 0, 0))
+	await _steps(5)
+	await _steps(1, Vector2(1, 0), Config.B_DASH)
+	await _steps(20, Vector2(1, 0))
+	check(_state.pos.x < 19.6, "walls stop a dash")
+
+	_reset(Vector3(-10, 0, 0))
+	await _steps(5)
+	await _steps(100, Vector2(-1, 0))
+	near(_state.pos.y, 0.3, 0.05, "walks up a 0.3 m step")
+	_reset(Vector3(-50, 0, 0))
+	await _steps(5)
+	await _steps(120, Vector2(-1, 0))
+	check(_state.pos.x > -55.1, "does not walk up a 1.2 m ledge")
+
+	# Restoring a packed state and replaying the same commands must land in the same place: this is reconciliation.
+	_reset(Vector3(0, 0, 0))
+	await _steps(5)
+	var script := []
+	for i in 180:
+		var b := 0
+		if i in [20, 34, 50, 70, 90]:
+			b = Config.B_JUMP
+		if i == 130:
+			b = Config.B_DASH
+		script.append([Vector2(sin(i * 0.05), -1.0), b, i * 0.01])
+	var saved := PlayerMotor.MotorState.unpack(JSON.parse_string(JSON.stringify(_state.pack())))
+	for c: Array in script:
+		await physics_frame
+		PlayerMotor.step(_body, _state, c[0], c[2], -0.2, c[1])
+	var first := _state.pos
+	await physics_frame
+	for c: Array in script:  # all in one frame, as the client does it
+		PlayerMotor.step(_body, saved, c[0], c[2], -0.2, c[1])
+	check(first.distance_to(saved.pos) < 0.03, "replay matches (%.4f m apart)" % first.distance_to(saved.pos))
+
+
+# --- combat -------------------------------------------------------------------------------------------------------
+
+func _weapons() -> void:
+	var w := Weapon.WeaponState.new()
+	var shots := 0
+	for i in 600:
+		shots += int(Weapon.step(w, Config.B_FIRE, true))
+	var cycle: int = Weapon.KINDS[0].mag * Weapon.KINDS[0].cooldown + Weapon.KINDS[0].reload
+	check(shots <= 600 / cycle * 14 + 14 and shots > 30, "automatic fire obeys cooldown and reload (%d shots)" % shots)
+	w = Weapon.WeaponState.new()
+	Weapon.step(w, Config.B_SWAP, true)
+	shots = 0
+	for i in 200:
+		shots += int(Weapon.step(w, Config.B_FIRE, true))
+	check(shots == 0 or shots == 1, "the rifle needs a new trigger pull (%d)" % shots)
+	check(not Weapon.step(Weapon.WeaponState.new(), Config.B_FIRE, false), "cannot fire when not allowed")
+
+
+func _geometry() -> void:
+	near(Aim.ray_capsule(Vector3(0, 1, 5), Vector3(0, 0, -1), Vector3.ZERO, 0.4, 1.9), 4.6, 0.001, "ray meets capsule side")
+	check(Aim.ray_capsule(Vector3(0.5, 1, 5), Vector3(0, 0, -1), Vector3.ZERO, 0.4, 1.9) == INF, "ray passes beside")
+	near(Aim.ray_capsule(Vector3(0, 5, 0), Vector3(0, -1, 0), Vector3.ZERO, 0.4, 1.9), 3.1, 0.001, "ray meets the top cap")
+	check(Aim.ray_capsule(Vector3(0, 1, -5), Vector3(0, 0, -1), Vector3.ZERO, 0.4, 1.9) == INF, "nothing behind the muzzle")
+
+
+# --- protocol -----------------------------------------------------------------------------------------------------
+
+func _protocol() -> void:
+	for bad: String in ["", "{", "[]", "null", "{\"v\":1}", "{\"v\":1,\"t\":\"nope\"}", "{\"v\":1,\"t\":\"in\",\"c\":[],\"rt\":0}",
+			"{\"v\":1,\"t\":\"in\",\"c\":[[1,5,0,0,0,0]],\"rt\":0}", "{\"v\":1,\"t\":\"in\",\"c\":[[1,0,0,1e999,0,0]],\"rt\":0}",
+			"{\"v\":1,\"t\":\"in\",\"c\":[[1,0,0,0,0,99999]],\"rt\":0}", "{\"v\":1,\"t\":\"join\",\"room\":5,\"name\":\"a\",\"build\":\"b\"}",
+			"{\"v\":1,\"t\":\"act\",\"req\":1,\"target\":{},\"action\":\"x\"}"]:
+		check(Protocol.parse_client(bad).is_empty(), "rejects " + bad)
+	check(Protocol.parse_client("{\"v\":2,\"t\":\"join\"}").get("t") == "version", "names a version mismatch")
+	var ok := Protocol.parse_client("{\"v\":1,\"t\":\"in\",\"c\":[[1,1,1,7,-9e-1,8]],\"rt\":12.5}")
+	check(ok.c[0][1].length() <= 1.0001 and absf(ok.c[0][2]) <= PI, "clamps stick and wraps yaw")
+	check(Protocol.clean_name("  \u202Eevil\n name that is long ") == "evil name that", "cleans names")
+
+
+# --- case ---------------------------------------------------------------------------------------------------------
+
+func _case(size := 1) -> CaseEngine:
+	var c := CaseEngine.from_file(ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json"))
+	c.party_changed(size)
+	return c
+
+
+func _case_routes() -> void:
+	# Every order of finding things that skips one fact must still be winnable, alone or in a party.
+	for size in [1, 2, 3, 4]:
+		for lost: String in ["", "e01", "e02", "e03", "e05", "e07", "e08", "e09", "e10", "e11"]:
+			var c := _case(size)
+			var progress := true
+			while progress and c.stage_id() != "accuse":
+				var before := c.tokens.size() + c.facts.size() * 100 + c.stage * 10000
+				for spot in c.open_spots():
+					if lost != "" and c.data.facts.has(lost) and c.data.facts[lost].spot == spot:
+						continue
+					c.examine(0, spot)
+				for npc: String in c.data.npcs:
+					for t: Dictionary in c.data.npcs[npc].topics:
+						if t.get("gives", "") != lost or lost == "":
+							c.ask(size - 1, npc, t.id)
+				if c.tokens.has("code:channel") and c.tokens.has("code:bearing"):
+					c.console("console_a", 4)
+					c.console("console_b", 6)
+				for id: String in c.facts.keys():
+					c.share(0, id)
+					c.share(size - 1, id)
+				progress = c.tokens.size() + c.facts.size() * 100 + c.stage * 10000 != before
+			check(c.stage_id() == "accuse", "%d players without %s reach the board (stuck at %s)" % [size, lost, c.stage_id()])
+			if c.stage_id() != "accuse":
+				continue
+			c.propose(0, "mira", "diversion", c.facts.keys())
+			for p in range(1, size):
+				c.vote(p, true)
+			check(c.outcome == "solved", "%d players without %s solve it" % [size, lost])
+			c.winch()
+			c.tick_hold(CaseEngine.HOLD_SECONDS + 1.0)
+			check(c.escape().get("outcome") == "solved", "and escape")
+
+
+func _case_rules() -> void:
+	var c := _case(3)
+	var heard: Array = []
+	c.private.connect(func(p: int, type: String, f: Dictionary) -> void: heard.append([p, type, f]))
+	c.public.connect(func(type: String, f: Dictionary) -> void: heard.append([-1, type, f]))
+	check(c.examine(0, "clue_relay_a") == "locked", "records stay locked until the relay runs")
+	c.examine(1, "clue_cabin")
+	check(heard.all(func(h: Array) -> bool: return h[1] != "fact" or h[0] == 1), "a private find goes only to the finder")
+	check(c.share(0, "e01") == "not_yours", "cannot share what you do not hold")
+	heard.clear()
+	c.baseline(2)
+	check(not JSON.stringify(heard).contains("nine in the evening"), "a reconnect does not reveal someone else's find")
+	c.party_changed(2, 1)
+	check(c.facts.e01.shared, "a leaver's evidence goes to the team")
+	check(c.propose(0, "mira", "diversion", ["e01"]) == "too_early", "no accusation before the board stage")
+	c.stage = 5
+	c.party_changed(3)
+	c.propose(0, "mira", "diversion", ["e01"])
+	check(c.outcome == "" and not c.proposal.is_empty(), "one vote of three does not decide")
+	c.vote(1, true)
+	check(c.outcome == "" and c.wrong == 1, "the right name without proof is not enough")
+	for i in 2:
+		c.propose(0, "ivar", "grudge", ["e01"])
+		c.vote(1, true)
+	check(c.outcome == "unsolved" and c.stage_id() == "pass", "three wrong accusations still lead to an ending")
+	var text := JSON.stringify(c.objective())
+	check(not text.contains("culprit") and not text.contains("diversion"), "objectives carry no truth")

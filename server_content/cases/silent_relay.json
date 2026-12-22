@@ -1,0 +1,113 @@
+{
+  "id": "silent_relay",
+  "version": 2,
+  "title": "The Silent Relay",
+  "suspects": {
+    "mira": "Mira, relay keeper",
+    "ivar": "Ivar, guide",
+    "runa": "Runa, healer",
+    "soren": "Soren, quartermaster"
+  },
+  "motives": {
+    "diversion": "To hide supplies sold behind the expedition's back",
+    "grudge": "An old quarrel over the route",
+    "debt": "Money owed to Aksel",
+    "fear": "Fear of being left behind for the winter"
+  },
+  "stages": [
+    {"id": "find_aksel", "objective": "Aksel's last flare rose by the red cabin on the lake. Find him.", "marker": "cabin", "weather": "clear", "done": {"any": ["seen:body"]}},
+    {"id": "his_last_day", "objective": "Aksel is dead. Search the cabin and the birch wood, or ask what he was doing out there.", "marker": "", "weather": "clear", "done": {"any": ["relay_on"], "all": ["code:channel", "code:bearing"]}},
+    {"id": "relay", "objective": "Bring the relay back to life. It needs a channel and a bearing.", "marker": "relay", "weather": "haze", "done": {"any": ["relay_on"]}},
+    {"id": "station_records", "objective": "The relay is humming. Search the station's records.", "marker": "relay", "weather": "dusk", "done": {"all": ["team:motive", "team:contradiction"]}},
+    {"id": "observatory", "objective": "Something recorded that night. The recorder feeds the observatory on the ridge.", "marker": "archive", "weather": "night", "done": {"all": ["team:corroboration"]}},
+    {"id": "accuse", "objective": "Go back to the lodge. Lay the evidence on the board and name the killer.", "marker": "refuge", "weather": "night", "done": {"any": ["solved", "unsolved"]}},
+    {"id": "pass", "objective": "The storm is here. Reach the mountain pass and start the gate winch.", "marker": "pass", "weather": "storm", "done": {"any": ["winch"]}},
+    {"id": "hold", "objective": "The gate is rising. Hold them off.", "marker": "pass", "weather": "whiteout", "done": {"any": ["gate_open"]}},
+    {"id": "leave", "objective": "The gate is open. Get everyone through.", "marker": "pass", "weather": "lull", "done": {"any": ["escaped"]}}
+  ],
+  "facts": {
+    "e01": {"category": "identity", "group": "identity", "title": "Aksel's journal", "spot": "clue_cabin", "gives": ["code:channel"],
+      "text": "\"The 14th. Meeting Mira at the relay, nine in the evening. Just the two of us, she asked for that. I'll cross the ice. If the lamp is out I'm to call on channel 4.\""},
+    "e02": {"category": "motive", "group": "motive", "title": "Altered manifest", "spot": "clue_relay_a", "requires": ["relay_on"],
+      "text": "Forty drums of fuel and all the spare medicine, crossed out and rewritten as \"lost in transit\". The change carries Mira's authorisation stamp. A buyer's receipt is folded inside."},
+    "e03": {"category": "contradiction", "group": "contradiction", "title": "Radio transcript, the 14th", "spot": "clue_relay_b", "requires": ["relay_on"],
+      "text": "21:14. Operator key M. Low tone sent for eleven minutes, bearing 6, out over the ice. Mira says she had left the station by six."},
+    "e04": {"category": "cleared", "title": "Soren's correction slip", "spot": "clue_storage",
+      "text": "Soren counted the flour twice, noticed, and fixed it the same evening. Aksel countersigned. An honest mistake, and nothing to do with fuel."},
+    "e05": {"category": "cleared", "title": "Ivar's trail marker", "spot": "clue_woods", "gives": ["code:bearing"],
+      "text": "A torn scarf on a branch, and a note for the trapline: \"Dog hurt. Staying with her till morning, 14th to 15th. If anyone needs the dish, the lake lies on bearing 6. Ivar.\" There are two sets of prints: one man, one dog. They don't go near the lake."},
+    "e06": {"category": "cleared", "title": "Runa's travel note", "spot": "clue_pass",
+      "text": "\"Gone up to the pass to meet the medicine sled. It never came. I waited all night in the gatehouse.\" The gatekeeper has signed the hour she arrived: 19:30, the 14th."},
+    "e07": {"category": "identity", "group": "identity", "title": "Lodge radio pad", "spot": "clue_refuge", "requires": ["relay_on"], "duplicate_of": "e01",
+      "text": "The top sheet is gone, but the pencil pressed through: \"M. at relay, 14th, 21:00, alone.\" It is Aksel's hand."},
+    "e08": {"category": "motive", "group": "motive", "title": "Archive copy of the manifest", "spot": "clue_archive_a", "requires": ["relay_on"], "duplicate_of": "e02",
+      "text": "The untouched carbon. Forty drums, delivered in full and signed in by Mira. Somebody changed the station's copy later."},
+    "e09": {"category": "contradiction", "group": "contradiction", "title": "Mountain log", "spot": "clue_ridge", "requires": ["relay_on"], "duplicate_of": "e03",
+      "text": "The ridge receiver logs what the relay sends. 21:14 to 21:25, low tone, operator key M. Below it, in another hand: \"They all turned their heads at once.\""},
+    "e10": {"category": "corroboration", "group": "corroboration", "title": "The recording", "spot": "clue_archive_b", "requires": ["relay_on"],
+      "text": "Aksel, out of breath: \"Mira, they're moving. Turn it off.\" Mira: \"Stand still. I'm sending help.\" The tone gets louder. Then Mira, quietly: \"You should have let the drums go, Aksel.\" The tone runs until he stops answering."},
+    "e11": {"category": "corroboration", "group": "corroboration", "title": "Runa's copy of the recording", "spot": "", "duplicate_of": "e10",
+      "text": "The gatehouse receiver caught it too, and Runa kept the spool. Mira's voice, over the tone: \"You should have let the drums go, Aksel.\""}
+  },
+  "scenes": {
+    "body": {"title": "Aksel", "text": "He is lying on his back beside the ice with frost on his eyelashes. There is no wound. His tracks come halfway across the lake and stop. Around them, in a ring, are the prints of people who stood very still.", "sets": ["seen:body"]}
+  },
+  "puzzle": {"channel": 4, "bearing": 6, "console_a": "channel", "console_b": "bearing", "max": 9},
+  "npcs": {
+    "mira": {"spot": "npc_mira", "greeting": [
+        {"requires": ["solved"], "text": "I only meant to stop him talking. I never knew they'd actually come."},
+        {"requires": ["relay_on"], "text": "You got it running. You shouldn't be in here with it running."},
+        {"requires": ["seen:body"], "text": "I heard. I can't stop thinking about it. What do you need?"},
+        {"requires": [], "text": "The relay's been silent for days. If you're looking for Aksel, try the lake."}],
+      "topics": [
+        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "Down in the hamlet by six. I locked the station and left. Ask anyone. Well, ask Soren, there's nobody else left to ask."},
+        {"id": "still", "label": "The figures out there.", "requires": [], "text": "The Still Ones. They were here before the railway. They don't move while you look at them, so don't look away. That's all anybody knows."},
+        {"id": "meeting", "label": "Aksel wrote that he was meeting you.", "requires": ["group:identity"], "text": "He wanted to. I told him no. He must have gone anyway. He was stubborn like that."},
+        {"id": "key", "label": "Your key sent the tone at 21:14.", "requires": ["group:contradiction"], "text": "Then someone used my key. It hangs by the door. Everybody knows it hangs by the door."},
+        {"id": "drums", "label": "Forty drums of fuel, Mira.", "requires": ["group:motive"], "text": "You have no idea what a winter up here costs. Put that back where you found it."}]},
+    "ivar": {"spot": "npc_ivar", "greeting": [
+        {"requires": ["seen:body"], "text": "Aksel taught me this valley. Ask what you want, but ask it plainly."},
+        {"requires": [], "text": "Keep to the tracks. Out here, if the birds go quiet, stop and look behind you."}],
+      "topics": [
+        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "In the birch wood, with a hurt dog. I left a marker there. You think I'd leave her to go and kill a friend?"},
+        {"id": "bearing", "label": "How is the dish aimed?", "requires": ["seen:body"], "sets": ["code:bearing"], "text": "By bearing, one to nine. The lake is 6. It's always the lake. That's where the ice carries sound."},
+        {"id": "quarrel", "label": "You argued with him about the route.", "requires": ["seen:body"], "text": "Every week for nine years. He was usually right. I'd give a lot to lose another one."},
+        {"id": "tone", "label": "What does a low tone do?", "requires": ["group:contradiction"], "text": "My grandmother said never to whistle low over the ice. I thought it was a story to keep us quiet."}]},
+    "runa": {"spot": "npc_runa", "greeting": [
+        {"requires": ["relay_on"], "text": "I can hear it from here, that hum. Everything on the ridge has turned to face it."},
+        {"requires": ["seen:body"], "text": "I looked at him. It wasn't the cold. His heart stopped before he froze."},
+        {"requires": [], "text": "You look frozen. Stay near the fire a minute before you go out again."}],
+      "topics": [
+        {"id": "alibi", "label": "You were gone on the 14th.", "requires": ["seen:body"], "text": "Up at the pass, waiting for medicine that never came. I signed in at the gatehouse. I should have told someone. I was angry, that's all."},
+        {"id": "medicine", "label": "What medicine?", "requires": ["seen:body"], "text": "The whole winter's worth. Mira said the sled was lost. Funny thing, sleds. They usually leave tracks."},
+        {"id": "channel", "label": "Which channel did Aksel use?", "requires": ["seen:body"], "sets": ["code:channel"], "text": "Four. Always four. He said it was the only one that never crackled."},
+        {"id": "spool", "label": "Did the gatehouse record anything that night?", "requires": ["group:contradiction"], "gives": "e11", "text": "It records everything. I took the spool because I was afraid of what was on it. I still haven't listened to the end. Take it."}]},
+    "soren": {"spot": "npc_soren", "greeting": [
+        {"requires": ["seen:body"], "text": "Terrible. He owed me nothing and I owed him everything. Mind the crates."},
+        {"requires": [], "text": "Soren, stores. If it's flour you're after, I have exactly the right amount. I checked twice."}],
+      "topics": [
+        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "Here, recounting flour. I'd counted it twice, you see, and it came out double. Aksel signed the correction. The slip's in the office."},
+        {"id": "mira", "label": "Was Mira in the hamlet that night?", "requires": ["asked:mira.alibi"], "text": "By six? No. Her window was dark all evening. I remember because I wanted company."},
+        {"id": "fuel", "label": "How much fuel came in?", "requires": ["group:motive"], "text": "Lost in transit, she wrote. All forty. I thought it was odd. Who loses forty drums and keeps the sled?"}]}
+  },
+  "resolution": {
+    "culprit": "mira", "motive": "diversion", "groups": ["identity", "motive", "contradiction", "corroboration"],
+    "max_wrong": 2,
+    "hints": {"identity": "Who was Aksel going to meet?", "motive": "Who gained from his silence?", "contradiction": "Whose story doesn't fit the clock?", "corroboration": "Suspicion isn't proof. Something heard it happen."},
+    "wrong_suspect": "It doesn't hold. Somebody can account for the whole of that night.",
+    "wrong_motive": "The name may be right. The reason isn't.",
+    "solved": "Mira doesn't argue. She sold the fuel and the medicine, and Aksel found the manifest. She called him out onto the ice, then sent the tone and let the Still Ones walk to him.\n\nShe has left the relay running. They are all awake now, and the storm has reached the valley.",
+    "unsolved": "The four of them stare at the board, then at each other. Somebody here is lying and you can't prove who. The relay is still running, they are all awake now, and the storm has reached the valley."
+  },
+  "endings": {
+    "solved": {"title": "The relay falls silent", "text": "You came down the far side with the spool in your pack. Behind you the hum stopped. On the lake, one by one, they stood still again."},
+    "unsolved": {"title": "Nobody was ever charged", "text": "You got out. In spring they found Aksel's tracks preserved in the ice, and a ring of others around them. The relay keeper's post has been filled again. She came with excellent references."}
+  },
+  "chain": ["Aksel was going to the relay to meet Mira, alone, at nine.", "She had sold the winter's fuel and medicine and altered the manifest.", "She said she left at six. Her key sent the tone at 21:14.", "The recording has her voice over the tone while he begs her to stop.", "Ivar was with his dog, Runa was at the gatehouse, and Soren was counting flour."],
+  "personal": [
+    {"id": "wind", "text": "Fly 1,500 metres on the wind.", "stat": "flown", "goal": 1500, "title": "Windborne"},
+    {"id": "quiet", "text": "Walk up to a wild animal without scaring it.", "stat": "befriended", "goal": 1, "title": "Quiet Hands"},
+    {"id": "brave", "text": "Bring down five Still Ones.", "stat": "downs", "goal": 5, "title": "The One Who Looked"},
+    {"id": "nose", "text": "Be the first to find three pieces of evidence.", "stat": "found", "goal": 3, "title": "Cold Eye"}
+  ]
+}

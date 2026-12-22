@@ -30,7 +30,9 @@ static func parse_client(text: String) -> Dictionary:
 			return _input(d)
 		"act":
 			if _num(d.get("req"), 0, 1e9) and _text(d.get("target"), 1, 32) and _text(d.get("action"), 1, 16):
-				return {"t": "act", "req": int(d.req), "target": d.target, "action": d.action}
+				var arg: Variant = d.get("arg", "")
+				if _text(arg, 0, 200):
+					return {"t": "act", "req": int(d.req), "target": d.target, "action": d.action, "arg": arg}
 		"ping":
 			if _num(d.get("n"), 0, 1e15):
 				return {"t": "ping", "n": d.n}

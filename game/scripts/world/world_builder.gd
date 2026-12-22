@@ -1,22 +1,25 @@
 class_name WorldBuilder
-## Builds the Gate A valley from the public layout file. Server and client run the same code; only `visual` differs.
+## Builds the valley from the public layout file. Server and client run the same code; only `visual` differs.
 
-const LAYOUT := "res://public_content/world_metadata/gate_a_layout.json"
+const LAYOUT := "res://public_content/world_metadata/valley_layout.json"
 const MODELS := "res://assets/models/%s.glb"
-const CELL := 45.0  # scatter is batched per cell so whole quadrants can be frustum-culled
+const CELL := 50.0  # scatter is batched per cell so whole quadrants can be frustum-culled
 
 
 class World:
 	var root: Node3D
 	var spawns: Array[Transform3D] = []
 	var landmarks := {}
-	var bounds := 45.0
-	var lanterns := {}
+	var bounds := 200.0
+	var spots := {}
+	var enemies: Array = []
+	var wildlife := {}
+	var trees: Array[MultiMeshInstance3D] = []
 
 
 static func build(parent: Node, visual: bool) -> World:
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
-	assert(int(layout.version) == 1)
+	assert(int(layout.version) == 2)
 	var world := World.new()
 	world.root = Node3D.new()
 	world.root.name = "World"
@@ -28,8 +31,18 @@ static func build(parent: Node, visual: bool) -> World:
 		var p: Array = layout.landmarks[key]
 		world.landmarks[key] = Vector3(p[0], p[1], p[2])
 
-	_place(world.root, "terrain_gate_a", Transform3D.IDENTITY, visual)
+	world.spots = layout.spots
+	world.enemies = layout.enemies
+	world.wildlife = layout.wildlife
+	var updrafts: Array[Array] = []
+	for u: Array in layout.updrafts:
+		updrafts.append([Vector3(u[0], u[1], u[2]), float(u[3]), float(u[4])])
+	PlayerMotor.updrafts = updrafts
+
+	_place(world.root, "terrain", Transform3D.IDENTITY, visual)
+	_place(world.root, "ice", Transform3D.IDENTITY, visual)
 	if visual:
+		_place(world.root, "outer", Transform3D.IDENTITY, visual)
 		_place(world.root, "backdrop", Transform3D.IDENTITY, visual)
 	for item: Dictionary in layout.static:
 		var basis := Basis(Vector3.UP, item.yaw).scaled(Vector3.ONE * float(item.scale))
@@ -61,7 +74,7 @@ static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -
 	if not visual:
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			mesh.mesh = null
-	elif model == "backdrop":
+	elif model in ["backdrop", "outer", "ice"]:
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

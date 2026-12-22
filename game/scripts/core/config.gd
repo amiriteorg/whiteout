@@ -1,7 +1,7 @@
 class_name Config
 ## Constants both sides must agree on, plus the tunables from docs/01-game-design.md.
 
-const BUILD := "0.1.0-gate-a"
+const BUILD := "0.2.0"
 const PROTOCOL := 1
 
 const TICK_RATE := 60
@@ -27,7 +27,10 @@ const B_WALK := 16
 const B_SPRINT := 32
 const B_RELOAD := 64
 const B_LEFT_SHOULDER := 128
-const B_MASK := 255
+const B_DASH := 256
+const B_WINGS := 512
+const B_SWAP := 1024
+const B_MASK := 2047
 
 # Player capsule
 const CAPSULE_RADIUS := 0.32

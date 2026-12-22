@@ -4,7 +4,8 @@ class_name PlayerMotor
 
 const WALK := 2.8
 const RUN := 4.7
-const SPRINT := 6.0
+const SPRINT := 6.5
+const WINDRUN := 10.5
 const AIM_SPEED := 2.6
 const GRAVITY := 20.0
 const JUMP_SPEED := 5.83  # sqrt(2 * 20 * 0.85): 0.85 m
@@ -30,6 +31,46 @@ const SNAP := 0.28
 const STEP_HEIGHT := 0.34
 const TURN_RATE := 14.0
 
+# Breath: one shared pool for every ability, so choosing one is a choice against the others.
+const BREATH_MAX := 100.0
+const BREATH_GROUND := 26.0 * Config.DT
+const BREATH_AIR := 5.0 * Config.DT
+const COST_AIR_JUMP := 16.0
+const COST_DASH := 20.0
+const COST_FLAP := 13.0
+const COST_WINDRUN := 11.0 * Config.DT
+
+const AIR_JUMP_SPEED := 7.4
+const DASH_SPEED := 19.0
+const DASH_TICKS := 11
+const DASH_COOLDOWN := 34
+
+# Flight: a glider that trades height for speed. Velocity = heading * airspeed + vertical lift.
+const FLY_CRUISE := 13.0
+const FLY_MIN := 5.0
+const FLY_MAX := 30.0
+const FLY_GRAVITY := 11.0
+const FLY_SINK := 1.5
+const FLY_TURN := 2.5  # rad/s
+const FLAP_LIFT := 6.5
+const FLAP_THRUST := 3.5
+const LIFT_MAX := 11.0
+const UPDRAFT_LIFT := 9.0
+const CEILING := 105.0
+
+# What happened during a step, for animation, sound and particles.
+const FX_JUMP := 1
+const FX_AIR_JUMP := 2
+const FX_DASH := 4
+const FX_WINGS := 8
+const FX_FLAP := 16
+const FX_LAND := 32
+const FX_LAND_HARD := 64
+const FX_SLIDE := 128
+
+## Columns of rising air: [centre at the base, radius, height]. Set once by the world builder on both sides.
+static var updrafts: Array[Array] = []
+
 
 class MotorState:
 	var pos := Vector3.ZERO
@@ -41,14 +82,20 @@ class MotorState:
 	var coyote := 0
 	var jump_buffer := 0
 	var held := 0  # buttons of the previous command, for edges
+	var breath := BREATH_MAX
+	var air_jumps := 1
+	var dash := 0  # > 0 while dashing, < 0 while cooling down
+	var flying := false
+	var windrun := false
+	var lift := 0.0
 
 	func pack() -> Array:
 		return [
 			snappedf(pos.x, 0.0001), snappedf(pos.y, 0.0001), snappedf(pos.z, 0.0001),
 			snappedf(vel.x, 0.0001), snappedf(vel.y, 0.0001), snappedf(vel.z, 0.0001),
 			snappedf(facing, 0.001),
-			int(grounded) | int(on_ice) << 1 | int(sliding) << 2,
-			coyote, jump_buffer, held,
+			int(grounded) | int(on_ice) << 1 | int(sliding) << 2 | int(flying) << 3 | int(windrun) << 4,
+			coyote, jump_buffer, held, snappedf(breath, 0.001), air_jumps, dash, snappedf(lift, 0.0001),
 		]
 
 	static func unpack(a: Array) -> MotorState:
@@ -62,25 +109,22 @@ class MotorState:
 		s.sliding = f & 4 != 0
 		s.coyote = int(a[8])
 		s.jump_buffer = int(a[9])
+		s.flying = f & 8 != 0
+		s.windrun = f & 16 != 0
 		s.held = int(a[10])
+		s.breath = a[11]
+		s.air_jumps = int(a[12])
+		s.dash = int(a[13])
+		s.lift = a[14]
 		return s
 
 	func copy() -> MotorState:
-		var s := MotorState.new()
-		s.pos = pos
-		s.vel = vel
-		s.facing = facing
-		s.grounded = grounded
-		s.on_ice = on_ice
-		s.sliding = sliding
-		s.coyote = coyote
-		s.jump_buffer = jump_buffer
-		s.held = held
-		return s
+		return unpack(pack())
 
 	func differs(o: MotorState) -> bool:
 		return pos.distance_squared_to(o.pos) > 0.0004 or vel.distance_squared_to(o.vel) > 0.01 \
-			or sliding != o.sliding or grounded != o.grounded
+			or sliding != o.sliding or grounded != o.grounded or flying != o.flying or dash != o.dash \
+			or absf(breath - o.breath) > 0.5
 
 
 static func make_body() -> CharacterBody3D:
@@ -102,55 +146,183 @@ static func make_body() -> CharacterBody3D:
 	return body
 
 
-## Must run inside a physics frame: move_and_slide takes its delta from there.
-static func step(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float, buttons: int) -> void:
+## Must run inside a physics frame: move_and_slide takes its delta from there. Returns FX_* bits.
+static func step(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float, pitch: float, buttons: int) -> int:
+	var fx := 0
 	var pressed := buttons & ~s.held
 	s.held = buttons
 	if move.length_squared() > 1.0:
 		move = move.normalized()
 	var wish := Vector3(move.x, 0.0, move.y).rotated(Vector3.UP, yaw)
 	var aiming := buttons & (Config.B_AIM | Config.B_FIRE) != 0
+	var was_grounded := s.grounded
+	var fall_speed := -s.vel.y
 
 	s.jump_buffer = GRACE_TICKS if pressed & Config.B_JUMP else maxi(s.jump_buffer - 1, 0)
 	s.coyote = GRACE_TICKS if s.grounded else maxi(s.coyote - 1, 0)
+	if s.dash < 0:
+		s.dash += 1
+	if s.grounded:
+		s.air_jumps = 1
+	if not s.windrun:
+		s.breath = minf(s.breath + (BREATH_GROUND if s.grounded else BREATH_AIR), BREATH_MAX)
 
+	if pressed & Config.B_WINGS:
+		if s.flying:
+			s.flying = false
+		elif s.breath >= COST_FLAP:
+			if s.grounded:
+				s.vel.y = JUMP_SPEED
+				s.lift = FLAP_LIFT * 1.2
+				s.breath -= COST_FLAP
+			fx |= _open_wings(s)
+
+	var jumped := false
+	if s.jump_buffer > 0:
+		if s.coyote > 0 and not s.flying:
+			s.vel.y = JUMP_SPEED
+			s.jump_buffer = 0
+			s.coyote = 0
+			s.sliding = false
+			jumped = true
+			fx |= FX_JUMP
+		elif pressed & Config.B_JUMP and s.flying:
+			s.jump_buffer = 0
+			if s.breath >= COST_FLAP:
+				s.breath -= COST_FLAP
+				s.lift = minf(maxf(s.lift, 0.0) + FLAP_LIFT, LIFT_MAX)
+				s.vel += _heading(s, yaw, pitch) * FLAP_THRUST
+				fx |= FX_FLAP
+		elif pressed & Config.B_JUMP and s.air_jumps > 0 and s.breath >= COST_AIR_JUMP:
+			s.jump_buffer = 0
+			s.air_jumps -= 1
+			s.breath -= COST_AIR_JUMP
+			s.vel.y = AIR_JUMP_SPEED
+			if wish.length_squared() > 0.04:
+				var carried := Vector2(s.vel.x, s.vel.z).length()
+				var redirected := wish.normalized() * maxf(carried, RUN)
+				s.vel.x = redirected.x
+				s.vel.z = redirected.z
+			fx |= FX_AIR_JUMP
+		elif pressed & Config.B_JUMP and s.air_jumps == 0:
+			s.jump_buffer = 0
+			fx |= _open_wings(s)
+
+	if pressed & Config.B_DASH and s.dash == 0 and s.breath >= COST_DASH:
+		s.breath -= COST_DASH
+		s.sliding = false
+		fx |= FX_DASH
+		if s.flying:
+			s.dash = -DASH_COOLDOWN
+			s.vel += _heading(s, yaw, pitch) * 9.0
+		else:
+			s.dash = DASH_TICKS
+			var dir := wish.normalized() if wish.length_squared() > 0.04 else Vector3.FORWARD.rotated(Vector3.UP, yaw)
+			s.vel = dir * DASH_SPEED
+
+	if s.flying:
+		_fly(s, move, yaw, pitch)
+	elif s.dash > 0:
+		s.dash -= 1
+		s.vel.y = 0.0 if not s.grounded else -2.0
+		if s.dash == 0:
+			s.dash = -DASH_COOLDOWN
+			s.windrun = move.length() > 0.6
+			var flat := Vector3(s.vel.x, 0.0, s.vel.z).limit_length(WINDRUN)
+			s.vel = Vector3(flat.x, s.vel.y, flat.z)
+	else:
+		fx |= _walk(body, s, wish, move.length(), pressed, buttons)
+		if not jumped and s.grounded:
+			s.vel.y = minf(s.vel.y, 0.0)
+		s.vel.y = maxf(s.vel.y - GRAVITY * Config.DT, FALL_LIMIT)
+
+	_move(body, s, jumped or s.vel.y > 0.5)
+
+	if s.grounded and not was_grounded:
+		fx |= FX_LAND_HARD if fall_speed > 13.0 else FX_LAND
+		if s.flying:
+			s.flying = false
+			s.lift = 0.0
+			# Touching down fast runs out as a slide instead of stopping dead.
+			s.sliding = Vector2(s.vel.x, s.vel.z).length() > SLIDE_START
+
+	var flat_vel := Vector3(s.vel.x, 0.0, s.vel.z)
+	var target_facing := s.facing
+	if aiming and not s.sliding:
+		target_facing = yaw + PI
+	elif flat_vel.length_squared() > 0.09:
+		target_facing = atan2(flat_vel.x, flat_vel.z)
+	s.facing = rotate_toward(s.facing, target_facing, TURN_RATE * Config.DT)
+	return fx
+
+
+static func _open_wings(s: MotorState) -> int:
+	s.flying = true
+	s.sliding = false
+	s.windrun = false
+	s.dash = mini(s.dash, 0)
+	s.lift = maxf(s.lift, clampf(s.vel.y, -4.0, LIFT_MAX))
+	s.vel.y = 0.0
+	return FX_WINGS
+
+
+static func _heading(s: MotorState, yaw: float, pitch: float) -> Vector3:
+	var air := s.vel - Vector3.UP * (s.lift - FLY_SINK)
+	return air.normalized() if air.length() > 1.0 else Aim.direction(yaw, pitch)
+
+
+static func _fly(s: MotorState, move: Vector2, yaw: float, pitch: float) -> void:
+	var air := s.vel - Vector3.UP * (s.lift - FLY_SINK)
+	var speed := clampf(air.length(), FLY_MIN, FLY_MAX)
+	var heading := _heading(s, yaw, pitch)
+	# The camera looks slightly down at rest, so level flight sits a little below the view centre.
+	var goal := Aim.direction(yaw - move.x * 0.75, clampf(pitch + 0.12, -1.1, 0.75))
+	var angle := heading.angle_to(goal)
+	if angle > 0.001:
+		heading = heading.slerp(goal, minf(FLY_TURN * Config.DT / angle, 1.0)).normalized()
+	speed -= heading.y * FLY_GRAVITY * Config.DT
+	speed = move_toward(speed, FLY_CRUISE, (2.2 if speed > FLY_CRUISE else 0.6) * Config.DT)
+	if move.y > 0.3:  # pull back to flare
+		speed = move_toward(speed, FLY_MIN, 9.0 * move.y * Config.DT)
+		s.lift = minf(s.lift + 1.5 * Config.DT, 1.0) if s.lift < 1.0 else s.lift
+	var target_lift := 0.0
+	if speed < FLY_MIN + 1.5 and heading.y > -0.1:
+		target_lift = -5.0  # too slow to hold: mush downward until the nose drops
+	for u in updrafts:
+		var base: Vector3 = u[0]
+		if s.pos.y < base.y + u[2] and s.pos.y > base.y - 3.0 \
+				and Vector2(s.pos.x - base.x, s.pos.z - base.z).length() < u[1]:
+			target_lift = UPDRAFT_LIFT
+	s.lift = move_toward(s.lift, target_lift, (13.0 if target_lift > s.lift else 5.0) * Config.DT)
+	if s.pos.y > CEILING:
+		s.lift = minf(s.lift, -2.0)
+	speed = clampf(speed, FLY_MIN, FLY_MAX)
+	s.vel = heading * speed + Vector3.UP * (s.lift - FLY_SINK)
+
+
+static func _walk(body: CharacterBody3D, s: MotorState, wish: Vector3, stick: float, pressed: int, buttons: int) -> int:
+	var fx := 0
 	var flat := Vector3(s.vel.x, 0.0, s.vel.z)
 	var speed := flat.length()
-
 	if pressed & Config.B_SLIDE:
 		if s.sliding:
 			s.sliding = false
 		elif s.grounded and speed > SLIDE_MIN_SPEED:
 			s.sliding = true
 			flat = flat / speed * maxf(speed, SLIDE_START)
-
+			fx = FX_SLIDE
+	if s.windrun:
+		s.breath -= COST_WINDRUN
+		if stick < 0.5 or s.breath <= 0.0 or s.sliding or buttons & (Config.B_AIM | Config.B_FIRE):
+			s.windrun = false
+			s.breath = maxf(s.breath, 0.0)
 	if s.sliding:
 		flat = _slide(body, s, flat, wish)
 	else:
-		flat = _run(s, flat, wish, _target_speed(buttons, move.length()))
-
+		flat = _run(s, flat, wish, WINDRUN if s.windrun else _target_speed(buttons, stick))
 	s.vel.x = flat.x
 	s.vel.z = flat.z
-
-	var jumped := false
-	if s.jump_buffer > 0 and s.coyote > 0:
-		s.vel.y = JUMP_SPEED
-		s.jump_buffer = 0
-		s.coyote = 0
-		s.sliding = false
-		jumped = true
-	elif s.grounded:
-		s.vel.y = minf(s.vel.y, 0.0)
-	s.vel.y = maxf(s.vel.y - GRAVITY * Config.DT, FALL_LIMIT)
-
-	_move(body, s, jumped)
-
-	var target_facing := s.facing
-	if aiming and not s.sliding:
-		target_facing = yaw + PI
-	elif flat.length_squared() > 0.09:
-		target_facing = atan2(flat.x, flat.z)
-	s.facing = rotate_toward(s.facing, target_facing, TURN_RATE * Config.DT)
+	return fx
 
 
 static func _target_speed(buttons: int, stick: float) -> float:
@@ -199,22 +371,25 @@ static func _slide(body: CharacterBody3D, s: MotorState, flat: Vector3, wish: Ve
 	return heading * maxf(speed, 0.0)
 
 
-static func _move(body: CharacterBody3D, s: MotorState, jumped: bool) -> void:
+static func _move(body: CharacterBody3D, s: MotorState, leaving: bool) -> void:
 	var start := s.pos
-	var was_grounded := s.grounded and not jumped
+	var was_grounded := s.grounded and not leaving
 	body.global_position = start
 	body.velocity = s.vel
 	body.floor_snap_length = 0.0
 	body.move_and_slide()
 
-	if was_grounded and body.is_on_wall():
-		_try_step(body, start, s.vel)
+	var held_up := false
+	if was_grounded:
+		if body.is_on_wall():
+			held_up = _try_step(body, start, s.vel)
+		if not held_up and not body.is_on_floor():
+			body.floor_snap_length = SNAP
+			body.apply_floor_snap()
+			if not body.is_on_floor():
+				held_up = _rest_on_edge(body, s.vel)
 
-	if was_grounded and not body.is_on_floor() and s.vel.y <= 0.0:
-		body.floor_snap_length = SNAP
-		body.apply_floor_snap()
-
-	s.grounded = body.is_on_floor() and not jumped
+	s.grounded = (body.is_on_floor() or held_up) and not leaving
 	s.vel = body.velocity
 	s.pos = body.global_position
 	if s.grounded:
@@ -222,29 +397,43 @@ static func _move(body: CharacterBody3D, s: MotorState, jumped: bool) -> void:
 	_floor_probe(body, s)
 
 
-## Steps, sills and planks: retry the blocked move from STEP_HEIGHT higher, then settle down.
-static func _try_step(body: CharacterBody3D, start: Vector3, wanted: Vector3) -> void:
+## Steps, sills and planks. The round capsule meets a low edge as a wall, so look for a floor just past it and rise to that.
+static func _try_step(body: CharacterBody3D, start: Vector3, wanted: Vector3) -> bool:
 	var travel := Vector3(wanted.x, 0.0, wanted.z) * Config.DT
-	if travel.length_squared() < 0.0001:
-		return
-	var normal := body.get_wall_normal()
-	if normal.dot(travel) > -0.0001:
-		return
-	var reach := travel.normalized() * maxf(travel.length(), 0.06)
+	if travel.length() < 0.01 or body.get_wall_normal().dot(travel) > -0.0001:
+		return false
+	var top := _floor_ahead(body, start, travel, STEP_HEIGHT + 0.02)
+	if top == Vector3.INF or top.y <= start.y + 0.01:
+		return false
+	var rise := Vector3.UP * (top.y - start.y + 0.01)
 	var from := Transform3D(Basis.IDENTITY, start)
-	if body.test_move(from, Vector3.UP * STEP_HEIGHT):
-		return
-	from.origin.y += STEP_HEIGHT
-	if body.test_move(from, reach):
-		return
-	from.origin += reach
-	var hit := KinematicCollision3D.new()
-	if not body.test_move(from, Vector3.DOWN * STEP_HEIGHT, hit) or hit.get_normal().angle_to(Vector3.UP) > FLOOR_ANGLE:
-		return
-	body.global_position = from.origin + hit.get_travel()
+	if body.test_move(from, rise) or body.test_move(from.translated(rise), travel):
+		return false
+	body.global_position = start + rise + travel
 	body.velocity = Vector3(wanted.x, 0.0, wanted.z)
-	body.floor_snap_length = SNAP
-	body.apply_floor_snap()
+	return true
+
+
+## While the capsule's centre is still short of a step's edge, only its leading side is over the higher floor.
+static func _rest_on_edge(body: CharacterBody3D, wanted: Vector3) -> bool:
+	var travel := Vector3(wanted.x, 0.0, wanted.z) * Config.DT
+	if travel.length() < 0.01:
+		return false
+	var top := _floor_ahead(body, body.global_position, travel, 0.1)
+	if top == Vector3.INF or absf(top.y - body.global_position.y) > 0.1:
+		return false
+	body.global_position.y = top.y + 0.01
+	return true
+
+
+static func _floor_ahead(body: CharacterBody3D, from: Vector3, travel: Vector3, above: float) -> Vector3:
+	var ahead := from + travel.normalized() * (Config.CAPSULE_RADIUS + 0.06) + Vector3.UP * above
+	var query := PhysicsRayQueryParameters3D.create(ahead, ahead + Vector3.DOWN * (above + 0.12), Config.LAYER_WORLD)
+	query.hit_from_inside = false
+	var hit := body.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty() or (hit.normal as Vector3).angle_to(Vector3.UP) > FLOOR_ANGLE:
+		return Vector3.INF
+	return hit.position
 
 
 static func _floor_probe(body: CharacterBody3D, s: MotorState) -> Vector3:
