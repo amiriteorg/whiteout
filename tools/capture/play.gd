@@ -65,6 +65,7 @@ func _run() -> void:
 	await _scene("wolves", 0.8, func() -> void: _near_animal("wolf", 9.0))
 	await _scene("reindeer", 0.8, func() -> void: _near_animal("reindeer", 12.0))
 	await _scene("fox", 0.8, func() -> void: _near_animal("fox", 6.0))
+	await _fights()
 	await _wilds()
 	await _scene("body", 0.8, func() -> void: _at_spot("body", 2.4))
 	await _scene("talk", 1.2, func() -> void:
@@ -134,6 +135,129 @@ func _run() -> void:
 	quit()
 
 
+func _become(who: String) -> void:
+	for i in Kit.PEOPLE.size():
+		if Kit.PEOPLE[i].name == who:
+			seat.look = i
+			seat.weapon = Weapon.WeaponState.of(i)
+			room.events.append(["gone", 0])
+			room.events.append(["join", 0, who, Kit.PEOPLE[i].model])
+
+
+## Puts a Still One in front of the player and tells it what to do.
+func _foe(kind: String, ahead: float, aside := 0.0) -> Hostile:
+	for h in room.hostiles:
+		if h.kind == kind and h.state != Hostile.State.DOWN and h.get_meta(&"used", -1) != Engine.get_process_frames():
+			h.set_meta(&"used", Engine.get_process_frames())
+			var side := Vector3(cos(client.input.yaw), 0, -sin(client.input.yaw))
+			h.global_position = room._ground(seat.motor.pos + Vector3.FORWARD.rotated(Vector3.UP, client.input.yaw) * ahead + side * aside + Vector3.UP * 4.0)
+			h.home = h.global_position
+			h.yaw = client.input.yaw
+			h.awake = true
+			h.target_id = 0
+			h.hp = h.full
+			h._called = true
+			h._enter(Hostile.State.AWAKE)
+			return h
+	return null
+
+
+func _fights() -> void:
+	var stand := func(who: String, yaw := 0.6) -> void:
+		_become(who)
+		_put("lake", Vector3(78, 0, 40), yaw)
+		seat.motor.who = seat.look
+		await _wait(0.35)
+	await _scene("bow", 0.95, func() -> void:
+		await stand.call("Kira")
+		_foe("sentinel", 9.0)
+		_hold(Vector2.ZERO, Config.B_AIM | Config.B_FIRE))
+	await _scene("arrow", 0.12, func() -> void:
+		await stand.call("Kira")
+		_foe("warden", 16.0, -2.0)
+		client.input.pitch = 0.03
+		_hold(Vector2.ZERO, Config.B_AIM | Config.B_FIRE)
+		await _wait(0.8)
+		_hold(Vector2.ZERO, Config.B_AIM))
+	await _scene("frostline", 0.16, func() -> void:
+		await stand.call("Kira")
+		_foe("sentinel", 3.5, 0.6)
+		_hold(Vector2(0, -1), 0)
+		client.input.press(Config.B_SPELL_A))
+	await _scene("orb", 0.42, func() -> void:
+		await stand.call("Eli")
+		_foe("sentinel", 9.0)
+		_foe("warden", 11.0, 2.0)
+		_hold(Vector2.ZERO, Config.B_AIM | Config.B_FIRE)
+		await _wait(1.1)
+		_hold(Vector2.ZERO, Config.B_AIM))
+	await _scene("lens", 1.0, func() -> void:
+		await stand.call("Eli")
+		_foe("sentinel", 9.0, 2.0)
+		client.input.press(Config.B_SPELL_A))
+	await _scene("double", 0.9, func() -> void:
+		await stand.call("Eli")
+		client.input.press(Config.B_SPELL_B))
+	await _scene("axe", 0.24, func() -> void:
+		await stand.call("Boden")
+		_foe("sentinel", 1.8)
+		_hold(Vector2.ZERO, Config.B_FIRE))
+	await _scene("shield", 1.0, func() -> void:
+		await stand.call("Boden")
+		_foe("sentinel", 1.9)
+		_hold(Vector2.ZERO, Config.B_AIM))
+	await _scene("thunder", 0.25, func() -> void:
+		await stand.call("Boden")
+		for k in 3:
+			_foe("sentinel", 3.0, k * 2.0 - 2.0)
+		client.input.press(Config.B_SPELL_B))
+	await _scene("breaking", 0.3, func() -> void:
+		await stand.call("Silva")
+		var h := _foe("sentinel", 6.0)
+		await _wait(0.3)
+		room.arms.strike(h, 0, 999, true, Vector3(-3, 1, -4), 100.0, h.global_position + Vector3.UP * 1.4))
+	await _scene("broken", 3.5, func() -> void:
+		await stand.call("Silva")
+		var h := _foe("sentinel", 5.0)
+		await _wait(0.3)
+		room.arms.strike(h, 0, 999, true, Vector3(-2, 1, -2), 100.0, h.global_position + Vector3.UP * 1.4))
+	await _scene("wolf", 1.7, func() -> void:
+		await stand.call("Silva")
+		_foe("sentinel", 11.0, 2.0)
+		client.input.press(Config.B_SPELL_A))
+	await _scene("wave", 0.5, func() -> void:
+		await stand.call("Kira")
+		var h := _foe("warden", 9.0)
+		h._enter(Hostile.State.SLAM, Hostile.SLAM_RELEASE + 0.1))
+	await _scene("wounded", 1.3, func() -> void:
+		await stand.call("Kira")
+		room._hurt(seat, 40, seat.motor.pos + Vector3(3, 0, 1), Vector3.ZERO)
+		room._hurt(seat, 22, seat.motor.pos + Vector3(-3, 0, 1), Vector3.ZERO)
+		_hold(Vector2(0, -1), 0))
+	await _scene("trail", 3.4, func() -> void:
+		await stand.call("Kira")
+		_hold(Vector2(0, -1), 0)
+		room._hurt(seat, 72, seat.motor.pos + Vector3(3, 0, 1), Vector3.ZERO)
+		await _wait(3.0)
+		_hold(Vector2.ZERO, 0)
+		client.input.yaw += PI
+		seat.hurt_at = room.tick + 6000)
+	await _scene("barrels", 0.5, func() -> void:
+		_become("Boden")
+		var body: RigidBody3D = room.loose.bodies[room.loose.bodies.size() - 1]
+		_look_at(body.global_position, 3.5, 0.4)
+		await _wait(0.4)
+		client.input.press(Config.B_SPELL_B))
+	await _scene("glide_turn", 1.1, func() -> void:
+		await stand.call("Silva")
+		_put("lake", Vector3(40, 34, 60), 0.5)
+		seat.motor.who = seat.look
+		seat.motor.flying = true
+		seat.motor.vel = Vector3(-6, 0, -12)
+		client.input.pitch = -0.1
+		_hold(Vector2(-1, -0.1), 0))
+
+
 ## The ancient wilds. Spirits the layout doesn't place yet are put in by hand.
 func _wilds() -> void:
 	for on: bool in [false, true]:
@@ -170,7 +294,7 @@ func _wilds() -> void:
 	for look in 4:
 		await _scene("cast_%d" % look, 1.0, func() -> void:
 			_put("lake", Vector3(66, 0, 34), 0.8)
-			var other := Avatar.create(Room.CHARACTERS[look], true)
+			var other := Avatar.create(Kit.PEOPLE[look].model, true)
 			client.add_child(other)
 			var ahead := Vector3.FORWARD.rotated(Vector3.UP, client.input.yaw - 0.25) * 2.2
 			other.position = room._ground(seat.motor.pos + ahead + Vector3.UP * 3.0)
@@ -223,11 +347,11 @@ func _wilds() -> void:
 	await _scene("bloom", 0.9, func() -> void:
 		_put("lake", Vector3(70, 0, 30), 0.9)
 		await _wait(0.2)
-		client.input.press(Config.B_BLOOM))
+		client.input.press(Config.B_SPELL_A))
 	await _scene("veil_in", 1.4, func() -> void:
 		_put("lake", Vector3(78, 0, 40), 0.6)
 		await _wait(0.2)
-		client.input.press(Config.B_VEIL))
+		client.input.press(Config.B_SPELL_B))
 	await _scene("veil_out", 1.4, func() -> void:
 		_put("lake", Vector3(60, 0, 44), 0.6)
 		await _wait(0.2)

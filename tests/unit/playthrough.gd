@@ -46,7 +46,7 @@ func _run() -> void:
 		quit(1)
 		return
 	for i in party:
-		seats.append(room.join("Bot %d" % i, "", i).seat)
+		seats.append(room.join("Bot %d" % i, "", (int(Args.parse().get("look", "0")) + i) % Kit.PEOPLE.size()).seat)
 		_seq[i] = 0
 		room.baseline(seats[i])
 	while room.tick < 3:  # the room puts its animals down on its second tick
@@ -193,14 +193,29 @@ func _fight(seat: Room.Seat, reach: float) -> bool:
 			best = h
 	if best == null or not seat.alive():
 		return false
+	var kind: Dictionary = seat.weapon.kind()
 	var chest := best.global_position + Vector3.UP * 1.2
+	if kind.has("speed"):
+		var flight: float = reach / kind.speed
+		chest.y += 0.5 * kind.drop * flight * flight
+		chest += best.velocity * flight * 0.7
 	var flat := chest - seat.motor.pos
 	var yaw := atan2(-flat.x, -flat.z)
 	var left := seat.buttons & Config.B_LEFT_SHOULDER != 0
 	var to := (chest - Aim.shoulder_point(room.get_world_3d().direct_space_state, seat.motor.pos, yaw, left)).normalized()
-	var buttons := Config.B_FIRE | Config.B_AIM if ticks % 3 else 0
-	if seat.weapon.ammo[0] == 0:
-		buttons = Config.B_RELOAD
+	var buttons := 0
+	match kind.how:
+		"draw":
+			buttons = Config.B_AIM | (Config.B_FIRE if seat.weapon.drawn() < 0.98 else 0)
+		"melee":
+			# Shield up while they wind up, cut when they have struck.
+			buttons = Config.B_AIM if best.attacking() or reach > 3.0 else Config.B_FIRE
+			_send(seat, Vector2(0, -1) if reach > 1.8 else Vector2.ZERO, yaw, 0.0, buttons)
+			return true
+		_:
+			buttons = Config.B_FIRE | Config.B_AIM if ticks % 3 else 0
+			if seat.weapon.ammo[seat.weapon.slot] == 0:
+				buttons = Config.B_RELOAD
 	_send(seat, Vector2(0.4, 1.0) if reach < 6.0 else Vector2.ZERO, atan2(-to.x, -to.z), asin(to.y), buttons)
 	return true
 

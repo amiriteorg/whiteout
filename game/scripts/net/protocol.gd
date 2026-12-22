@@ -56,7 +56,7 @@ static func _join(d: Dictionary) -> Dictionary:
 	if not token is String or token.length() > 64:
 		return {}
 	var look: Variant = d.get("look", 0)
-	if not _num(look, 0, 3):
+	if not _num(look, 0, Kit.PEOPLE.size() - 1):
 		return {}
 	return {"t": "join", "room": d.room.to_upper(), "name": clean_name(d.name), "build": d.build, "token": token, "look": int(look)}
 

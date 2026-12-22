@@ -249,16 +249,16 @@ func _magic_movement() -> void:
 
 	_reset(Vector3.ZERO)
 	await _steps(5)
-	var cast := await _steps(1, Vector2.ZERO, Config.B_BLOOM)
-	check(cast & PlayerMotor.FX_BLOOM != 0 and _state.breath < 71.0, "Ice Bloom costs breath")
+	var cast := await _steps(1, Vector2.ZERO, Config.B_SPELL_A)
+	check(cast & PlayerMotor.FX_SPELL_A != 0 and _state.breath < 71.0, "Ice Bloom costs breath")
 	await _steps(1)
-	check(await _steps(1, Vector2.ZERO, Config.B_VEIL) & PlayerMotor.FX_VEIL == 0, "two spells can't be cast at once")
+	check(await _steps(1, Vector2.ZERO, Config.B_SPELL_B) & PlayerMotor.FX_SPELL_B == 0, "two spells can't be cast at once")
 	await _steps(PlayerMotor.CAST_TICKS)
-	check(await _steps(1, Vector2.ZERO, Config.B_VEIL) & PlayerMotor.FX_VEIL != 0, "the next one can, a moment later")
+	check(await _steps(1, Vector2.ZERO, Config.B_SPELL_B) & PlayerMotor.FX_SPELL_B != 0, "the next one can, a moment later")
 	_state.breath = 5.0
 	await _steps(PlayerMotor.CAST_TICKS + 1)
 	_state.breath = 5.0
-	check(await _steps(1, Vector2.ZERO, Config.B_BLOOM) & PlayerMotor.FX_BLOOM == 0, "no breath, no spell")
+	check(await _steps(1, Vector2.ZERO, Config.B_SPELL_A) & PlayerMotor.FX_SPELL_A == 0, "no breath, no spell")
 
 	_reset(Vector3(0, 0, 80))
 	_state.mount = PlayerMotor.ELK

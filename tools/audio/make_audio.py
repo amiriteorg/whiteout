@@ -200,6 +200,16 @@ def main():
     save("stone", reverb(mix(env(lowpass([v * (1 if rng.random() < 0.3 else 0.1) for v in noise(s(2.8))], 600), 0.2, 1.0), gain(env(sweep(64, 38, 2.8), 0.1, 0.9), 0.9)), 1.4, 0.5), 0.9)
     save("breach", reverb(mix(env(lowpass(noise(s(4.0)), lambda t: 260 + 1800 * math.exp(-((t - 0.9) * 2.2) ** 2)), 0.5, 1.4), gain(env(sweep(36, 92, 4.0, 0.6), 0.6, 1.3), 1.2)), 2.2, 0.6), 0.95)
     save("growl", env([math.sin(2 * math.pi * 74 * i / RATE + 2.2 * math.sin(2 * math.pi * 23 * i / RATE)) * (0.7 + 0.3 * rng.random()) for i in range(s(1.4))], 0.2, 0.5), 0.6)
+    # Weapons that aren't guns, and what stops them.
+    save("draw", env([v * (0.4 + 0.6 * (1 if rng.random() < 0.25 else 0.2)) for v in band(noise(s(0.7)), 500, 1900)], 0.3, 0.3), 0.35)
+    save("bow", mix(env(sweep(190, 120, 0.4), 0.001, 0.05), gain(env(band(noise(s(0.4)), 900, 5200), 0.004, 0.05), 0.7)), 0.6)
+    save("crossbow", reverb(mix(env(sweep(120, 70, 0.5), 0.001, 0.05), env(band(noise(s(0.3)), 700, 6000), 0.001, 0.03), [0.0] * s(0.03) + gain(env(band(noise(s(0.3)), 2000, 6000), 0.001, 0.012), 0.8)), 0.4, 0.2), 0.8)
+    save("staff", reverb(mix(env(sweep(900, 300, 0.5), 0.004, 0.09), gain(env(highpass(noise(s(0.5)), 3000), 0.01, 0.08), 0.5), gain(env(sweep(1760, 1700, 0.6), 0.001, 0.12), 0.3)), 0.8, 0.4), 0.6)
+    save("swing", env(lowpass(noise(s(0.4)), lambda t: 350 + 3000 * math.exp(-((t - 0.11) * 14) ** 2)), 0.05, 0.08), 0.6)
+    save("thunk", env(mix(sweep(230, 110, 0.25), gain(band(noise(s(0.2)), 700, 3200), 0.6)), 0.001, 0.035), 0.65)
+    save("block", mix(env(sweep(320, 170, 0.35), 0.001, 0.06), gain(env(band(noise(s(0.3)), 500, 2600), 0.001, 0.04), 0.8)), 0.75)
+    save("parry", reverb(mix(bell([(1046, 1), (1567, 0.6), (2637, 0.4), (3951, 0.2)], 0.35, 1.0), env(highpass(noise(s(0.2)), 3000), 0.001, 0.02)), 1.0, 0.4), 0.6)
+    save("horn", reverb([sum(math.sin(2 * math.pi * f * i / RATE) / k for k, f in ((1, 73.4), (2, 146.9), (3, 220.3), (4, 294))) * min(1, i / RATE / 0.5) * max(0, 1 - i / RATE / 2.6) * (0.85 + 0.15 * math.sin(i / RATE * 31)) for i in range(s(2.6))], 2.4, 0.7), 0.8)
 
 
 if __name__ == "__main__":

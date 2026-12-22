@@ -26,6 +26,15 @@ const ONCE := ["look", "jump", "land", "bow", "rear", "ruffle", "takeoff", "turn
 	"settle", "breach", "howl", "stamp", "hop", "bite"]
 const GHOSTLY := ["ribbon_fox", "spirit_wolf", "lynx"]  # they come out of the snow and go back into it
 
+## What a Still One's newer moves look like: clip, seconds. Avatar falls back to what the model has.
+const POSES := {
+	Hostile.State.STAGGER: ["stagger", Hostile.STAGGER_TIME], Hostile.State.FLOORED: ["knockdown", Hostile.FLOORED_TIME], Hostile.State.CROUCH: ["crouch", Hostile.CROUCH_TIME],
+	Hostile.State.LEAP: ["lunge", Hostile.LEAP_TIME], Hostile.State.SECOND: ["cut_b", Hostile.SECOND_TIME], Hostile.State.FAN: ["fan", Hostile.FAN_TIME],
+	Hostile.State.SLAM: ["ground_slam", Hostile.SLAM_TIME], Hostile.State.HORN: ["horn", Hostile.HORN_TIME], Hostile.State.DODGE: ["sidestep", Hostile.DODGE_TIME],
+}
+
+signal frosted(at: Vector3)
+
 var hostiles := {}  # id -> {kind, track, avatar, state, hp}
 var animals := {}  # id -> {kind, track, node, anim, clip}
 var _material: Material
@@ -113,13 +122,18 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 				avatar.play_state("strike", Hostile.STRIKE_TIME)
 			Hostile.State.THROW:
 				avatar.play_state("throw", Hostile.THROW_TIME)
+			_:
+				if POSES.has(state):
+					avatar.play_state(POSES[state][0], POSES[state][1])
 	var down := state == Hostile.State.DOWN
 	h.fade = move_toward(h.fade, 1.0 if down else 0.0, delta * (1.4 if down else 3.0))
 	avatar.visible = h.fade < 0.98
 	# Brought down, it sinks and crumbles into the snow; the particles are the client's business.
 	avatar.position.y -= h.fade * 1.7
-	avatar.freeze(now[2][2] == 1 or (state == Hostile.State.STILL and now[3].length() < 0.2))
-	if state in [Hostile.State.WINDUP, Hostile.State.STRIKE, Hostile.State.THROW]:
+	avatar.freeze(now[2][2] & 1 == 1 or (state == Hostile.State.STILL and now[3].length() < 0.2))
+	if now[2][2] & 2 and avatar.visible and randf() < delta * 9.0:
+		frosted.emit(now[0] + Vector3(randf_range(-0.4, 0.4), randf_range(0.2, 1.8), randf_range(-0.4, 0.4)))
+	if state in [Hostile.State.WINDUP, Hostile.State.STRIKE, Hostile.State.THROW] or POSES.has(state) and state != Hostile.State.LEAP:
 		avatar.rotation.y = now[1]
 		return
 	avatar.drive(delta, Avatar.motion(now[3], now[1]))
@@ -279,6 +293,16 @@ func by_kind(kind: String) -> Array[Dictionary]:
 		if a.kind == kind:
 			out.append(a)
 	return out
+
+
+## Where along a step (0..1) something would strike a Still One as it is drawn here, or 1 for nowhere.
+func first_hit(from: Vector3, step: Vector3) -> float:
+	var length := maxf(step.length(), 0.0001)
+	var best := length
+	for h: Dictionary in hostiles.values():
+		if h.avatar.visible and h.state != Hostile.State.DOWN and h.avatar.position.distance_squared_to(from) < 900.0:
+			best = minf(best, Aim.ray_capsule(from, step / length, h.avatar.position, Hostile.RADIUS + 0.1, Hostile.SPECS[h.kind].height))
+	return best / length
 
 
 func nearest_hostile(from: Vector3, dir: Vector3, cone: float, reach: float) -> Dictionary:

@@ -273,12 +273,22 @@ func _elk() -> void:
 
 # --- spells -------------------------------------------------------------------------------------------------------
 
+## Which spells the buttons cast depends on who you are.
+func _become(s: Room.Seat, who: String) -> void:
+	for i in Kit.PEOPLE.size():
+		if Kit.PEOPLE[i].name == who:
+			s.look = i
+	s.motor.who = s.look
+	s.motor.breath = PlayerMotor.BREATH_MAX
+
+
 func _bloom_and_veil() -> void:
 	room.animals.clear()
+	_become(seat, "Boden")
 	_put(seat, _open)
 	await _ticks(5)
 	heard.clear()
-	await _ticks(1, Vector2.ZERO, Config.B_BLOOM)
+	await _ticks(1, Vector2.ZERO, Config.B_SPELL_A)
 	await _ticks(3)
 	check(room.blooms.size() == 1 and heard.has("bloom"), "Ice Bloom grows a wall")
 	var eye := seat.motor.pos + Vector3.UP
@@ -287,9 +297,10 @@ func _bloom_and_veil() -> void:
 	check(JSON.parse_string(room.welcome(seat)).blooms.size() == 1, "someone who joins now sees it")
 	await _ticks(Room.BLOOM_TIME)
 	check(room.blooms.is_empty() and room.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(), "and it melts")
+	_become(seat, "Kira")
 	_put(seat, _open)
 	await _ticks(5)
-	await _ticks(1, Vector2.ZERO, Config.B_VEIL)
+	await _ticks(1, Vector2.ZERO, Config.B_SPELL_B)
 	await _ticks(2)
 	check(seat.hidden, "White Veil hides you")
 	await _ticks(110, Vector2(0, -1), Config.B_SPRINT)
@@ -451,7 +462,7 @@ func _hunt() -> void:
 	for i in 600:
 		await _ticks(1)
 		seat.hp = Config.MAX_HP
-		var busy := pack.filter(func(h: Hostile) -> bool: return h.state in [Hostile.State.WINDUP, Hostile.State.STRIKE]).size()
+		var busy := pack.filter(func(h: Hostile) -> bool: return h.attacking()).size()
 		most = maxi(most, busy)
 		struck = struck or busy > 0
 	check(struck and most <= Hostile.PACK, "they take turns: at most %d of 4 strike at once (%d)" % [Hostile.PACK, most])

@@ -11,12 +11,13 @@ const INPUT_EVERY := 2  # ticks: 30 frames per second, two commands each
 const INTERP_TICKS := 7.0  # remote avatars render ~117 ms behind the newest snapshot
 const MAX_REWIND_TICKS := 15  # 250 ms
 
-const MAX_PLAYERS := 4
-const MAX_HP := 100
+const MAX_PLAYERS := 4  # the first sessions; everything is written for up to 6
+const MAX_HP := 100  # of nobody in particular: see Kit
 
 const LAYER_WORLD := 1
 const LAYER_PLAYERS := 2
 const LAYER_NPCS := 4
+const LAYER_LOOSE := 8
 
 # Buttons
 const B_JUMP := 1
@@ -30,8 +31,8 @@ const B_LEFT_SHOULDER := 128
 const B_DASH := 256
 const B_WINGS := 512
 const B_SWAP := 1024
-const B_BLOOM := 2048
-const B_VEIL := 4096
+const B_SPELL_A := 2048  # which spells these are depends on who you are: Kit.PEOPLE
+const B_SPELL_B := 4096
 const B_MASK := 8191
 
 # Player capsule

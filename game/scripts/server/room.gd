@@ -5,7 +5,6 @@ extends Node3D
 
 signal send(seat: Seat, text: String)
 
-const CHARACTERS := ["scout", "tracker", "courier", "ranger"]
 const COMMAND_BURST := 30.0
 const NEUTRAL_AFTER := 15  # ticks without a command before the server steps the player itself
 const DOWNED_TICKS := 14 * Config.TICK_RATE
@@ -25,6 +24,9 @@ const VEIL_RADIUS := 6.0
 const THREAD_TIME := 4.5  # seconds for one person
 const MEMORY_RANGE := 24.0
 const SECRET_RANGE := 3.0
+const BLOCK_COST := 14.0  # breath
+const RING_SPEED := 9.0
+const RING_REACH := 11.0
 
 
 class Seat:
@@ -58,16 +60,22 @@ class Seat:
 	var steed: Spirit  # what this player is riding
 	var thread := ""  # the seal they are holding a thread on
 	var hidden := false  # inside a White Veil
+	var line: Variant = null  # whom the Frostline under way has cut already
+	var unseen_until := 0  # nobody looks for them before this tick
 	var stats := {"flown": 0.0, "befriended": 0, "downs": 0, "found": 0, "shots": 0, "hits": 0, "falls": 0}
 
 	func alive() -> bool:
 		return downed_until == 0
+
+	func full() -> int:
+		return Kit.of(look, "hp")
 
 
 class Lance:
 	var id := 0
 	var pos := Vector3.ZERO
 	var vel := Vector3.ZERO
+	var damage := 0
 	var life := 2.6
 
 
@@ -75,7 +83,7 @@ var case_path := ""
 var case: CaseEngine
 var hold_ticks := 90 * Config.TICK_RATE
 var tick := 0
-var seats: Array[Seat] = [null, null, null, null]
+var seats: Array[Seat] = []
 var world: WorldBuilder.World
 var hostiles: Array[Hostile] = []
 var animals: Array[Animal] = []
@@ -87,6 +95,7 @@ var ended := false
 var _next_id := 1000
 var _unsettled := true  # animals still have to be put on the ground, which needs a running physics space
 var _wave_at := 0
+var _suited := 0  # the party size the Still Ones are matched to
 var _escape_deadline := 0
 var tonight := 0  # the seed this game grew from; clients need it to grow the same wilds
 var valley_seed := 0  # 0: a new one every game. Tests set it.
@@ -98,11 +107,21 @@ var threads := {}  # seal -> progress 0..1
 var secrets: Array[Dictionary] = []  # {pos, title, text, found}
 var remembered := {}  # memory -> true
 var senses := Senses.new()
+var arms := Arms.new(self)
+var spells := Spells.new(self)
+var loose: Loose
+var rings: Array[Dictionary] = []  # frost running over the ground: {pos, r, hit}
+
+
+func _init() -> void:
+	seats.resize(Config.MAX_PLAYERS)
 
 
 func _ready() -> void:
 	world = WorldBuilder.build(self, false)
 	if world != null:
+		loose = Loose.new(self, world.loose)
+		Hostile.way = Way.new(world.bounds)
 		_populate()
 	else:
 		set_physics_process(false)
@@ -124,7 +143,14 @@ func _populate() -> void:
 	hostiles.clear()
 	animals.clear()
 	_unsettled = true
+	_suited = 0
 	lances.clear()
+	rings.clear()
+	arms.clear()
+	spells.clear()
+	loose.reset()
+	Hostile.known = {}
+	Hostile.hunting = {}
 	ended = false
 	_escape_deadline = 0
 	for i in world.enemies.size():
@@ -173,12 +199,15 @@ func join(player_name: String, token: String, look := 0) -> Dictionary:
 			seat.name = player_name
 			var taken := seats.filter(func(s: Seat) -> bool: return s != null).map(func(s: Seat) -> int: return s.look)
 			seat.look = look
-			while seat.look in taken:
-				seat.look = (seat.look + 1) % 4
+			var people := Kit.PEOPLE.size()
+			seat.look %= people
+			while seat.look in taken and taken.size() < people:
+				seat.look = (seat.look + 1) % people
 			seat.body = PlayerMotor.make_body()
 			add_child(seat.body)
 			seats[i] = seat
 			seat.personal = case.data.personal[(i + rng.randi()) % case.data.personal.size()]
+			seat.weapon = Weapon.WeaponState.of(seat.look)
 			_spawn(seat)
 			_attach(seat)
 			return {"seat": seat, "resumed": false}
@@ -219,6 +248,7 @@ func welcome(seat: Seat) -> String:
 	return Protocol.encode("welcome", {
 		"wilds": tonight,
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
+		"loose": loose.moved(),
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
 			func(h: Hostile) -> Array: return [h.id, h.kind]),
@@ -243,6 +273,7 @@ func _physics_process(_delta: float) -> void:
 				continue
 			a.pos = _ground(a.pos + Vector3.UP * 25.0, 60.0)
 		animals = animals.filter(func(a: Animal) -> bool: return a.pos != Vector3.INF)
+	Hostile.way.grow(get_world_3d().direct_space_state)
 	_step_magic()
 	for i in seats.size():
 		var seat := seats[i]
@@ -259,8 +290,16 @@ func _physics_process(_delta: float) -> void:
 	if player_count() == 0:
 		events.clear()
 		return  # nobody is here: the valley holds its breath
+	if _suited != player_count():
+		_suited = player_count()
+		for h in hostiles:
+			h.suit(_suited)
 	_step_hostiles()
+	arms.step()
 	_step_lances()
+	_step_rings()
+	spells.step()
+	loose.step()
 	if tick % ANIMAL_EVERY == 0:
 		_step_animals()
 	_step_case()
@@ -276,8 +315,8 @@ func _step_seat(seat: Seat) -> void:
 	if not seat.alive() and tick >= seat.downed_until:
 		_spawn(seat)
 		events.append(["respawn", seat.id])
-	if seat.alive() and seat.hp < Config.MAX_HP and tick - seat.hurt_at > REGEN_DELAY and tick % 6 == 0:
-		seat.hp = mini(seat.hp + 1, Config.MAX_HP)
+	if seat.alive() and seat.hp < seat.full() and tick - seat.hurt_at > REGEN_DELAY and tick % 6 == 0:
+		seat.hp = mini(seat.hp + 1, seat.full())
 	_step_revive(seat)
 	var fx := 0
 	if seat.queue.is_empty():
@@ -304,14 +343,13 @@ func _step_seat(seat: Seat) -> void:
 		if seat.motor.flying:
 			seat.stats.flown += before.distance_to(seat.motor.pos)
 		if Weapon.step(seat.weapon, seat.buttons, seat.alive() and not seat.motor.sliding):
-			_shoot(seat)
+			arms.fire(seat)
 	if fx != 0:
 		events.append(["fx", seat.id, fx])
-		if fx & PlayerMotor.FX_BLOOM:
-			_bloom(seat)
-		if fx & PlayerMotor.FX_VEIL:
-			veils.append({"pos": seat.motor.pos, "until": tick + VEIL_TIME})
-			events.append(["veil", seat.id, _r(seat.motor.pos.x), _r(seat.motor.pos.y), _r(seat.motor.pos.z), VEIL_TIME / 60.0])
+		if fx & PlayerMotor.FX_SPELL_A:
+			spells.cast(seat, Kit.spell_id(seat.look, false))
+		if fx & PlayerMotor.FX_SPELL_B:
+			spells.cast(seat, Kit.spell_id(seat.look, true))
 	if seat.steed != null and seat.motor.mount == PlayerMotor.NO_MOUNT:
 		_unseat(seat)
 	if seat.motor.pos.y < -30.0 or absf(seat.motor.pos.x) > Wilds.REACH + 90.0 or absf(seat.motor.pos.z) > Wilds.REACH + 90.0:
@@ -332,7 +370,7 @@ func _step_revive(seat: Seat) -> void:
 	elif tick >= seat.revive_at:
 		seat.reviving = -1
 		other.downed_until = 0
-		other.hp = 50
+		other.hp = other.full() / 2
 		other.hurt_at = tick
 		events.append(["revive", other.id, seat.id])
 
@@ -343,15 +381,20 @@ func _step_hostiles() -> void:
 	for seat in seats:
 		if seat != null and seat.connected:
 			eyes.append(seat)
-			if seat.alive() and not seat.escaped and not seat.hidden:
+			if seat.alive() and not seat.escaped and not seat.hidden and tick >= seat.unseen_until:
 				targets[seat.id] = seat.motor.pos
+	targets.merge(spells.bait())
 	var views := {}
 	for s in eyes:
 		views[s.id] = s.yaw
 	Hostile.pressing = {}
+	Hostile.hunting = {}
 	for h in hostiles:
-		if h.state in [Hostile.State.WINDUP, Hostile.State.STRIKE] and h.target_id >= 0:
+		if h.target_id < 0:
+			continue
+		if h.attacking():
 			Hostile.pressing[h.target_id] = Hostile.pressing.get(h.target_id, 0) + 1
+		Hostile.hunting.get_or_add(h.target_id, []).append(h.id)
 	var out: Array[Array] = []
 	for h in hostiles:
 		h.views = views
@@ -366,21 +409,37 @@ func _step_hostiles() -> void:
 		out.clear()
 		h.tick(targets, tick, out)
 		for o: Array in out:
-			if o[0] == "strike":
-				_hurt(seats[o[1]], h.spec.damage)
-			else:
-				_next_id += 1
-				var lance := Lance.new()
-				lance.id = _next_id
-				lance.pos = o[1]
-				lance.vel = o[2]
-				lances.append(lance)
-				events.append(["lance", lance.id, _r(o[1].x), _r(o[1].y), _r(o[1].z), _r(o[2].x), _r(o[2].y), _r(o[2].z)])
+			match o[0]:
+				"strike":
+					if o[1] >= Spells.DECOY:
+						spells.broke(o[1])
+					elif _hurt(seats[o[1]], o[2], h.global_position, o[3]):
+						h.damage(12, o[1], h.global_position - seats[o[1]].motor.pos, 200.0)  # its own weight, thrown back at it
+				"throw":
+					_next_id += 1
+					var lance := Lance.new()
+					lance.id = _next_id
+					lance.pos = o[1]
+					lance.vel = o[2]
+					lance.damage = o[3]
+					lances.append(lance)
+					events.append(["lance", lance.id, _r(o[1].x), _r(o[1].y), _r(o[1].z), _r(o[2].x), _r(o[2].y), _r(o[2].z)])
+				"ring":
+					rings.append({"pos": o[1], "r": 0.6, "hit": {}, "damage": roundi(26 * h.might)})
+					events.append(["ring", _r(o[1].x), _r(o[1].y), _r(o[1].z)])
+				"horn":
+					events.append(["horn", h.id])
+					for other in hostiles:
+						if other.active and other != h and other.global_position.distance_to(o[1]) < 40.0 and other.state != Hostile.State.DOWN:
+							other.wake()
 
 
 ## True when any player has this point on screen: inside the view cone and not behind the world.
 func _is_observed(h: Hostile, eyes: Array[Seat]) -> bool:
 	var chest := h.global_position + Vector3.UP * 1.3
+	h.aimed_at = false
+	if spells.watches(chest):
+		return true
 	var space := get_world_3d().direct_space_state
 	for s in eyes:
 		var dir := Aim.direction(s.yaw, s.pitch)
@@ -393,6 +452,8 @@ func _is_observed(h: Hostile, eyes: Array[Seat]) -> bool:
 			continue
 		var head := s.motor.pos + Vector3.UP * Config.PIVOT_HEIGHT
 		if space.intersect_ray(PhysicsRayQueryParameters3D.create(head, chest, Config.LAYER_WORLD)).is_empty():
+			if s.buttons & Config.B_AIM and dir.angle_to(chest - head) < 0.05 + 0.4 / maxf(to.length(), 1.0):
+				h.aimed_at = true
 			return true
 	return false
 
@@ -411,7 +472,8 @@ func _step_lances() -> void:
 				continue
 			var d := Aim.ray_capsule(lance.pos, step.normalized(), s.motor.pos, LANCE_RADIUS, Config.CAPSULE_HEIGHT)
 			if d <= step.length():
-				_hurt(s, Hostile.SPECS.warden.damage)
+				if _hurt(s, lance.damage, lance.pos - step * 20.0, lance.vel * 0.18):
+					_send_back(s, lance)
 				end = lance.pos + step.normalized() * d
 		if end != Vector3.INF or lance.life <= 0.0:
 			lances.erase(lance)
@@ -419,6 +481,31 @@ func _step_lances() -> void:
 			events.append(["lance_end", lance.id, _r(at.x), _r(at.y), _r(at.z)])
 		else:
 			lance.pos += step
+
+
+## A shield raised at the last moment turns a lance round.
+func _send_back(seat: Seat, lance: Lance) -> void:
+	var b := Arms.Bolt.new()
+	b.owner = seat.id
+	b.vel = Aim.direction(seat.yaw, seat.pitch) * 40.0
+	b.amount = 80
+	arms.launch(b, Weapon.THROWN_BACK, lance.pos)
+
+
+## Rings of frost run out along the ground. Whoever is off it when they pass is untouched.
+func _step_rings() -> void:
+	for ring: Dictionary in rings.duplicate():
+		ring.r += RING_SPEED * Config.DT
+		if ring.r > RING_REACH:
+			rings.erase(ring)
+			continue
+		for s in seats:
+			if s == null or not s.connected or not s.alive() or ring.hit.has(s.id):
+				continue
+			var to: Vector3 = s.motor.pos - ring.pos
+			if absf(Vector2(to.x, to.z).length() - ring.r) < 0.45 and absf(to.y) < 2.5 and s.motor.grounded:
+				ring.hit[s.id] = true
+				_hurt(s, ring.damage, ring.pos, Vector3(to.x, 0, to.z).normalized() * 5.0 + Vector3.UP * 4.0)
 
 
 ## Everything that has a mind decides here, ten times a second.
@@ -611,6 +698,8 @@ func moving_air() -> Array[Array]:
 	for a in animals:
 		if a.kind == "manta":
 			out.append([a.pos + Vector3.DOWN * 34.0, 13.0, 32.0])
+	for c in spells.columns:
+		out.append([c.pos, Spells.AIR_RADIUS, Spells.AIR_HEIGHT])
 	return out
 
 
@@ -748,8 +837,9 @@ func _step_case() -> void:
 ## Two of the farthest-from-view Still Ones arrive at the pass, already awake.
 func _send_wave() -> void:
 	var sent := 0
+	var many := clampi(player_count(), 2, 4)
 	for h in hostiles:
-		if sent == 2 or h.state == Hostile.State.AWAKE or h.observed:
+		if sent == many or h.state == Hostile.State.AWAKE or h.observed:
 			continue
 		if h.home.distance_to(world.landmarks["pass"]) > 60.0 and h.state != Hostile.State.STILL:
 			continue
@@ -760,7 +850,7 @@ func _send_wave() -> void:
 			continue
 		h.global_position = ground
 		h.home = ground
-		h.hp = h.spec.hp
+		h.hp = h.full
 		h.history.clear()
 		h.wake()
 		sent += 1
@@ -774,59 +864,31 @@ func _finish() -> void:
 		if s == null:
 			continue
 		var done: bool = s.stats[s.personal.stat] >= s.personal.goal
-		party.append({"id": s.id, "name": s.name, "character": CHARACTERS[s.look], "stats": s.stats, "goal": s.personal.text,
+		party.append({"id": s.id, "name": s.name, "character": Kit.of(s.look, "model"), "stats": s.stats, "goal": s.personal.text,
 			"done": done, "title": s.personal.title if done else ""})
 	fields["party"] = party
 	_broadcast(Protocol.encode("end", fields))
 
 
-func _shoot(seat: Seat) -> void:
-	var kind := seat.weapon.kind()
-	var space := get_world_3d().direct_space_state
-	var left := seat.buttons & Config.B_LEFT_SHOULDER != 0
-	var from := Aim.shoulder_point(space, seat.motor.pos, seat.yaw, left, seat.motor.mount)
-	var dir := Aim.direction(seat.yaw, seat.pitch)
-	if kind.spread > 0.0:
-		dir = (dir + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * kind.spread).normalized()
-	var reach: float = kind.range
-	var hit := 0  # 0 nothing, 1 world, 2 hostile, 3 hostile head
-	var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * reach, Config.LAYER_WORLD))
-	if not wall.is_empty():
-		reach = from.distance_to(wall.position)
-		hit = 1
-	var victim: Hostile = null
-	for h in hostiles:
-		if h.state == Hostile.State.DOWN or not h.active:
-			continue
-		var then := h.position_at(tick - seat.render_tick)
-		var distance := Aim.ray_capsule(from, dir, then, Hostile.RADIUS + 0.1, h.spec.height)
-		if distance < reach:
-			reach = distance
-			victim = h
-			hit = 3 if from.y + dir.y * distance > then.y + h.spec.height - 0.42 else 2
-	var end := from + dir * reach
-	seat.stats.shots += 1
-	events.append(["shot", seat.id, _r(end.x), _r(end.y), _r(end.z), hit, seat.weapon.slot])
-	noise.append([seat.motor.pos, tick + 30])
-	for h in hostiles:
-		if h.active:
-			h.hear(seat.motor.pos)
-	if victim != null:
-		seat.stats.hits += 1
-		var amount := int(kind.damage * (1.75 if hit == 3 else 1.0))
-		if victim.damage(amount, seat.id):
-			seat.stats.downs += 1
-			events.append(["npc_down", victim.id, seat.id])
-		else:
-			events.append(["npc_hit", victim.id, amount])
-
-
-func _hurt(seat: Seat, amount: int) -> void:
+## Returns true when a shield turned the blow at the last moment.
+func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO) -> bool:
 	if seat == null or not seat.alive() or seat.escaped:
-		return
-	seat.hp = maxi(seat.hp - amount, 0)
+		return false
 	seat.hurt_at = tick
-	events.append(["hit", seat.id, seat.hp])
+	if from != Vector3.INF and seat.weapon.blocking():
+		var to := Hostile._flat(from - seat.motor.pos)
+		if to.length() < 0.5 or to.normalized().dot(Vector3.FORWARD.rotated(Vector3.UP, seat.yaw)) > 0.1:
+			var parried := seat.weapon.guard <= Weapon.PARRY_TICKS
+			events.append(["block", seat.id, int(parried)])
+			if parried:
+				return true
+			seat.motor.breath = maxf(seat.motor.breath - BLOCK_COST, 0.0)
+			amount = roundi(amount * (0.12 if seat.motor.breath > 0.0 else 0.6))
+			push *= 0.4
+	seat.hp = maxi(seat.hp - amount, 0)
+	if push != Vector3.ZERO and seat.motor.mount == PlayerMotor.NO_MOUNT:
+		PlayerMotor.push(seat.motor, push)
+	events.append(["hit", seat.id, seat.hp, amount, _r(from.x) if from != Vector3.INF else 0.0, _r(from.z) if from != Vector3.INF else 0.0])
 	if seat.hp == 0:
 		seat.stats.falls += 1
 		# Alone, nobody can help you up, so don't make a solo player wait for it.
@@ -835,6 +897,7 @@ func _hurt(seat: Seat, amount: int) -> void:
 		seat.motor.sliding = false
 		seat.motor.flying = false
 		events.append(["down", seat.id])
+	return false
 
 
 func _act(seat: Seat, target: String, action: String, arg: String) -> String:
@@ -853,13 +916,13 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 		"sight":
 			return _sight(seat)
 		"revive":
-			var other: Seat = seats[target.to_int()] if target.is_valid_int() and target.to_int() in [0, 1, 2, 3] else null
+			var other: Seat = seats[target.to_int()] if target.is_valid_int() and target.to_int() >= 0 and target.to_int() < seats.size() else null
 			if other == null or other == seat or other.alive():
 				return "unknown"
 			if seat.motor.pos.distance_to(other.motor.pos) > INTERACT_RANGE:
 				return "range"
 			seat.reviving = other.id
-			seat.revive_at = tick + REVIVE_TICKS
+			seat.revive_at = tick + roundi(REVIVE_TICKS * float(Kit.of(seat.look, "revive")))
 			return ""
 		"ride":
 			return _mount(seat, target)
@@ -931,7 +994,7 @@ func _sight(seat: Seat) -> String:
 			continue
 		var at := _spot(key)
 		var distance := seat.motor.pos.distance_to(at)
-		if distance < SIGHT_RANGE:
+		if distance < SIGHT_RANGE * float(Kit.of(seat.look, "sight")):
 			seen.append(key)
 		if goal == Vector3.INF or distance < seat.motor.pos.distance_to(goal):
 			goal = at
@@ -962,6 +1025,7 @@ func _restart() -> void:
 		s.escaped = false
 		s.stats = {"flown": 0.0, "befriended": 0, "downs": 0, "found": 0, "shots": 0, "hits": 0, "falls": 0}
 		s.personal = case.data.personal[(s.id + rng.randi()) % case.data.personal.size()]
+		s.weapon = Weapon.WeaponState.of(s.look)
 		_spawn(s)
 	case.party_changed(player_count())
 	for s in seats:
@@ -972,8 +1036,8 @@ func _restart() -> void:
 
 
 func _spawn(seat: Seat) -> void:
-	var at := world.spawns[seat.id]
-	var where := at.origin
+	var at := world.spawns[seat.id % world.spawns.size()]
+	var where := at.origin + Vector3.RIGHT * 0.8 * floorf(float(seat.id) / world.spawns.size())
 	if seat.checkpoint != "refuge":
 		var near: Vector3 = world.landmarks[seat.checkpoint] + Vector3(seat.id * 1.2 - 1.8, 0, 0)
 		var ground := _ground(near + Vector3.UP * 2.0)
@@ -987,8 +1051,13 @@ func _spawn(seat: Seat) -> void:
 	seat.motor.facing = at.basis.get_euler().y + PI
 	if seat.checkpoint == "refuge":
 		seat.yaw = at.basis.get_euler().y
+	seat.motor.who = seat.look
+	seat.motor.air_jumps = Kit.of(seat.look, "air_jumps")
+	seat.line = null
+	var carried := seat.weapon.ids
 	seat.weapon = Weapon.WeaponState.new()
-	seat.hp = Config.MAX_HP
+	seat.weapon.carry(carried)
+	seat.hp = seat.full()
 	seat.downed_until = 0
 
 
@@ -997,7 +1066,7 @@ func _attach(seat: Seat) -> void:
 	seat.token = Crypto.new().generate_random_bytes(16).hex_encode()
 	seat.queue.clear()
 	seat.idle_ticks = 0
-	events.append(["join", seat.id, seat.name, CHARACTERS[seat.look]])
+	events.append(["join", seat.id, seat.name, Kit.of(seat.look, "model")])
 	case.party_changed(player_count())
 
 
@@ -1005,7 +1074,7 @@ func _roster() -> Array:
 	var roster := []
 	for s in seats:
 		if s != null:
-			roster.append([s.id, s.name, CHARACTERS[s.look]])
+			roster.append([s.id, s.name, Kit.of(s.look, "model")])
 	return roster
 
 
@@ -1018,9 +1087,10 @@ func _snapshot() -> void:
 		var bits := int(m.grounded) | int(m.on_ice) << 1 | int(m.sliding) << 2 \
 			| int(s.buttons & (Config.B_AIM | Config.B_FIRE) != 0) << 3 | int(not s.alive()) << 4 \
 			| int(not s.connected) << 5 | int(s.weapon.reload > 0) << 6 | int(m.flying) << 7 | int(m.windrun) << 8 \
-			| int(m.dash > 0) << 9 | s.weapon.slot << 10 | int(s.reviving >= 0) << 11 | int(s.escaped) << 12 | m.mount << 13 | int(s.hidden) << 15 | int(s.thread != "") << 16
+			| int(m.dash > 0) << 9 | s.weapon.slot << 10 | int(s.reviving >= 0) << 11 | int(s.escaped) << 12 | m.mount << 13 | int(s.hidden) << 15 | int(s.thread != "") << 16 \
+			| int(s.weapon.blocking()) << 17
 		players.append([s.id, _r(m.pos.x), _r(m.pos.y), _r(m.pos.z), _r(m.vel.x), _r(m.vel.y), _r(m.vel.z), _r(m.facing),
-			_r(s.pitch), bits, s.hp])
+			_r(s.pitch), bits, s.hp, s.weapon.id(), snappedf(s.weapon.drawn(), 0.01), _r(m.turn)])
 	for s in seats:
 		if s == null or not s.connected:
 			continue
@@ -1028,9 +1098,16 @@ func _snapshot() -> void:
 		for h in hostiles:
 			var p := h.global_position
 			if p.distance_to(s.motor.pos) < NPC_RANGE:
-				npcs.append([h.id, _r(p.x), _r(p.y), _r(p.z), _r(h.yaw), h.state, int(100.0 * h.hp / h.spec.hp),
-					int(h.observed and h.state == Hostile.State.STALK)])
+				npcs.append([h.id, _r(p.x), _r(p.y), _r(p.z), _r(h.yaw), h.state, int(100.0 * h.hp / h.full),
+					int(h.observed and h.state == Hostile.State.STALK) | int(h.chill > 0) << 1])
 		var out := {"k": tick, "a": s.last_seq, "me": s.motor.pack(), "wp": s.weapon.pack(), "p": players, "n": npcs}
+		var help := spells.snapshot(s.motor.pos)
+		if not help.is_empty():
+			out["h"] = help
+		if tick % (Config.SNAPSHOT_EVERY * 2) == 0:
+			var rolling := loose.moving(s.motor.pos)
+			if not rolling.is_empty():
+				out["b"] = rolling
 		if not s.alive():
 			out["dn"] = _r((s.downed_until - tick) / float(Config.TICK_RATE))
 		if case.hold_left > 0.0:

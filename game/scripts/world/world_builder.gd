@@ -8,6 +8,9 @@ const RANGES := {"grass": 42.0, "shrub": 70.0, "berry": 70.0, "rock": 190.0, "sn
 const TREE_NEAR := 62.0
 
 
+const LOOSE := ["barrel", "crate"]
+
+
 class World:
 	var root: Node3D
 	var spawns: Array[Transform3D] = []
@@ -23,6 +26,7 @@ class World:
 	var paths := {}  # manta, walker, serpent
 	var moth_trails := {}
 	var ground: Wilds.Ground  # the landscape beyond the rim
+	var loose: Array[Dictionary] = []  # what stands about unfastened: {model, at, scale, shape}
 	var trunks := {}  # model -> how thick and tall it is, for the same trees beyond the rim
 	var wilds: Wilds
 	var wilds_root: Node3D
@@ -84,6 +88,10 @@ static func build(parent: Node, visual: bool) -> World:
 	var far := {}
 	for model: String in layout.scatter:
 		var entry: Dictionary = layout.scatter[model]
+		if model in LOOSE:
+			for i: Array in entry.items:
+				world.loose.append(_loose(model, i, entry.collider))
+			continue
 		if entry.collider != null:
 			_scatter_colliders(colliders, entry)
 			if entry.collider.shape == "cylinder":
@@ -98,6 +106,21 @@ static func build(parent: Node, visual: bool) -> World:
 		world.seals[key] = {"pos": Vector3(at[0], at[1], at[2]), "yaw": float(at[3]), "node": door, "open": 0.0}
 	set_detail(world, 1.0)
 	return world
+
+
+## The origin of a loose thing is its middle, so it tumbles round it.
+static func _loose(model: String, i: Array, c: Dictionary) -> Dictionary:
+	var size: float = i[4]
+	var shape: Shape3D
+	var height: float = (c.size[1] if c.shape == "box" else c.h) * size
+	if c.shape == "box":
+		shape = BoxShape3D.new()
+		shape.size = Vector3(c.size[0], c.size[1], c.size[2]) * size
+	else:
+		shape = CylinderShape3D.new()
+		shape.radius = c.r * size
+		shape.height = height
+	return {"model": model, "scale": size, "shape": shape, "lift": height * 0.5, "at": Transform3D(Basis(Vector3.UP, i[3]), Vector3(i[0], i[1] + height * 0.5 + 0.02, i[2]))}
 
 
 static func points(list: Array) -> Array[Vector3]:

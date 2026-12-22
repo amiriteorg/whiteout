@@ -120,7 +120,7 @@ func _end(index: int) -> void:
 		if _fingers[index].kind == "stick":
 			stick = Vector2.ZERO
 		elif _fingers[index].kind == "magic" and _fingers[index].held < HOLD:
-			_taps |= Config.B_BLOOM
+			_taps |= Config.B_SPELL_A
 		_fingers.erase(index)
 		_refresh()
 
@@ -130,7 +130,7 @@ func _process(delta: float) -> void:
 		if f.kind == "magic" and f.held < HOLD:
 			f.held += delta
 			if f.held >= HOLD:
-				_taps |= Config.B_VEIL
+				_taps |= Config.B_SPELL_B
 			queue_redraw()
 
 

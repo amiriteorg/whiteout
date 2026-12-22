@@ -14,7 +14,7 @@ const PROPS := {
 }
 const PLACE_NAMES := {"cabin": "Lake cabin", "refuge": "Lodge", "relay": "Relay station", "archive": "Observatory", "pass": "Mountain pass"}
 const ERRORS := {
-	"bad_room": "There is no room with that code.", "room_full": "That party already has four players.",
+	"bad_room": "There is no room with that code.", "room_full": "That party is full.",
 	"version": "This game and the host are different versions.", "replaced": "You joined from another window.",
 	"unreachable": "The host didn't answer. Check the address and try again.",
 }
@@ -29,6 +29,7 @@ var sky := Atmosphere.new()
 var sound := Sound.new()
 var creatures := Creatures.new()
 var magic := Magic.new()
+var battle := Battle.new()
 var procession := Procession.new()
 var quality := Quality.new()
 var hud := Hud.new()
@@ -81,7 +82,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		get_tree().quit(1)
 		return
-	for n: Node in [net, input, sky, fx, sound, creatures, magic, procession, rig, player, quality]:
+	for n: Node in [net, input, sky, fx, sound, creatures, magic, battle, procession, rig, player, quality]:
 		add_child(n)
 	if world.root.has_node("backdrop"):
 		sky.adopt(world)
@@ -90,6 +91,9 @@ func _ready() -> void:
 	for c: Control in [hud, touch, screens]:
 		layer.add_child(c)
 	magic.setup(world, fx, sound)
+	battle.setup(world, fx, sound, creatures)
+	battle.look_of = func(id: int) -> String: return roster[id][1] if roster.has(id) else "scout"
+	creatures.frosted.connect(func(at: Vector3) -> void: fx.puff(at, 3, 0.5, 0.09, Color(0.78, 0.94, 1.0), 0.6, 0.05, 0.8))
 	creatures.came.connect(func(_kind: String, at: Vector3) -> void:
 		fx.puff(at + Vector3.UP * 0.5, 22, 2.6, 0.45, Color(0.93, 0.95, 1.0), 0.4, 0.5, 1.2)
 		sound.play("veil", at, -8.0, 1.5))
@@ -335,6 +339,8 @@ func _on_welcome(m: Dictionary) -> void:
 	magic.rebuild_air()
 	procession.rebuild(world.wilds.sites)
 	magic.reset()
+	battle.me = me
+	battle.reset(m.get("loose", []))
 	for key: String in m.get("seals", []):
 		magic.open_seal(key, true)
 	for b: Array in m.get("blooms", []):
@@ -369,14 +375,17 @@ func _on_snapshot(m: Dictionary) -> void:
 		if id == me:
 			living = int(row[9]) & 16 == 0
 			hud.hp = int(row[10])
+			hud.full = Kit.of(player.motor.who, "hp")
 			continue
 		if not tracks.has(id):
 			tracks[id] = Track.new()
 		_ensure_avatar(id)
-		tracks[id].push(tick, Vector3(row[1], row[2], row[3]), row[7], [Vector3(row[4], row[5], row[6]), float(row[8]), int(row[9])])
+		tracks[id].push(tick, Vector3(row[1], row[2], row[3]), row[7], [Vector3(row[4], row[5], row[6]), float(row[8]), int(row[9]), int(row[11]), float(row[12]), float(row[13])])
 	player.downed = not living
 	player.reconcile(int(m.a), m.me, m.wp)
 	creatures.snapshot(tick, m.n, m.get("f"))
+	battle.helpers(tick, m.get("h", []))
+	battle.roll(m.get("b", []))
 	for r: Array in m.get("r", []):
 		var who := String(r[0]).trim_prefix("npc_")
 		if not _residents.has(who):
@@ -416,13 +425,27 @@ func _on_event(e: Array) -> void:
 		"shot":
 			_on_shot(int(e[1]), Vector3(e[2], e[3], e[4]), int(e[5]), int(e[6]))
 		"hit":
+			var from := Vector3(e[4], _where(int(e[1])).y, e[5])
 			if int(e[1]) == me:
-				hud.hurt()
+				hud.hurt(from if e[4] != 0.0 or e[5] != 0.0 else Vector3.INF)
 				_buzz(45)
 				rig.kick(0.5)
 				sound.ui("hurt", -2.0)
 			if avatars.has(int(e[1])):
 				avatars[int(e[1])].shot("hit")
+			var away := _where(int(e[1])) - from if e[4] != 0.0 or e[5] != 0.0 else Vector3.ZERO
+			battle.bleed(_where(int(e[1])) + Vector3.UP * 1.15, int(e[3]), Vector3(away.x, 0, away.z).normalized())
+		"block":
+			var who := int(e[1])
+			if avatars.has(who):
+				var at: Vector3 = avatars[who].position + Vector3(sin(avatars[who].rotation.y), 1.2, cos(avatars[who].rotation.y)) * Vector3(0.7, 1, 0.7)
+				avatars[who].shot("shield_parry" if e[2] == 1 else "shield_hit")
+				battle.break_up(at, [Battle.ICE, Battle.STONE], 6, 4.0, 0.06)
+				fx.ring(at, 1.2 if e[2] == 1 else 0.7, Color(1.0, 0.9, 0.7), 0.25)
+				sound.play("parry" if e[2] == 1 else "block", at, 2.0)
+			if who == me:
+				rig.kick(0.3)
+				_buzz(25)
 		"down":
 			sound.play("down", _where(int(e[1])), 2.0)
 			if int(e[1]) != me:
@@ -436,14 +459,63 @@ func _on_event(e: Array) -> void:
 			var h: Variant = creatures.hostiles.get(int(e[1]))
 			if h != null:
 				var at: Vector3 = h.avatar.position
-				fx.puff(at + Vector3.UP, 34, 4.5, 0.5, Color(0.93, 0.93, 1.0), 0.4, 0.5, 1.3)
-				fx.puff(at + Vector3.UP * 0.4, 14, 2.0, 0.9, Color(0.75, 0.78, 0.92), 0.5, 0.4, 1.8)
+				fx.puff(at + Vector3.UP, 30, 4.5, 0.42, Color(0.93, 0.93, 1.0), 0.4, 0.5, 1.1)
+				var away := Vector3(e[3], e[4], e[5]) if e.size() > 5 else Vector3.ZERO
+				battle.shatter(at, away.limit_length(6.0), h.kind == "warden")
 				sound.play("shatter", at, 4.0, 0.7)
 				sound.play("down", at, 0.0)
 			if int(e[2]) == me:
 				rig.kick(0.25)
 		"npc_hit":
-			pass
+			var h: Variant = creatures.hostiles.get(int(e[1]))
+			if h != null and e.size() > 6:
+				var at := Vector3(e[3], e[4], e[5])
+				battle.chip(at, (at - h.avatar.position).normalized() * Vector3(1, 0.2, 1), int(e[2]))
+				h.avatar.shot("hit")
+		"swing":
+			if int(e[1]) != me and avatars.has(int(e[1])):
+				avatars[int(e[1])].attack(5, int(e[2]))
+				sound.play("swing", _where(int(e[1])), -2.0)
+		"chip":
+			battle.break_up(Vector3(e[1], e[2], e[3]), [Battle.STONE, Battle.SNOW], 5, 3.0, 0.06)
+			sound.play("thunk", Vector3(e[1], e[2], e[3]), -2.0, 0.8)
+		"loose":
+			battle.loosed(e)
+			if int(e[1]) != me and avatars.has(int(e[1])) and int(e[3]) >= 0:
+				avatars[int(e[1])].attack(int(e[3]), 0, e[10])
+				_weapon_sound(int(e[3]), Vector3(e[4], e[5], e[6]), e[10], -3.0)
+		"bolt_end":
+			battle.ended(e)
+			if int(e[2]) == 2 and int(e[6]) >= 0:
+				sound.play("hit_stone", Vector3(e[3], e[4], e[5]), 1.0)
+		"ring":
+			battle.wave(Vector3(e[1], e[2], e[3]))
+			if Vector3(e[1], e[2], e[3]).distance_to(player.view_position) < 25.0:
+				rig.kick(0.35)
+				_buzz(35)
+		"horn":
+			var h: Variant = creatures.hostiles.get(int(e[1]))
+			if h != null:
+				sound.play("horn", h.avatar.position + Vector3.UP * 2.0, 12.0)
+				fx.ring(h.avatar.position, 40.0, Color(0.6, 0.35, 0.4, 0.6), 1.6)
+		"lens":
+			battle.lens(int(e[2]), Vector3(e[3], e[4], e[5]), e[6])
+		"lens_end":
+			battle.lens_end(int(e[1]))
+		"double":
+			fx.puff(_where(int(e[1])) + Vector3.UP, 26, 3.0, 0.4, Color(0.7, 0.95, 1.0), 0.4, 0.4, 0.9)
+			sound.play("echo", _where(int(e[1])), 2.0, 1.5)
+		"thunder":
+			battle.thunder(Vector3(e[2], e[3], e[4]))
+			if Vector3(e[2], e[3], e[4]).distance_to(player.view_position) < 18.0:
+				rig.kick(0.6)
+				_buzz(60)
+		"wolf":
+			fx.puff(_where(int(e[1])) + Vector3.UP, 40, 5.0, 0.5, Color(0.9, 0.97, 1.0), 0.5, 1.2, 1.4)
+		"air":
+			battle.air(Vector3(e[2], e[3], e[4]), e[5], e[6], e[7], magic)
+		"helper_end":
+			battle.helper_end(e)
 		"lance":
 			fx.lance(int(e[1]), Vector3(e[2], e[3], e[4]), Vector3(e[5], e[6], e[7]))
 			sound.play("throw", Vector3(e[2], e[3], e[4]), 3.0)
@@ -565,21 +637,28 @@ func _on_refused(code: String) -> void:
 		hud.toast(text, 2.0)
 
 
-func _on_shot(who: int, end: Vector3, hit: int, slot: int) -> void:
+func _on_shot(who: int, end: Vector3, hit: int, id: int) -> void:
 	var from := _where(who) + Vector3.UP * 1.3
 	if avatars.has(who):
 		from = avatars[who].muzzle_position()
 		if who != me:
-			avatars[who].shot("fire")
-			sound.play("shot_rifle" if slot == 1 else "shot_burst", from, 6.0 if slot == 1 else 0.0)
-			fx.tracer(from, end, slot == 1)
+			avatars[who].attack(id)
+			_weapon_sound(id, from, 1.0, 0.0)
+			fx.tracer(from, end, id == 1)
 	if hit == 1:
 		fx.puff(end, 9, 3.0, 0.16, Color(0.95, 0.95, 1.0), 0.6)
+		battle.break_up(end, [Battle.SNOW, Battle.STONE], 3, 3.0, 0.05, Vector3.ZERO, 4.0)
+		if id == 1:
+			battle.mark(end, 0.7, 1)
 	elif hit >= 2:
-		fx.puff(end, 12, 4.0, 0.14, Color(0.80, 0.84, 0.97), 0.3)
 		sound.play("hit_stone", end, 2.0, 1.25 if hit == 3 else 1.0)
 		if who == me:
 			hud.hit_marker(hit == 3)
+
+
+func _weapon_sound(id: int, at: Vector3, power: float, volume: float) -> void:
+	var clip: String = ["shot_burst", "shot_rifle", "bow", "crossbow", "staff", "swing"][id]
+	sound.play(clip, at, volume + (6.0 if id == 1 else 0.0), lerpf(1.25, 0.9, power) if id in [2, 4] else 1.0)
 
 
 func _on_sight(who: int, spots: Array, still: Array) -> void:
@@ -607,8 +686,14 @@ func _on_hostile_state(_id: int, kind: String, state: int, at: Vector3) -> void:
 			if near < 50.0 and _notice_wait <= 6.0:
 				_notice_wait = 12.0
 				sound.play("wake", at, 6.0, 0.8 if kind == "warden" else 1.0)
-		Hostile.State.WINDUP:
+		Hostile.State.WINDUP, Hostile.State.CROUCH:
 			sound.play("throw", at, 4.0, 0.55)
+		Hostile.State.SLAM:
+			sound.play("stone", at, 4.0, 1.7)
+		Hostile.State.FAN:
+			sound.play("throw", at, 4.0, 0.8)
+		Hostile.State.STAGGER, Hostile.State.FLOORED:
+			sound.play("ice_creak", at, 2.0, 1.4)
 
 
 # --- local player -------------------------------------------------------------------------------------------------
@@ -656,20 +741,28 @@ func _buzz(ms: int) -> void:
 		Input.vibrate_handheld(ms)
 
 
-func _on_local_shot(from: Vector3, dir: Vector3, slot: int) -> void:
+func _on_local_shot(from: Vector3, dir: Vector3, id: int, power: float) -> void:
+	var kind: Dictionary = Weapon.KINDS[id]
 	hud.fired()
-	rig.kick(0.42 if slot == 1 else 0.12)
-	if slot == 1:
+	rig.kick(kind.kick * lerpf(0.5, 1.0, power))
+	if kind.kick > 0.3:
 		_buzz(25)
-	sound.play("shot_rifle" if slot == 1 else "shot_burst", player.view_position + Vector3.UP, 0.0)
-	input.pitch = minf(input.pitch + (0.035 if slot == 1 else 0.004), Config.PITCH_MAX)
-	if avatars.has(me):
-		avatars[me].shot("fire")
-		var reach: float = Weapon.KINDS[slot].range
-		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * reach, Config.LAYER_WORLD))
-		var muzzle: Vector3 = avatars[me].muzzle_position()
-		fx.tracer(muzzle, hit.position if not hit.is_empty() else from + dir * reach, slot == 1)
-		fx.puff(muzzle, 4, 1.2, 0.1, Color(1.0, 0.9, 0.78), 0.2, 0.05, 0.35)
+	_weapon_sound(id, player.view_position + Vector3.UP, power, 0.0)
+	input.pitch = minf(input.pitch + kind.climb, Config.PITCH_MAX)
+	if not avatars.has(me):
+		return
+	var a: Avatar = avatars[me]
+	a.attack(id, (player.weapon.chain + 2) % 3, power)
+	var muzzle := a.muzzle_position()
+	match kind.how:
+		"hit":
+			var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * kind.range, Config.LAYER_WORLD))
+			fx.tracer(muzzle, hit.position if not hit.is_empty() else from + dir * kind.range, id == 1)
+			fx.puff(muzzle, 4, 1.2, 0.1, Color(1.0, 0.9, 0.78), 0.2, 0.05, 0.35)
+		"melee":
+			fx.slash(player.view_position + Vector3.UP * 1.15, input.yaw, (player.weapon.chain + 2) % 3)
+		_:
+			battle.shoot(from, muzzle, dir, id, power)
 
 
 func _physics_process(_delta: float) -> void:
@@ -719,7 +812,8 @@ func _process(delta: float) -> void:
 	creatures.update(delta, _render_tick(), rig.camera.global_position, player.view_position + Vector3.UP * 1.5 if _started else Vector3.INF)
 	Footing.eye = rig.camera.global_position
 	Footing.wind = sky.wind
-	magic.moving_air(PlayerMotor.moving_air)
+	magic.moving_air(PlayerMotor.moving_air.filter(func(c: Array) -> bool: return c[1] == 13.0))
+	battle.update(delta, _render_tick())
 	if _started:
 		procession.update(rig.camera, player.view_position)
 		_mind_the_edge()
@@ -730,18 +824,38 @@ func _process(delta: float) -> void:
 	_report(delta)
 
 
+var _reloading := 0
+var _drawing := false
+var _drip := {}
+
+
+## Someone badly hurt leaves a trail as they go, and it is theirs to be followed by.
+func _bleeding(id: int, at: Vector3, hp: float, who: int) -> void:
+	if hp <= 0.0 or hp > float(Kit.of(who, "hp")) * 0.4:
+		return
+	var last: Vector3 = _drip.get(id, Vector3.INF)
+	if last == Vector3.INF or last.distance_to(at) > 1.1 + hp * 0.03:
+		_drip[id] = at
+		battle.drip(at)
+
+
 func _update_avatars(delta: float) -> void:
 	var m := player.motor
 	if avatars.has(me):
 		var a: Avatar = avatars[me]
 		a.position = player.view_position
-		_seat(a, me, m.mount, delta, a.position, m.vel, m.facing, m.grounded, m.flying)
-		a.drive(delta, {"vel": m.vel, "facing": m.facing, "grounded": m.grounded or m.coyote > 3, "sliding": m.sliding, "flying": m.flying,
+		_seat(a, me, m.mount, delta, a.position, m.vel, player.view_facing, m.grounded, m.flying)
+		a.drive(delta, {"vel": m.vel, "facing": player.view_facing, "turn": m.turn, "grounded": m.grounded or m.coyote > 3, "sliding": m.sliding, "flying": m.flying,
 			"windrun": m.windrun, "dash": m.dash > 0, "aiming": input.aiming(), "downed": player.downed, "pitch": input.pitch,
-			"slot": player.weapon.slot, "reload": player.weapon.reload > 0, "mount": m.mount, "thread": magic.threading(me) != ""})
-		if player.weapon.reload == Weapon.KINDS[player.weapon.slot].reload - 1:
-			a.shot("reload")
+			"weapon": player.weapon.id(), "drawn": player.weapon.drawn(), "guard": player.weapon.blocking(), "reload": player.weapon.reload > 0, "mount": m.mount, "thread": magic.threading(me) != ""})
+		if player.weapon.reload > 0 and _reloading == 0:
+			a.shot("crossbow_reload" if player.weapon.id() == 3 else "reload")
 			sound.play("reload", a.position, -6.0)
+		_reloading = player.weapon.reload
+		if player.weapon.drawn() > 0.0 and not _drawing:
+			sound.play("draw" if player.weapon.id() == 2 else "thread", a.position + Vector3.UP, -8.0, 1.0 if player.weapon.id() == 2 else 1.8)
+		_drawing = player.weapon.drawn() > 0.0
+		_bleeding(me, a.position, hud.hp, m.who)
 		# Too close to a wall the camera would sit inside the player's own head.
 		a.visible = rig.camera.global_position.distance_to(a.position + Vector3.UP * 1.4) > 0.75
 	for id: int in tracks:
@@ -758,7 +872,10 @@ func _update_avatars(delta: float) -> void:
 		_seat(a, id, bits >> 13 & 3, delta, a.position, now[2][0], now[1], bits & 1 != 0, bits & 128 != 0)
 		a.drive(delta, {"vel": now[2][0], "facing": now[1], "grounded": bits & 1 != 0, "sliding": bits & 4 != 0, "flying": bits & 128 != 0,
 			"windrun": bits & 256 != 0, "dash": bits & 512 != 0, "aiming": bits & 8 != 0, "downed": bits & 16 != 0, "pitch": now[2][1],
-			"slot": bits >> 10 & 1, "reload": bits & 64 != 0, "mount": bits >> 13 & 3, "thread": bits >> 16 & 1 != 0})
+			"weapon": now[2][3], "drawn": now[2][4], "turn": now[2][5], "guard": bits >> 17 & 1 != 0, "reload": bits & 64 != 0, "mount": bits >> 13 & 3,
+			"thread": bits >> 16 & 1 != 0})
+		if bits & 1:
+			_bleeding(id, a.position, float(states[id][10]), Kit.by_model(a.character))
 
 
 ## Puts the animal under its rider, or takes it away again.
@@ -801,6 +918,7 @@ func _air_now() -> Array[Array]:
 			continue
 		var now := track.at(_server_tick)
 		out.append([now[0] + Vector3.DOWN * 34.0, 13.0, 32.0])
+	out.append_array(battle.columns())
 	return out
 
 
@@ -841,13 +959,21 @@ func _update_hud() -> void:
 	hud.weapon = player.weapon
 	hud.aiming = input.aiming()
 	touch.wings_out = player.motor.flying or (not player.motor.grounded and player.motor.air_jumps == 0)
+	hud.threats.clear()
+	for h: Dictionary in creatures.hostiles.values():
+		var at: Vector3 = h.avatar.position + Vector3.UP * 1.3
+		var far: bool = h.state in [Hostile.State.THROW, Hostile.State.FAN]
+		if h.avatar.visible and (far or h.state in [Hostile.State.WINDUP, Hostile.State.CROUCH, Hostile.State.SLAM, Hostile.State.SECOND]) \
+				and at.distance_to(player.view_position) < (55.0 if far else 10.0) and Vector3(sin(h.avatar.rotation.y), 0, cos(h.avatar.rotation.y)).dot((player.view_position - at).normalized()) > 0.5 \
+				and not rig.camera.is_position_in_frustum(at):
+			hud.threats.append(at)
 	hud.mates.clear()
 	_friend_down = -1
 	for id: int in tracks:
 		if not avatars.has(id) or not states.has(id):
 			continue
 		var down: bool = int(states[id][9]) & 16 != 0
-		hud.mates.append({"name": _name_of(id), "at": avatars[id].position + Vector3.UP * 2.1, "hp": float(states[id][10]), "down": down})
+		hud.mates.append({"name": _name_of(id), "at": avatars[id].position + Vector3.UP * 2.1, "hp": 100.0 * float(states[id][10]) / float(Kit.of(Kit.by_model(avatars[id].character), "hp")), "down": down})
 		if down and avatars[id].position.distance_to(player.motor.pos) < 2.8:
 			_friend_down = id
 	var near := _nearest_spot()
@@ -1111,7 +1237,7 @@ func _update_sound(delta: float) -> void:
 	var dread := stage in ["observatory", "accuse", "pass", "hold"]
 	var danger := 0.0
 	for h: Dictionary in creatures.hostiles.values():
-		if h.avatar.visible and h.state in [Hostile.State.STALK, Hostile.State.AWAKE, Hostile.State.WINDUP, Hostile.State.THROW]:
+		if h.avatar.visible and not h.state in [Hostile.State.STILL, Hostile.State.DOWN, Hostile.State.SEARCH]:
 			danger = maxf(danger, 1.0 - h.avatar.position.distance_to(player.view_position) / 50.0)
 	var relay := 0.0
 	if case_state.get("relay", false):

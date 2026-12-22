@@ -5,6 +5,7 @@ extends Control
 signal ui_action(action: StringName)
 
 var hp := 100
+var full := 100
 var breath := 100.0
 var weapon := Weapon.WeaponState.new()
 var aiming := false
@@ -37,6 +38,8 @@ var _breath_seen := 0.0
 var _weapon_seen := 0.0
 var _hp_seen := 0.0
 var _toasts: Array[Array] = []
+var _blows: Array[Array] = []  # [where it came from, seconds left]
+var threats: Array[Vector3] = []  # what is about to strike and can't be seen from here
 var _spread := 0.0
 
 
@@ -50,8 +53,10 @@ func hit_marker(heavy: bool) -> void:
 	_hit_heavy = heavy
 
 
-func hurt() -> void:
+func hurt(from := Vector3.INF) -> void:
 	_hurt = 1.0
+	if from != Vector3.INF:
+		_blows.append([from, 1.4])
 	_hp_seen = 6.0
 
 
@@ -116,13 +121,17 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_hit = maxf(_hit - delta, 0.0)
 	_hurt = maxf(_hurt - delta * 0.9, 0.0)
+	for b in _blows.duplicate():
+		b[1] -= delta
+		if b[1] <= 0.0:
+			_blows.erase(b)
 	_spread = maxf(_spread - delta * 5.0, 0.0)
 	_objective_age += delta
 	_caption_left = maxf(_caption_left - delta, 0.0)
 	_progress_seen = maxf(_progress_seen - delta, 0.0)
 	_breath_seen = 2.0 if breath < 99.5 else maxf(_breath_seen - delta, 0.0)
 	_weapon_seen = 4.0 if aiming or weapon.reload > 0 else maxf(_weapon_seen - delta, 0.0)
-	_hp_seen = 4.0 if hp < Config.MAX_HP else maxf(_hp_seen - delta, 0.0)
+	_hp_seen = 4.0 if hp < full else maxf(_hp_seen - delta, 0.0)
 	for t in _toasts.duplicate():
 		t[1] -= delta
 		if t[1] <= 0.0:
@@ -132,10 +141,11 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var middle := size * 0.5
-	if _hurt > 0.0 or hp < 35:
-		_vignette(maxf(_hurt, (35 - hp) / 60.0 if hp < 35 else 0.0))
+	if _hurt > 0.0 or hp * 100 < full * 35:
+		_vignette(maxf(_hurt, 0.58 - 1.66 * hp / full if hp * 100 < full * 35 else 0.0))
 	if downed_for < 0.0:
 		_reticle(middle)
+		_directions(middle)
 	_mates()
 	_marker(middle)
 
@@ -155,10 +165,10 @@ func _draw() -> void:
 	if vitals > 0.0:
 		draw_style_box(Look.box(Color(Look.CHARCOAL, 0.42 * vitals), 4), Rect2(base + Vector2(-10, -31), Vector2(284, 33)))
 		for i in 5:
-			var filled := clampf((hp - i * 20) / 20.0, 0.0, 1.0)
+			var filled := clampf(hp * 5.0 / full - i, 0.0, 1.0)
 			var r := Rect2(base + Vector2(i * 54, -22), Vector2(48, 6))
 			draw_rect(r, Color(Look.CHARCOAL, 0.35 * vitals))
-			draw_rect(Rect2(r.position, Vector2(48 * filled, 6)), Color(Look.EMBER.lightened(0.25) if hp < 40 else Look.PORCELAIN, vitals))
+			draw_rect(Rect2(r.position, Vector2(48 * filled, 6)), Color(Look.EMBER.lightened(0.25) if hp * 5 < full * 2 else Look.PORCELAIN, vitals))
 		draw_rect(Rect2(base + Vector2(0, -10), Vector2(264, 3)), Color(Look.CHARCOAL, 0.35 * vitals))
 		draw_rect(Rect2(base + Vector2(0, -10), Vector2(264 * breath / PlayerMotor.BREATH_MAX, 3)), Color(Look.GLACIER, vitals))
 
@@ -166,7 +176,7 @@ func _draw() -> void:
 	if ammo_a > 0.0:
 		var kind := weapon.kind()
 		var right := Vector2(size.x - 40 - inset.z, size.y - 40 - inset.w) if not touch else Vector2(middle.x + 140, size.y - 84 - inset.w)
-		var count := "reloading" if weapon.reload > 0 else "%d / %d" % [weapon.ammo[weapon.slot], kind.mag]
+		var count := "reloading" if weapon.reload > 0 else "%d / %d" % [weapon.ammo[weapon.slot], kind.mag] if kind.mag > 0 else ""
 		draw_style_box(Look.box(Color(Look.CHARCOAL, 0.42 * ammo_a), 4), Rect2(right + Vector2(-150, -50), Vector2(164, 62)))
 		_text_right(right, count, Look.sans_bold, 24, Color(Look.PORCELAIN, ammo_a))
 		_text_right(right + Vector2(0, -28), kind.name, Look.sans, 16, Color(Look.PORCELAIN, ammo_a * 0.8))
@@ -230,10 +240,26 @@ func _reticle(c: Vector2) -> void:
 	for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		draw_line(c + d * gap, c + d * (gap + 8.0), Color(Look.CHARCOAL, a * 0.75), 5.0, true)
 		draw_line(c + d * gap, c + d * (gap + 8.0), Color(colour, a), 2.0, true)
+	var drawn := weapon.drawn()
+	if drawn > 0.0:
+		draw_arc(c, 21.0, -PI * 0.5, -PI * 0.5 + TAU * drawn, 40, Color(Look.CHARCOAL, 0.6), 6.0, true)
+		draw_arc(c, 21.0, -PI * 0.5, -PI * 0.5 + TAU * drawn, 40, Color("d4a25c") if drawn >= 1.0 else Look.PORCELAIN, 3.0, true)
 	if _hit > 0.0:
 		var h := Color("ff8a66") if _hit_heavy else Look.SUN
 		for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			draw_line(c + d * 9.0, c + d * 17.0, Color(h, _hit / 0.22), 2.5, true)
+
+
+## Short arcs round the crosshair: crimson for where a blow came from, amber for one that is on its way.
+func _directions(c: Vector2) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	for pair: Array in _blows.map(func(b: Array) -> Array: return [b[0], Color("d0455a", clampf(b[1], 0.0, 1.0))]) + threats.map(func(p: Vector3) -> Array: return [p, Color("e7ac61", 0.85)]):
+		var to: Vector3 = camera.global_basis.inverse() * (pair[0] - camera.global_position)
+		var a := atan2(to.x, -to.z) - PI * 0.5
+		draw_arc(c, 88.0, a - 0.26, a + 0.26, 14, Color(Look.CHARCOAL, pair[1].a * 0.6), 11.0, true)
+		draw_arc(c, 88.0, a - 0.24, a + 0.24, 14, pair[1], 6.0, true)
 
 
 func _mates() -> void:
