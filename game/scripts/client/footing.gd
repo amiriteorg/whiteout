@@ -10,6 +10,15 @@ var grounded := true
 var gaze := Vector3.INF  # world point to look at
 var weight := 1.0  # 0 turns the legs off (far away, sitting, in the air)
 
+## Shared by everyone: where the camera is, what the wind does, and how far away this is still worth its cost.
+static var eye := Vector3.INF
+static var wind := Vector3.ZERO
+static var reach := 30.0
+
+const LOOSE := {"scarf": [0.55, 0.32, 0.9], "hair": [2.4, 0.5, 0.3], "coat_l": [3.0, 0.55, 0.4], "coat_r": [3.0, 0.55, 0.4], "coat_b": [2.6, 0.5, 0.4],
+	"tail": [1.6, 0.4, 0.5], "mane": [2.6, 0.5, 0.4], "ribbon_l": [0.35, 0.25, 0.1], "ribbon_r": [0.35, 0.25, 0.1]}  # stiffness, drag, gravity
+
+var loose: SpringBoneSimulator3D
 var size := 1.0
 var body: Node3D  # its +Y is the clip's floor plane
 var _legs: Array[Array] = []  # [upper, lower, foot, smoothed offset, ground normal]
@@ -41,7 +50,47 @@ static func attach(skeleton: Skeleton3D, owner_node: Node3D, scale_: float) -> F
 		if i >= 0:
 			f._necks.append(i)
 	skeleton.add_child(f)
+	f._loosen(skeleton)
 	return f
+
+
+## Cloth, hair and tails hang from springs on top of their clips, so they answer to every turn, stop and gust.
+func _loosen(skeleton: Skeleton3D) -> void:
+	var chains: Array[Array] = []
+	for stem: String in LOOSE:
+		var last := 0
+		while skeleton.find_bone("%s_%d" % [stem, last + 1]) >= 0:
+			last += 1
+		if last > 1:
+			chains.append([stem, last])
+	if chains.is_empty():
+		return
+	loose = SpringBoneSimulator3D.new()
+	loose.active = false
+	skeleton.add_child(loose)
+	loose.setting_count = chains.size()
+	for i in chains.size():
+		var feel: Array = LOOSE[chains[i][0]]
+		loose.set_root_bone_name(i, "%s_1" % chains[i][0])
+		loose.set_end_bone_name(i, "%s_%d" % [chains[i][0], chains[i][1]])
+		loose.set_extend_end_bone(i, true)
+		loose.set_end_bone_length(i, 0.2 * size)
+		loose.set_end_bone_direction(i, SkeletonModifier3D.BONE_DIRECTION_FROM_PARENT)
+		loose.set_stiffness(i, feel[0])
+		loose.set_drag(i, feel[1])
+		loose.set_gravity(i, feel[2])
+
+
+func _process(_delta: float) -> void:
+	if loose == null or body == null:
+		return
+	var near := eye == Vector3.INF or eye.distance_to(body.global_position) < reach * maxf(size, 0.7)
+	if near != loose.active:
+		loose.active = near
+		loose.reset()
+	if near:
+		var beat := 0.7 + 0.5 * sin(Time.get_ticks_msec() * 0.004 + body.global_position.x)
+		loose.external_force = wind * 0.16 * beat
 
 
 func _process_modification_with_delta(delta: float) -> void:

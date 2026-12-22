@@ -708,6 +708,8 @@ func _process(delta: float) -> void:
 		var from: Vector3 = world.spawns[0].origin + Vector3(4, 6, 10)
 		rig.orbit(delta, world.landmarks.lake + Vector3(-12, 16, -60), from, _clock)
 	creatures.update(delta, _render_tick(), rig.camera.global_position, player.view_position + Vector3.UP * 1.5 if _started else Vector3.INF)
+	Footing.eye = rig.camera.global_position
+	Footing.wind = sky.wind
 	magic.moving_air(PlayerMotor.moving_air)
 	magic.update(delta, _hand_of, _started and player.motor.flying)
 	_update_suspects(delta)
@@ -1100,6 +1102,7 @@ func _update_sound(delta: float) -> void:
 
 func _on_quality(level: int) -> void:
 	fx.detail = [1.0, 0.8, 0.6, 0.5, 0.4, 0.3][level]
+	Footing.reach = [34.0, 26.0, 18.0, 12.0, 8.0, 5.0][level]
 	WorldBuilder.set_detail(world, [1.0, 0.85, 0.72, 0.62, 0.55, 0.5][level])
 	sky.sun.directional_shadow_max_distance = [90.0, 60.0, 45.0, 36.0, 28.0, 22.0][level]
 
