@@ -25,8 +25,13 @@ for n, size, more in (("hall_floor", [six, None, six], []), ("hall_wall", [six, 
     SPEC[n] = ("hall", 150, 500, size, ["Channels"] + more)
 SPEC["bell_stone"] = ("hall", 500, 800, [None, (2.9, 3.15), None], ["Channels"])
 
+for n, lo, hi, size, more in (("watchtower", 2000, 3000, [None, (13.8, 16.0), None], ["BridgeRail", "Bridge", "Fire"]), ("footbridge", 700, 1200, [None, None, (12.0, 14.6)], ["EndA", "EndB"]),
+                                ("cable_station", 2400, 3500, None, ["Wheel", "Winch", "CableTop", "Dock", "Fire"]), ("cable_car", 700, 1200, None, ["Floor"]), ("pylon", 500, 800, [None, (9.5, 10.3), None], ["CableL", "CableR"]),
+                                ("carriage", 2000, 3000, None, ["Door", "Fire"]), ("locomotive", 2300, 3500, None, ["Fire"]), ("rail_straight", 150, 300, [None, None, (5.98, 6.02)], []), ("signal_box", 1200, 1800, None, ["Door", "Signal", "Fire"])):
+    SPEC[n] = ("line", lo, hi, size, more)
+
 SOLID = [n for n, s in SPEC.items() if s[0] != "relics"]        # has a collision mesh
-LODS = []         # has a far model of about a quarter
+LODS = [n for n in SOLID if SPEC[n][2] > 1500]        # has a far model of about a quarter
 
 
 def is_relic(n):

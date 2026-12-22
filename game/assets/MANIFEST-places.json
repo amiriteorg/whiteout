@@ -56,6 +56,150 @@
    "source": null,
    "triangles": 558
   },
+  "cable_car": {
+   "bytes": 50624,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/line.py",
+   "id": "cable_car",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -1.176,
+    -4.26,
+    -1.43
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Floor"
+   ],
+   "note": "origin on the cable, floor at Floor 3.9 m below; the way in is on +X; travels along z",
+   "path": "game/assets/models/places/cable_car.glb",
+   "sha256": "b20ce3abd82614d3c902de83b2631ca94ab742a2cb2fc9878519e0123d165a76",
+   "size": [
+    2.386,
+    4.52,
+    2.871
+   ],
+   "source": null,
+   "triangles": 760
+  },
+  "cable_station": {
+   "bytes": 198480,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/line.py",
+   "id": "cable_station",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -5.178,
+    -0.134,
+    -7.319
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Wheel",
+    "Winch",
+    "CableTop",
+    "Dock",
+    "Fire"
+   ],
+   "note": "enter the dock from either side, the winch room through the doorway on its right; Wheel and Winch turn about X; the cable leaves along +Z from CableTop at 4.5 m; Dock is where the car hangs when it is in",
+   "path": "game/assets/models/places/cable_station.glb",
+   "sha256": "0e845462737cf6465af377420a928711f0336b3fe0a90be104c5c2507f91996e",
+   "size": [
+    9.956,
+    9.484,
+    13.419
+   ],
+   "source": null,
+   "triangles": 3077
+  },
+  "cable_station_lod": {
+   "bytes": 45604,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/line.py",
+   "id": "cable_station_lod",
+   "kind": "far model",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -5.105,
+    -0.12,
+    -7.397
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/places/cable_station_lod.glb",
+   "sha256": "26f8073aa0d17e815c8f461da2a919d39c06f40f2863c1bf8c85969191168b2c",
+   "size": [
+    9.071,
+    8.391,
+    13.497
+   ],
+   "source": null,
+   "triangles": 730
+  },
+  "carriage": {
+   "bytes": 183856,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/line.py",
+   "id": "carriage",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.303,
+    -0.12,
+    -6.738
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Door",
+    "Fire"
+   ],
+   "note": "runs along z; the drift at +X leads up to the open doorway 0.85 m above the ground; Door is the slid-back door",
+   "path": "game/assets/models/places/carriage.glb",
+   "sha256": "f75e0a19b1c66ac3c5c4ba0a186dd81cd31a673d7f088f2e65ec133fd0fa54ee",
+   "size": [
+    8.013,
+    4.298,
+    13.325
+   ],
+   "source": null,
+   "triangles": 2922
+  },
+  "carriage_lod": {
+   "bytes": 37396,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/line.py",
+   "id": "carriage_lod",
+   "kind": "far model",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.277,
+    -0.12,
+    -6.621
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/places/carriage_lod.glb",
+   "sha256": "3ec4d4388567d8da03b4f891856e5d558fb52a94b68ec04d5118ab1ddf266028",
+   "size": [
+    7.912,
+    4.029,
+    12.215
+   ],
+   "source": null,
+   "triangles": 670
+  },
   "compass": {
    "bytes": 56664,
    "collision": false,
@@ -194,6 +338,36 @@
    ],
    "source": null,
    "triangles": 461
+  },
+  "footbridge": {
+   "bytes": 84480,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/line.py",
+   "id": "footbridge",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.921,
+    -0.947,
+    -7.164
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "EndA",
+    "EndB"
+   ],
+   "note": "runs along z; its deck begins at EndA (0, 0, -6) and ends at EndB (0, 0, 6)",
+   "path": "game/assets/models/places/footbridge.glb",
+   "sha256": "eda8ce355409b8b0537a438867947243725952047885dba2412f95a276833fe7",
+   "size": [
+    1.965,
+    2.366,
+    14.335
+   ],
+   "source": null,
+   "triangles": 1196
   },
   "hall_arch": {
    "bytes": 31008,
@@ -654,6 +828,61 @@
    "source": null,
    "triangles": 860
   },
+  "locomotive": {
+   "bytes": 151380,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/line.py",
+   "id": "locomotive",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.311,
+    -0.12,
+    -7.517
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Fire"
+   ],
+   "note": "front +Z; the drift behind leads up into the cab, 1.12 m above the ground",
+   "path": "game/assets/models/places/locomotive.glb",
+   "sha256": "9bceb88b87bced7ce609f02a7bf7ef3043143618d4fd1ba783a5dd9b3a482cf3",
+   "size": [
+    6.56,
+    4.377,
+    13.703
+   ],
+   "source": null,
+   "triangles": 2498
+  },
+  "locomotive_lod": {
+   "bytes": 32304,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/line.py",
+   "id": "locomotive_lod",
+   "kind": "far model",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -2.97,
+    -0.12,
+    -7.492
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/places/locomotive_lod.glb",
+   "sha256": "c0bd675f8ae7a2b4ac0e2f022a2a2b8114b2a736c1ccf799e72d0e5bb780eeda",
+   "size": [
+    5.906,
+    4.377,
+    13.636
+   ],
+   "source": null,
+   "triangles": 563
+  },
   "moth_lantern": {
    "bytes": 53356,
    "collision": false,
@@ -763,6 +992,63 @@
    "source": null,
    "triangles": 722
   },
+  "pylon": {
+   "bytes": 50520,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/line.py",
+   "id": "pylon",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -2.25,
+    -0.12,
+    -1.015
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "CableL",
+    "CableR"
+   ],
+   "note": "the cable lies on CableL and CableR, 9.14 m up; the line runs along z",
+   "path": "game/assets/models/places/pylon.glb",
+   "sha256": "348e543fc91fc7eabb7c4a7e4553b0bd02a64f92b35674ed27e37db228c96872",
+   "size": [
+    4.5,
+    10.181,
+    2.773
+   ],
+   "source": null,
+   "triangles": 798
+  },
+  "rail_straight": {
+   "bytes": 16040,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/line.py",
+   "id": "rail_straight",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -1.789,
+    -0.05,
+    -3.0
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "note": "6 m along z, gauge 1.44 m, rail heads 0.27 m up; walk along it or over it",
+   "path": "game/assets/models/places/rail_straight.glb",
+   "sha256": "eb1b20c6553612dbbaa07a3c276e3f4feed5760a78bc83ab58486c3016a52684",
+   "size": [
+    3.52,
+    0.32,
+    6.0
+   ],
+   "source": null,
+   "triangles": 292
+  },
   "railway_spike": {
    "bytes": 20200,
    "collision": false,
@@ -840,6 +1126,63 @@
    ],
    "source": null,
    "triangles": 388
+  },
+  "signal_box": {
+   "bytes": 118744,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/line.py",
+   "id": "signal_box",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.548,
+    -0.12,
+    -4.203
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Door",
+    "Signal",
+    "Fire"
+   ],
+   "note": "the stair on +X leads to the room 2.55 m up; Door turns about Y and stands open; Signal turns about Z",
+   "path": "game/assets/models/places/signal_box.glb",
+   "sha256": "93ee63ef398b154a7eff2bc39c7c49103dac8a66230265614fb798af46ef270f",
+   "size": [
+    7.003,
+    8.32,
+    7.088
+   ],
+   "source": null,
+   "triangles": 1800
+  },
+  "signal_box_lod": {
+   "bytes": 22056,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/line.py",
+   "id": "signal_box_lod",
+   "kind": "far model",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.643,
+    -0.12,
+    -4.27
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/places/signal_box_lod.glb",
+   "sha256": "ae458d77eac042dcbad302ce5f490143a4bfb8fc025c4644f00097d1192fbe5c",
+   "size": [
+    7.088,
+    8.32,
+    7.07
+   ],
+   "source": null,
+   "triangles": 354
   },
   "signal_flare": {
    "bytes": 29924,
@@ -920,6 +1263,63 @@
    ],
    "source": null,
    "triangles": 891
+  },
+  "watchtower": {
+   "bytes": 200472,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/line.py",
+   "id": "watchtower",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -4.385,
+    -0.129,
+    -4.091
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "BridgeRail",
+    "Bridge",
+    "Fire"
+   ],
+   "note": "stair from the right of the front, round the back, onto the platform at 9.2 m; hide BridgeRail and hang a footbridge from Bridge (it leads off to -X at 6.13 m)",
+   "path": "game/assets/models/places/watchtower.glb",
+   "sha256": "8b860450c35435462c203f82d0da35493de91abf81a958ea75f50a3cf80b157d",
+   "size": [
+    8.476,
+    15.729,
+    8.362
+   ],
+   "source": null,
+   "triangles": 2992
+  },
+  "watchtower_lod": {
+   "bytes": 42852,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/line.py",
+   "id": "watchtower_lod",
+   "kind": "far model",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -4.331,
+    -0.134,
+    -4.08
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/places/watchtower_lod.glb",
+   "sha256": "f353694348a5f0eb2ea7d8175749a4497115ca03865bbbdd185bc9d2fc1a1360",
+   "size": [
+    8.411,
+    15.734,
+    8.518
+   ],
+   "source": null,
+   "triangles": 692
   },
   "wolf_tooth": {
    "bytes": 47596,

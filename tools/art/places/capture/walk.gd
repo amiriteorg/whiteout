@@ -48,6 +48,8 @@ func place(root_: Node3D, items: Array) -> void:
 		root_.add_child(n)
 		n.position = v3(i.get("pos", [0, 0, 0]))
 		n.rotation.y = deg_to_rad(float(i.get("yaw", 0)))
+		for k: String in i.get("hide", []):
+			n.find_child(k, true, false).free()
 		for k: String in i.get("turn", {}):
 			var t := n.find_child(k, true, false) as Node3D
 			if t == null:
