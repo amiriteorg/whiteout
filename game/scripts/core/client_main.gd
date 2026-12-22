@@ -1,7 +1,7 @@
 extends Node3D
 ## The client: builds the valley, connects, predicts the local player, shows everyone else, and runs the interface.
 ##
-## Options after `--`: --join=ws://host:port --room=CODE --name=NAME --solo --bot --lag=MS --look=0..3 --quit-after=SECONDS
+## Options after `--`: --join=ws://host:port --room=CODE --name=NAME --solo --bot --touch --lag=MS --look=0..3 --quality=0..4 --print-perf
 ## Web page parameters with the same names work too.
 
 const PLAYER_VIEW := 220.0
@@ -95,6 +95,8 @@ func _ready() -> void:
 	screens.play_alone.connect(func(who: String, look: int) -> void: _start_host(who, look, "127.0.0.1"))
 	screens.host.connect(func(who: String, look: int) -> void: _start_host(who, look, "*"))
 	screens.join.connect(_join)
+	if options.has("touch"):
+		input.touch_mode = true
 	quality.setup(_on_quality)
 	if options.has("quality"):
 		quality.fixed = true
@@ -429,11 +431,12 @@ func _on_fact(m: Dictionary) -> void:
 func _on_vote(m: Dictionary) -> void:
 	if m.open:
 		screens.vote(m, int(m.by) == me, _name_of(int(m.by)))
-		if int(m.by) != me:
+		if screens.current == "vote":
 			_release_for_ui()
+		elif m.need > 1:
+			hud.toast("%d of %d agree" % [m.yes, m.need], 8.0)
 		return
-	if screens.current == "vote":
-		screens.close()
+	screens.vote_over()
 	match m.result:
 		"rejected":
 			hud.toast("The party isn't convinced")

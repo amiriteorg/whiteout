@@ -91,6 +91,41 @@ func _run() -> void:
 		await _wait(0.4)
 		client._on_ui(&"sight"))
 	await _scene("menu", 0.6, func() -> void: client._on_ui(&"menu"))
+	await _scene("evidence", 0.8, func() -> void:
+		client.screens.close()
+		room.case._mark("relay_on")
+		for id: String in room.case.data.facts:
+			room.case._grant(0, id)
+		await _wait(0.3)
+		client.screens.close()
+		client._on_ui(&"notebook"))
+	await _scene("board", 0.8, func() -> void:
+		client.screens.close()
+		_at_spot("board", 1.8)
+		await _wait(0.5)
+		client._on_ui(&"interact"))
+	await _scene("vote", 0.8, func() -> void:
+		client.screens.close()
+		room.case.party_size = 3
+		client.me = 1  # look at it as somebody else
+		room.case.propose(0, room.case.data.resolution.culprit, room.case.data.resolution.motive, room.case.facts.keys()))
+	client.me = 0
+	await _scene("night", 2.0, func() -> void:
+		room.case.party_size = 1
+		room.case._count()
+		await _wait(0.3)
+		client.screens.close()
+		client.sky.change("night", true)
+		_put("relay", Vector3(6, 0, 16), 0.1))
+	await _scene("pass", 1.0, func() -> void:
+		client.sky.change("storm", true)
+		_put("pass", Vector3(-10, 0, 14), -0.9)
+		room.case._mark("winch")
+		room.case.hold_left = 41.0)
+	await _scene("ending", 1.2, func() -> void:
+		room.case.hold_left = 0.0
+		room.case._mark("gate_open")
+		room._finish())
 	await _scene("down", 0.8, func() -> void:
 		client.screens.close()
 		room._hurt(seat, 100))

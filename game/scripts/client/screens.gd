@@ -32,6 +32,7 @@ var _status: Label
 var _choice := {"suspect": "", "motive": "", "evidence": {}}
 var _board := {}
 var _console := ""
+var _answered := ""  # the proposal this player has already voted on
 
 
 func _ready() -> void:
@@ -125,8 +126,8 @@ func title(who: String, code: String, address: String, message := "") -> void:
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size", 17)
 		b.add_theme_stylebox_override("pressed", Look.box(Color(Look.SUN, 0.92), 3, Vector2(12, 10)))
-		b.add_theme_stylebox_override("normal", Look.box(Color(Look.CHARCOAL, 0.5), 3, Vector2(12, 10)))
-		b.add_theme_stylebox_override("hover", Look.box(Color(Look.CHARCOAL, 0.68), 3, Vector2(12, 10)))
+		b.add_theme_stylebox_override("normal", Look.box(Color(Color("475673"), 0.66), 3, Vector2(12, 10)))
+		b.add_theme_stylebox_override("hover", Look.box(Color(Color("475673"), 0.82), 3, Vector2(12, 10)))
 		b.add_theme_color_override("font_pressed_color", Look.CHARCOAL)
 		b.add_theme_color_override("font_hover_pressed_color", Look.CHARCOAL)
 		buttons.append(b)
@@ -356,8 +357,13 @@ func board(b: Dictionary) -> void:
 	var across := Look.row(36)
 	col.add_child(across)
 	var left := Look.column(8)
-	left.custom_minimum_size.x = 330
-	_options(left, b.suspects, "suspect")
+	left.custom_minimum_size.x = 440
+	var people := GridContainer.new()
+	people.columns = 2
+	people.add_theme_constant_override("h_separation", 8)
+	people.add_theme_constant_override("v_separation", 8)
+	_options(people, b.suspects, "suspect")
+	left.add_child(people)
 	left.add_child(_gap(4))
 	left.add_child(Look.label("Why?", Look.serif_medium, 22, Look.CHARCOAL))
 	_options(left, b.motives, "motive")
@@ -366,7 +372,7 @@ func board(b: Dictionary) -> void:
 	right.custom_minimum_size.x = 420
 	right.add_child(Look.label("What proves it?", Look.serif_medium, 22, Look.CHARCOAL))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(420, 340)
+	scroll.custom_minimum_size = Vector2(420, clampf(size.y - 330.0, 200.0, 340.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var list := Look.column(6)
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -382,20 +388,31 @@ func board(b: Dictionary) -> void:
 	right.add_child(scroll)
 	across.add_child(right)
 	var foot := Look.row()
+	var missing := Look.label("", Look.sans, 17, Look.EMBER)
 	foot.add_child(Look.button("Put it to the others", func() -> void:
 		if _choice.suspect == "" or _choice.motive == "" or _choice.evidence.is_empty():
+			missing.text = "Choose who, why, and at least one piece of evidence."
 			return
 		act.emit("board", "propose", "%s|%s|%s" % [_choice.suspect, _choice.motive, ",".join(_choice.evidence.keys())])
 		close(), true))
 	foot.add_child(Look.button("Not yet", close))
+	foot.add_child(missing)
 	col.add_child(foot)
 	_centre(sheet)
+
+
+## A finished vote is forgotten, so the same accusation can be put again later.
+func vote_over() -> void:
+	_answered = ""
+	if current == "vote":
+		close()
 
 
 func _options(into: Control, choices: Dictionary, key: String) -> void:
 	var all: Array[Button] = []
 	for id: String in choices:
 		var b := _toggle(choices[id], _choice[key] == id)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.pressed.connect(func() -> void:
 			_choice[key] = id
 			for other in all:
@@ -421,7 +438,8 @@ func _toggle(text: String, on: bool) -> Button:
 
 
 func vote(v: Dictionary, mine: bool, by: String) -> void:
-	if mine:
+	var which := "%s|%s|%s|%s" % [v.by, v.suspect, v.motive, ",".join(v.evidence)]
+	if mine or which == _answered:
 		return
 	_open("vote", 0.3)
 	var sheet := Look.sheet()
@@ -433,9 +451,11 @@ func vote(v: Dictionary, mine: bool, by: String) -> void:
 	col.add_child(Look.paragraph("Evidence: " + ", ".join(names), Look.serif, 19, Look.CHARCOAL, 520))
 	var buttons := Look.row()
 	buttons.add_child(Look.button("Agree", func() -> void:
+		_answered = which
 		act.emit("board", "vote", "yes")
 		close(), true))
 	buttons.add_child(Look.button("Disagree", func() -> void:
+		_answered = which
 		act.emit("board", "vote", "no")
 		close()))
 	col.add_child(buttons)

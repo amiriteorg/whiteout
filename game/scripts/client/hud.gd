@@ -147,7 +147,7 @@ func _draw() -> void:
 	var ammo_a := clampf(_weapon_seen, 0.0, 1.0)
 	if ammo_a > 0.0:
 		var kind := weapon.kind()
-		var right := Vector2(size.x - 40 - inset.z, size.y - 40 - inset.w) if not touch else Vector2(middle.x + 140, size.y - 34 - inset.w - 30)
+		var right := Vector2(size.x - 40 - inset.z, size.y - 40 - inset.w) if not touch else Vector2(middle.x + 140, size.y - 84 - inset.w)
 		var count := "reloading" if weapon.reload > 0 else "%d / %d" % [weapon.ammo[weapon.slot], kind.mag]
 		draw_style_box(Look.box(Color(Look.CHARCOAL, 0.42 * ammo_a), 4), Rect2(right + Vector2(-150, -50), Vector2(164, 62)))
 		_text_right(right, count, Look.sans_bold, 24, Color(Look.PORCELAIN, ammo_a))

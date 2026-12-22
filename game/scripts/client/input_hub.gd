@@ -23,7 +23,12 @@ var enabled := false:
 	set(v):
 		enabled = v
 		release_all()
-var touch_mode := false
+var touch_mode := false:
+	set(v):
+		touch_mode = v
+		# Phones are held close but small: a fifth larger keeps body text near 11 pt and every button above 44 pt.
+		if is_inside_tree():
+			get_window().content_scale_factor = 1.2 if v else 1.0
 var left_shoulder := false
 var invert_y := false
 var mouse_speed := 0.0024
