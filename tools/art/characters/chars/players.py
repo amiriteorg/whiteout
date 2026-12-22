@@ -72,13 +72,13 @@ def tail(S, d, wid, col, th=.012, w=None, fringe=5, flen=.07, side=(1, 0, 0), fo
             S.prism([a, b, b + t * l * .92, a + t * l], nrm, th * .9, dk(col, .08), wf)
 
 
-def scalp(S, o, H, col, front=.80, back=.30, grow=1.09, w=None, side=.55, seed=8):
+def scalp(S, o, H, col, front=.80, back=.30, grow=1.09, w=None, side=.55, seed=8, rings=(0, .35, .68, 1.0)):
     """Hair cap: hugs the skull, hairline rises at the front."""
     w = w or {"head": 1.0}
     rows = []
     n = 12
     rg = rnd(seed)
-    for t in (0, .35, .68, 1.0):
+    for t in rings:
         r = []
         for j in range(n):
             a = 2 * math.pi * j / n
