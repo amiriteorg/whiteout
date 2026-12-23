@@ -9,6 +9,7 @@ const PORT := 9080
 const SEAT_FILE := "user://seat.json"
 const SEAT_AGE := 900.0  # seconds; the host decides whether the seat is still there
 const PROPS := {
+	"clue_bag": "satchel", "clue_flags": "map_note", "clue_kettle": "map_note", "clue_parcel": "journal", "clue_glass": "journal",
 	"clue_satchel": "satchel",
 	"clue_kindling": "journal", "clue_ticket": "map_note", "clue_sketch": "map_note", "clue_wind": "tape",
 	"clue_cabin": "journal", "clue_refuge": "map_note", "clue_relay_a": "ledger", "clue_relay_b": "radio", "clue_storage": "ledger",
@@ -53,6 +54,7 @@ var suspects := {}
 var spot_nodes := {}
 var open_spots: Array = []
 var case_state := {}
+var _ice_scene := Node3D.new()
 var options := {}
 var _host: Node
 var _clock := 0.0
@@ -967,6 +969,7 @@ func _go_under() -> void:
 func _on_objective(m: Dictionary) -> void:
 	var before: String = case_state.get("stage", "")
 	case_state = m
+	_ice_scene.visible = m.get("body", true)
 	for key: String in m.get("traces", {}):
 		world.spots[key] = m.traces[key]
 		if not spot_nodes.has(key) and PROPS.has(key):
@@ -1864,9 +1867,10 @@ func _dress_world() -> void:
 		world.spots["npc_orm"] = [0.0, -500.0, 0.0, 0.0]
 		_beacon = Beacon.new(orm)
 		add_child(_beacon)
+	add_child(_ice_scene)
 	if ResourceLoader.exists(Avatar.RIG % "aksel"):
 		var body := Avatar.create("aksel", false)
-		add_child(body)
+		_ice_scene.add_child(body)
 		body.position = _spot("body")
 		body.rotation.y = world.spots["body"][3]
 		body.play_state("dead")
@@ -1907,7 +1911,7 @@ func _frozen_prints() -> void:
 				ring.multimesh.set_instance_transform(count, Transform3D(slope * turn, hit.position + hit.normal * 0.025))
 				count += 1
 	ring.multimesh.visible_instance_count = count
-	add_child(ring)
+	_ice_scene.add_child(ring)
 
 
 func _place_prop(key: String) -> void:

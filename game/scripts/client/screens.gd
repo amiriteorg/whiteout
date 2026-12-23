@@ -16,7 +16,8 @@ const ABOUT := {
 	"Boden": "Mechanic. Hard to move. Axe, shield and a crossbow.", "Silva": "Guide. Glides far, tames what's wild, carries the long rifle.",
 	"Freya": "Keeper. Mends everyone by the fire, and rings a bell that stops them cold.",
 }
-const CATEGORY := {"identity": "Who he was meeting", "motive": "Why", "contradiction": "A story that doesn't fit", "corroboration": "Proof",
+const CATEGORY := {"signal": "Signals", "keepsake": "A personal note",
+	"identity": "Who he was meeting", "motive": "Why", "contradiction": "A story that doesn't fit", "corroboration": "Proof",
 	"cleared": "Explains someone's night", "trace": "On the ice", "memory": "In Aksel’s own words"}
 const READING := ["read", "notebook", "console", "lock", "board", "menu", "map", "history"]  # a tap outside closes these
 
@@ -1040,7 +1041,7 @@ func board(b: Dictionary) -> void:
 	var sheet := Look.sheet(Vector2(34, 24))
 	var col := Look.column(12)
 	sheet.add_child(col)
-	col.add_child(_head("Who killed Aksel?"))
+	col.add_child(_head(b.get("question", "Who killed Aksel?")))
 	var across := Look.row(36)
 	col.add_child(across)
 	var left := Look.column(8)
@@ -1068,7 +1069,7 @@ func board(b: Dictionary) -> void:
 		if pair.pinned:
 			list.add_child(_comparison(pair, true))
 	for id in fact_order:
-		if facts[id].category == "memory":
+		if facts[id].category in ["memory", "keepsake"]:
 			continue
 		var title: String = facts[id].title
 		if not facts[id].shared:

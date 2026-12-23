@@ -4,6 +4,7 @@ root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 bad = 0
 def fail(text):
     global bad; bad += 1; print(" FAIL ", text)
+def marks(s): return re.findall(r"%[sd]", s)
 for path in sorted(glob.glob(root + "/server_content/cases/*.json")):
     if re.search(r"\.[a-z]{2}\.json$", path): continue
     case = json.load(open(path)); there = path[:-5] + ".da.json"
@@ -19,9 +20,10 @@ for path in sorted(glob.glob(root + "/server_content/cases/*.json")):
     walk(case)
     for line in sorted(said - set(danish)): fail(f"{os.path.basename(path)}: {line[:70]}")
     for line in sorted(set(danish) - said - {"No answer"}): fail(f"{os.path.basename(there)} has a line nobody says: {line[:70]}")
+    for english, translation in danish.items():
+        if not translation.strip() or marks(english) != marks(translation): fail(f"{os.path.basename(there)}: invalid translation: {english[:70]}")
     print(f"  ok   {os.path.basename(path)}: {len(said)} lines")
 words = json.load(open(root + "/game/assets/words/da.json"))
-marks = lambda s: re.findall(r"%[sd]", s)
 for english, danish in words.items():
     if marks(english) != marks(danish): fail("placeholders differ: " + english)
 # What the interface says through the calls that translate.

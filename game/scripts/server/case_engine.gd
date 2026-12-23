@@ -7,6 +7,7 @@ signal private(player: int, type: String, fields: Dictionary)
 signal public(type: String, fields: Dictionary)
 signal forced(spot: String)
 
+const STORIES := ["silent_relay", "borrowed_light"]
 const HOLD_SECONDS := 70.0
 
 var data: Dictionary
@@ -37,7 +38,7 @@ func objective() -> Dictionary:
 	var s: Dictionary = data.stages[stage]
 	return {"stage": s.id, "text": s.objective, "marker": s.marker, "weather": s.weather, "hold": snappedf(hold_left, 0.1),
 		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome,
-		"open": open_spots(), "traces": traces}
+		"open": open_spots(), "traces": traces, "body": data.scenes.has("body")}
 
 
 ## Everything one player is entitled to know, for a first join or a reconnect.
@@ -121,7 +122,7 @@ func console(which: String, value: int) -> String:
 	if value < 1 or value > int(data.puzzle.max):
 		return "range"
 	consoles[dial] = value
-	if consoles.channel == int(data.puzzle.channel) and consoles.bearing == int(data.puzzle.bearing) and tokens.has("seen:body"):
+	if consoles.channel == int(data.puzzle.channel) and consoles.bearing == int(data.puzzle.bearing) and _met(data.puzzle.get("requires", ["seen:body"]), -1):
 		_mark("relay_on")
 	public.emit("obj", objective())
 	return ""
@@ -190,7 +191,10 @@ func pin(id: String, on: bool) -> String:
 func board(player: int) -> String:
 	if data.stages[stage].id != "accuse":
 		return "too_early"
-	private.emit(player, "board", {"suspects": data.suspects, "motives": data.motives})
+	var fields := {"suspects": data.suspects, "motives": data.motives}
+	if data.has("question"):
+		fields["question"] = data.question.title
+	private.emit(player, "board", fields)
 	return ""
 
 
@@ -287,7 +291,7 @@ func night(ending: Dictionary) -> Array:
 		lines.append({"text": words[way].text, "args": names})
 	var missing := 0
 	for id: String in data.facts:
-		if data.facts[id].category == "memory" and not facts.has(id):
+		if data.facts[id].category in ["memory", "keepsake"] and not facts.has(id):
 			missing += 1
 	if missing < words.missed.size():
 		lines.append({"text": words.missed[missing].text, "args": []})
