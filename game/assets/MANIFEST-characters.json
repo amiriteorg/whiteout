@@ -1,6 +1,7 @@
 {
  "external_sources": [
   "tools/art/characters/adopted/scout.provenance.json",
+  "tools/art/characters/adopted/tracker.provenance.json",
   "tools/art/characters/adopted/warden.provenance.json"
  ],
  "files": {
@@ -3780,7 +3781,7 @@
   },
   "tracker": {
    "bones": 69,
-   "bytes": 2966920,
+   "bytes": 3447596,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -4165,16 +4166,17 @@
      "loop": false
     }
    },
-   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "creator": "WHITEOUT character_art, on a base mesh generated with Tripo Studio",
    "file": "models/characters/tracker.glb",
    "generator": "tools/art/characters/build.py",
    "id": "tracker",
    "kind": "person",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
-   "sha256": "fb1f805bbe506cd7abfb2fc819fb1f39e979a22756d4da7ad6cb47152469539a",
-   "triangles": 9428,
-   "vertices": 12888
+   "provenance": "tools/art/characters/adopted/tracker.provenance.json",
+   "sha256": "4e3afffd299771438771ec93ed8ea717edb8923691acdaba8f005bf4db256972",
+   "triangles": 15908,
+   "vertices": 13072
   },
   "warden": {
    "bones": 46,

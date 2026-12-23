@@ -395,8 +395,8 @@ def hood(S, rows, col, w, th=.016, lining=None, n=7):
     S.add(m)
 
 
-def knapsack(S, c, size, col, lid, clasp, w, leather, pockets=True, xs=.27, M=None, flap=.02, taper=0.0):
-    """A pack cut from one block: broad flat sides, a lid folded over it in two planes, two pale clasps."""
+def knapsack(S, c, size, col, lid, clasp, w, leather, pockets=True, xs=.27, M=None, flap=.02, taper=0.0, plain=False):
+    """A pack cut from one block: broad flat sides, a lid folded over it in two planes, two pale clasps. plain: the straps behind the clasps and the studs keep sharp edges."""
     W, H, D = size
     c = np.asarray(c, float)
     b = D * .22
@@ -418,12 +418,15 @@ def knapsack(S, c, size, col, lid, clasp, w, leather, pockets=True, xs=.27, M=No
         for s in (1, -1):
             m.block((s * W * .565, -H * .17, 0), (W * .15, H * .50, D * .66), dk(col, .05), None, .0, (.88, .84))
             m.block((s * W * .572, H * .075, 0), (W * .18, H * .13, D * .72), lid, None, .0)
+    t = Sculpt() if plain else m
     for s in (1, -1):
         x = s * W * xs
         m.block((x, yl - H * .05, -D * .5 - .0125), (.027, H * .30, .008), clasp)
-        m.block((x, yl + H * .10, -D * .5 - .0095), (.013, H * .14, .005), leather)
-        m.block((x, yl - H * .10, -D * .5 - .0190), (.012, .012, .006), dk(clasp, .45))
+        t.block((x, yl + H * .10, -D * .5 - .0095), (.013, H * .14, .005), leather)
+        t.block((x, yl - H * .10, -D * .5 - .0190), (.012, .012, .006), dk(clasp, .45))
     m = bevel(m, .0055, 40, .14)
+    if plain:
+        m.add(t)
     grade(m, .84, 1.05)
     S.add(m, M, c, w)
 
@@ -589,7 +592,7 @@ def hang(S, cast, x, ys, wid, col, lift=.010, th=.013, slit=.055, lean=0.0, z0=N
 
 
 def roll(S, a, b, r, w, col, n=8):
-    """A map, rolled: a tube one can look into, its last turn standing off a little."""
+    """A map, rolled: a tube one can look into, its last turn standing off a little. Six sides or fewer keep their edges sharp."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     d = xf.unit(b - a)
     u = xf.unit(np.cross(d, [0, 0, 1.0]))
@@ -599,4 +602,4 @@ def roll(S, a, b, r, w, col, n=8):
     m = Sculpt()
     m.shell([a + c * r * .96, a + (b - a) * .5 + c * r * 1.0, b + c * r * 1.06, b + c * r * .80, b - d * r * 1.6 + c * r * .74], lambda i, j: dk(col, .42) if i == 3 else (dk(col, .20) if i == 2 else dk(col, .13) if j % n in (1, 2, 5) else col), w, True, True, capcol=dk(col, .62))
     m._outward(0) if False else None
-    S.add(grade(bevel(m, .003, 60, .08), .88, 1.05, axis=1))
+    S.add(grade(bevel(m, .003, 60, .08) if n > 6 else m, .88, 1.05, axis=1))

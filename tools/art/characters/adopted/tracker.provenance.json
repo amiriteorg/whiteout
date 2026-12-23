@@ -1,0 +1,173 @@
+{
+ "asset": "Eli (hero)",
+ "date": "2026-12-23",
+ "service": "Tripo Studio through its MCP server (the project owner's paid Pro account)",
+ "input_images": {
+  "files": [
+   "00_input/body_sheet.png",
+   "00_input/head_sheet.png"
+  ],
+  "origin": "turnaround sheets supplied by the project owner; each was cut into four views and enlarged twice on our side, and those eight views were sent"
+ },
+ "credits": {
+  "cap": 200,
+  "spent_by_reference_price_list": 150,
+  "actual_charge": "not reported by any tool",
+  "price_source": "credit-rules.md of the tripo-studio-mcp skill"
+ },
+ "steps": [
+  {
+   "n": 1,
+   "tool": "tripo_multiview_to_model",
+   "what": "head and shoulders",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a168-ace7-7122-96e9-714861ed9f21",
+   "model_id": "01a2a16a-05e3-72e9-9e88-417fa5931ea1",
+   "export_task_id": "01a2a16a-8735-7922-8e35-fcc4655109a1",
+   "inputs": [
+    "00_input/head_front.png",
+    "00_input/head_left.png",
+    "00_input/head_back.png",
+    "00_input/head_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 400000
+   },
+   "reference_credits": 50,
+   "output": "01_hd_head/",
+   "triangles": 399498
+  },
+  {
+   "n": 2,
+   "tool": "tripo_multiview_to_model",
+   "what": "whole figure",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a147-3b10-745b-a7fb-72a57fe0a4e6",
+   "model_id": "01a2a148-63e3-76e0-9b5d-5d5fdd2c9ad5",
+   "export_task_id": "01a2a148-cb34-76ac-81c6-a4d63f6acb3e",
+   "inputs": [
+    "00_input/body_front.png",
+    "00_input/body_left.png",
+    "00_input/body_back.png",
+    "00_input/body_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 600000
+   },
+   "reference_credits": 50,
+   "output": "02_hd_body/",
+   "triangles": 590218
+  },
+  {
+   "n": 3,
+   "tool": "tripo_multiview_to_model",
+   "what": "head and shoulders, first try (replaced: lumps and a beak-like tuft at the back of the hair)",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a147-308c-7157-a640-5a490f6c6369",
+   "model_id": "01a2a148-9d65-710f-ba6e-2e8cd0debf31",
+   "export_task_id": "01a2a148-c6f0-71ed-866a-9fd80c8bb6e2",
+   "inputs": [
+    "00_input/head_front.png",
+    "00_input/head_left.png",
+    "00_input/head_back.png",
+    "00_input/head_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 400000
+   },
+   "reference_credits": 50,
+   "output": "01_hd_head_first_try/",
+   "triangles": 390122,
+   "used": false
+  },
+  {
+   "n": 4,
+   "tool": "own work: numpy, scipy, numba, xatlas and Blender (scripts/, order in RECIPE.md)",
+   "reference_credits": 0,
+   "output": "03_low/",
+   "triangles": 14932,
+   "pieces": {
+    "head": 2944,
+    "hair": 3348,
+    "body": 4968,
+    "hands": 1558,
+    "coat_l": 442,
+    "coat_r": 454,
+    "coat_back": 716,
+    "scarf_front": 280,
+    "scarf_back": 222
+   },
+   "by_hand": [
+    "upper lids raised about 1.8 mm",
+    "stray tuft at the back of the crown pressed flat and recoloured",
+    "hips and crotch built up to the belt",
+    "tunic front made a closed flap, part of the body piece",
+    "coat split in three closed pieces with a lining",
+    "scarf ends cut off and closed, the coat patched beneath them"
+   ]
+  }
+ ],
+ "decoder": "gltf-transform dequantize",
+ "licence": {
+  "plan": "paid Pro plan, confirmed by the project owner; outputs of a paid plan may be used commercially according to the vendor's pricing and help pages",
+  "caution": "The text of the user agreement was not read by us: the page refuses automated requests.",
+  "terms": "https://www.tripo3d.ai/terms"
+ },
+ "outline_overlap_with_sheet": {
+  "body front": 0.949,
+  "body left": 0.923,
+  "body back": 0.939,
+  "body right": 0.917,
+  "head front": 0.895,
+  "head left": 0.915,
+  "head back": 0.829,
+  "head right": 0.905
+ },
+ "files_sha256": {
+  "00_input/body_back.png": "098a890a6a0ccbb411d272dd9029f8ce51bab8bfe90f88242a96a6f038e81bbc",
+  "00_input/body_front.png": "bfffd0b1d40e437e6d6aa18cd0321f291456db27fea048e15945b4a80bc34e7c",
+  "00_input/body_left.png": "99c1110b76d6735cc823b16bb95b16985cd03ab859426f3986953816d8efbdb8",
+  "00_input/body_right.png": "52719aaf192582e931844cca68a40cd6d6c3574acac98db73d713086e54adaa9",
+  "00_input/body_sheet.png": "0855352f1286c760e5fcc462f18ddaa6ba015d5f972de964a851b0ae0715422c",
+  "00_input/head_back.png": "8d307be98008e430ed678c57dc741cf5a44258076f36ef1d79448fd93eb90ac9",
+  "00_input/head_front.png": "34a0898ba7f3bd50a7f0a85cdf2f43204f007fc7d0a7f93b832190b983adebe0",
+  "00_input/head_left.png": "e4f9ef42d8476df140f52360d5f676fb0030d617cead2baa0f584810712f15f6",
+  "00_input/head_right.png": "20234a9278193222f4ac56397ae8dfc7bdbcb1e3c40fc48b39531960f052fa35",
+  "00_input/head_sheet.png": "0a8e7c6eafc8c9f0f61aeac4b0bc3aba154a6fddf46193ff29ab05dbb2f697cd",
+  "01_hd_head/eli_head_hd_decoded.glb": "932b4def77be0d37e37c23c8442c17ebb0e53afaa61271a4f35664bdfc2c93ca",
+  "01_hd_head/eli_head_hd_meshopt.glb": "63cce019e5ae407793f73b04c843ee43645f16e87229bb497835d2fedbd3c947",
+  "01_hd_head_first_try/eli_head_hd_decoded.glb": "b4784a9179b5bfd7a92add30111282816793e4ab68debda1359efac867a8d9d0",
+  "01_hd_head_first_try/eli_head_hd_meshopt.glb": "052689092e76c4a9003361be888e0ac73dd7a7fa214d9189a876efb4890fe17a",
+  "02_hd_body/eli_body_hd_decoded.glb": "0874505f06fbc153a79f140cf5a94b1e8fdb28577d9eeab3324933a6a8779180",
+  "02_hd_body/eli_body_hd_meshopt.glb": "9a248845b1da0beb886618d87d85645ec4da3d4be14c0f030b10b1ca6cdc8d67",
+  "02_hd_body/kicp.npy": "7e8991ba8a19ef4f98aee0ba5422cb1ff8d75ebf8b37b51be5ad295a08928f8a",
+  "03_low/eli.glb": "946124a0ba0d93a769547e598251967b24e88e974352a2050d6722868e561288",
+  "03_low/eli_colour.png": "bd5d5ba43af650fc811c9c88d051cb6309da8ecb3d1022d7d69d30b369c76459",
+  "03_low/eli_joints.json": "85c8f3dc1b6d3ef125f512eccfe95eec4276baa4ad76b7083a1f314679a5e090",
+  "renders/eli_swing.png": "ad307981cf0470c23fa1188135d4aad8ad44b74234de2e7c1f247bd2b228383e",
+  "renders/eli_vs_sheet.json": "a147636949015fdc94b7d96d1dc3a0cb52d055c8264f0ffcc5098f2c465772e6",
+  "renders/eli_vs_sheet.png": "eea29a6695a450c5a18da02b95cceb850b1ab72c44fecb21677b7076227a4e02",
+  "renders/eli_vs_sheet_body.png": "a0b447a581f8d38e099c66579738c1ef6d139ca42f3b654fddcfdbd26c24051c",
+  "renders/eli_vs_sheet_faces.png": "6b2050128f7f73bd905c1d94ed9fe5074b88190183f33044124270293bf05bb8",
+  "scripts/asm.py": "0b7dd186827ab8f2be92ec0def9ae81e264ee23ad4b2b609ca56f02f11464efd",
+  "scripts/cfg.py": "9f0dcbcacbd3a2f58106f6a5f638599af8e0c15f093aa5801ff4a540ac31f566",
+  "scripts/labbody.py": "44019e528e46588b89613c1841435ad48917e4d4bbbf39a6d6c549d1bb9dc4bb",
+  "scripts/labhead.py": "893bddb3a4ccb6ffb7e41de78c09f114b71f0235a067db8b927b66391ab95c0b",
+  "scripts/low.py": "63033a726f6ecbd17a99aae6f1338df981c4aa007a553ad83f15e08229adea7a"
+ }
+}
