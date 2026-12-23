@@ -56,3 +56,4 @@ step("shore", lambda: importlib.import_module("shore").build(mp("shore"), mp("te
 step("outer", lambda: importlib.import_module("outer").build(mp("outer")))
 step("backdrop", lambda: importlib.import_module("backdrop").build(mp("backdrop")))
 step("layout", lambda: importlib.import_module("layout").build(MODELS, os.path.join(META, "valley_layout.json")))
+step("stones", lambda: importlib.import_module("roadside").stones(mp("stones"), os.path.join(META, "valley_layout.json"), mp("terrain")))

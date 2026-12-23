@@ -102,7 +102,9 @@ def sledge(p, at):
     r = [q(-.3, .30, 1.10), q(-.16, .02, 1.45), q(.10, .02, 1.72), q(.42, .02, 1.80), q(.50, .02, 1.55), q(.32, .03, 1.34), q(.31, .30, 1.10)]
     r = [V([v[0], max(v[1], at(v[0], v[2]) + .02), v[2]]) for v in r]
     p.m.tube(r, [.018] * 7, P.lin("#C9AE92"), 3, smooth=False)
-    p.solid(q(0, .45, 0), (.74, .9, 2.1), M)
+    p.solid(q(0, .22, 0), (.74, .44, 2.1), M)
+    p.solid(q(.02, .66, -.42), (.54, .44, .44), M)
+    p.solid(q(0, .72, -1.02), (.68, .64, .22), M)
 
 
 def track(at):
@@ -138,7 +140,11 @@ def build(path, terrain_path):
     stage(p, at)
     sledge(p, at)
     for x, z, L, D, H, bend, yaw in ((26.6, 57.4, 7.0, 2.8, .62, .5, .10), (4.0, 57.8, 6.4, 2.6, .55, -.4, -.12)):          # wind-laid snow along the edge
+        n = len(p.m.v)
         drift(p.m, (x, at(x, z) - .04, z), L, D, H, bend, p.rnd, yaw)
+        v = np.array(p.m.v[n:n + 81]).reshape(9, 9, 3)
+        for i in range(0, 8, 2):
+            p.hull(v[i:i + 3].reshape(-1, 3))
     g = Glb(GEN)
     mat = g.material("vertex_paint")
     a, b, c, t, _ = p.m.bake(dist=.9, strength=.7, rays=32, floor=.30)

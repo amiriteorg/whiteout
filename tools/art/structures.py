@@ -97,6 +97,7 @@ def plank_door(b, w, s0, s1, y1, t, col, open_deg=None, y0=0.0):
         u2 = R @ -u
         M = np.stack([u2, UP, np.cross(u2, UP)], 1)
         c = a + u * s1 + UP * (y0 + y1) / 2 + n * (t / 2 + .02) + u2 * W / 2
+        b.collide(c, (W - .04, y1 - y0 - .04, .11), M)
     b.m.box(c, (W - .04, y1 - y0 - .04, .07), col, M)
     for y in (-.32, .32):
         b.m.box(c + UP * y * (y1 - y0), (W - .12, .13, .11), P.mix(col, P.WOOD_DARK, .5), M)
@@ -147,7 +148,7 @@ def lodge():
     b.collide((gx, gy + 1.0, gz / 2), (gw * .62, 2.0, gz))
     b.chimney((-3.4, y + h + 1.2, -.9), 1.0, 4.65)
     # the hill falls away under two of its sides
-    for p_, q_, hh, re, gr_ in (((-W / 2, -D / 2), (-W / 2, D / 2), .95, 1.1, None), ((W / 2, D / 2), (W / 2, -D / 2), 1.0, 1.1, (.50, .85, 1.70, 2.10, 1.95)), ((W / 2, -D / 2), (-W / 2, -D / 2), 1.25, 1.5, (1.95, 1.75, 1.20, .52, .38))):
+    for p_, q_, hh, re, gr_ in (((-W / 2, -D / 2), (-W / 2, D / 2), .85, .85, None), ((W / 2, D / 2), (W / 2, -D / 2), 1.0, 1.1, (.50, .85, 1.70, 2.10, 1.95)), ((W / 2, -D / 2), (-W / 2, -D / 2), 1.25, 1.5, (1.95, 1.75, 1.20, .52, .38))):
         b.banked(p_, q_, hh, re, ground=gr_)
     # porch with the evidence board
     b.porch((0, y, D / 2), 9.6, 2.7, 2.45, posts=4, rail=("f", "l", "r"), gap=1.50, col=P.WOOD, hi=.40, step_w=2.9, step_n=3)
@@ -166,6 +167,7 @@ def lodge():
     b.lamps.clear()
     b.table((3.6, y, D / 2 + .62), (1.5, .78, .75))
     b.box((-4.3, y + .24, D / 2 + .5), (.7, .06, .4), P.WOOD_PALE)
+    b.collide((-4.3, y + .135, D / 2 + .5), (.7, .27, .4))
     # fire ring and log seats, to the side: the way from the shelter to the steps stays open
     fx, fz = -5.0, 7.9
     for i in range(9):
@@ -254,8 +256,7 @@ def storage_office():
     b.chimney((-2.4, y + h + .8, -.8), .62, 2.4)
     b.m.box((.55, y + 2.75, D / 2 + .10), (2.3, .42, .08), P.WOOD_DARK)
     b.m.box((.55, y + 2.75, D / 2 + .15), (1.7, .10, .02), P.IVORY)
-    b.collide((.55, y / 2 - .08, D / 2 + .5), (2.2, .12, 1.15), rot("x", 12))
-    b.m.box((.55, y / 2 - .02, D / 2 + .45), (2.0, .18, .9), P.WOOD_PALE)
+    b.box((.55, y / 2 - .02, D / 2 + .45), (2.0, .18, .9), P.WOOD_PALE, solid=True)
 
     def inn():
         b.table((2.35, y, -1.45), (1.7, .78, .8))
@@ -308,6 +309,7 @@ def hamlet_house_a():
     for z in (-1.2, .9):
         b.box((3.9, .95, z), (.11, 1.9, .11), P.WOOD, solid=True)
     b.beam((3.9, 1.85, -1.5), (3.9, 1.85, 1.2), .09, .09, P.WOOD, snow=True)
+    b.collide((3.9, 1.62, -.15), (.11, .56, 2.7))
     for i in range(5):
         z = -1.0 + i * .42
         b.m.box((3.9, 1.55, z), (.05, .46, .13), P.STEEL, rot("y", b.rnd.uniform(-20, 20)), (.4, .3))
@@ -343,8 +345,11 @@ def hamlet_house_b():
     for i in range(9):
         b.m.tube([(-W / 2 - .35, .16 + .22 * (i // 3), -1.4 + .24 * (i % 3) + .1 * (i // 3)), (-W / 2 - 1.3, .16 + .22 * (i // 3), -1.4 + .24 * (i % 3) + .1 * (i // 3))],
                  [.11, .11], P.WOOD_PALE, 6, smooth=False)
+    b.collide((-W / 2 - .82, .35, -1.06), (.95, .70, .90))
     # the drift nobody has dug out
-    b.m.loft([ring((.1, -.1, D / 2 + .5), 1.9, .95, 10), ring((.0, .42, D / 2 + .28), 1.25, .52, 10), ring((-.1, .75, D / 2 + .12), .5, .16, 10)], [P.SNOW] * 3, smooth=True, cap0=False)
+    heap = [ring((.1, -.1, D / 2 + .5), 1.9, .95, 10), ring((.0, .42, D / 2 + .28), 1.25, .52, 10), ring((-.1, .75, D / 2 + .12), .5, .16, 10)]
+    b.m.loft(heap, [P.SNOW] * 3, smooth=True, cap0=False)
+    b.hull(np.concatenate(heap))
     return b
 
 
@@ -422,7 +427,9 @@ def boat():
     b.beam(R((0, 3.9, .32)), R((0, 2.0, -1.4)), .018, .018, P.CHARCOAL)
     b.beam(R((0, 4.4, .30)), R((0, 1.5, 2.95)), .018, .018, P.CHARCOAL)
     b.beam(R((0, 1.9, .35)), R((0, 2.15, -1.9)), .06, .06, P.WOOD, snow=True)
-    b.collide(R((0, .55, -.3)), (2.0, 1.1, 4.6), M)
+    for i in range(4):          # the hull as far up as the snow that lies in it
+        b.hull(np.concatenate([np.array([T(r)[1:6][k] for k in range(5)]) for r in st[i:i + 2]] + [np.array(deck[k])[[0, 6]] for k in (i, i + 1)]))
+    b.hull(np.concatenate([T(st[4])[1:6], T(st[5])]))
     b.collide(R((0, 1.35, -1.5)), (1.3, 1.1, 1.35), M)
     b.collide(R((0, 2.7, .3)), (.2, 3.8, .2), M)
     # broken ice collar
@@ -473,32 +480,36 @@ def trestle():
                 z0, z1 = -L / 2 + .3 + (L - .6) * i / nb, -L / 2 + .3 + (L - .6) * (i + 1) / nb
                 b.beam((x, y, z0), (x, y, z1), .10, tk, RW, snow=y > .9)
         b.collide((x, .55, 0), (.16, 1.1, L))
+    # where the rail is gone somebody has strung a line from post to post
+    for sx, i, ys in ((1, 8, (.98, .52)), (-1, 4, (.52,))):
+        x, z0, z1 = sx * (W / 2 - .05), -L / 2 + .3 + (L - .6) * i / nb, -L / 2 + .3 + (L - .6) * (i + 1) / nb
+        for y in ys:
+            b.m.tube([(x, y - .56 * t * (1 - t), z0 + (z1 - z0) * t) for t in (0, .25, .5, .75, 1)], [.03] * 5, P.lin("#C9AE92"), 4, smooth=False)
     # the broken rail hangs
     b.beam((1.75, .9, 4.6), (2.15, -.9, 7.6), .10, .12, RW)
     # bents
     depth = [6.5, 13.5, 18.5, 19.5, 18.5, 13.5, 6.5]
     for k, d in enumerate(depth):
         z = -L / 2 + L * (k + 1) / (len(depth) + 1)
-        b.beam((-2.1, -.68, z), (2.1, -.68, z), .32, .32, RW, snow=True)
+        b.beam((-2.1, -.68, z), (2.1, -.68, z), .32, .32, RW, snow=True, solid=True)
         spread = .16
         legs = [(-1.5, -1.5 - d * spread), (-.55, -.55 - d * .05), (.55, .55 + d * .05), (1.5, 1.5 + d * spread)]
         for x0, x1 in legs:
-            b.beam((x0, -.8, z), (x1, -d - 1.5, z), .30, .30, P.mix(RW, P.WOOD_DARK, .35))
+            b.beam((x0, -.8, z), (x1, -d - 1.5, z), .30, .30, P.mix(RW, P.WOOD_DARK, .35), solid=True)
         lv = max(1, int(d / 5.5))
         for i in range(1, lv + 1):
             y = -.8 - d * i / (lv + .35)
             x = 1.5 + (d * spread) * (-y - .8) / (d + .7)
-            b.beam((-x - .3, y, z), (x + .3, y, z), .22, .26, RW, snow=True)
+            b.beam((-x - .3, y, z), (x + .3, y, z), .22, .26, RW, snow=True, solid=True)
             y0 = -.8 - d * (i - 1) / (lv + .35)
             xp = 1.5 + (d * spread) * (-y0 - .8) / (d + .7)
-            b.beam((-xp, y0 - .2, z + .2), (x, y + .1, z + .2), .13, .16, P.WOOD)
-            b.beam((xp, y0 - .2, z - .2), (-x, y + .1, z - .2), .13, .16, P.WOOD)
-        b.collide((0, -d / 2 - .8, z), (3.2 + d * .16, d, .5))
+            b.beam((-xp, y0 - .2, z + .2), (x, y + .1, z + .2), .13, .16, P.WOOD, solid=True)
+            b.beam((xp, y0 - .2, z - .2), (-x, y + .1, z - .2), .13, .16, P.WOOD, solid=True)
         if k < len(depth) - 1:
             z1 = z + L / (len(depth) + 1)
             for sx in (-1, 1):
                 m = min(d, depth[k + 1])
-                b.beam((sx * 1.6, -1.0, z), (sx * (1.6 + m * .10), -m * .62, z1), .14, .16, P.WOOD)
+                b.beam((sx * 1.6, -1.0, z), (sx * (1.6 + m * .10), -m * .62, z1), .14, .16, P.WOOD, solid=True)
     return b
 
 
@@ -623,7 +634,7 @@ def relay_station():
     W, D, y, h, t = 13.4, 7.6, .20, 3.2, .34
     ops = {"f": [(5.85, 7.55, 0, 2.40), (1.4, 4.4, 1.0, 2.2), (9.0, 12.0, 1.0, 2.2)], "l": [(2.4, 4.6, 1.1, 2.2)], "r": [(2.4, 4.6, 1.1, 2.2)]}
     w = house_walls(b, W, D, y, h, t, ops, CONC, None, None, bw=1.3, inn=rooms.PLASTER)
-    b.m.box((0, -.06, 0), (W + .5, .48, D + .5), P.STONE_DARK, None, (.99, .98))
+    b.box((0, -.06, 0), (W + .5, .48, D + .5), P.STONE_DARK, solid=True, taper=(.99, .98))
     for k, o in ops.items():
         for q in o:
             if q[2] > 0:
@@ -633,7 +644,7 @@ def relay_station():
     floor(b, W - 2 * t, D - 2 * t, y, rooms.LONG_BOARDS)
     # buttress ribs
     for x in (-6.6, -2.6, 2.1, 6.6):
-        b.m.box((x, y + h / 2, D / 2 + .16), (.42, h + .1, .42), P.lin("#8B8798"), None, (.9, .7))
+        b.box((x, y + h / 2, D / 2 + .16), (.42, h + .1, .42), P.lin("#8B8798"), solid=True, taper=(.9, .7))
     # flat roof, parapet, snow
     b.box((0, y + h + .16, 0), (W + .5, .36, D + .5), P.lin("#7E7B90"), solid=True)
     b.m.box((0, y + h + .52, 0), (W + .3, .42, D + .3), P.SNOW, None, (.95, .92), bevel=.10)
@@ -663,7 +674,8 @@ def relay_station():
             b.m.box(p(-.8 + i * .8, 1.55, -.07), (.58, .52, .04), P.lin("#8FD6D2") if i != 1 else P.GLOW, R, em=.85)
         for i in range(9):
             b.m.box(p(-1.0 + i * .25, 1.02, .22), (.10, .07, .10), (P.EMBER, P.IVORY, P.BRASS)[i % 3], R @ rot("x", 14))
-        b.collide(p(0, .95, -.05), (2.4, 1.9, .8), R)
+        b.collide(p(0, .50, 0), (2.4, 1.0, .86), R)
+        b.collide(p(0, 1.45, -.24), (2.4, 1.0, .34), R)
         b.lamps.append((p(0, 1.5, .5), 1.9))
 
     def inn():
@@ -700,15 +712,15 @@ def relay_mast():
         c, w = (P.WOOD, .26) if timber else (P.lin("#8C4C42") if lv % 2 else P.STEEL_LIGHT, .13)
         p = lambda i, y: np.array([(1, -1, -1, 1)[i % 4] * r(y), y, (1, 1, -1, -1)[i % 4] * r(y)])
         for i in range(4):
-            b.beam(p(i, y0 - (.6 if lv == 0 else 0)), p(i, y1), w, w, c)
+            b.beam(p(i, y0 - (.6 if lv == 0 else 0)), p(i, y1), w, w, c, solid=lv == 0)
             b.beam(p(i, y1), p(i + 1, y1), w * .8, w * .8, c, snow=timber)
-            b.beam(p(i, y0), p(i + 1, y1), w * .55, w * .55, P.WOOD_DARK if timber else P.STEEL)
+            b.beam(p(i, y0), p(i + 1, y1), w * .55, w * .55, P.WOOD_DARK if timber else P.STEEL, solid=lv == 0)
             if lv < 6:
-                b.beam(p(i + 1, y0), p(i, y1), w * .55, w * .55, P.WOOD_DARK if timber else P.STEEL)
+                b.beam(p(i + 1, y0), p(i, y1), w * .55, w * .55, P.WOOD_DARK if timber else P.STEEL, solid=lv == 0)
     for i in range(4):
         q = np.array([(1, -1, -1, 1)[i] * r(0), 0, (1, 1, -1, -1)[i] * r(0)])
         stones(b, q + [0, .1, 0], (.9, .9, .9), P.STONE_COOL)
-        b.collide(q + [0, 1.5, 0], (.6, 3.4, .6))
+        b.collide(q + [0, .1, 0], (.9, .9, .9))
     b.collide((0, 14, 0), (2.4, 20, 2.4))
     b.m.box((0, 12.3, 0), (3.6, .14, 3.6), P.WOOD_PALE)
     b.m.box((0, 12.42, 0), (3.4, .14, 3.4), P.SNOW, None, (.9, .9))
@@ -726,6 +738,7 @@ def relay_mast():
         q = math.radians(a)
         b.beam((.3 * math.cos(q), 25.5, .3 * math.sin(q)), (11.5 * math.cos(q), .1, 11.5 * math.sin(q)), .035, .035, P.STEEL)
         stones(b, (11.5 * math.cos(q), .15, 11.5 * math.sin(q)), (.6, .6, .6))
+        b.collide((11.5 * math.cos(q), .15, 11.5 * math.sin(q)), (.6, .6, .6))
     return b
 
 
@@ -834,20 +847,20 @@ def observatory():
         # pilasters
         a2 = 2 * PI * (i - .5) / N
         b.m.box((math.sin(a2) * (R + .05), y + h / 2 - .1, math.cos(a2) * (R + .05)), (.42, h + .5, .42), P.STONE_DARK, rot("y", math.degrees(a2)), (.9, .8))
+        b.collide((math.sin(a2) * (R + .05), y + h / 2 - .1, math.cos(a2) * (R + .05)), (.40, h + .5, .40), rot("y", math.degrees(a2)))
     b.trim_door(ws[0], ws[0][3] / 2 - .80, ws[0][3] / 2 + .80, 2.35, t)
     plank_door(b, ws[0], ws[0][3] / 2 - .80, ws[0][3] / 2 + .80, 2.33, t, P.TEAL_DARK, open_deg=108)
     rg = lambda rr, yy: ring((0, yy, 0), rr, rr, N, phase=PI / N + PI / 2)
     b.m.loft([rg(R + .45, -.35), rg(R + .30, y)], [P.STONE_DARK, P.STONE_COOL], smooth=False, cap0=False)
     b.inside(lambda: b.m.loft([rg(R - .3, y + .01), rg(R * .5, y + .012)], list(rooms.BOARDS), smooth=False, cap0=False))
-    b.collide((0, y - .15, 0), (R * 1.9, .30, R * 1.9))
+    b.hull(np.concatenate([rg(R + .45, -.35), rg(R + .30, y)]))
     b.m.loft([rg(R + .15, y + h), rg(R + .50, y + h + .10), rg(R + .50, y + h + .30), rg(R + .1, y + h + .42)], [P.WOOD_DARK] * 4, smooth=False, cap0=False, cap1=False)
     b.m.loft([rg(R + .46, y + h + .30), rg(R + .30, y + h + .52), rg(R - .3, y + h + .50)], [P.SNOW] * 3, smooth=False, cap0=False, cap1=False)
     # the keepers roofed the core low, under what was left of the old dome
     Y0, slit = y + h + .42, N // 2 + 2
     b.m.loft([rg(R + .42, Y0 - .02), rg(R * .55, Y0 + .95), rg(.5, Y0 + 1.35)], [P.TEAL_DARK, P.TEAL, P.TEAL], smooth=False, cap0=False)
     b.m.loft([rg(R + .30, Y0 + .12), rg(R * .60, Y0 + 1.16), rg(.4, Y0 + 1.62)], [P.SNOW_DEEP, P.SNOW, P.SNOW], smooth=False, cap0=False)
-    b.collide((0, Y0 + .30, 0), (R * 1.9, .7, R * 1.9))
-    b.collide((0, Y0 + 1.0, 0), (R * 1.1, .8, R * 1.1))
+    b.hull(np.concatenate([rg(R + .42, Y0 - .02), rg(R + .30, Y0 + .12), rg(R * .60, Y0 + 1.16), [(0, Y0 + 1.62, 0)]]))
     b.inside(lambda: b.m.loft([rg(R + .2, Y0 - .02), rg(R * .5, Y0 + .02)][::-1], [rooms.BOARDS[0], rooms.BOARDS[1]], smooth=False, cap1=False))
     b.inside(lambda: b.m.loft([rg(R - .30, y + h - .12), rg(R - .30, y + h + .06), rg(R + .1, Y0)], [P.WOOD_PALE, P.WOOD_PALE, rooms.LIMED[0]], smooth=False, cap0=False, cap1=False))
     turn_in(b, N * 2)
@@ -922,12 +935,13 @@ def pass_gate():
     # cable lift: deck, wheel frame, cabin
     b.m.box((-8.2, .17, 0), (4.4, .34, 5.2), P.WOOD_PALE)
     b.collide((-8.2, .17, 0), (4.4, .34, 5.2))
-    b.collide((-8.2, .10, 3.0), (4.4, .1, 1.1), rot("x", 18))
+    b.box((-8.2, .13, 3.08), (4.3, .1, 1.1), P.WOOD, rot("x", 18), solid=True)
     for sx in (-1, 1):
         for z in (-2.3, .1):
-            b.box((-8.2 + sx * 1.95, 2.6, z), (.28, 5.0, .28), P.WOOD, solid=True)
-        b.beam((-8.2 + sx * 1.95, 1.0, -2.3), (-8.2 + sx * 1.95, 4.8, .1), .16, .16, P.WOOD_DARK)
+            b.box((-8.2 + sx * 1.95, 2.6, z), (.28, 5.0, .28), P.WOOD, solid=sx < 0)
+        b.beam((-8.2 + sx * 1.95, 1.0, -2.3), (-8.2 + sx * 1.95, 4.8, .1), .16, .16, P.WOOD_DARK, solid=sx < 0)
         b.beam((-8.2 + sx * 1.95, 5.0, -2.5), (-8.2 + sx * 1.95, 5.0, .4), .26, .26, P.WOOD)
+    b.collide((-6.25, 2.6, -1.10), (.28, 5.0, 2.68))  # the two posts against the western tower and the brace between them, one solid: nobody is squeezed in behind
     b.gable_roof((-8.2, 5.1, -1.1), 4.5, 3.0, 1.2, over=.4, snow=.30, ends=.3, stations=3, icicles=6)
     c = np.array([-8.2, 4.1, -1.1])
     for s, rr in ((-.10, 1.05), (.10, 1.05)):

@@ -34,7 +34,7 @@ STATIC = {
 PINES = [(-24, -116, 1.1), (-66, -126, .9), (-151, -84, 1.2), (-90, -52, 1.1), (112, -122, 1.0), (118, -136, 1.2), (30, 100, 1.0), (-88, -66, .9),
          (150, -120, 1.1), (174, -30, 1.2), (-168, 30, 1.1), (86, -52, 1.2), (-8, -96, 1.0), (44, -78, .9)]
 SNAGS = [(76.5, -29, 1.1), (-62, 24, 1.0), (28, 76, 1.05), (-30, 52, 1.2), (126, -62, 1.0), (-76, -26, 1.1), (36, -96, 1.0), (108, 44, .9)]
-WORLD_SPACE = ["wayside", "cliffs", "fringe", "falls", "ice_arch", "viaduct", "floes", "shore"]          # modelled where they stand, against the real terrain mesh
+WORLD_SPACE = ["wayside", "stones", "cliffs", "fringe", "falls", "ice_arch", "viaduct", "floes", "shore"]          # modelled where they stand, against the real terrain mesh
 # frozen water and the feet of the arch keep clear of trees and stones
 STREAMS = [([(90, -130.5), (88.8, -121.4), (89, -112.5), (84, -101), (80, -88)], 3.0), ([(-46, -118), (-45.5, -110), (-46, -101), (-37, -88), (-26, -72)], 3.2),
            ([(79, -112.5), (99, -114.5)], 3.5), ([(-57, -106), (-35, -103.5)], 3.0), ([(-29, -151), (-19, -151)], 4.5), ([(40, -148), (56, -150)], 5.0)]
@@ -424,11 +424,11 @@ def scatter():
         add(stand(x[i], z[i])["bank"], x[i], z[i], r.uniform(0, 6.28), r.uniform(.8, 1.5), -.05)
     # ---- lived-in props --------------------------------------------
     at = lambda m, k, x, z, yaw=0.0, s=1.0: add(k, *(lambda q: (q[0], q[2]))(to_world(m, (x, 0, z))), yaw + STATIC[m][2], s)
-    at("lodge", "woodpile", 6.6, 1.0, PI / 2); at("lodge", "woodpile", 6.6, -1.0, PI / 2); at("lodge", "barrel", -6.3, 2.4); at("lodge", "barrel", -6.5, 1.5, 1)
+    at("lodge", "woodpile", 6.6, 1.0, PI / 2); at("lodge", "woodpile", 6.6, -1.0, PI / 2); at("lodge", "barrel", -5.4, 4.15); at("lodge", "barrel", -5.5, 5.95, 1)
     at("lodge", "crate", 6.0, 4.4, .3); at("lodge", "crate", -6.2, 5.0, -.2, .8); at("lodge", "lantern", -7.4, 6.9, -.4); at("lodge", "lantern", 4.2, 10.2, 2.6)
     at("cabin", "woodpile", -4.4, -.4, PI / 2); at("cabin", "barrel", 4.3, 1.9); at("cabin", "crate", 4.5, .7, .4, .85); at("cabin", "lantern", -4.5, 7.3, .3)
     at("storage_office", "crate", -3.2, 3.7, .2); at("storage_office", "crate", -2.0, 4.0, -.4, .8); at("storage_office", "barrel", 3.6, 3.5); at("storage_office", "barrel", 4.3, 3.2, 1)
-    at("hamlet_house_a", "woodpile", -3.6, 0, PI / 2); at("hamlet_house_a", "barrel", 2.6, 3.9); at("hamlet_house_b", "barrel", 2.4, 3.2); at("hamlet_house_b", "crate", 3.6, 3.3, .7, .8)
+    at("hamlet_house_a", "woodpile", -3.6, 0, PI / 2); at("hamlet_house_a", "barrel", 2.6, 4.3); at("hamlet_house_b", "barrel", 2.4, 4.0); at("hamlet_house_b", "crate", 3.9, 3.6, .7, .8)
     at("relay_station", "crate", -5.2, 4.9, .1); at("relay_station", "crate", -4.1, 5.0, -.3, .8); at("relay_station", "barrel", 3.6, 4.9); at("relay_station", "barrel", 4.4, 4.7, 2)
     at("observatory", "lantern", 3.4, 7.6, 2.2); at("observatory", "barrel", -3.6, 4.9); at("pass_gate", "lantern", 2.4, 3.4, 2.4); at("pass_gate", "crate", -5.4, 3.9, .3); at("pass_gate", "barrel", 6.6, 2.6)
     # trail lanterns and ember banners mark the way, sparse
@@ -462,5 +462,7 @@ def scatter():
     out["terrain_drift"] = [(*off_path(x, z, yaw, k), yaw, k, dy) for x, z, yaw, k, dy in out["terrain_drift"]]
     for k, items in out.items():
         out[k] = [t for t in items if not under_viaduct(t[0], t[1], k.split("_")[0] in ("spruce", "birch", "pine", "trunk", "sapling"))]
+    for k in ("verge_a", "verge_b", "verge_d"):          # whoever comes to an owl's perch stands in front of it
+        out[k] = [t for t in out[k] if all(math.hypot(t[0] - x - 1.6 * math.sin(a), t[1] - z - 1.6 * math.cos(a)) > 1.6 + 1.2 * t[3] for x, z, a in PERCHES)]
     _cache["s"] = out
     return out

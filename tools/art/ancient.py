@@ -6,7 +6,7 @@ import random
 import numpy as np
 from wo import palette as P
 from wo.glb import Glb
-from wo.mesh import Mesh, rot, euler
+from wo.mesh import Mesh, convex, rot, euler
 
 GEN = "tools/art/ancient.py"
 PI = math.pi
@@ -30,11 +30,12 @@ DOOR_W, DOOR_SPRING = 1.8, 2.7          # half width and springing of the sealed
 class Part:
     """A mesh with convex colliders, in its own local space."""
     def __init__(self, seed=1):
-        self.m, self.hulls, self.rnd = Mesh(), [], random.Random(seed)
+        self.m, self.hulls, self.skin, self.rnd = Mesh(), [], [], random.Random(seed)          # skin: triangles that carry, for what is not convex
 
     # ---- colliders
-    def hull(self, pts, faces):
-        self.hulls.append((np.asarray(pts, float), faces))
+    def hull(self, pts, faces=None):
+        """Without faces: whatever is needed to wrap the points."""
+        self.hulls.append(convex(pts) if faces is None else (np.asarray(pts, float), faces))
 
     def solid(self, c, s, M=None):
         b = Mesh()
@@ -75,11 +76,11 @@ class Part:
         self.m.merge(b, M, c)
         if snow:
             self.snow(np.asarray(c, float) + M @ np.array([0, s[1] / 2, 0]), (s[0] * taper[0] * .98, snow, s[2] * taper[1] * .98), M)
-        if solid:
-            self.solid(c, s, M)
+        if solid:          # with most of the snow on it: that is what feet come down on
+            self.solid(np.asarray(c, float) + M @ np.array([0, snow * .4, 0]), s + [0, snow * .8, 0], M)
 
-    def snow(self, c, s, M=None):
-        """A pillow of snow standing on c."""
+    def snow(self, c, s, M=None, firm=False):
+        """A pillow of snow standing on c. firm: a heap on the ground that holds whoever steps on it."""
         c = np.asarray(c, float)
         M = np.eye(3) if M is None else M
         b = Mesh()
@@ -97,6 +98,8 @@ class Part:
         b.add_f([top + 3, top + 2, top + 1, top], P.SNOW, 1)
         b._sg = 1
         self.m.merge(b, M, c)
+        if firm:
+            self.hull([np.asarray(M) @ q + c for q in b.v])
 
     def icicles(self, a, b, n, L=.8, out=(0, 0, 1)):
         """A fringe hanging from the edge a..b."""
@@ -330,7 +333,7 @@ def perch(own=True):
         p.block((sx * 1.28, h * .30 - .35, 0), (.80, h * .62 + .7, .66), M, .06, taper=(.90, .9), dark=.15)
         p.block((sx * 1.24, h * .78, 0), (.68, h * .40, .56), M, .07, taper=(.84, .86))
         p.solid((sx * 1.26, h / 2 - .1, 0), (.72, h + .1, .60), M)
-        p.snow((sx * 1.30, -.04, .05), (1.7, .34, 1.35), rot("y", sx * 20))
+        p.snow((sx * 1.30, -.04, .05), (1.7, .34, 1.35), rot("y", sx * 20), firm=True)
     M = rot("z", -2.0)
     p.block((0, 2.92, 0), (3.9, .36, .46), M, .07, P.lin("#7A675C"), bevel=.09)        # a bog-black trunk, split and silver
     p.solid((0, 2.92, 0), (3.9, .36, .46), M)
@@ -441,7 +444,7 @@ def sanctuary():
             p.block((sx * 3.25, y + .32, 4.1), (1.1, .75, 1.35), euler(4, 14, 9), .10, snow=.25)
             p.snow((sx * 4.1, y - .05, 4.0), (.95, .34, 1.5), rot("z", -6))
         p.solid((sx * 3.7, y / 2, 4.05), (2.2, y, 2.0))
-        p.snow((sx * 3.9, -.06, 5.5), (3.6, .85, 1.7), rot("y", sx * 8))
+        p.snow((sx * 3.9, -.06, 5.5), (3.6, .85, 1.7), rot("y", sx * 8), firm=True)
     p.arch(0, F + DOOR_SPRING, DOOR_W, 2.58, 4.0, T + .16, 11, solid_to=6.8)
     p.block((0, F + DOOR_SPRING + 2.22, 4.02), (.92, 1.10, T + .52), None, .02, OLD_LIGHT, bevel=.08)          # keystone
     for x, w in ((-1.72, 1.6), (1.72, 1.6)):
@@ -463,7 +466,7 @@ def sanctuary():
     for i, (h, z1) in enumerate(((F, 5.05), (F * 2 / 3, 5.65), (F / 3, 6.25))):
         p.block((0, h - .5, (z1 + 4.2) / 2), (5.0 + .5 * i, 1.0, z1 - 4.2), None, .02, P.mix(OLD_LIGHT, OLD, .5))
         p.solid((0, h - .5, (z1 + 4.2) / 2), (5.0 + .5 * i, 1.0, z1 - 4.2))
-    p.snow((-1.9, .28, 5.7), (1.3, .20, 1.3)); p.snow((2.1, .14, 6.0), (1.1, .22, 1.2))
+    p.snow((-1.9, .28, 5.7), (1.3, .20, 1.3), firm=True); p.snow((2.1, .14, 6.0), (1.1, .22, 1.2), firm=True)
     # ---- inside
     n0 = len(p.m.f)
     p.m.box((0, F + .012, -.75), (7.0, .02, 8.5), P.mix(OLD, OLD_DARK, .3))
@@ -502,7 +505,7 @@ def sanctuary():
                 p.icicles((sx * 8.8 - sx * .5, top + .02, z + .4), (sx * 8.8 - sx * .5, top + .02, z + 3.1), 5, .9)
             elif not (whole and i and cols[i - 1][2]):
                 p.snow((sx * 8.8, top - .16, z), (.95, .30, .95))
-            p.snow((sx * 9.0, -.06, z + .1), (2.6, .42, 2.3), rot("y", r.uniform(0, 80)))
+            p.snow((sx * 9.0, -.06, z + .1), (2.6, .42, 2.3), rot("y", r.uniform(0, 80)), firm=True)
     # arcades tie the hall to the first columns
     for sx in (-1, 1):
         q = Part(60 + sx)
@@ -536,7 +539,7 @@ def sanctuary():
         q.strip([(-.25, 1.5), (0, 1.75), (.25, 1.5)], .40, .04, .86)
         q.snow((0, 3.68, 0), (.85, .24, .56))
         p.merge(q, rot("y", sx * -10) @ rot("z", sx * -5), (sx * 5.2, 0, 21.8))
-        p.snow((sx * 5.3, -.05, 21.9), (2.7, .5, 2.0), rot("y", sx * 25))
+        p.snow((sx * 5.3, -.05, 21.9), (2.7, .5, 2.0), rot("y", sx * 25), firm=True)
     return [("Sanctuary", p, (0, 0, 0))]
 
 
@@ -570,7 +573,7 @@ def eyrie():
             q.strip([(-1.7, 5.62), (-.8, 5.62), (-.6, 5.80), (-.4, 5.62), (.4, 5.62), (.6, 5.80), (.8, 5.62), (1.7, 5.62)], .575, .05, .82)
             q.icicles((-2.1, 5.92, .66), (2.1, 5.92, .66), 9, .8)
         else:
-            q.solid((0, top / 2, 0), (4.8, top, .9))
+            q.solid((0, top / 2, 0), (4.8, top, .6))
             if not broken:
                 q.arch(0, F + 3.05, 1.70, 2.22, 0, .92, 7)
                 q.block((0, 5.62, 0), (4.2, .55, .95), rot("z", r.uniform(-1.2, 1.2)), .05)
@@ -593,7 +596,7 @@ def eyrie():
                 x = r.uniform(-1.4, 1.4)
                 q.spike((x, F - .1, .42), (x * 1.1, F + r.uniform(.6, 1.3), .72), .20, FALL_PALE, P.SNOW, 4, .45)
                 q.spike((-x, F - .1, -.42), (-x * 1.1, F + r.uniform(.6, 1.4), -.80), .20, FALL_PALE, P.SNOW, 4, .5)
-            q.snow((0, -.05, 1.15), (4.0, .62, 1.4))
+            q.snow((0, -.05, 1.15), (4.0, .62, 1.4), firm=True)
         a = math.radians(th)
         p.merge(q, rot("y", th), (math.sin(a) * Rc, 0, math.cos(a) * Rc))
         # the pier to its left
@@ -620,11 +623,11 @@ def eyrie():
         d = np.array([-math.sin(a) + r.uniform(-.5, .5), r.uniform(-.12, .16), math.cos(a) * .85 + r.uniform(-.5, .5)])
         d /= np.linalg.norm(d)
         p.m.tube([c - d * r.uniform(.5, .9), c + d * r.uniform(.5, .9)], [.045, .025], r.choice((P.WOOD_DARK, P.WOOD, P.WOOD_PALE)), 3, smooth=False)
-    p.snow((0, F - .02, -1.1), (2.0, .16, 1.7), rot("y", 20))
+    p.snow((0, F - .02, -1.1), (2.0, .16, 1.7), rot("y", 20), firm=True)
     for i in range(8):                                  # drifts blown through before it froze
         a = 2 * PI * (i + .4) / 8
         if abs(math.sin(a / 2)) > .3:
-            p.snow((math.sin(a) * 5.0, F - .02, math.cos(a) * 5.0), (r.uniform(1.6, 2.6), r.uniform(.16, .34), r.uniform(1.0, 1.5)), rot("y", math.degrees(a)))
+            p.snow((math.sin(a) * 5.0, F - .02, math.cos(a) * 5.0), (r.uniform(1.6, 2.6), r.uniform(.16, .34), r.uniform(1.0, 1.5)), rot("y", math.degrees(a)), firm=True)
     for i in range(7):
         a, R0 = r.uniform(0, 6.28), r.uniform(1.6, 4.4)
         q = p.m.add_v([(0, 0, .30), (.07, .02, .05), (0, 0, -.30), (-.07, .02, .05)] @ rot("y", r.uniform(0, 360)).T + [math.cos(a) * R0, F + .03, math.sin(a) * R0])
@@ -697,6 +700,13 @@ def write(path, parts, gen=GEN, **bake):
             a, c, _, t, _ = b.bake(ao=False)
             nm = "%sWall_%02d" % (name, i)
             g.node(nm + "-convcolonly", parent=root, mesh=g.mesh(nm, a, c, None, t, None))
+        if p.skin:
+            b = Mesh()
+            for f in p.skin:
+                q = b.add_v(f)
+                b.add_f([q, q + 1, q + 2], P.SNOW)
+            a, c, _, t, _ = b.bake(ao=False)
+            g.node(name + "Skin-colonly", parent=root, mesh=g.mesh(name + "Skin", a, c, None, t, None))
         n += len(tri)
     g.save(path)
     return n

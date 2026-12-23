@@ -451,9 +451,9 @@ KIT = {
     "journal": journal, "ledger": ledger, "radio": radio, "tape": tape, "satchel": satchel, "map_note": map_note, "crystal_prism": crystal_prism,
 }
 COLLIDERS = {
-    "verge_a": {"shape": "box", "size": [1.6, 1.15, 1.25]}, "verge_b": {"shape": "box", "size": [3.0, .30, .42]}, "terrain_drift": None, "verge_d": {"shape": "box", "size": [2.5, 2.1, 1.35]},
+    "verge_a": None, "verge_b": None, "terrain_drift": None, "verge_d": None,          # stones.glb
     "spruce_a": {"shape": "cylinder", "r": .34, "h": 6.0}, "spruce_b": {"shape": "cylinder", "r": .30, "h": 5.0}, "spruce_c": {"shape": "cylinder", "r": .24, "h": 5.0},
-    "pine_a": {"shape": "cylinder", "r": .42, "h": 2.2}, "trunk_a": {"shape": "cylinder", "r": .42, "h": 6.0}, "sapling_a": None,
+    "pine_a": {"shape": "cylinder", "r": .32, "h": .5}, "trunk_a": {"shape": "cylinder", "r": .42, "h": 6.0}, "sapling_a": None,
     "birch_a": {"shape": "cylinder", "r": .24, "h": 6.0}, "birch_b": {"shape": "cylinder", "r": .20, "h": 5.0}, "birch_c": {"shape": "cylinder", "r": .16, "h": 4.0},
     "rock_a": {"shape": "box", "size": [2.3, 1.5, 1.8]}, "rock_b": {"shape": "box", "size": [1.4, 2.4, 1.3]}, "rock_c": {"shape": "box", "size": [1.0, .6, .85]},
     "fence": {"shape": "box", "size": [2.2, 1.1, .3]}, "rail_fence": {"shape": "box", "size": [3.2, 1.1, .3]},

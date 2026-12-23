@@ -155,6 +155,7 @@ def pier(p, x, ground, courses, ragged=False):
                 f = [q, q + 1, q + 2, q + 3]
                 p.m.add_f(f if s * side > 0 else f[::-1], P.mix(col, DEEP, .12), 0)
         p.block((x, up + .12, side * (T / 2 + .1)), (1.9, .34, 1.15), None, .04, p.col(0, .25), snow=.46)
+        p.solid((x, (foot + up) / 2, side * (T / 2 + .2)), (1.6, up - foot, .74))
     # what the wind has heaped round its foot
     a = np.linspace(0, 2 * PI, 9)[:-1]
     r0 = [(x + math.cos(t) * 2.9 * p.rnd.uniform(.9, 1.15), math.sin(t) * 3.7 * p.rnd.uniform(.9, 1.1)) for t in a]
@@ -166,6 +167,8 @@ def pier(p, x, ground, courses, ragged=False):
         for i in range(8):
             j = (i + 1) % 8
             p.m.add_f([lo + j, lo + i, hi + i, hi + j], [P.mix(P.SNOW, P.SNOW_DEEP, .3)] * 2 + [P.SNOW] * 2, sg)
+            q = np.array([p.m.v[k] for k in (lo + j, lo + i, hi + i, hi + j)])
+            p.hull(np.concatenate([q, q * [1, 0, 1] + [0, q[:, 1].min() - .5, 0]]))
 
 
 def deck(p, x0, x1):
@@ -196,7 +199,9 @@ def deck(p, x0, x1):
         for j in range(4):
             c = [lo if k in (0, 4) else P.SNOW for k in (j, j, j + 1, j + 1)]
             p.m.add_f([a + j, b + j, b + j + 1, a + j + 1], c, sg)
-    p.solid(((x0 + x1) / 2, DECK + .15, 0), (x1 - x0, .7, T + .5))
+    p.solid(((x0 + x1) / 2, DECK - .05, 0), (x1 - x0, .3, T + .5))
+    for a, b in zip(rows, rows[1:]):          # feet on the snow, not on the road under it
+        p.hull([p.m.v[k + j] for k in (a, b) for j in range(5)])
     for side in (1, -1):
         for a, b in zip(xs, xs[1:]):
             c, L = (a + b) / 2 + r.uniform(-.3, .3), (b - a) * r.uniform(.55, 1.02)
@@ -223,7 +228,7 @@ def ruin(p, ground):
         s3 = (s * 1.5, s, s * 1.1)
         y = ground(x, z) + s * .22
         p.block((x, y, z), s3, M, .08, p.col(.1), solid=True)
-        p.snow((x, y + s * .5, z), (s * 1.35, .34, s * 1.05), rot("y", r.uniform(0, 180)))
+        p.snow((x, y + s * .5, z), (s * 1.35, .34, s * 1.05), rot("y", r.uniform(0, 180)), firm=True)
 
 
 def west(p, ground):
