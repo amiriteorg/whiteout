@@ -148,7 +148,7 @@ def evaluate(rig, P, fps=30.0, loop=False, T=None, chains=None, autodrop=True):
                 Dh2 = xf.blend(Dh2, hr, ww)
             bw = P.g("bar.w")
             if bw.max() > 0:       # the hand comes over the bar from behind: palm on it, curled fingers down the front; a short arm reaches up to it
-                Db = G["chest"] @ xf.rx(46 - 44 * rig.short) @ np.array([[0, 0, -s], [0, -1.0, 0], [-1.0 * s, 0, 0]]).T
+                Db = G["chest"] @ xf.rx(46 - 44 * rig.reach) @ np.array([[0, 0, -s], [0, -1.0, 0], [-1.0 * s, 0, 0]]).T
                 Wb = X["back_socket"] + xf.mv(G["chest"], BAR * [s, 1, 1]) - xf.mv(Db, np.array([-s * .032, rig.grip[1], 0.0]))
                 W = W * (1 - bw)[:, None] + Wb * bw[:, None]
                 Dh2 = xf.blend(Dh2, Db, bw)
@@ -322,7 +322,11 @@ def grips(rig, P, G, X, rep):
         out, dn, bk = P.g("arm_%s.pout" % k, .55), P.g("arm_%s.pdown" % k, 1.0), P.g("arm_%s.pback" % k, .35)
         pole = xf.mv(G["chest"], np.stack([s * out, -dn, -bk], -1))
         f = e
-        for _ in range(6):
+        calm = P.g(g + "calm").max() > 0                                # an elbow that can settle in two ways changes over within a few frames, not in one
+        for i in range(7 if calm else 6):
+            if i == 6:
+                q = np.pad(f, ((3, 3), (0, 0)), mode="edge")
+                f = xf.unit(sum(v * q[j:j + F] for j, v in enumerate((1, 2, 3, 4, 3, 2, 1))))
             z = xf.unit(e * (1 - auto) + f * auto)
             R1 = xf.frame_yz(h, z)                                     # fist round a haft: thumb side exactly on h
             fx = xf.unit(h - f * np.sum(h * f, -1, keepdims=True))      # shield arm: fingers exactly along the forearm

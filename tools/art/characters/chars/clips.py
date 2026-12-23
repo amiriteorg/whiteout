@@ -633,7 +633,7 @@ def extras(rig, st, B, air, rise, add):
     port = bool(st.get("port"))
     hh = lambda m: (m - rig.J["hips"][1]) / L
     # ---- the glider. It is fixed to the chest, so chest pitch is the pitch of the sail: 20 degrees is level flight.
-    hg = {"bar.w": 1, "h.pitch": 31, "spine.pitch": -5, "chest.pitch": -6, "h.y": .06, "aB.shup": 20 + st.get("shrug", 0), "aB.shfwd": 33 * rig.short, "aB.pout": 1.0, "aB.pdown": .35, "aB.pback": .25, "neck.pitch": -4,
+    hg = {"bar.w": 1, "h.pitch": 31, "spine.pitch": -5, "chest.pitch": -6, "h.y": .06, "aB.shup": 20 + st.get("shrug", 0), "aB.shfwd": 33 * rig.reach, "aB.pout": 1.0, "aB.pdown": .35, "aB.pback": .25, "neck.pitch": -4,
           "lL.swing": -10, "lL.knee": 20, "lR.swing": 2, "lR.knee": 42, "lB.ankle": -46, "lB.abd": 4, "h.roll": 0, "h.yaw": 0, "spine.roll": 0, "chest.roll": 0}
     hb = dict(air, **{"bar.w": 1, "head.stab": .85, "gaze.pitch": 6, "wind.z": -7.5, "wind.y": 1.6, "wind.x": .3})
     add("hang", keyed(3.0, [
