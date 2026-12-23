@@ -16,6 +16,7 @@ var facts := {}  # fact id -> {"holders": {player: true}, "shared": bool, "finde
 var consoles := {"channel": 1, "bearing": 1}
 var wrong := 0
 var proposal := {}
+var _proposals := 0  # the same accusation put again is a new question
 var hold_left := 0.0
 var outcome := ""
 var party_size := 1
@@ -205,7 +206,8 @@ func propose(player: int, suspect: String, motive: String, evidence: Array) -> S
 			return "not_yours"
 	for id: String in evidence:
 		share_for_board(id)
-	proposal = {"by": player, "suspect": suspect, "motive": motive, "evidence": evidence.duplicate(), "yes": {player: true}, "no": {}}
+	_proposals += 1
+	proposal = {"n": _proposals, "by": player, "suspect": suspect, "motive": motive, "evidence": evidence.duplicate(), "yes": {player: true}, "no": {}}
 	public.emit("vote", _public_proposal())
 	_count()
 	return ""
@@ -340,7 +342,7 @@ func _resolve(p: Dictionary) -> void:
 
 
 func _public_proposal() -> Dictionary:
-	return {"open": true, "by": proposal.by, "suspect": data.suspects[proposal.suspect], "motive": data.motives[proposal.motive],
+	return {"open": true, "n": proposal.n, "by": proposal.by, "suspect": data.suspects[proposal.suspect], "motive": data.motives[proposal.motive],
 		"evidence": proposal.evidence, "yes": proposal.yes.size(), "need": party_size / 2 + 1}
 
 

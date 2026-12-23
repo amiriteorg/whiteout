@@ -61,12 +61,63 @@ func _run() -> void:
 	for i in range(1, 5):
 		room.join("Friend %d" % i, "", i)
 	await _until(func() -> bool: return client.hud.mates.size() == 4)
+	await _votes(room)
 	await _out_and_in(room)
 	await _host_gone()
 	client.queue_free()
 	await create_timer(0.35).timeout
 	print("PASS" if failures == 0 else "FAIL")
 	quit(1 if failures else 0)
+
+
+func _votes(room: Room) -> void:
+	var me: int = client.me
+	var asks := func() -> bool: return client.screens.current == "vote"
+	for id in ["e01", "e02", "e03", "e10"]:
+		room.case._grant((me + 1) % 5, id)
+		room.case.share((me + 1) % 5, id)
+	room.case.tokens["seen:body"] = true
+	room.case.tokens["relay_on"] = true
+	room.case._advance()
+	room.case._advance()
+	_check(room.case.stage_id() == "accuse", "the board is open (%s)" % room.case.stage_id())
+	await _until(func() -> bool: return false, 300)
+	client.screens.close()
+	room.case.propose((me + 1) % 5, "ivar", "grudge", ["e01"])
+	_check(await _until(asks, 2000), "somebody accuses, and the guest is asked")
+	# an answer the host gave a moment earlier lands on top of the question
+	client.screens.read("Something else", "A page that was already on its way.")
+	client.screens.close()
+	_check(await _until(asks, 1500), "the question is still there when that page is closed")
+	if client.screens.current == "vote":
+		client.screens.close()
+	client.screens._answered = ""
+	room.case.propose((me + 1) % 5, "ivar", "grudge", ["e01"])
+	await _until(asks, 2000)
+	for b: Button in client.screens._root.find_children("*", "Button", true, false):
+		if b.text == "Disagree":
+			b.pressed.emit()
+			break
+	await _until(func() -> bool: return room.case.proposal.no.has(me), 2000)
+	room.case.propose((me + 1) % 5, "ivar", "grudge", ["e01"])
+	_check(await _until(asks, 2000), "the same accusation put again asks everybody again")
+	client.screens.vote_over()
+	room.case.proposal = {}
+	# down in the snow while the others vote
+	var seat: Room.Seat = room.seats[me]
+	room._hurt(seat, 500)
+	room.case.propose((me + 1) % 5, "ivar", "grudge", ["e02"])
+	await _until(asks, 2000)
+	for b: Button in client.screens._root.find_children("*", "Button", true, false):
+		if b.text == "Agree":
+			b.pressed.emit()
+			break
+	_check(await _until(func() -> bool: return room.case.proposal.yes.has(me), 2000), "somebody lying in the snow still has a vote")
+	client.screens.vote_over()
+	room.case.proposal = {}
+	seat.downed_until = 0
+	seat.hp = 100
+	await _until(func() -> bool: return not client.player.downed, 2000)
 
 
 ## Leave is one tap in the menu. Whoever meant to do something else comes straight back with the same code.
