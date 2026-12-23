@@ -148,15 +148,15 @@ def main():
     L = json.load(open(os.path.join(ROOT, M.LAYOUT)))
     G = {}
     print("1. files, node names, budgets")
-    budget = {"falls": 8000, "ice_arch": 5000, "viaduct": 3600, "floes": 2200, "shore": 3500, "wayside": 16000, "cliffs": 11000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 64000, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, **{k: v + 2500 for k, v in FURNISHED.items()}, "pier": 1500, "boat": 1500,
+    budget = {"effigy_a": 900, "effigy_b": 600, "falls": 8000, "ice_arch": 5000, "viaduct": 3600, "floes": 2200, "shore": 3500, "wayside": 16000, "cliffs": 11000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 64000, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, **{k: v + 2500 for k, v in FURNISHED.items()}, "pier": 1500, "boat": 1500,
               **{k: 450 for k in M.TREES}, **{k: 1320 for k in M.NEAR}, **{k + "_lod": 90 for k in M.TREES}, **{k: 450 for k in M.VERGES}, **{k + "_lod": 24 for k in M.VERGES}, **{k: 200 for k in ("rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "fence", "crate", "lantern")},
               "grass_tuft": 24}
-    missing = [k for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS + M.ANCIENT if not os.path.exists(os.path.join(models, k + ".glb"))]
+    missing = [k for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS + M.ANCIENT + M.EFFIGIES if not os.path.exists(os.path.join(models, k + ".glb"))]
     ok(not missing, "all %d contract models exist%s" % (len(M.WORLD) + len(M.STRUCT) + len(M.KIT) + len(M.PROPS) + len(M.ANCIENT), (" missing: %s" % missing) if missing else ""))
     if missing:
         return
     over, bad_mat, multi, nocol = [], [], [], []
-    for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS + M.ANCIENT:
+    for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS + M.ANCIENT + M.EFFIGIES:
         g = G[k] = Glb(os.path.join(models, k + ".glb"))
         t = M.triangles(g.g)
         if t > budget.get(k, 1500):
@@ -494,6 +494,25 @@ def main():
     ok(set(L["moth_trails"]) == {"relay", "archive", "pass"} and not bad, "3 moth trails run at head height with nothing in the way %s" % (bad[:4] or ""))
     bad = [(k, i) for k, v in L["wildlife_new"].items() for i, (x, y, z, r) in enumerate(v) if abs(surf(x, z)[0] - y) > .05 or surf(x, z)[1] > 25]
     ok(set(L["wildlife_new"]) == {"musk_ox", "ptarmigan", "elk", "lynx"} and not bad, "4 new kinds of wildlife have ground %s" % (bad or ""))
+
+    E, lodge = L["effigies"], next(q for q in L["static"] if q["model"] == "lodge")["pos"]
+    walked = [(p[0], p[2]) for r in L["routes"].values() for a, b in zip(r, r[1:]) for p in [[a[j] + (b[j] - a[j]) * t / 4 for j in range(3)] for t in range(5)]]
+    away = [(p[0], p[2]) for k in ("spots", "seals") for p in L[k].values()] + [(p[0], p[2]) for k in ("secrets", "perches", "spawns") for p in L[k]] + [(L[k][0], L[k][2]) for k in ("guardian", "nest")]
+    bad = []
+    for i, e in enumerate(E):
+        x, y, z = e["pos"]
+        d, c = min(math.hypot(x - a, z - b) for a, b in walked), min(math.hypot(x - a, z - b) for a, b in away)
+        g_, look = surf(x, z), (x - lodge[0]) * math.sin(e["yaw"]) + (z - lodge[2]) * math.cos(e["yaw"])
+        if not 3 <= d <= 9 or c < 6 or (ice.at(x, z) and ice.at(x, z)[0] > ground.at(x, z)[0] - .1) or g_[1] > 25 or not -.32 <= y - g_[0] <= .02 or look < .99 * math.hypot(x - lodge[0], z - lodge[2]) or blocked(x, y, z, .5) or tree(x, z) < 1.5:
+            bad.append((i, round(d, 1), round(c, 1), round(g_[1]), round(y - g_[0], 2), blocked(x, y, z, .5), round(tree(x, z), 1)))
+    two = min(math.dist(a["pos"], b["pos"]) for i, a in enumerate(E) for b in E[:i] if a["model"] == b["model"] == "effigy_b")
+    ok(len(E) == 9 and {e["model"] for e in E} == set(M.EFFIGIES) and two < 3 and not bad, "9 effigies 3 to 9 m beside the paths, 6 m from anything to reach, off the ice, backs to the lodge; two children %.1f m apart %s" % (two, bad or ""))
+    shape = {}
+    for k in M.EFFIGIES:
+        q = M.drawn(G[k].g)
+        v = [p for n in q for p in G[k].tris(n)[0]]
+        shape[k] = (len(q), len(G[k].g["nodes"]), sum(len(G[k].g["meshes"][n["mesh"]]["primitives"]) for n in q), max(p[1] for p in v))
+    ok(all(q[:3] == (1, 1, 1) for q in shape.values()) and abs(shape["effigy_a"][3] - 1.75) < .06 and abs(shape["effigy_b"][3] - 1.05) < .06, "effigies: one surface, no collider, %.2f m and %.2f m tall" % (shape["effigy_a"][3], shape["effigy_b"][3]))
 
     print("\n%s: %d failed" % ("FAILED" if FAIL else "PASSED", len(FAIL)))
     sys.exit(1 if FAIL else 0)

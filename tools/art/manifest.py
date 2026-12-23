@@ -17,6 +17,7 @@ NEAR = ["spruce_a_near", "spruce_b_near", "spruce_c_near", "pine_a_near"]       
 KIT = TREES + [t + "_lod" for t in TREES + PLANTS] + PLANTS + ["rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "shrub_a", "berry_a", "grass_tuft", "fence", "rail_fence", "crate",
                                             "barrel", "woodpile", "lantern", "banner", "scarf_branch"] + NEAR + VERGES + [v + "_lod" for v in VERGES]
 ANCIENT = ["bloom", "shard", "seal_door", "perch"]          # put down by the game or by the layout, one at a time
+EFFIGIES = ["effigy_a", "effigy_b"]          # straw and old coats; the game puts them down and turns them
 RUINS = ["sanctuary", "eyrie"]
 PROPS = ["journal", "ledger", "radio", "tape", "satchel", "map_note", "crystal_prism"]
 BOTANY = [k for k in KIT if k.split("_")[0] in ("spruce", "pine", "trunk", "sapling", "rushes", "heather", "branch", "moss", "reeds", "willow", "shrub", "berry", "grass")]
@@ -59,10 +60,10 @@ def sha(p):
 def main():
     base = {"creator": "WHITEOUT world_art, procedural geometry written for this project", "licence": "Original work, owned by the project", "source": None}
     files = []
-    for n in list(WORLD) + STRUCT + KIT + PROPS + ANCIENT:
+    for n in list(WORLD) + STRUCT + KIT + PROPS + ANCIENT + EFFIGIES:
         p = os.path.join(A, "models", n + ".glb")
         g = gltf(p)
-        gen = WORLD.get(n) or ("ancient.py" if n in RUINS else "structures.py" if n in STRUCT else "ancient.py" if n in ANCIENT else "conifers.py" if n in NEAR else "botany.py" if n in BOTANY else "verge.py" if n.startswith("terrain_drift") or n.startswith("verge") else "kit.py")
+        gen = WORLD.get(n) or ("effigy.py" if n in EFFIGIES else "ancient.py" if n in RUINS else "structures.py" if n in STRUCT else "ancient.py" if n in ANCIENT else "conifers.py" if n in NEAR else "botany.py" if n in BOTANY else "verge.py" if n.startswith("terrain_drift") or n.startswith("verge") else "kit.py")
         files.append({"id": n, "path": "game/assets/models/%s.glb" % n, "generator": "tools/art/" + gen, **base, "sha256": sha(p), "bytes": os.path.getsize(p),
                       "triangles": triangles(g), "materials": len({pr.get("material") for q in drawn(g) for pr in g["meshes"][q["mesh"]]["primitives"]}),
                       "material_override": "res://assets/materials/%s.tres" % material_for(n)})
