@@ -12,6 +12,7 @@ from wo.noise import sstep, value
 GEN = "tools/art/falls.py"
 PI = math.pi
 DEEP = P.lin("#2E86B4")
+STREAM, STREAM_PALE = P.lin("#2F8DB8"), P.lin("#7DBCE4")          # bluer than the falls: the low sun lies flat on it and would turn green into sand
 
 
 class Cliff:
@@ -175,7 +176,7 @@ def ribbon(p, ground, pts, w0, w1, lift=.07, n=4, jag=.5):
     def tone(i, j):
         e = abs(2 * j / n - 1)
         k = .30 + .28 * math.sin(i * .55 + 1.7 * j) * math.sin(i * .21 + j + w0)
-        return P.mix(P.mix(FALL, FALL_PALE, k), P.SNOW, 1.0 if e > .99 else .45 * e), 0.0 if e > .99 else .62 * (1 - e * .6)
+        return P.mix(P.mix(STREAM, STREAM_PALE, k), P.SNOW, 1.0 if e > .99 else .30 * e), 0.0 if e > .99 else .30 * (1 - e * .6)
     for i in range(m):
         for j in range(n):
             a, b, c, d = rows[i] + j, rows[i] + j + 1, rows[i + 1] + j + 1, rows[i + 1] + j

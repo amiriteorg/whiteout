@@ -12,7 +12,7 @@ from wo.glb import Glb
 from wo.mesh import Mesh
 from wo.noise import fbm, value, sstep
 
-TARGET = 34000
+TARGET = 28500
 STEP = 1.2
 TILES = 4
 
@@ -33,6 +33,13 @@ def decimate(verts, faces, target):
     if len(v) > 60000:
         lk = W.lake_sd(v[:, 0], v[:, 2])
         keep.add([int(i) for i in np.where((lk > -1.6) & (lk < 1.8))[0]], .8, "ADD")
+        # and the steep stretches of the paths, where a lost corner makes a step
+        x, z = v[:, 0], v[:, 2]
+        near = np.where(W.route_field(x, z)[0] < 2.6)[0]
+        x, z = x[near], z[near]
+        steep = np.hypot(W.height(x + .8, z) - W.height(x - .8, z), W.height(x, z + .8) - W.height(x, z - .8)) / 1.6 > .44
+        keep.add([int(i) for i in near[steep]], 1.0, "ADD")
+        print("path vertices kept", int(steep.sum()), "of", len(near))
     md.vertex_group, md.invert_vertex_group, md.vertex_group_factor = "keep", True, 1.0
     ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
     m2 = ev.to_mesh()
