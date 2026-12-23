@@ -3,7 +3,7 @@
  "files": {
   "aksel": {
    "bones": 42,
-   "bytes": 1322600,
+   "bytes": 1999868,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -159,9 +159,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "e3d94d2356ff32aa2924d41b59239b3a7a2de1649d96695020188a7b496f7a53",
-   "triangles": 4644,
-   "vertices": 10798
+   "sha256": "e516e801d8219ec054618f7e025498c4057fb1593a0442155d9978d08cb98843",
+   "triangles": 9222,
+   "vertices": 22341
   },
   "arrow": {
    "bones": 0,
@@ -1366,7 +1366,7 @@
   },
   "ivar": {
    "bones": 42,
-   "bytes": 1382940,
+   "bytes": 1933328,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1522,9 +1522,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "e8eb46d4215af93c0d8acd3fb8513fa1dea9fc95904ec634b6d331a9214fc578",
-   "triangles": 5044,
-   "vertices": 11860
+   "sha256": "e6078183baf3c95d23ab9b5a6c7c9a837454cd87f46f0f7cd9e8228b52c85981",
+   "triangles": 8850,
+   "vertices": 21213
   },
   "lamp_staff": {
    "bones": 2,
@@ -1615,7 +1615,7 @@
   },
   "mira": {
    "bones": 42,
-   "bytes": 1350288,
+   "bytes": 2017240,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1771,9 +1771,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "6186233ed93d7c083663a86f66315a806a8dc7b4715a59a7c7c46eec2604751d",
-   "triangles": 4826,
-   "vertices": 11269
+   "sha256": "e5ee9e097c54a7bd2ece5eb3e4031bcce5f1b2d4c96b7c63d626a6ac3056eb98",
+   "triangles": 9524,
+   "vertices": 22623
   },
   "orm": {
    "bones": 42,
@@ -2495,7 +2495,7 @@
   },
   "runa": {
    "bones": 42,
-   "bytes": 1248012,
+   "bytes": 1654016,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -2651,9 +2651,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "5bd2f138c7f52f447af7bba4555a713841b14951ee17b1cd186062e92bbe0fdf",
-   "triangles": 3975,
-   "vertices": 9551
+   "sha256": "09e7970f5a5b7e479ca8c172f3c58a224fb8b2bca7cc2cb1075f32f53c741d8c",
+   "triangles": 6667,
+   "vertices": 16474
   },
   "scout": {
    "bones": 42,
@@ -3310,7 +3310,7 @@
   },
   "soren": {
    "bones": 42,
-   "bytes": 1279696,
+   "bytes": 1853348,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -3466,9 +3466,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "734dc79b0754f1b5f69300fc7d16b00ee0112000904787017f89587b7ccd465c",
-   "triangles": 4346,
-   "vertices": 10155
+   "sha256": "75a37e3a8ceb06cce0232af4db9445c93880f70a17b01aa178ae0123cc92c5e7",
+   "triangles": 8212,
+   "vertices": 19952
   },
   "tor": {
    "bones": 42,

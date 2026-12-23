@@ -13,8 +13,9 @@ M, OUT, WHO = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), sys.ar
 CLIP = sys.argv[4] if len(sys.argv) > 4 else "idle"
 SHEET = os.path.join(ROOT, "docs/concept")
 # sheet, crop; height shown, height of the eyes, half height of the bust
-REF = {"scout": ("expedition-cast.jpg", "390x590+20+150"), "tracker": ("expedition-cast.jpg", "410x590+410+150"), "courier": ("expedition-cast.jpg", "525x590+815+150"), "ranger": ("expedition-cast.jpg", "410x590+1350+150")}
-SIZE = {"scout": (1.86, 1.36), "tracker": (2.02, 1.60), "courier": (2.05, 1.61), "ranger": (2.04, 1.62), "mira": (2.0, 1.46), "ivar": (2.0, 1.53), "runa": (1.86, 1.31), "soren": (1.9, 1.35), "aksel": (2.0, 1.53), "orm": (2.1, 1.55), "edda": (2.0, 1.5), "tor": (2.0, 1.6)}
+REF = {"scout": ("expedition-cast.jpg", "390x590+20+150"), "tracker": ("expedition-cast.jpg", "410x590+410+150"), "courier": ("expedition-cast.jpg", "525x590+815+150"), "ranger": ("expedition-cast.jpg", "410x590+1350+150"),
+       "ivar": ("inhabitants.jpg", "325x490+5+95"), "mira": ("inhabitants.jpg", "340x510+345+85"), "soren": ("inhabitants.jpg", "400x480+690+110"), "runa": ("inhabitants.jpg", "320x490+1097+100"), "aksel": ("inhabitants.jpg", "325x465+1427+120")}
+SIZE = {"scout": (1.86, 1.36), "tracker": (2.02, 1.60), "courier": (2.05, 1.61), "ranger": (2.04, 1.62), "mira": (2.0, 1.57), "ivar": (1.95, 1.49), "runa": (1.95, 1.48), "soren": (1.95, 1.49), "aksel": (1.92, 1.48), "orm": (2.1, 1.55), "edda": (2.0, 1.5), "tor": (2.0, 1.6)}
 h, ey = SIZE.get(WHO, (2.0, 1.5))
 tmp = tempfile.mkdtemp(prefix="wo_up_")
 item = lambda yaw: [dict(model="%s/characters/%s.glb" % (M, WHO), yaw=yaw, clip=CLIP, time=0.0)]

@@ -281,6 +281,9 @@ def evaluate(rig, P, fps=30.0, loop=False, T=None, chains=None, autodrop=True):
         for b in ("hair_3", "hair_4"):
             joint(b, rig.parent[b])
             G[b] = G["hair_2"]
+    for b, p in rig.extra:          # posed later, by trail.run
+        joint(b, p)
+        G[b] = G[p]
     # ---- locals
     out = {}
     for b in rig.names:

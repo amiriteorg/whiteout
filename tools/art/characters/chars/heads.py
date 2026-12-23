@@ -309,7 +309,10 @@ def head(S, rig, F, skin, blush, brow, eye, H=.24, lash=None, neck=.050, neckcol
     for s in (1, -1):                # the warmth of the cold: a cut plate on each cheek
         cx, cy = F["ex"] + .045, F["boney"] - .055
         ch = [(cx - .070, cy - .012), (cx - .030, cy - .046), (cx + .036, cy - .034), (cx + .050, cy + .020), (cx + .005, cy + .036), (cx - .050, cy + .028)]
-        P.flat(ch, warm(F["blush"]), .0020, s, on=P.level(ch, s))
+        on = P.level(ch, s)
+        big = [(cx + (x - cx) * 1.38, cy + (y - cy) * 1.30) for x, y in ch]
+        P.flat(big, warm(F["blush"] * .30), .0008, s, on=P.level(big, s))           # it fades out in two steps
+        P.flat(ch, warm(F["blush"] * .58), .0022, s, on=on)
         if F["freckles"]:
             rg = rnd(7 + s)
             for i in range(F["freckles"]):
@@ -344,7 +347,7 @@ def head(S, rig, F, skin, blush, brow, eye, H=.24, lash=None, neck=.050, neckcol
 
 # ------------------------------------------------------------------ the four who play
 KIRA = dict(lid=.08, cheek=.352, temple=.336, jaw=.272, jawy=.175, chin=.122, chinz=-.006, mouthw=.232, bone=.278, boney=.375, fore=.262,
-            ex=.156, ey=.465, ew=.178, eh=.102, etilt=.10, lash=1.0, flick=1.0, by=.568, bl=.200, bt=.052, btilt=.024, bx=.066, barch=.012,
+            ex=.156, ey=.465, ew=.178, eh=.096, etilt=.10, lash=1.0, flick=1.0, by=.566, bl=.200, bt=.052, btilt=.024, bx=.066, barch=.012,
             ntop=.480, ny=.330, nl=.085, nw=.052, nb=.022, nup=.012, my=.190, mw=.074, mup=.006, lip=.42, liph=.026, blush=.42, nose_blush=.55, freckles=9, ear=.54, earup=4, earback=.34, earh=.92)
 ELI = dict(cheek=.318, temple=.320, jaw=.25, jawy=.19, chin=.118, chinz=.006, mouthw=.2, bone=.244, boney=.395, fore=.250, hollow=.012,
            ex=.140, ey=.495, ew=.156, eh=.084, etilt=.02, lid=.16, lash=.9, flick=.45, by=.582, bl=.210, bt=.054, btilt=-.024, bx=.050, barch=.004,
@@ -368,8 +371,8 @@ RUNA = dict(cheek=.316, temple=.318, jaw=.246, jawy=.18, chin=.116, chinz=.006, 
 SOREN = dict(cheek=.366, temple=.340, jaw=.336, jawy=.12, chin=.180, chinz=.012, mouthw=.262, bone=.304, boney=.385, fore=.280, ridge=.020, socket=.020, age=.8,
              ex=.152, ey=.480, ew=.150, eh=.050, etilt=-.16, lid=.10, lash=.9, flick=.1, by=.572, bl=.225, bt=.066, btilt=-.030, bx=.058, barch=.034, bend=.60,
              ntop=.520, ny=.318, nl=.142, nw=.088, nb=.038, bump=.05, my=.168, mw=.098, mup=.022, lip=.45, blush=.75, nose_blush=.85, ear=.50, earup=0, earback=.36, earh=1.12)
-AKSEL = dict(lid=.0, cheek=.336, temple=.326, jaw=.252, jawy=.18, chin=.116, chinz=-.002, mouthw=.215, bone=.264, boney=.382, fore=.256,
-             ex=.150, ey=.475, ew=.172, eh=.110, etilt=.06, iris=.88, lash=.9, flick=.7, by=.585, bl=.190, bt=.042, btilt=-.040, bx=.064, barch=.010,
+AKSEL = dict(lid=.10, cheek=.336, temple=.326, jaw=.252, jawy=.18, chin=.116, chinz=-.002, mouthw=.215, bone=.264, boney=.382, fore=.256,
+             ex=.150, ey=.475, ew=.172, eh=.098, etilt=.08, iris=.94, lash=.9, flick=.7, by=.585, bl=.190, bt=.042, btilt=-.040, bx=.064, barch=.010,
              ntop=.495, ny=.330, nl=.092, nw=.048, nb=.021, nup=.012, my=.182, mw=.070, mup=-.006, lip=.36, liph=.026, blush=.55, nose_blush=.62, freckles=6, ear=.52, earup=14, earback=.40, earh=.95)
 PAINT = {"scout": (KIRA, "#C08D72", "#AC6048", "#4A2620", "#3A2A26", .272), "tracker": (ELI, "#BC8B70", "#A8634C", "#282123", "#33292B", .256),
          "courier": (BODEN, "#AE7B60", "#99553F", "#2F2628", "#2C2324", .262), "ranger": (SILVA, "#C0927A", "#AE6753", "#3B373E", "#36404A", .250),

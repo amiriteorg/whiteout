@@ -22,11 +22,21 @@ def _rot(w):
     return np.eye(3) + s * K + (1 - c) * K @ K
 
 
-def _samples(S):
-    """Coat vertices and facet centres with their weights."""
-    coat = [sum(v for b, v in w.items() if b.startswith("coat")) for w in S.w]
+def _samples(rig, S):
+    """Coat vertices and facet centres with their weights. The loose tails count as the panel they hang from; trail.run poses them afterwards."""
+    up = {}
+    for c in rig.d.get("trails", ()):
+        if c["cloth"] == "skirt":
+            up.update({"%s_%d" % (c["name"], i + 1): c["parent"] for i in range(len(c["joints"]))})
+    def panel(w):
+        o = {}
+        for b, v in w.items():
+            o[up.get(b, b)] = o.get(up.get(b, b), 0) + v
+        return o
+    SW = [panel(w) for w in S.w]
+    coat = [sum(v for b, v in w.items() if b.startswith("coat")) for w in SW]
     P, W = [], []
-    for v, w, c in zip(S.v, S.w, coat):
+    for v, w, c in zip(S.v, SW, coat):
         if c > .25:
             P.append(np.array(v, float)), W.append(w)
     for f in S.f:
@@ -34,7 +44,7 @@ def _samples(S):
         if min(coat[i] for i in ix) > .15:
             m = {}
             for i in ix:
-                for b, v in S.w[i].items():
+                for b, v in SW[i].items():
                     m[b] = m.get(b, 0) + v / len(ix)
             P.append(np.mean([S.v[i] for i in ix], 0)), W.append(m)
     return np.array(P), W
@@ -88,7 +98,7 @@ ASTRIDE = ("ride", "ride_fast", "mount")
 
 def clear(rig, S, cl, skip=()):
     skip = tuple(skip) + tuple(UPPER) + ASTRIDE + (LAID if rig.d.get("coat_open") else ())
-    P0, W = _samples(S)
+    P0, W = _samples(rig, S)
     if len(P0) == 0:
         return
     legs = _legs(rig, S)

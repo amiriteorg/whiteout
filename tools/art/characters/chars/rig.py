@@ -1,7 +1,7 @@
 """The one human bone hierarchy. Every bone's rest rotation is identity except the hand sockets, so a local rotation is
 simply the turn away from the rest pose in model axes. Legs stand straight down, arms hang in a shallow A."""
 import numpy as np
-from . import xf
+from . import xf, trail
 
 HUMAN = [("root", None), ("hips", "root"), ("spine", "hips"), ("chest", "spine"), ("neck", "chest"), ("head", "neck"),
          ("shoulder_l", "chest"), ("upper_arm_l", "shoulder_l"), ("lower_arm_l", "upper_arm_l"), ("hand_l", "lower_arm_l"),
@@ -85,7 +85,11 @@ class Human(Skel):
             J[b] = d.get(b, d["hair_tip"])
         J["crown_1"] = d.get("crown_1", J["head"])
         self.hair_n = 4 if "hair_3" in d else 2
-        super().__init__(HUMAN, J, {"hand_socket_%s" % k: self.A[k] @ self.SOCK for k in "lr"})
+        self.extra = trail.bones(d.get("trails", ()))          # tails, second scarf end, loose hair, lantern: after every older bone
+        for c in d.get("trails", ()):
+            for i, p in enumerate(c["joints"]):
+                J[trail.name(c, i)] = p
+        super().__init__(HUMAN + self.extra, J, {"hand_socket_%s" % k: self.A[k] @ self.SOCK for k in "lr"})
         self.tips = {"scarf": np.asarray(d["scarf_tip"], float), "hair": np.asarray(d["hair_tip"], float),
                      "coat_l": np.asarray(d["coat_l_tip"], float), "coat_b": np.asarray(d["coat_b_tip"], float)}
         if "crown_tip" in d:

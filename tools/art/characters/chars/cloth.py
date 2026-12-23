@@ -21,6 +21,18 @@ def warm(c, t=.10):
     return np.asarray(c, float) * (1 + t) * np.array([1 + .30 * t, 1, 1 - .45 * t])
 
 
+def planes(col, seed=1, amt=.075, over={}):
+    """Flat washes for a sheet of cloth: each fold keeps its own tone from top to bottom, a facet here and there strays. over: rows of another colour."""
+    rg = rnd(seed)
+    c, f = rg.uniform(-1, 1, 64), rg.uniform(-1, 1, (32, 64))
+    c = np.where(np.arange(64) % 2, np.abs(c), -np.abs(c) * .9)
+
+    def g(i, j):
+        t = amt * (.72 * c[j % 64] + .45 * f[i % 32, j % 64])
+        return (warm if t > 0 else cool)(over.get(i, col), abs(t))
+    return g
+
+
 # ------------------------------------------------------------------ bunched tubes
 def fold_rings(prof, bands, n=9, seed=3, jit=.003, ph=.25, pw=2.2, inside=.5, sign=1):
     """Rings of a cloth tube along Y. prof: [(y, half width x, half depth z[, dz])]. bands: [(y0, y1, folds, depth)]: between y0 and y1 the cloth piles up
@@ -157,7 +169,7 @@ def trousers(S, rig, prof, bands, col, pelvis, under, coat=None, n=9, seed=6, ji
     S.add(Q)
 
 
-def boots(S, rig, top, r, col, wid=.052, hi=None, sole=None, cap=None, welt=None, lace=LACE, rows=4, cuffcol=None, cuff_h=.066, cuff_r=None, cuff_th=.018, fur=0.0, sth=.024, seed=9, wrap=None):
+def boots(S, rig, top, r, col, wid=.052, hi=None, sole=None, cap=None, welt=None, lace=LACE, rows=4, cuffcol=None, cuff_h=.066, cuff_r=None, cuff_th=.018, fur=0.0, sth=.024, seed=9, wrap=None, recess=0.0):
     """Work boots: a thick sole with a heel and an arch, a paler welt, a round toe box under its own cap, a shaft that creases at the ankle, laces drawn
     through two facings, and a turned cuff on top."""
     d = rig.d
@@ -176,8 +188,8 @@ def boots(S, rig, top, r, col, wid=.052, hi=None, sole=None, cap=None, welt=None
     R_ = [(a * wid * (1.02 if z > 0 else 1), z) for z, a in out]
     m = len(out)
     lay = []
-    for y, g in ((0, .94), (sth * .72, 1.02), (sth * .72, 1.075), (sth, 1.075), (sth + .001, .98)):
-        ring = [[x * g, fl(z) + (y if y else arch.get(i, 0)), z * (1 + (g - 1) * .35)] for i, (x, z) in enumerate(R_)] + [[x * g, fl(z) + (y if y else arch.get(m - 1 - i, 0)), z * (1 + (g - 1) * .35)] for i, (x, z) in enumerate(L_[::-1])]
+    for y, g in ((recess, .94), (sth * .72, 1.02), (sth * .72, 1.075), (sth, 1.075), (sth + .001, .98)):
+        ring = [[x * g, fl(z) + (y if y > recess else recess + arch.get(i, 0) * (not recess)), z * (1 + (g - 1) * .35)] for i, (x, z) in enumerate(R_)] + [[x * g, fl(z) + (y if y > recess else recess + arch.get(m - 1 - i, 0) * (not recess)), z * (1 + (g - 1) * .35)] for i, (x, z) in enumerate(L_[::-1])]
         lay.append(np.array(ring))
     q.shell(lay, [sole, dk(welt, .35), welt, lt(welt, .12)], None, True, False)
     # heel block: a dark notch where the heel ends
