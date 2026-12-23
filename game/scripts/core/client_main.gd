@@ -1285,6 +1285,7 @@ func _process(delta: float) -> void:
 	hud.touch = input.touch_mode
 	map.touch = input.touch_mode
 	chatter.touch = input.touch_mode
+	chatter.caption = hud.caption_box
 	hud.visible = _started and not opening.visible and not screens.is_open()
 	chatter.visible = _started and not opening.visible and (not screens.is_open() or screens.current == "dialogue")
 	screens.touch = input.touch_mode
@@ -1366,6 +1367,15 @@ var _seen_in := 0.0
 var _height := 0.0
 var _last_cast := 0
 var _clicked := false
+
+
+## Broad shoulders or a shield between the lens and the face of whoever you are talking to.
+func _in_the_way(feet: Vector3) -> bool:
+	if _talking == "" or not suspects.has(_talking) or Prefs.on("steady"):
+		return false
+	var from := rig.camera.global_position
+	var near := Geometry2D.get_closest_point_to_segment(Vector2(feet.x, feet.z), Vector2(from.x, from.z), Vector2(suspects[_talking].position.x, suspects[_talking].position.z))
+	return near.distance_to(Vector2(feet.x, feet.z)) < (0.5 if avatars[me].character == "courier" else 0.3)
 
 
 ## The camera: over your shoulder, over it at whoever you are talking to, or on somebody still standing while you are not.
@@ -1478,7 +1488,7 @@ func _update_avatars(delta: float) -> void:
 		magic.skim(me, a.position, m.vel, m.skim, sky.darkness())
 		a.drive(delta, {"vel": m.vel, "facing": player.view_facing, "turn": m.turn, "grounded": m.grounded or m.coyote > 3, "sliding": m.sliding, "flying": m.flying,
 			"windrun": m.windrun, "dash": m.dash > 0, "aiming": input.aiming(), "downed": player.downed, "pitch": input.pitch, "flaring": m.flaring,
-			"weapon": player.weapon.id(), "spare": player.weapon.ids[1 - player.weapon.slot], "drawn": player.weapon.drawn(), "guard": player.weapon.blocking(), "reload": player.weapon.reload > 0, "mount": m.mount, "thread": magic.threading(me) != ""})
+			"weapon": player.weapon.id(), "spare": player.weapon.ids[1 - player.weapon.slot], "drawn": player.weapon.drawn(), "guard": player.weapon.blocking(), "reload": player.weapon.reload > 0, "mount": m.mount, "thread": magic.threading(me) != "", "talking": _talking != ""})
 		if player.weapon.reload > 0 and _reloading == 0:
 			a.shot("crossbow_reload" if player.weapon.id() == 3 else "reload")
 			sound.play("reload", a.position, -6.0)
@@ -1490,7 +1500,7 @@ func _update_avatars(delta: float) -> void:
 		a.lantern(delta, states.has(me) and int(states[me][9]) >> 18 & 1 != 0, sky.darkness())
 		_breathe(a, delta, m.vel.length())
 		# Too close to a wall the camera would sit inside the player's own head.
-		a.visible = rig.camera.global_position.distance_to(a.position + Vector3.UP * 1.4) > 0.75
+		a.visible = rig.camera.global_position.distance_to(a.position + Vector3.UP * 1.4) > (1.15 if a.character == "courier" else 0.75) and not _in_the_way(a.position)
 	for id: int in tracks:
 		if not avatars.has(id):
 			continue

@@ -115,7 +115,7 @@ func converse(delta: float, feet: Vector3, other: Vector3) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
 		from = hit.position.lerp(feet + Vector3.UP * 1.5, 0.15)
-	var goal := Transform3D(Basis.IDENTITY, from).looking_at(other + Vector3.UP * 1.22 + side * 0.12)
+	var goal := Transform3D(Basis.IDENTITY, from).looking_at(other + Vector3.UP * 1.06 + side * 0.12)  # the words take the lower half, so the face goes above them
 	camera.global_transform = camera.global_transform.interpolate_with(goal, 1.0 - exp(-4.5 * delta))
 	_fov = lerpf(_fov, 36.0, 1.0 - exp(-4.0 * delta))
 	camera.fov = _fov

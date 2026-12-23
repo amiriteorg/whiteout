@@ -59,6 +59,7 @@ var _banner_age := 9.0
 var _caption := ""
 var _caption_by := ""
 var _caption_left := 0.0
+var caption_box := Rect2()  # where the spoken line stands now, empty while nobody speaks
 var _progress := -1.0  # a seal giving way
 var _progress_seen := 0.0
 var _hit := 0.0
@@ -794,16 +795,17 @@ func _words() -> void:
 		var line := Rect2(size.x * 0.5 - w * 0.5 - 30, y - 18, w + 60, 38)
 		_heard = _heard.merge(line) if _heard.has_area() else line
 		y += 44.0
+	caption_box = Rect2()
 	if _caption_left > 0.0:
 		var k := Prefs.num("subtitles")
 		var points := roundi(18 * k)
 		var by := tr(_caption_by) + ":  " if _caption_by != "" and Prefs.on("speakers") else ""
 		var free := size.x - (700.0 + inset.x + inset.z if touch else 480.0)
-		subtitle(self, Vector2(_base().x, _base().y - (34.0 if touch else 48.0)), by, tr(_caption), points, clampf(free, 360.0, 760.0), clampf(_caption_left, 0.0, 1.0))
+		caption_box = subtitle(self, Vector2(_base().x, _base().y - (34.0 if touch else 48.0)), by, tr(_caption), points, clampf(free, 360.0, 760.0), clampf(_caption_left, 0.0, 1.0))
 
 
 ## One spoken line on its own dark ground, bottom edge at `at`.
-static func subtitle(on: CanvasItem, at: Vector2, by: String, words: String, points: int, width: float, a: float) -> void:
+static func subtitle(on: CanvasItem, at: Vector2, by: String, words: String, points: int, width: float, a: float) -> Rect2:
 	var said := by + words
 	var extent := Look.sans.get_multiline_string_size(said, HORIZONTAL_ALIGNMENT_CENTER, width, points)
 	var box := Rect2(at.x - extent.x * 0.5 - 18, at.y - extent.y - 20, extent.x + 36, extent.y + 20)
@@ -814,6 +816,7 @@ static func subtitle(on: CanvasItem, at: Vector2, by: String, words: String, poi
 		var line := said if extent.y < points * 2.0 else ""
 		if line != "":  # the name in amber over the same letters; on two lines it stays ivory, still named
 			on.draw_string(Look.sans, Vector2(at.x - Look.sans.get_string_size(said, 0, -1, points).x * 0.5, first.y), by, 0, -1, points, Color(Look.AMBER, a))
+	return box
 
 
 # --- shapes -------------------------------------------------------------------------------------------------------
