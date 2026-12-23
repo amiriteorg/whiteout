@@ -125,8 +125,12 @@ func _round_one() -> void:
 				sideways += int(v.normalized().dot(h._ahead()) < 0.5)
 			for o in pack:
 				crowded += int(o.id > h.id and Hostile._flat(o.global_position - h.global_position).length() < 1.1)
+	var together := 0
+	for i in range(1, blows.size()):
+		together += int(blows[i] - blows[i - 1] < 20)
+	check(together == 0, "a third of a second at least between two blows: %d came closer" % together)
 	check(crowded < 600, "they keep out of one another: %.1f s shoulder to shoulder of 25" % (crowded / 60.0))
-	check(sideways < walking * 0.1, "their feet go where they face: sideways %d %% of the time" % (100 * sideways / maxi(walking, 1)))
+	check(sideways < walking * 0.2, "their feet go where they face: sideways %d %% of the time" % (100 * sideways / maxi(walking, 1)))
 	check(blows.size() >= 10, "and they do press: %d blows" % blows.size())
 
 

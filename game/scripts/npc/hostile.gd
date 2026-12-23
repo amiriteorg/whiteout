@@ -47,11 +47,13 @@ const DOWN_TIME := 75.0
 const WAKE_TIME := 0.9  # frost cracking off as it straightens; you have that long
 const SEARCH_TIME := 9.0
 const APART := 4.2  # metres from the player at which those circle
+const APART_TICKS := 24  # between two blows at one player, so that each can be seen coming
 const PACK := 2  # how many press one player at a time; the rest circle
 const CALL := 28.0  # how far one of them passes on what it has seen
 
 static var pressing := {}  # player id -> how many are striking at them right now; the room clears it every tick
 static var hunting := {}  # player id -> ids of everything that is after them, so each can take a side
+static var due := {}  # player id -> ticks at which blows meant for them land
 static var known := {}  # player id -> [where, tick, seen from]
 static var way: Way
 
@@ -340,6 +342,7 @@ var _twice := false
 static var _room := _ball(2.0)
 var _side := 1.0  # which way round it circles
 var _turned := 0
+var _elbow := Vector3.ZERO
 var _waited := -10  # the last tick on which it did
 var _round := Vector3.ZERO  # how it walks there
 
@@ -467,12 +470,14 @@ func _approach(target: Vector3) -> Vector3:
 	if to.length() < spec.reach * 0.85 and level and _sees(target):
 		if pack >= PACK:
 			return _wait(to, before)
+		if not _book([WINDUP_TIME, WINDUP_TIME + STRIKE_TIME + SECOND_TIME] if awake and kind == "sentinel" else [WINDUP_TIME]):
+			return Vector3.ZERO
 		pressing[target_id] = pack + 1
 		_enter(State.WINDUP, WINDUP_TIME)
 		return Vector3.ZERO
 	if kind == "sentinel" and _lunge_cooldown == 0.0 and pack < PACK and level and to.length() > LUNGE_FROM and to.length() < LUNGE_TO and _sees(target):
 		var turned: bool = not views.has(target_id) or Vector3(-sin(views[target_id]), 0, -cos(views[target_id])).dot(to.normalized()) > 0.1
-		if awake or turned:  # an unwoken one only leaps at a turned back
+		if (awake or turned) and _book([CROUCH_TIME + LEAP_TIME * 0.6]):  # an unwoken one only leaps at a turned back
 			pressing[target_id] = pack + 1
 			_enter(State.CROUCH, CROUCH_TIME)
 			return Vector3.ZERO
@@ -488,8 +493,24 @@ func _approach(target: Vector3) -> Vector3:
 	var speed: float = spec.chase if state == State.AWAKE else spec.stalk
 	var walk := _go(goal, speed)
 	if to.length() < 8.0:
-		walk = (walk + _elbow_room() * speed).limit_length(speed)
+		_elbow = _elbow.lerp(_elbow_room(), 0.12)
+		walk = (walk + _elbow * speed).limit_length(speed)
+		yaw = before
+		_face(walk, 9.0)
 	return walk
+
+
+## Whether blows that land this many seconds from now leave the player time between them and those already on the way. If so they're on the way too.
+func _book(landing: Array) -> bool:
+	var coming: Array = (due.get(target_id, []) as Array).filter(func(at: int) -> bool: return at > _now - APART_TICKS and at < _now + 200)
+	for after: float in landing:
+		for at: int in coming:
+			if absi(_now + roundi(after * Config.TICK_RATE) - at) < APART_TICKS:
+				return false
+	for after: float in landing:
+		coming.append(_now + roundi(after * Config.TICK_RATE))
+	due[target_id] = coming
+	return true
 
 
 ## Away from its own kind where they stand closer than two metres.
