@@ -388,32 +388,29 @@ def rushes(seed=81):
 
 
 def lingonberry(seed=33):
-    """Low stems with dark leaves and bright berries, half under snow."""
+    """Three bare forked twigs hung with red berries out of a low mat of dark leaves."""
     rnd = random.Random(seed)
     m = Mesh()
-    ends = []
-    for i in range(7):
-        a = i * 2.4
-        L = rnd.uniform(.30, .48)
-        b = np.array([math.cos(a) * .05, -.04, math.sin(a) * .05])
-        e = b + np.array([math.cos(a) * L, L * rnd.uniform(.75, 1.3), math.sin(a) * L])
-        spike(m, b, e, .014, P.WOOD_DARK)
-        ends.append((b, e, a))
-    for k, (b, e, a) in enumerate(ends):
-        for q in range(3):
-            u = .45 + .27 * q
-            p = b + (e - b) * u
-            t = a + (1.2 if q % 2 else -1.2) + rnd.uniform(-.3, .3)
-            d, w = np.array([math.cos(t), .35, math.sin(t)]) * .11, np.array([-math.sin(t), 0, math.cos(t)]) * .038
-            i = m.add_v([p, p + d * .5 + w, p + d, p + d * .5 - w])
-            c = P.mix(LEAF, P.lin("#8A5A3E"), rnd.random())
-            m.add_f([i, i + 1, i + 2, i + 3], c, 0)
-            m.add_f([i + 3, i + 2, i + 1, i], P.mix(c, P.WOOD_DARK, .3), 0)
-        gem(m, e + [0, .04, 0], e - [0, .035, 0], .038, BERRY, P.mix(BERRY, P.EMBER_LIGHT, .4), 4, .5)
-        if k % 2:
-            p = b + (e - b) * .66 + [.03, -.02, .02]
-            gem(m, p + [0, .03, 0], p - [0, .03, 0], .032, BERRY, None, 4, .5)
-    mound(m, (-.14, 0, -.08), .34, .28, .17, 6, rnd)
+    for k, (x, z, h) in enumerate(((0, 0, .95), (.22, .10, .66), (-.16, .18, .50))):
+        c = np.array([x, 0.0, z])
+        a = k * 2.2 + .5
+        top = c + np.array([math.cos(a) * .22 * h, h, math.sin(a) * .22 * h])
+        spike(m, c - np.array([0, .15, 0]), top, .017, P.mix(P.WOOD_DARK, P.TWIG, .4), P.TWIG)
+        tips = [(top, .036)]
+        for i in range(4 if k == 0 else 3):
+            p = c + (top - c) * (.36 + .17 * i)
+            t = a + i * 2.4 + rnd.uniform(-.3, .3)
+            L = h * rnd.uniform(.26, .42)
+            e = p + np.array([math.cos(t) * L, L * rnd.uniform(.5, .9), math.sin(t) * L])
+            spike(m, p, e, .010, P.TWIG)
+            tips += [(e, .036), (p + (e - p) * .55 + [.02, .02, 0], .030)]
+        for p, r in tips:
+            gem(m, p + [0, r, 0], p - [0, r * 1.1, 0], r, BERRY, P.mix(BERRY, P.EMBER_LIGHT, .5), 3, .5)
+    for i in range(6):
+        t = i * 1.05
+        d, w = np.array([math.cos(t), .30, math.sin(t)]) * .26, np.array([-math.sin(t), 0, math.cos(t)]) * .06
+        q = m.add_v([[0, .0, .06], d * .5 + w, d, d * .5 - w])
+        m.add_f([q + 3, q + 2, q + 1, q], P.mix(LEAF, P.lin("#8A5A3E"), rnd.random()), 0)
     return m, dict(ao=False)
 
 
@@ -510,30 +507,28 @@ def willow(seed=131, snow=3):
 
 
 def grass():
-    """Six bent blades and two seed heads, 24 triangles."""
+    """A clump of twelve golden blades, half of them bowed over. 24 triangles, seen from both sides."""
     rnd = random.Random(5)
     m = Mesh()
-    lo, hi = P.mix(P.GRASS, P.WOOD, .35), P.GRASS_LIGHT
-    for i in range(6):
+    lo = P.mix(P.GRASS, P.WOOD, .40)
+    for i in range(12):
         a = i * 2.399
-        r = .04 + .10 * rnd.random()
-        h = rnd.uniform(.40, .72)
+        r = .03 + .17 * (i / 11) ** .8
+        h = rnd.uniform(.50, .95) * (1.05 - .25 * i / 11)
         d = np.array([math.cos(a), 0, math.sin(a)])
-        s = np.array([-d[2], 0, d[0]]) * .022
-        b, lean = d * r, rnd.uniform(.16, .36)
-        k, t = b + d * lean * .35 + [0, h * .62, 0], b + d * lean + [0, h, 0]
-        q = m.add_v([b - s - [0, .10, 0], b + s - [0, .10, 0], k + s * .9, k - s * .9, t])
+        s = np.array([-d[2], 0, d[0]]) * rnd.uniform(.015, .021)
+        b, lean = d * r, rnd.uniform(.12, .30) + .12 * i / 11
+        c, hi = P.mix(P.GRASS, P.GRASS_LIGHT, rnd.uniform(.1, .6)), P.mix(P.GRASS_LIGHT, P.GRASS, rnd.uniform(0, .35))
         sg = m.sg()
-        m.add_f([q, q + 1, q + 2, q + 3], [lo, lo, P.GRASS, P.GRASS], sg)
-        m.add_f([q + 3, q + 2, q + 4], [P.GRASS, P.GRASS, hi], sg)
-    for a, h in ((.7, .92), (3.6, .80)):
-        d = np.array([math.cos(a), 0, math.sin(a)])
-        s = np.array([-d[2], 0, d[0]])
-        t = d * .20 + [0, h, 0]
-        q = m.add_v([d * .02 - s * .012 - [0, .08, 0], d * .02 + s * .012 - [0, .08, 0], t, t - d * .02 - [0, .17, 0] + s * .035, t + d * .07 - [0, .05, 0] - s * .02, t - [0, .02, 0]])
-        m.add_f([q, q + 1, q + 2], [lo, lo, P.GRASS], 0)
-        m.add_f([q + 3, q + 4, q + 5], P.mix(P.GRASS, P.WOOD, .25), 0)
-        m.add_f([q + 5, q + 4, q + 3], P.mix(P.GRASS, P.WOOD, .25), 0)
+        q = m.add_v([b - s - [0, .16, 0], b + s - [0, .16, 0]])
+        if i % 2:
+            k = b + d * lean * .42 + [0, h * .66, 0]
+            t = m.add_v([k - s * .8, k + s * .8, b + d * lean * 1.45 + [0, h * .93, 0]])
+            m.add_f([q, q + 1, t + 1, t], [lo, lo, c, c], sg)
+            m.add_f([t, t + 1, t + 2], [c, c, hi], sg)
+        else:
+            t = m.add_v([b + d * lean * .8 + [0, h, 0]])
+            m.add_f([q, q + 1, t], [lo, lo, hi], sg)
     return m, dict(ao=False)
 
 

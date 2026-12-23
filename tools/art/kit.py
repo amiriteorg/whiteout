@@ -6,6 +6,7 @@ from wo import palette as P
 from wo.mesh import Mesh, rot, euler, ring, save_single
 from wo.noise import value
 import botany as BO
+import verge as VG
 
 GEN = "tools/art/kit.py"
 
@@ -390,6 +391,7 @@ def crystal_prism():
 
 
 KIT = {
+    **VG.MODELS,
     "spruce_a": BO.spruce_asym, "spruce_b": BO.spruce_laden, "spruce_c": BO.fir,
     "birch_a": lambda: birch(4, 8.8, .9, 8),
     "birch_b": lambda: birch(9, 7.2, -.8, 7),
@@ -413,6 +415,7 @@ KIT = {
     "journal": journal, "ledger": ledger, "radio": radio, "tape": tape, "satchel": satchel, "map_note": map_note, "crystal_prism": crystal_prism,
 }
 COLLIDERS = {
+    "verge_a": {"shape": "box", "size": [1.6, 1.15, 1.25]}, "verge_b": {"shape": "box", "size": [3.0, .30, .42]}, "verge_c": None, "verge_d": {"shape": "box", "size": [2.5, 2.1, 1.35]},
     "spruce_a": {"shape": "cylinder", "r": .34, "h": 6.0}, "spruce_b": {"shape": "cylinder", "r": .30, "h": 5.0}, "spruce_c": {"shape": "cylinder", "r": .24, "h": 5.0},
     "pine_a": {"shape": "cylinder", "r": .42, "h": 2.2}, "trunk_a": {"shape": "cylinder", "r": .42, "h": 6.0}, "sapling_a": None,
     "birch_a": {"shape": "cylinder", "r": .24, "h": 6.0}, "birch_b": {"shape": "cylinder", "r": .20, "h": 5.0}, "birch_c": {"shape": "cylinder", "r": .16, "h": 4.0},
@@ -426,4 +429,4 @@ COLLIDERS = {
 def build(name, path):
     m, bk = KIT[name]()
     from manifest import BOTANY
-    return save_single(path, name, m, BO.GEN if name in BOTANY else GEN, double=name in ("grass_tuft",), **bk)
+    return save_single(path, name, m, BO.GEN if name in BOTANY else VG.GEN if name in VG.MODELS else GEN, double=name in ("grass_tuft",), **bk)

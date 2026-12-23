@@ -12,7 +12,7 @@ from wo.gltf_read import load_tris
 from kit import COLLIDERS, KIT
 
 FOOT = {"grass_tuft": .12, "shrub_a": .30, "berry_a": .28, "willow_a": .32, "heather_a": .30, "rushes_a": .18, "reeds_a": .20, "moss_a": .40, "branch_a": .9, "sapling_a": .3,
-        "spruce_a": .35, "spruce_b": .35, "spruce_c": .25, "birch_a": .2, "birch_b": .2, "birch_c": .2, "pine_a": .5, "trunk_a": .5, "rock_a": .9, "rock_b": .6, "rock_c": .4}
+        "spruce_a": .35, "spruce_b": .35, "spruce_c": .25, "birch_a": .2, "birch_b": .2, "birch_c": .2, "pine_a": .5, "trunk_a": .5, "verge_a": 1.5, "verge_b": 1.4, "verge_c": 1.8, "verge_d": 1.6, "rock_a": .9, "rock_b": .6, "rock_c": .4}
 R3 = lambda v: round(float(v), 3)
 
 
@@ -63,7 +63,7 @@ def build(models, path):
            "updrafts": [[R3(x), R3(ground(x, z)), R3(z), r, h] for x, z, r, h in PL.UPDRAFTS],
            "wildlife": {k: [[R3(x), R3(ground(x, z)), R3(z), r] for x, z, r in v_] for k, v_ in PL.WILDLIFE.items()},
            "routes": {n: [[R3(p[0]), R3(ground(p[0], p[1])), R3(p[1])] for p in W.route(n, 4.0)] for n in W.ROUTES},
-           **wilds.build(ground), "static": static, "props": props, "scatter": sc}
+           **wilds.build(ground), "static": static, "lamps": {"lantern": props["lantern"]}, "props": props, "scatter": sc}
     with open(path, "w") as fh:
         fh.write(dump(out))
     n = {k: len(s["items"]) for k, s in sc.items()}
@@ -74,7 +74,7 @@ def build(models, path):
 def dump(o):
     """Compact JSON with one placement per line-group, stable for diffs."""
     s = json.dumps(o, separators=(",", ":"))
-    for k in ("landmarks", "spots", "enemies", "updrafts", "wildlife", "routes", "revision", "seals", "guardian", "nest", "perches", "memories", "secrets", "manta_path", "walker_path", "serpent_path", "moth_trails", "wildlife_new", "static", "props", "scatter"):
+    for k in ("landmarks", "spots", "enemies", "updrafts", "wildlife", "routes", "revision", "seals", "guardian", "nest", "perches", "memories", "secrets", "manta_path", "walker_path", "serpent_path", "moth_trails", "wildlife_new", "static", "lamps", "props", "scatter"):
         s = s.replace('"%s":' % k, '\n"%s":' % k, 1)
     for k in o["scatter"]:
         s = s.replace('"%s":{"collider"' % k, '\n"%s":{"collider"' % k, 1)

@@ -42,6 +42,16 @@ const VIEWS := {
 	"dome": [Vector3(80, 47, -121), Vector3(72, 50, -147)],
 }
 
+# What a player sees: feet at the first point, walking toward the second. The camera hangs where the game's own does.
+const WALKS := {
+	"uplift_lake": [Vector2(0.5, 126.5), Vector2(6, 60)],
+	"uplift_trestle": [Vector2(-134.3, -31.5), Vector2(-100, -84)],
+	"uplift_forest": [Vector2(-116.2, 59.5), Vector2(-124, 50)],
+	"uplift_cliff": [Vector2(-37, -86), Vector2(-49, -112)],
+	"uplift_relay": [Vector2(-74, -124), Vector2(-56, -141)],
+	"uplift_sanctuary": [Vector2(-104.5, -103.3), Vector2(-121, -112)],
+}
+
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -74,10 +84,19 @@ func _run() -> void:
 	camera.far = 2600.0
 	root_node.add_child(camera)
 	var only: PackedStringArray = String(o.get("only", "")).split(",", false)
-	for name: String in VIEWS:
-		if not only.is_empty() and not name in only:
+	for name: String in VIEWS.keys() + WALKS.keys():
+		if not only.is_empty() and not name in only and not (name.begins_with("uplift") and "uplift" in only):
 			continue
-		camera.look_at_from_position(VIEWS[name][0], VIEWS[name][1])
+		if name in WALKS:
+			await physics_frame
+			var a: Vector2 = WALKS[name][0]
+			var way := (WALKS[name][1] - a as Vector2).normalized()
+			var ray := PhysicsRayQueryParameters3D.create(Vector3(a.x, 60, a.y), Vector3(a.x, -10, a.y), Config.LAYER_WORLD)
+			var feet: Vector3 = root_node.get_world_3d().direct_space_state.intersect_ray(ray).position
+			var eye := feet + Vector3(-way.x * 3.0 - way.y * 0.5, 1.7, -way.y * 3.0 + way.x * 0.5)
+			camera.look_at_from_position(eye, eye + Vector3(way.x, -0.06, way.y))
+		else:
+			camera.look_at_from_position(VIEWS[name][0], VIEWS[name][1])
 		for i in 12:
 			sky.update(0.016)
 			fx.weather(0.016, sky.wind, sky.snow)
