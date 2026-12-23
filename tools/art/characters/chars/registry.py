@@ -3,7 +3,7 @@ import os
 import numpy as np
 from . import adopt, heroes, players, others, macabre, folk, newcomers, gear, arsenal, wildlife, clips, combat, feats, elder, wingsets, clearance, trail, export
 
-PEOPLE = {f.__name__: f for f in (adopt.scout, adopt.tracker, heroes.courier, players.ranger, folk.mira, folk.ivar, folk.runa, folk.soren, folk.aksel, others.sentinel, macabre.warden, newcomers.orm, newcomers.edda, newcomers.tor)}
+PEOPLE = {f.__name__: f for f in (adopt.scout, adopt.tracker, adopt.freya, heroes.courier, players.ranger, folk.mira, folk.ivar, folk.runa, folk.soren, folk.aksel, others.sentinel, macabre.warden, newcomers.orm, newcomers.edda, newcomers.tor)}
 WEAPONS = {"launcher": gear.launcher, "longbow_rifle": gear.longbow_rifle}
 ANIMALS = wildlife.ALL
 ARMS = dict(arsenal.STATIC, **arsenal.SKINNED)
