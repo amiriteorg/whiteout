@@ -34,6 +34,8 @@ var _clients: Array[Client] = []
 var _bytes_out := 0
 var _stats_at := 0.0
 var _step_us := PackedInt64Array()
+const LAN_ROOM := "user://lan-room"
+var _announcement := ""
 
 
 func _ready() -> void:
@@ -65,7 +67,19 @@ func _ready() -> void:
 		push_error("cannot listen on %s:%d (%s)" % [bind, port, error_string(err)])
 		_give_up()
 		return
+	if OS.has_feature("macos") and not options.is_empty() and bind == "*" and port == 9080:
+		# Only a host on this Mac can advertise a room. No seats, tokens or case data in the marker.
+		var file := FileAccess.open(LAN_ROOM, FileAccess.WRITE)
+		if file:
+			_announcement = "%d %s %s" % [OS.get_process_id(), code, RoomCode.address(code)]
+			file.store_line(_announcement)
+			file.close()
 	print("READY ", JSON.stringify({"port": port, "room": code, "build": Config.BUILD}))
+
+
+func _exit_tree() -> void:
+	if _announcement != "" and FileAccess.file_exists(LAN_ROOM) and FileAccess.get_file_as_string(LAN_ROOM).strip_edges() == _announcement:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(LAN_ROOM))
 
 
 func _give_up() -> void:

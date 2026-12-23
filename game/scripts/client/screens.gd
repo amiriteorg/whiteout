@@ -402,6 +402,8 @@ func lobby(state: Dictionary, room: String, hosting: bool) -> void:
 			tip.add_theme_color_override("font_outline_color", Color(Look.INK, 0.8))
 			tip.size_flags_vertical = SIZE_SHRINK_CENTER
 			top.add_child(tip)
+			if OS.has_feature("macos"):
+				GuestLink.watch(tip, room)
 	var gear := _round(&"gear", func() -> void: menu(room, hosting, true), 48)
 	gear.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
 	gear.offset_left = -84
