@@ -30,12 +30,13 @@ const INSTEAD := {"idle_free": "idle", "walk_free": "walk", "run_free": "run", "
 const KEEP_OUT := 4.0
 const REACH_BACK := 0.17  # seconds until the hand is over the shoulder and lets go
 ## How far each leans into a run, and how loosely the trunk follows the hips.
-const CARRIAGE := {"scout": Vector2(0.20, 1.2), "tracker": Vector2(0.17, 1.0), "courier": Vector2(0.19, 0.7), "ranger": Vector2(0.14, 0.8)}
+const CARRIAGE := {"scout": Vector2(0.20, 1.2), "tracker": Vector2(0.17, 1.0), "courier": Vector2(0.19, 0.7), "ranger": Vector2(0.14, 0.8), "freya": Vector2(0.17, 1.0)}
 ## And how much of a run is falling forward from the ankles, as every runner does.
 const FALLING := 0.16
 const RIG := "res://assets/models/characters/%s.glb"
 
 static var _material: Material
+static var _painted := {}  # texture -> the same material with that picture on it
 static var _libraries := {}
 static var _packs := {}  # character -> the shape of what is on the back
 
@@ -94,14 +95,27 @@ static func create(name_: String, armed: bool) -> Avatar:
 	return a
 
 
+## The one material of people, with the model's own picture on it where it has one.
+static func paint(mesh: MeshInstance3D) -> Material:
+	if _material == null:
+		_material = load("res://assets/materials/character.tres")
+	var own := mesh.mesh.surface_get_material(0) as BaseMaterial3D
+	if own == null or own.albedo_texture == null:
+		return _material
+	if not _painted.has(own.albedo_texture):
+		var m: ShaderMaterial = _material.duplicate()
+		m.set_shader_parameter("painted", own.albedo_texture)
+		m.set_shader_parameter("grain", 0.0)
+		_painted[own.albedo_texture] = m
+	return _painted[own.albedo_texture]
+
+
 func _build(armed: bool) -> void:
 	add_child(_pivot)
 	_model = (load(RIG % character) as PackedScene).instantiate()
 	_pivot.add_child(_model)
-	if _material == null:
-		_material = load("res://assets/materials/character.tres")
 	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = _material
+		mesh.material_override = paint(mesh)
 	skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
 	var player: AnimationPlayer = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	for clip in player.get_animation_list():
@@ -650,6 +664,11 @@ func attack(id: int, step := 0, power := 1.0) -> void:
 			shot("fire")
 
 
+## A swing seen from outside: with whatever blade or bell is in the hand.
+func swing(step: int) -> void:
+	attack(_held if _held >= 0 and Weapon.KINDS[_held].how == "melee" else 5, step)
+
+
 func effect(fx: int) -> void:
 	if fx & PlayerMotor.FX_JUMP:
 		play_state("jump", 0.3)
@@ -663,7 +682,7 @@ func effect(fx: int) -> void:
 			if spell == "thunder" and has.has("slam"):
 				play_state("slam", 0.7)
 			elif spell != "frostline":
-				shot({"veil": "veil", "wolf": "call", "lens": "plant"}.get(spell, "cast"))
+				shot({"veil": "veil", "wolf": "call", "lens": "plant", "hearth": "plant", "bell": "call"}.get(spell, "cast"))
 	if fx & PlayerMotor.FX_LEDGE and has.has("mantle"):
 		play_state("mantle", 0.5)
 	if fx & PlayerMotor.FX_LAND:
