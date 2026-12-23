@@ -32,7 +32,7 @@ C = {
     "branchwalker": (6000, "stand walk", "look bend", {"walk": 1.6}, {}, "two", ["neck", "head"] + ["arm_%s_%d" % (k, i) for k in "lr" for i in (1, 2, 3)], ("height", 17.0)),
     "guardian": (5000, "rubble stand walk", "rise block slam settle", {"walk": 1.8}, {"rise": 3.0}, "two", ["neck", "head"], ("height", 4.5)),
     "serpent": (5000, "swim", "breach", {}, {"breach": 7.0}, None, ["head"] + n_("spine_%02d", 16), ("length", 46.0)),
-    "spirit_wolf": (2500, "idle walk run growl", "howl fade", {"walk": 1.8, "run": 9.5}, {}, "quad", ["neck", "head"], ("withers", 1.3)),
+    "spirit_wolf": (7000, "idle walk run growl", "howl fade", {"walk": 1.8, "run": 9.5}, {}, "quad", ["seat", "neck", "head", "jaw", "mane"] + n_("wisp_%d", 2), ("withers", 1.3)),
     "moth": (60, "", "", {}, {}, None, [], ("span", .16)),
     "musk_ox": (2500, "idle graze walk run", "look stamp", {"walk": 1.2, "run": 6.0}, {}, "quad", ["neck", "head"], ("withers", 1.4)),
     "cloud_whale": (6000, "swim", "", {}, {"swim": 12.0}, None, ["body", "neck", "head"] + n_("spine_%d", 5) + ["%s_%s_%d" % (a, k, i) for a, m in (("fin", 3), ("fluke", 2)) for k in "lr" for i in range(1, m + 1)], ("length", 90.0)),

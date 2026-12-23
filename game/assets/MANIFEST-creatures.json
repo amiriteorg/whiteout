@@ -1,7 +1,8 @@
 {
  "external_sources": [
   "tools/art/creatures/adopted/guardian.provenance.json",
-  "tools/art/creatures/adopted/manta.provenance.json"
+  "tools/art/creatures/adopted/manta.provenance.json",
+  "tools/art/creatures/adopted/spirit_wolf.provenance.json"
  ],
  "files": {
   "branchwalker": {
@@ -851,11 +852,11 @@
   },
   "spirit_wolf": {
    "ankle": {
-    "front_foot_l": 0.096,
-    "hind_foot_l": 0.096
+    "front_foot_l": 0.115,
+    "hind_foot_l": 0.115
    },
-   "bones": 30,
-   "bytes": 509456,
+   "bones": 32,
+   "bytes": 789292,
    "chains": {
     "tail": [
      "tail_1",
@@ -890,28 +891,34 @@
      "speed": 9.5
     },
     "walk": {
-     "duration": 0.8666666666666667,
+     "duration": 0.7666666666666667,
      "loop": true,
      "speed": 1.8
     }
    },
-   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "creator": "WHITEOUT creature_art, on a base mesh generated with Tripo Studio",
    "face_axis": "+Z",
    "file": "models/creatures/spirit_wolf.glb",
    "generator": "tools/art/creatures/build.py",
    "height": 1.3,
    "id": "spirit_wolf",
    "kind": "creature",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "notes": "fade ends with the hips bone scaled to 0.01, blown up and back; spawn snow over the last half",
-   "sha256": "2aeffed5af63e46e9dee65efa0d1237dbb04e15e6dbd85b376f24fcd8912c334",
+   "provenance": "tools/art/creatures/adopted/spirit_wolf.provenance.json",
+   "seat": [
+    0.0,
+    1.32,
+    -0.2
+   ],
+   "sha256": "5025484c0ceabc5a7377e1869187ebfa0e76738b024fdea20a480559187e985f",
    "speeds": {
     "run": 9.5,
     "walk": 1.8
    },
-   "triangles": 2469,
-   "vertices": 7407
+   "triangles": 6886,
+   "vertices": 5890
   },
   "stoat": {
    "ankle": {
