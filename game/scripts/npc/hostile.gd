@@ -19,6 +19,7 @@ const SPECS := {
 }
 const RADIUS := 0.45
 const LEASH := 55.0
+const GRUDGE := 600  # ticks for which whoever hurt it is hunted past the leash
 const WINDUP_TIME := 0.8
 const STRIKE_TIME := 0.35
 const RECOVER_TIME := 1.1
@@ -81,6 +82,7 @@ var _stuck := 0.0
 var _detour := 0.0
 var _seen_at := 0  # ticks since the target was last visible
 var _poise := 0.0
+var _grudge := 0  # until this tick
 var _steady := 0.0  # seconds before it can be thrown off balance again
 var _shove := Vector3.ZERO
 var _lunge_cooldown := 1.0
@@ -304,6 +306,7 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 				global_position = home
 				yaw = home_yaw
 				target_id = -1
+				_grudge = 0
 				_enter(State.STILL)
 
 	walk *= pace
@@ -390,6 +393,8 @@ func damage(amount: int, by: int, push := Vector3.ZERO, poise := 0.0) -> bool:
 	hp = maxi(hp - amount, 0)
 	if by >= 0:
 		target_id = by
+		_seen_at = 0
+		_grudge = _now + GRUDGE
 	if hp == 0:
 		target_id = -1
 		_enter(State.DOWN, DOWN_TIME)
@@ -512,6 +517,8 @@ func _look_for(targets: Dictionary) -> void:
 			_seen_at = 0
 			last_known = current
 			known[target_id] = [current, _now, global_position]
+		if _now < _grudge:
+			return
 		if _seen_at < 420 and global_position.distance_to(home) < LEASH and global_position.distance_to(current) < LEASH:
 			return
 		target_id = -1
