@@ -1818,8 +1818,12 @@ func _update_suspects(delta: float) -> void:
 
 
 func _ensure_avatar(id: int) -> void:
-	if avatars.has(id) or not roster.has(id):
+	if not roster.has(id):
 		return
+	if avatars.has(id):
+		if avatars[id].character == roster[id][1]:
+			return
+		avatars[id].queue_free()
 	var a := Avatar.create(roster[id][1], true)
 	add_child(a)
 	a.footstep.connect(_on_footstep.bind(a, id == me))

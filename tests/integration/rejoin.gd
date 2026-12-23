@@ -43,6 +43,14 @@ func _run() -> void:
 		return
 	var host: Node = client._host
 	var seat: Room.Seat = host.room.seats[client.me]
+	host.room.company.lobby = true
+	host.room.company.tell_lobby()
+	_check(await _until(func() -> bool: return client.screens.current == "lobby"), "client opens the gathering")
+	client.screens._next_look()
+	_check(await _until(func() -> bool: return seat.look == 1 and client.roster[seat.id][1] == Kit.PEOPLE[1].model), "host honors the next free hero")
+	_check(client.avatars[seat.id].character == Kit.PEOPLE[1].model, "the visible hero matches the lobby choice")
+	client.screens._step_up()
+	_check(await _until(func() -> bool: return client._started), "host sets out")
 	for i in range(1, 5):
 		host.room.join("Friend %d" % i, "", i)
 	_check(await _until(func() -> bool: return client.hud.mates.size() == 4), "four friends appear")
