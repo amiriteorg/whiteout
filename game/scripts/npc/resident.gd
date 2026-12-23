@@ -92,6 +92,9 @@ func think(s: Senses) -> void:
 			if timer <= 0.0:
 				_next(near)
 		Act.STROLL:
+			if not near.is_empty() and near.pos.distance_to(pos) < 4.0:
+				act = Act.WATCH  # they are here already: walking past them would be rude, and hard to talk to
+				return
 			# Someone is coming: go back and receive them.
 			if not near.is_empty() and near.pos.distance_to(post) < 18.0:
 				goal = post
