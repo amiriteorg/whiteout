@@ -287,6 +287,7 @@ func join(player_name: String, token: String, look := 0, lang := "en") -> Dictio
 ## `left`: they said goodbye, so nobody holds their place and their hero is free again.
 func drop(seat: Seat, left := false) -> void:
 	seat.connected = false
+	seat.motor.tailwind = 0
 	seat.queue.clear()
 	seat.buttons = 0
 	seat.reviving = -1
@@ -479,7 +480,10 @@ func _step_seat(seat: Seat) -> void:
 		seat.pressing = seat.buttons
 		var before := seat.motor.pos
 		seat.motor.aid = spells.assist(seat)
-		fx |= PlayerMotor.step(seat.body, seat.motor, c[1] if seat.alive() else Vector2.ZERO, seat.yaw, seat.pitch, seat.buttons)
+		var step_fx := PlayerMotor.step(seat.body, seat.motor, c[1] if seat.alive() else Vector2.ZERO, seat.yaw, seat.pitch, seat.buttons)
+		if step_fx & PlayerMotor.FX_AIR_DASH:
+			spells.share_dash(seat)
+		fx |= step_fx
 		if seat.motor.flying:
 			seat.stats.flown += before.distance_to(seat.motor.pos)
 		if Weapon.step(seat.weapon, seat.buttons, seat.alive() and not seat.motor.sliding):

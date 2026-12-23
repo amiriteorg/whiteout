@@ -59,10 +59,16 @@ at index 7 and bits 19–22 of public player flags (`s.p` row index 9) carry the
 clearance (0 for no spray, otherwise 1 plus the number of 20 cm steps above the surface).
 Bit 10 in the private flags and bit 23 in public flags show a landing flare.
 
-Team abilities use the existing Jump, Slide and spell inputs. The server checks both seats on
+Team abilities use the existing Jump, Slide, Dash and spell inputs. The server checks both seats on
 each command. Optional `s.me[24]` is the movement aid for replay (0 or absent for none, 1 for
 a braced jump, 2 for a wing slipstream). A jump consumes the boost. Optional `s.team` is a
-hint for the recipient only (`brace`, `jump`, `follow`, `wake`, `veil`, `air`). Clients send neither field.
+hint for the recipient only (`brace`, `jump`, `follow`, `wake`, `lead`, `veil`, `air`). Clients send neither field.
+
+A paid wing dash sets bit 12 of the `fx` mask in addition to the dash bit. For each
+eligible follower the server broadcasts `["tailwind", leader_id, follower_id]` in `ev.e`
+for the light passing between the wings. Optional `s.me[25]` gives the remaining
+tailwind ticks (0–18, absent means 0). Only the server grants this push. Prediction
+spends it along the follower's heading and cancels it on braking or leaving the slipstream.
 
 When different players overlap White Veil and Updraft, the room broadcasts
 `["snowcloak", x, y, z, radius, height, seconds]` in `ev.e`. The column hides anyone inside

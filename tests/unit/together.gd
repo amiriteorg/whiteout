@@ -225,12 +225,13 @@ func _hints() -> void:
 	root.add_child(magic)
 	var hud := Hud.new()
 	Prefs.choose("language", "en")
-	for key: String in ["brace", "jump", "follow", "wake", "veil", "air"]:
+	for key: String in ["brace", "jump", "follow", "wake", "lead", "veil", "air"]:
 		var line := magic.team_hint(key, 1)
 		hud.team_hint(line)
 		check(not line.is_empty() and magic.team_hint(key, 5).is_empty() and hud._toasts.size() == 1, key + " has one hint without repeated reminders")
 	Prefs.choose("language", "da")
 	check(magic.team_hint("jump", 2000) == "Hop nu for at få et løft", "the hint is in the player's language")
+	check(magic.team_hint("lead", 2000) == "Spring frem for at give vennerne bag dig ekstra fart", "the leader learns what to press in Danish")
 	hud.free()
 	magic.free()
 
@@ -256,6 +257,33 @@ func _effects() -> void:
 	check(magic._cloaks.size() == 1, "the paired wind has its own visible column")
 	await _ticks(15)
 	check(magic._cloaks.is_empty(), "the extra column fades out")
+	var lead := Node3D.new()
+	var follower := Node3D.new()
+	root.add_child(lead)
+	root.add_child(follower)
+	follower.position = Vector3.BACK * 6
+	magic.tailwind(lead, follower)
+	var gust := magic.get_child(-1) as MeshInstance3D
+	await _ticks(7)
+	var light := gust.material_override as ShaderMaterial
+	check(light.get_shader_parameter("strength") > 0.5 and light.get_shader_parameter("to_point").z > 1.0,
+		"the light travels from the leader to the follower")
+	follower.free()
+	await _ticks(3)
+	check(not is_instance_valid(gust), "a lost wing cancels its ripple immediately")
+	follower = Node3D.new()
+	root.add_child(follower)
+	follower.position = Vector3.BACK * 6
+	magic.tailwind(lead, follower)
+	var second := magic.get_child(-1)
+	await _ticks(22)
+	check(not is_instance_valid(gust) and not is_instance_valid(second) and magic._threads.is_empty(), "the ripple ends on its own and never holds a seal")
+	magic.tailwind(lead, follower)
+	var third := magic.get_child(-1)
+	lead.free()
+	await _ticks(3)
+	check(not is_instance_valid(third), "the leader can leave before the next frame, too")
+	follower.free()
 	magic.free()
 	fx.free()
 	sound.free()
