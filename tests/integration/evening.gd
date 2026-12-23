@@ -161,6 +161,7 @@ func _out_and_in(room: Room) -> void:
 
 
 func _host_gone() -> void:
+	host._clients.clear()  # without a word, as when a battery dies. A host that says goodbye is in goodbye.gd
 	host.free()
 	_check(await _until(func() -> bool: return client.net.state == NetClient.State.RETRYING), "the host is gone")
 	await _until(func() -> bool: return false, 300)
