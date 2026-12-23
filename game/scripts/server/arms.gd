@@ -68,6 +68,7 @@ func fire(seat: Room.Seat) -> void:
 	room.events.append(["shot", seat.id, Room._r(end.x), Room._r(end.y), Room._r(end.z), hit, seat.weapon.id()])
 	_heard(seat.motor.pos, 38.0)
 	if not found.is_empty():
+		_landed(seat.id)
 		strike(found.h, seat.id, roundi(kind.damage * (HEAD if hit == 3 else 1.0)), hit == 3, dir * kind.push, kind.poise, end)
 	elif hit == 1 and wall.collider is RigidBody3D:
 		(wall.collider as RigidBody3D).apply_impulse(dir * kind.push * 5.0, end - wall.collider.global_position)
@@ -123,6 +124,8 @@ func step() -> void:
 				break
 			var at: Vector3 = b.pos + dir * found.distance
 			victim = found.h.id
+			if b.struck.is_empty():
+				_landed(b.owner)
 			b.struck.append(victim)
 			if b.kind.has("blast") and b.power > 0.5:
 				reach = found.distance
@@ -142,7 +145,8 @@ func step() -> void:
 			continue
 		bolts.erase(b)
 		if b.kind.has("blast") and b.power > 0.5:
-			burst(b.pos, b.kind.blast, b.amount, b.kind.push * 2.5, 60.0, b.owner, b.kind.get("slow", 0))
+			if burst(b.pos, b.kind.blast, b.amount, b.kind.push * 2.5, 60.0, b.owner, b.kind.get("slow", 0)) and b.struck.is_empty():
+				_landed(b.owner)
 			if end == 1:
 				room.caller.struck(wall.collider, b.amount)
 		elif end == 1 and wall.collider is RigidBody3D:
@@ -155,8 +159,9 @@ func step() -> void:
 		room.events.append(["bolt_end", b.id, end, Room._r(b.pos.x), Room._r(b.pos.y), Room._r(b.pos.z), victim if end == 2 else -1])
 
 
-## Everything near a point is hurt by how near it is, thrown outwards and chilled.
-func burst(at: Vector3, radius: float, amount: int, push: float, poise: float, by: int, slow := 0) -> void:
+## Everything near a point is hurt by how near it is, thrown outwards and chilled. True when anything was.
+func burst(at: Vector3, radius: float, amount: int, push: float, poise: float, by: int, slow := 0) -> bool:
+	var any := false
 	for h in room.hostiles:
 		if h.state == Hostile.State.DOWN or not h.active:
 			continue
@@ -166,11 +171,19 @@ func burst(at: Vector3, radius: float, amount: int, push: float, poise: float, b
 			var share := 1.0 - 0.6 * d / radius
 			strike(h, by, roundi(amount * share), false, Hostile._flat(middle - at).normalized() * push * share, poise * share, middle)
 			h.chill = maxi(h.chill, cold(by, slow))
+			any = true
 	room.hoard.blast(at, radius, amount, by)
 	if slow > 0:
 		room.hoard.chilled(at, radius, by)
 	if room.loose != null:
 		room.loose.blow(at, radius * 1.3, push * 7.0)
+	return any
+
+
+## A shot or a swing counts as one hit, however many it goes through.
+func _landed(by: int) -> void:
+	if by >= 0 and by < room.seats.size() and room.seats[by] != null:
+		room.seats[by].stats.hits += 1
 
 
 func strike(h: Hostile, by: int, amount: int, head: bool, push: Vector3, poise: float, at: Vector3) -> void:
@@ -178,7 +191,6 @@ func strike(h: Hostile, by: int, amount: int, head: bool, push: Vector3, poise: 
 		return
 	var seat: Room.Seat = room.seats[by] if by >= 0 and by < room.seats.size() else null
 	if seat != null:
-		seat.stats.hits += 1
 		if seat.relics.has("railway_spike") and room.tick - seat.dashed < 3 * Config.TICK_RATE:
 			amount = roundi(amount * 1.6)
 		seat.dashed = -1000
@@ -219,6 +231,8 @@ func _swing(seat: Room.Seat, power: float, kind: Dictionary) -> void:
 		strike(h, seat.id, roundi(Weapon.damage(kind, power) * (1.4 if h.chill > 0 else 1.0)), false, (ahead + flat.normalized()).normalized() * kind.push * (1.8 if power > 0.5 else 1.0),
 			kind.poise * (1.7 if power > 0.5 else 1.0), seat.motor.pos + flat * 0.8 + Vector3.UP * 1.2)
 		hit = true
+	if hit:
+		_landed(seat.id)
 	if room.loose != null:
 		room.loose.blow(seat.motor.pos + ahead * 1.3 + Vector3.UP * 0.5, 1.5, 32.0)
 	for c in room.hoard.chests:

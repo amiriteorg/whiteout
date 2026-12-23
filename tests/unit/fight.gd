@@ -112,6 +112,7 @@ func _crossbow() -> void:
 	await _ticks(1, Vector2.ZERO, Config.B_FIRE)
 	await _ticks(14)
 	check(near.hp < near.full and far.hp < far.full, "a bolt goes through one and into the next")
+	check(seat.stats.shots == 1 and seat.stats.hits == 1, "one shot counts as one hit (%d of %d)" % [seat.stats.hits, seat.stats.shots])
 	await _ticks(10)
 	check(seat.weapon.reload > 0, "and then has to be spanned")
 
@@ -128,6 +129,7 @@ func _staff() -> void:
 	check(a.hp < a.full and b.hp < b.full, "a charged orb bursts over everything near")
 	check(a.chill > 0 and b.chill > 0, "and slows it")
 	check(a.hp + 5 < b.hp, "most at its middle")
+	check(seat.stats.shots == 1 and seat.stats.hits == 1, "and is one hit (%d of %d)" % [seat.stats.hits, seat.stats.shots])
 
 
 func _axe() -> void:
@@ -241,6 +243,7 @@ func _spells() -> void:
 	await _ticks(1, Vector2.ZERO, Config.B_SPELL_B)
 	await _ticks(3)
 	check(h.hp < h.full and h.state == Hostile.State.FLOORED, "Thunderhead throws them down")
+	check(seat.stats.shots == 0 and seat.stats.hits == 0, "a spell is neither a shot nor a hit")
 	# Wolf Call
 	_become(seat, "Silva")
 	_clear()
@@ -487,6 +490,8 @@ func _become(s: Room.Seat, who: String, slot := 0) -> void:
 			s.look = i
 	s.weapon = Weapon.WeaponState.of(s.look)
 	s.weapon.slot = slot
+	s.stats.shots = 0
+	s.stats.hits = 0
 	_put(s, _open)
 
 
