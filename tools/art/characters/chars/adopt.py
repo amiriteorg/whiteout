@@ -83,7 +83,7 @@ def read(path):
     return out, (raw[v.get("byteOffset", 0):][:v["byteLength"]], im["mimeType"])
 
 
-PLAIN = {"height", "stand", "scale", "arms_at", "toes_out", "toes_left", "hair_front", "jaw", "slim", "coat_leg", "smooth", "hand_in", "hand_s", "cape_arm"}          # angles, shares and what is not measured on the mesh
+PLAIN = {"height", "stand", "scale", "arms_at", "toes_out", "toes_left", "hair_front", "jaw", "slim", "coat_leg", "smooth", "hand_in", "hand_s", "cape_arm", "cape_side"}          # angles, shares and what is not measured on the mesh
 
 
 def measures(folder):
@@ -497,7 +497,7 @@ def adopt(name, st, wear=None, sim=None, **more):
     def over(i):
         """A cape lies on chest and shoulders, goes some of the way with the arms, and its back swings."""
         p = P[i]
-        s = float(xf.sm(.55, 1.45, M[i][0] / sho[0]))
+        s = float(xf.sm(*js.get("cape_side", (.55, 1.45)), M[i][0] / sho[0]))
         w = wmix(tw(np.array([p[0] * .4, p[1], p[2]])) if p[1] > nk[1] - .06 else {"chest": 1.0}, {"upper_arm_twist_l" if side[i] > 0 else "upper_arm_twist_r": .75, "shoulder_l" if side[i] > 0 else "shoulder_r": .25}, js.get("cape_arm", .62) * s * float(xf.sm(sho[1] + .05, sho[1] - .07, p[1])))
         if cape:
             back = float(xf.sm(cz + .01, cz - .07, p[2]))
@@ -571,16 +571,18 @@ def adopt(name, st, wear=None, sim=None, **more):
 
 # ================================================================== FREYA
 def freya():
-    """1.68 m. Moves like Eli, but warmer and calmer: she stands on one hip with her hands easy, and does not hurry her walk."""
-    LEATH, STEEL = sh("#5E4A3C"), sh("#A9A6A4")
+    """1.68 m. Moves like Eli, but warmer and calmer: she stands on one hip with her hands easy, and does not hurry her walk. She carries little: a pouch on
+    the left, so that the small launcher has the right hip, and under the point of the cape the catch for mace and shield."""
+    LEATH, POU, STEEL = sh("#5E4A3C"), sh("#7A5C46"), sh("#A9A6A4")
 
     def wear(S, rig, cast, k):
         p = rig.J["back_socket"]
-        soft.catch(S, p, p[2] + .034, STEEL, {"chest": 1.0}, pad=LEATH)
-    st = dict(hold="one", glider=1, shrug=14, tempo=.98, stance={"h.y": -.008, "aB.abd": 6, "head.pitch": 1}, idle={"h.x": -.045, "h.roll": -3.5, "aR.ik": 0, "aL.elbow": 20, "aL.swing": 3, "fL.x": .025, "fL.z": .07, "head.yaw": 4, "head.roll": 2},
+        soft.catch(S, p, cast.ring(180, p[1], 0)[0][2] + .012, STEEL, {"chest": 1.0}, pad=LEATH)
+        soft.belt_bag(S, cast, 40, .955 * k, (.108 * k, .136 * k, .044 * k), POU, lt(POU, .22), {"hips": .84, "coat_l_1": .16}, 4, -.008)
+    st = dict(hold="one", glider=1, shrug=30, shield=.05, cross=.4, step=.035, press=14, deep=.5, tempo=.98, stance={"h.y": -.008, "aB.abd": 7, "head.pitch": 1}, idle={"h.x": -.045, "h.roll": -3.5, "aR.ik": 0, "aL.elbow": 20, "aL.swing": 3, "fL.x": .025, "fL.z": .07, "head.yaw": 4, "head.roll": 2},
               gait=dict(walk=dict(roll=4, arm=(0, 26), bob=.026), run=dict(arm=(2, 42), bob=-.072), sprint=dict(arm=(4, 58))),
               free=dict(walk=dict(arm=(0, 28), cyaw=11), run=dict(arm=(-6, 48), elbow=(82, 20), cyaw=18), sprint=dict(arm=(-4, 62), elbow=(90, 24), cyaw=20)))
-    return adopt("freya", st, wear)
+    return adopt("freya", st, wear, reach=.6, sim=dict(cape=dict(k=34.0, k2=30.0, damp=4.5, drag=1.2, quad=1.15, flut=.5, limit=56)))
 
 
 # ================================================================== KIRA

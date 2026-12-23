@@ -104,7 +104,7 @@ def moves(rig, st, B, air, add, keyed):
         (0, dict({"h.y": hy0, "h.pitch": 4, "h.z": hz0 / L, "spine.pitch": -4, "chest.pitch": -4, "aB.shup": 22 + sh_, "aB.shfwd": .5 * sh_, "lB.ik": 0, "lL.swing": 30, "lL.knee": 56, "lR.swing": 2, "lR.knee": 24, "lB.ankle": -34, "grip_l.w": 1, "grip_r.w": 1, "gaze.pitch": -20, "fB.y": .2, "fB.z": 0})),
         (.09, {"h.y": hang(.09, -.02), "h.pitch": 9, "lL.swing": 66, "lL.knee": 92, "lR.swing": 38, "lR.knee": 78, "aB.shup": 24 + sh_, "h.z": (hz0 - .03) / L, "gaze.pitch": -10}),
         (.19, {"h.y": over(.19, .08), "h.pitch": 34, "h.z": .03, "spine.pitch": 10, "chest.pitch": 6, "lL.swing": 86 - 22 * wide, "lL.knee": 136 + 6 * wide, "lL.ankle": 34, "lR.swing": 20, "lR.knee": 62, "aB.shup": 16 + .6 * sh_, "gaze.pitch": 8}),
-        (.27, {"h.y": over(.27, .45 + st.get("step", 0)), "h.pitch": 48, "h.z": .10 - .08 * wide, "spine.pitch": 16, "chest.pitch": 10, "lL.ik": 0, "lL.swing": 140, "lL.knee": 142, "lL.ankle": 52, "grip_l.w": 1, "grip_r.w": 1, "lR.swing": 34, "lR.knee": 96, "aB.shup": 8, "aB.shfwd": 0, "gaze.pitch": 16, "fL.y": .14, "fL.z": .42, "fR.y": .24, "fR.z": -.10}),
+        (.27, {"h.y": over(.27, .45 + st.get("step", 0)), "h.pitch": 48, "h.z": .10 - .08 * wide, "spine.pitch": 16, "chest.pitch": 10, "lL.ik": 0, "lL.swing": 140, "lL.knee": 142, "lL.ankle": 52, "grip_l.w": 1, "grip_r.w": 1, "lR.swing": 34, "lR.knee": 96, "aB.shup": 8 - st.get("press", 0), "aB.shfwd": 0, "gaze.pitch": 16, "fL.y": .14, "fL.z": .42, "fR.y": .24, "fR.z": -.10}),
         (.335, {"h.y": -.33, "h.pitch": 42, "h.z": .22, "spine.pitch": 16, "chest.pitch": 10, "lL.ik": 1, "lR.ik": .2, "fL.y": 0, "fL.z": .32, "fR.y": .27, "fR.z": .02, "lR.swing": 96, "lR.knee": 116, "grip_l.w": .8, "grip_r.w": .8, "gaze.pitch": 14}),
         (.41, {"h.y": -.24, "h.pitch": 26, "h.z": .07, "spine.pitch": 10, "chest.pitch": 6, "lR.ik": 1, "fR.y": .12, "fR.z": .02, "fR.pitch": -14, "grip_l.w": .2, "grip_r.w": .2, "aB.shup": 2, "gaze.pitch": 8}),
         (.46, {"h.y": -.09, "h.pitch": 12, "h.z": .02, "fR.y": 0, "fR.z": -.02, "fR.pitch": 0, "grip_l.w": 0, "grip_r.w": 0}),
@@ -134,6 +134,7 @@ def moves(rig, st, B, air, add, keyed):
     under = lambda t, w=1.0, dy=0.0: (lambda y, z: dict(at("l", (.17, y + dy, z), xf.unit([.96, -.05, .2]), xf.unit([-.12, -.10 + .8 * np.sin(np.radians(lid(t))), .95])), **at("r", (-.17, y + dy, z), xf.unit([-.96, -.05, .2]), xf.unit([.12, -.10 + .8 * np.sin(np.radians(lid(t))), .95])),
                                                         **g0(w)))(*[float(v) for v in rim(np.array(t))])
     low = min(-.36, hh(.29 + .52 * L))
+    deep = max(wide, st.get("deep", 0))                          # who has to stay down longer to keep hold of the rim
     past = lambda y, z, w: dict(at("l", (.20, y, z), xf.unit([.7, .4, .5]), xf.unit([-.1, .75, .65])), **at("r", (-.20, y, z), xf.unit([-.7, .4, .5]), xf.unit([.1, .75, .65])), **g0(w))
     ch_ = rig.J["chest"][1]
     r = keyed(1.0, [
@@ -143,8 +144,8 @@ def moves(rig, st, B, air, add, keyed):
         (.36, dict(under(.36), **{"h.y": low + .035, "h.pitch": 48, "h.z": -.11, "spine.pitch": 18, "chest.pitch": 12, "gaze.pitch": 28, "aB.shup": -2, "fR.pitch": -8, "h.x": .008})),
         (.43, dict(under(.43), **{"h.y": low + .025, "h.x": -.010, "chest.roll": 1.5, "chest.pitch": 15})),
         (.50, dict(under(.50), **{"h.y": low + .05, "h.z": -.12, "h.x": .010, "chest.roll": -1.5, "chest.pitch": 9, "aB.shup": 2})),
-        (.58, dict(under(.58), **{"h.y": low + .08 - .03 * wide, "h.pitch": 44 + 5 * wide, "h.z": -.11, "h.x": -.004, "chest.roll": 0, "chest.pitch": 8, "spine.pitch": 14, "gaze.pitch": 26})),
-        (LET_GO, dict(under(LET_GO), **{"h.y": -.20 - .14 * wide, "h.pitch": 24 + 14 * wide, "h.z": .02, "h.x": 0, "spine.pitch": 6, "chest.pitch": 2, "aB.shup": 4, "fR.pitch": -18})),
+        (.58, dict(under(.58), **{"h.y": low + .08 - .03 * deep, "h.pitch": 44 + 5 * deep, "h.z": -.11, "h.x": -.004, "chest.roll": 0, "chest.pitch": 8, "spine.pitch": 14, "gaze.pitch": 26})),
+        (LET_GO, dict(under(LET_GO), **{"h.y": -.20 - .14 * deep, "h.pitch": 24 + 14 * deep, "h.z": .02, "h.x": 0, "spine.pitch": 6, "chest.pitch": 2, "aB.shup": 4, "fR.pitch": -18})),
         (.80, dict(past(ch_ - .02, .92 * A + .06, .9), **{"h.y": -.06, "h.pitch": 9, "h.z": .07, "spine.pitch": 1, "chest.pitch": -4, "aB.shup": 6, "gaze.pitch": 18, "fL.z": .10, "fL.y": 0, "fR.z": -.12, "fR.pitch": -22})),
         (.90, dict(past(ch_ - .16, .60 * A, .5), **{"h.y": -.035, "h.pitch": 5, "h.z": .03, "chest.pitch": 0, "aB.shup": 1, "fL.y": .05, "fL.z": .05, "fR.pitch": -8, "gaze.pitch": 22})),
         (1.0, dict(stand, **past(ch_ - .26, .35 * A, 0), **{"gaze.pitch": 12}))],

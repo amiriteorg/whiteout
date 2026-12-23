@@ -3,7 +3,7 @@ extends SceneTree
 ##   tools/godot.sh --path game --resolution 400x400 -s ../tools/capture/portraits.gd
 ## Run it again whenever a character model changes.
 
-const WHO := ["scout", "tracker", "courier", "ranger", "mira", "ivar", "runa", "soren", "orm", "edda", "tor"]
+const WHO := ["scout", "tracker", "courier", "ranger", "freya", "mira", "ivar", "runa", "soren", "orm", "edda", "tor"]
 const SIZE := 160
 
 

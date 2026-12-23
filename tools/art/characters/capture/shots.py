@@ -96,7 +96,7 @@ for s in SETS:
                 shots.append(dict(out=OUT + "/close_%s_%s.png" % (a, v), size=(700, 900), items=[dict(model=ch(a), yaw=y, clip="idle", time=0.0, attach=held("idle", 0, a))], cam=dict(pos=[0, 1.15, 6], target=[0, .92, 0], fov=20)))
     elif s == "face":
         for a in NAMES:
-            y = {"scout": 1.36, "tracker": 1.60, "courier": 1.61, "ranger": 1.62, "mira": 1.46, "ivar": 1.53, "runa": 1.31, "soren": 1.35, "aksel": 1.53, "sentinel": 1.57, "warden": 1.85}.get(a, 1.5)
+            y = {"scout": 1.36, "tracker": 1.60, "freya": 1.53, "courier": 1.61, "ranger": 1.62, "mira": 1.46, "ivar": 1.53, "runa": 1.31, "soren": 1.35, "aksel": 1.53, "sentinel": 1.57, "warden": 1.85}.get(a, 1.5)
             for v, r in (("f", 0), ("q", 50)):
                 shots.append(dict(out=OUT + "/face_%s_%s.png" % (a, v), size=(600, 600), items=[dict(model=ch(a), yaw=r, clip="idle", time=0.0)], cam=dict(pos=[0, y, 4], target=[0, y, 0], fov=9)))
     elif s == "grip":                    # both fists on the bar, from the front and from behind
@@ -151,7 +151,7 @@ for s in SETS:
         yaw = {"side": 90, "back": 180, "front": 0, "q": 145, "fq": 35, "lq": -145}[view]
         fly = [c in ("glide", "flap", "hang") or c.startswith("glide_") for c in cl]
         for a in NAMES:
-            gun = {"ranger": "longbow_rifle"}.get(a, "launcher" if a in ("scout", "tracker", "courier", "edda", "tor") else None)
+            gun = {"ranger": "longbow_rifle"}.get(a, "launcher" if a in ("scout", "tracker", "freya", "courier", "edda", "tor") else None)
             d, gx, it, pr = dur(ch(a)), 1.45, [], []
             if any(fly):
                 gx = 2.6 if view == "side" else 4.4

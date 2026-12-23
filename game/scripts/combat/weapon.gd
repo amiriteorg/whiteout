@@ -21,6 +21,8 @@ const KINDS := [
 		"shaft": "frost"},
 	{"name": "Axe and shield", "model": "axe", "off": "shield", "how": "melee", "mag": 0, "cooldown": 26, "reload": 0, "damage": 34, "last": 52, "range": 2.7,
 		"push": 3.5, "poise": 38, "kick": 0.16, "climb": 0.0, "auto": true, "spread": 0.0},
+	{"name": "Bell mace and shield", "model": "bell_mace", "off": "shield", "how": "melee", "mag": 0, "cooldown": 28, "reload": 0, "damage": 28, "last": 46, "range": 2.6,
+		"push": 4.5, "poise": 52, "kick": 0.18, "climb": 0.0, "auto": true, "spread": 0.0},
 ]
 ## What a lance becomes when a shield throws it back.
 const THROWN_BACK := {"name": "Lance", "how": "bolt", "range": 90.0, "drop": 0.0, "push": 8.0, "poise": 140, "damage": 80}
