@@ -46,6 +46,7 @@ func _run() -> void:
 	await _bash()
 	await _sword()
 	await _dive()
+	await _far()
 	await _agree()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
@@ -267,6 +268,20 @@ func _dive() -> void:
 	await _ticks(8, Vector2.ZERO, Config.B_JUMP)
 	await _ticks(1, Vector2.ZERO, Config.B_FIRE)
 	check(not seat.motor.grounded and seat.motor.plunge == 0, "a blow in a hop is just a blow")
+
+
+## Whoever is drawn can be shot: a rifle reaches further than their sleep is watched over.
+func _far() -> void:
+	_become(seat, "Silva")
+	_clear()
+	_put(seat, _open + Vector3.UP * 60.0)
+	var h := _foe("warden", 8.0)
+	h.global_position = seat.motor.pos + _forward(0) * 101.0
+	h.active = false
+	h.history.clear()
+	_aim(h)
+	room.arms.fire(seat)
+	check(h.hp < h.full, "a shot at one a hundred metres off counts, asleep or not")
 
 
 ## The same commands from the same snapshot lead to the same place, blade, dive and all.

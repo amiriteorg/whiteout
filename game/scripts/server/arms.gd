@@ -309,7 +309,8 @@ func plunged(seat: Room.Seat, ticks: int) -> void:
 func _first_hostile(from: Vector3, dir: Vector3, reach: float, lag: float, skip: Array[int]) -> Dictionary:
 	var best := {}
 	for h in room.hostiles:
-		if h.state == Hostile.State.DOWN or not h.active or h.id in skip:
+		# Whoever can be seen can be shot, also from too far away to have woken them.
+		if h.state == Hostile.State.DOWN or h.id in skip or not h.active and h.global_position.distance_to(from) > Room.NPC_RANGE:
 			continue
 		var then := h.position_at(lag)
 		var distance := Aim.ray_capsule(from, dir, then, Hostile.girth(h.kind) + 0.1, h.spec.height)
