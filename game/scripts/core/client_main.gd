@@ -35,6 +35,7 @@ var vapour := Vapour.new()
 var magic := Magic.new()
 var battle := Battle.new()
 var procession := Procession.new()
+var effigies := Effigies.new()
 var cavern := Cavern.new()
 var quality := Quality.new()
 var hud := Hud.new()
@@ -114,7 +115,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		get_tree().quit(1)
 		return
-	for n: Node in [net, input, sky, fx, sound, creatures, whale, vapour, magic, battle, procession, cavern, trove, stalker, flames, ritual, rig, player, quality]:
+	for n: Node in [net, input, sky, fx, sound, creatures, whale, vapour, magic, battle, procession, effigies, cavern, trove, stalker, flames, ritual, rig, player, quality]:
 		add_child(n)
 	if world.root.has_node("backdrop"):
 		sky.adopt(world)
@@ -528,6 +529,7 @@ func _on_welcome(m: Dictionary) -> void:
 	WorldBuilder.grow(world, int(m.get("wilds", 1)), DisplayServer.get_name() != "headless" or options.has("visual"))
 	magic.rebuild_air()
 	procession.rebuild(world.wilds.sites)
+	effigies.rebuild(world.effigies)
 	magic.reset()
 	battle.me = me
 	battle.reset(m.get("loose", []))
@@ -996,7 +998,7 @@ func _go_under() -> void:
 		sky.underground(Grotto.data().air.merged(Cavern.AIR, true), Grotto.data().shaft.merged({"energy": 0.55}, true), Grotto.AT.y)
 	else:
 		sky.underground({}, {}, 0.0)
-	for n: Node3D in [world.root, creatures, whale, vapour, procession]:
+	for n: Node3D in [world.root, creatures, whale, vapour, procession, effigies]:
 		n.visible = not under
 	hud.marker = Vector3.INF
 	if not under and world.landmarks.has(case_state.get("marker", "")):
@@ -1323,6 +1325,7 @@ func _process(delta: float) -> void:
 	battle.update(delta, _render_tick())
 	if _started:
 		procession.update(rig.camera, player.view_position)
+		effigies.update(delta, rig.camera, player.view_position)
 		_mind_the_edge()
 	_go_under()
 	cavern.update(delta, player.view_position if _started else rig.camera.global_position)
