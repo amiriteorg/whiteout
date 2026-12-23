@@ -3,9 +3,21 @@ extends RefCounted
 ## Everything that is shot, thrown or swung, decided here. Things in the air are simulated at the shooter's own view of the world: a
 ## bolt remembers how far back its shooter was seeing and is tested against where the Still Ones were then.
 
-const SWING_DELAY := 8  # ticks from the press to the blade arriving
-const SWING_ARC := 0.42  # cosine of the half angle
 const HEAD := 1.6
+const RIPOSTE := 1.6
+const NEXT_TO := 0.75  # metres: this close, an arc has no sides
+const PLUNGE_FULL := 28.0  # ticks of falling after which a dive hits as hard as it can
+
+
+## A blade on its way: whom it has met so far, so that nobody is cut twice by one swing.
+class Swing:
+	var seat: Room.Seat
+	var kind := {}
+	var move := 0
+	var from := 0  # tick at which the edge begins to cross
+	var riposte := false
+	var met: Array[int] = []
+	var chests: Array[int] = []
 
 
 class Bolt:
@@ -24,7 +36,7 @@ class Bolt:
 
 var room: Room
 var bolts: Array[Bolt] = []
-var swings: Array[Array] = []  # [seat, tick, power]
+var swings: Array[Swing] = []
 
 
 func _init(in_room: Room) -> void:
@@ -40,20 +52,27 @@ func fire(seat: Room.Seat) -> void:
 	var kind := seat.weapon.kind()
 	seat.stats.shots += 1
 	if kind.how == "melee":
-		swings.append([seat, room.tick + SWING_DELAY, seat.weapon.power, kind])
-		room.events.append(["swing", seat.id, 2 if seat.weapon.power > 0.5 else (seat.weapon.chain + 2) % 3])
+		room.events.append(["swing", seat.id, seat.weapon.move])
 		_heard(seat.motor.pos, 14.0)
+		if seat.weapon.move == Weapon.PLUNGE:
+			return  # it lands when they do: `plunged`
+		var swing := Swing.new()
+		swing.seat = seat
+		swing.kind = kind
+		swing.move = seat.weapon.move
+		swing.from = room.tick + Weapon.landing(kind, swing.move) - (Weapon.SWEEP / 2 if Weapon.BLOWS[swing.move].side != 0 else 0)
+		swing.riposte = seat.weapon.riposte > 0
+		seat.weapon.riposte = 0
+		swings.append(swing)
 		return
 	var space := room.get_world_3d().direct_space_state
 	var left := seat.buttons & Config.B_LEFT_SHOULDER != 0
 	var from := Aim.shoulder_point(space, seat.motor.pos, seat.yaw, left, seat.motor.mount)
-	var dir := Aim.direction(seat.yaw, seat.pitch)
+	var dir := Aim.astray(seat.yaw, seat.pitch, seat.weapon.stray)
 	if kind.how != "hit":
 		_loose(seat, kind, from, dir)
 		_heard(seat.motor.pos, 16.0 if kind.get("shaft") == "arrow" else 30.0)
 		return
-	if kind.spread > 0.0:
-		dir = (dir + Vector3(room.rng.randfn(), room.rng.randfn(), room.rng.randfn()) * kind.spread).normalized()
 	var reach: float = kind.range
 	var hit := 0  # 0 nothing, 1 world, 2 hostile, 3 hostile head
 	var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * reach, Config.LAYER_WORLD | Config.LAYER_LOOSE))
@@ -100,11 +119,14 @@ func launch(b: Bolt, kind: Dictionary, from: Vector3) -> void:
 
 
 func step() -> void:
-	for s: Array in swings.duplicate():
-		if room.tick >= s[1]:
+	for s: Swing in swings.duplicate():
+		if room.tick < s.from:
+			continue
+		var over: bool = Weapon.BLOWS[s.move].side == 0 or room.tick >= s.from + Weapon.SWEEP
+		if over or not s.seat.alive():
 			swings.erase(s)
-			if s[0].alive():
-				_swing(s[0], s[2], s[3])
+		if s.seat.alive():
+			_sweep(s, over)
 	var space := room.get_world_3d().direct_space_state
 	for b: Bolt in bolts.duplicate():
 		b.vel.y -= b.kind.drop * Config.DT
@@ -186,7 +208,8 @@ func _landed(by: int) -> void:
 		room.seats[by].stats.hits += 1
 
 
-func strike(h: Hostile, by: int, amount: int, head: bool, push: Vector3, poise: float, at: Vector3) -> void:
+## `blade`: whose arm it was, when it was one, so that they can feel it land.
+func strike(h: Hostile, by: int, amount: int, head: bool, push: Vector3, poise: float, at: Vector3, blade := -1) -> void:
 	if h.state == Hostile.State.DOWN:
 		return
 	var seat: Room.Seat = room.seats[by] if by >= 0 and by < room.seats.size() else null
@@ -199,9 +222,9 @@ func strike(h: Hostile, by: int, amount: int, head: bool, push: Vector3, poise: 
 	if h.damage(amount, by, push, poise * (1.5 if head else 1.0)):
 		if seat != null:
 			seat.stats.downs += 1
-		room.events.append(["npc_down", h.id, by, snappedf(push.x, 0.1), snappedf(push.y, 0.1), snappedf(push.z, 0.1)])
+		room.events.append(["npc_down", h.id, by, snappedf(push.x, 0.1), snappedf(push.y, 0.1), snappedf(push.z, 0.1), blade])
 	else:
-		room.events.append(["npc_hit", h.id, amount, Room._r(at.x), Room._r(at.y), Room._r(at.z), int(head)])
+		room.events.append(["npc_hit", h.id, amount, Room._r(at.x), Room._r(at.y), Room._r(at.z), int(head), blade])
 
 
 func _frost(h: Hostile, kind: Dictionary, by: int) -> void:
@@ -215,36 +238,72 @@ func cold(by: int, ticks: int) -> int:
 	return roundi(ticks * 1.5) if seat != null and seat.relics.has("rime_ring") else ticks
 
 
-func _swing(seat: Room.Seat, power: float, kind: Dictionary) -> void:
+## One tick of a blade crossing its arc. A cut meets whoever stands on the side it comes from first; a blow from above meets everybody at once.
+func _sweep(s: Swing, over: bool) -> void:
+	var seat := s.seat
+	var blow: Dictionary = Weapon.BLOWS[s.move]
 	var ahead := Vector3.FORWARD.rotated(Vector3.UP, seat.yaw)
-	var hit := false
+	var reach: float = s.kind.range * blow.reach
+	var half := acos(blow.arc)
+	# Where the edge is now, from the right (1) to the left (-1), or the whole arc when it comes straight.
+	var edge := 1.0 if over else float(room.tick - s.from + 1) / Weapon.SWEEP
+	var fresh := s.met.is_empty() and s.chests.is_empty()
+	var harm := Weapon.blow_damage(s.kind, s.move) * (RIPOSTE if s.riposte else 1.0)
 	for h in room.hostiles:
-		if h.state == Hostile.State.DOWN or not h.active:
+		if h.state == Hostile.State.DOWN or not h.active or h.id in s.met:
 			continue
-		var to := h.position_at(room.tick - SWING_DELAY - seat.render_tick) - seat.motor.pos
+		var to := h.position_at(room.tick - seat.render_tick) - seat.motor.pos
 		var flat := Vector3(to.x, 0, to.z)
-		if flat.length() > kind.range + Hostile.girth(h.kind) - Hostile.RADIUS or absf(to.y) > 1.8 or flat.length() > 0.7 and flat.normalized().dot(ahead) < SWING_ARC:
+		if flat.length() > reach + Hostile.girth(h.kind) - Hostile.RADIUS or to.y > 1.8 or to.y < -1.8 - 0.4 * int(s.move == Weapon.OVERHEAD):
+			continue
+		if flat.length() > NEXT_TO and not _crossed(ahead, flat, half, blow.side, edge):
 			continue
 		if not h._sees(seat.motor.pos):
 			continue
-		# What frost has slowed, an axe breaks.
-		strike(h, seat.id, roundi(Weapon.damage(kind, power) * (1.4 if h.chill > 0 else 1.0)), false, (ahead + flat.normalized()).normalized() * kind.push * (1.8 if power > 0.5 else 1.0),
-			kind.poise * (1.7 if power > 0.5 else 1.0), seat.motor.pos + flat * 0.8 + Vector3.UP * 1.2)
-		hit = true
-	if hit:
-		_landed(seat.id)
-	if room.loose != null:
-		room.loose.blow(seat.motor.pos + ahead * 1.3 + Vector3.UP * 0.5, 1.5, 32.0)
-	for c in room.hoard.chests:
+		s.met.append(h.id)
+		# What frost has slowed, a blade breaks.
+		strike(h, seat.id, roundi(harm * (1.4 if h.chill > 0 else 1.0)), s.riposte, (ahead + flat.normalized() - ahead.cross(Vector3.UP) * blow.side * 0.5).normalized() * s.kind.push * blow.push,
+			s.kind.poise * blow.poise, seat.motor.pos + flat * 0.8 + Vector3.UP * 1.2, seat.id)
+	for i in room.hoard.chests.size():
+		var c: Variant = room.hoard.chests[i]
 		var to: Vector3 = c.pos - seat.motor.pos
-		if to.length() < kind.range and Hostile._flat(to).normalized().dot(ahead) > SWING_ARC:
-			room.hoard.struck(c, Weapon.damage(kind, power), seat.id)
-	if not hit:
+		if not i in s.chests and to.length() < reach and _crossed(ahead, Hostile._flat(to), half, blow.side, edge):
+			s.chests.append(i)
+			room.hoard.struck(c, roundi(harm), seat.id)
+	if fresh and not s.met.is_empty():
+		_landed(seat.id)
+	if not over:
+		return
+	if room.loose != null:
+		room.loose.blow(seat.motor.pos + ahead * 1.3 + Vector3.UP * 0.5, 1.5, 32.0 * blow.push)
+	if s.met.is_empty():
 		var from := seat.motor.pos + Vector3.UP * 1.1
 		var wall := room.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Aim.direction(seat.yaw, seat.pitch) * 1.9, Config.LAYER_WORLD))
 		if not wall.is_empty():
 			room.events.append(["chip", Room._r(wall.position.x), Room._r(wall.position.y), Room._r(wall.position.z)])
-			room.caller.struck(wall.collider, Weapon.damage(kind, power))
+			room.caller.struck(wall.collider, roundi(harm))
+
+
+## Has an edge that is `done` (0..1) of the way through its arc passed whoever stands at `flat`?
+static func _crossed(ahead: Vector3, flat: Vector3, half: float, side: int, done: float) -> bool:
+	var angle := ahead.signed_angle_to(flat.normalized(), Vector3.UP)  # to the left is positive
+	if absf(angle) > half:
+		return false
+	return side == 0 or angle * side <= lerpf(-half, half, done) + 0.001
+
+
+## Somebody came down blade first: a ring of broken snow, harder the further they fell.
+func plunged(seat: Room.Seat, ticks: int) -> void:
+	var kind := seat.weapon.kind()
+	if kind.how != "melee":
+		return
+	var blow: Dictionary = Weapon.BLOWS[Weapon.PLUNGE]
+	var fell := clampf(ticks / PLUNGE_FULL, 0.0, 1.0)
+	var radius: float = kind.range * blow.reach * lerpf(0.8, 1.35, fell)
+	if burst(seat.motor.pos + Vector3.UP * 0.6, radius, roundi(Weapon.blow_damage(kind, Weapon.PLUNGE) * lerpf(0.6, 1.4, fell)), kind.push * blow.push, kind.poise * blow.poise, seat.id):
+		_landed(seat.id)
+	room.events.append(["plunged", seat.id, snappedf(radius, 0.1)])
+	_heard(seat.motor.pos, 26.0)
 
 
 func _first_hostile(from: Vector3, dir: Vector3, reach: float, lag: float, skip: Array[int]) -> Dictionary:

@@ -18,7 +18,7 @@ const SPELLS := {
 	"hearth": {"name": "Hearth", "cost": 46.0, "rest": 60}, "bell": {"name": "Clear Bell", "cost": 42.0, "rest": 70},
 }
 const PEOPLE: Array[Dictionary] = [
-	{"name": "Kira", "model": "scout", "hp": 90, "weapons": [2, 0], "opens": 1, "spells": ["frostline", "veil"],
+	{"name": "Kira", "model": "scout", "hp": 90, "weapons": [2, 7], "opens": 1, "spells": ["frostline", "veil"],
 		"sprint": 1.14, "air_jumps": 2, "dash": 0.7},
 	{"name": "Eli", "model": "tracker", "hp": 85, "weapons": [4, 0], "opens": 2, "spells": ["lens", "double"],
 		"breath": 1.35, "ledge": 1.1, "sight": 2.0},

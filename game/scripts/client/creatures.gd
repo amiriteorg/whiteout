@@ -397,6 +397,36 @@ func first_hit(from: Vector3, step: Vector3) -> float:
 	return best / length
 
 
+## How far along a shot the first of them is, as they are seen here.
+func first_on(from: Vector3, dir: Vector3) -> float:
+	var best := INF
+	for id: int in hostiles:
+		var h: Dictionary = hostiles[id]
+		if h.avatar.visible and h.state != Hostile.State.DOWN:
+			best = minf(best, Aim.ray_capsule(from, dir, h.avatar.position, Hostile.girth(h.kind) + 0.1, Hostile.SPECS[h.kind].height))
+	return best
+
+
+## Who stands nearest to the front of somebody with a blade, within `reach` and `half` an arc.
+func beside(at: Vector3, yaw: float, reach: float, half: float) -> Dictionary:
+	var best := {}
+	var least := INF
+	for id: int in hostiles:
+		var h: Dictionary = hostiles[id]
+		if not h.avatar.visible or h.state == Hostile.State.DOWN:
+			continue
+		var to: Vector3 = h.avatar.position - at
+		if absf(to.y) > 1.8:
+			continue
+		var away := Vector2(to.x, to.z).length() - Hostile.girth(h.kind) + Hostile.RADIUS
+		var turn := atan2(-to.x, -to.z)
+		var off := absf(angle_difference(yaw, turn))
+		if away < reach and (off < half or away < 0.9) and away + off * 1.5 < least:
+			least = away + off * 1.5
+			best = {"away": away, "yaw": turn, "id": id}
+	return best
+
+
 func nearest_hostile(from: Vector3, dir: Vector3, cone: float, reach: float) -> Dictionary:
 	var best := {}
 	var best_angle := cone

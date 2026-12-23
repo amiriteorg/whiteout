@@ -15,6 +15,7 @@ var downed := false
 var corrections := 0
 var _agreed: Array = []  # the last command both sides had the same answer to
 var worst_correction := 0.0
+var at_blade := INF  # metres to whoever a swing would meet: a step into it stops in front of them
 var trace := false  # tests: say what differed
 var view_position := Vector3.ZERO  # smoothed for rendering
 var view_facing := 0.0
@@ -49,6 +50,8 @@ func tick(input: InputHub, net: NetClient, render_tick: float) -> void:
 		return
 	_seq += 1
 	var move := input.move.snapped(Vector2(0.001, 0.001))
+	if motor.lunge > 0 and at_blade < 1.5 and move.y < 0.0:
+		move.y = 0.0
 	var yaw := snappedf(wrapf(input.yaw, -PI, PI), 0.0001)
 	var pitch := snappedf(input.pitch, 0.0001)
 	var cmd := [_seq, move.x, move.y, yaw, pitch, input.take_buttons()]
@@ -114,10 +117,10 @@ func _settle(ack: int, me: Array, wp: Array) -> void:
 
 ## The slot, what is loaded and what is carried. Timers may differ by nothing that matters for long.
 static func _same_weapon(a: Array, b: Array) -> bool:
-	for i: int in [0, 1, 2, 6, 7]:
+	for i: int in [0, 1, 2, 6, 7, 14, 16]:
 		if a[i] != int(b[i]):
 			return false
-	return absi(a[8] - int(b[8])) < 2 and absi(a[11] - int(b[11])) < 2
+	return absi(a[8] - int(b[8])) < 2 and absi(a[11] - int(b[11])) < 2 and absi(a[13] - int(b[13])) < 4
 
 
 func update_view(delta: float) -> void:
@@ -134,8 +137,8 @@ func _apply(m: PlayerMotor.MotorState, w: Weapon.WeaponState, cmd: Array, live: 
 		move = Vector2.ZERO
 		buttons = 0
 	var fx := PlayerMotor.step(body, m, move, cmd[3], cmd[4], buttons)
-	if Weapon.step(w, buttons, not downed and not m.sliding) and live:
+	if Weapon.use(w, body, m, cmd[3], cmd[4], buttons, not downed) and live:
 		var left := buttons & Config.B_LEFT_SHOULDER != 0
 		var from := Aim.shoulder_point(get_world_3d().direct_space_state, m.pos, cmd[3], left, m.mount)
-		fired.emit(from, Aim.direction(cmd[3], cmd[4]), w.id(), w.power)
+		fired.emit(from, Aim.astray(cmd[3], cmd[4], w.stray), w.id(), w.power)
 	return fx

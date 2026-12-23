@@ -7,6 +7,11 @@ static func direction(yaw: float, pitch: float) -> Vector3:
 	return Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
 
 
+## The same, a little off: `stray` is to the side and up, in radians.
+static func astray(yaw: float, pitch: float, stray: Vector2) -> Vector3:
+	return direction(yaw + stray.x / maxf(cos(pitch), 0.2), pitch + stray.y)
+
+
 ## Riders look and shoot from the saddle.
 static func pivot_height(mount: int) -> float:
 	return Config.PIVOT_HEIGHT + [0.0, 1.9, 1.7][mount]

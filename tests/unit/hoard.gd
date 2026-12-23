@@ -134,10 +134,10 @@ func _run() -> void:
 	_stand(two, _beside(c.pos))
 	var to: Vector3 = c.pos - two.motor.pos
 	two.yaw = atan2(-to.x, -to.z)
-	room.arms._swing(two, 0.0, Weapon.KINDS[5])
+	_swing(two, 5)
 	check(c.cracks == Weapon.KINDS[5].damage, "an axe swung at it counts")
 	two.yaw += PI
-	room.arms._swing(two, 0.0, Weapon.KINDS[5])
+	_swing(two, 5)
 	check(c.cracks == Weapon.KINDS[5].damage, "one swung the other way doesn't")
 	room.arms.burst(c.pos + Vector3.UP, 5.0, 60, 0.0, 0.0, two.id)
 	check(c.state == Hoard.OPEN, "and thunder does the rest")
@@ -308,3 +308,12 @@ func _on_send(_seat: Room.Seat, text: String) -> void:
 	var m: Dictionary = JSON.parse_string(text)
 	if m.t == "find":
 		finds.append(m)
+
+
+## One whole cut, from the first tick of it to the last.
+func _swing(by: Room.Seat, id: int) -> void:
+	var swing := Arms.Swing.new()
+	swing.seat = by
+	swing.kind = Weapon.KINDS[id]
+	swing.from = room.tick
+	room.arms._sweep(swing, true)

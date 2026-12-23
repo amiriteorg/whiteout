@@ -42,6 +42,7 @@ var bot: Bot
 var touch: TouchPad
 var look_travel := 0.0  # manual motion only, independent of aim assist and camera shake
 var look_delta := Vector2.ZERO  # this frame, for aim assist
+var drag := 1.0  # thumbs move the view a little slower while it lies on something hostile
 var pointing := -1.0  # seconds the pointing key has been down, or -1
 var point_at := Vector2.ZERO  # where the mouse has gone since
 var _held := 0
@@ -190,11 +191,11 @@ func _process(delta: float) -> void:
 			stick = left
 		var right := Vector2(Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X), Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y))
 		if right.length() > DEAD_ZONE:
-			look(right * right.length() * 3.2 * delta)
+			look(right * right.length() * 3.2 * drag * delta)
 		_mouse_fire |= (Config.B_FIRE if Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > 0.4 else 0) \
 			| (Config.B_AIM if Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT) > 0.4 else 0)
 	if touch != null:
-		look(touch.take_look() * touch_speed * (0.55 if touch.buttons & Config.B_AIM else 1.0))
+		look(touch.take_look() * touch_speed * drag * (0.55 if touch.buttons & Config.B_AIM else 1.0))
 	move = stick.limit_length()
 
 

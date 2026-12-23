@@ -156,7 +156,7 @@ func _act(a: App, target: String, verb: String, arg := "") -> void:
 	if a.replies.get(req, "missing") != "":
 		var s := room.seats[a.me]
 		var there := room.residents.filter(func(r: Resident) -> bool: return r.key == target).map(func(r: Resident) -> Array: return [r.pos, r.act, r.goal])
-		_fail("seat %d %s %s refused %s: stands at %s, %s" % [a.me, verb, target, a.replies.get(req), s.motor.pos, there])
+		_fail("seat %d %s %s refused %s: stands at %s looking %.2f %.2f, opened %s, %s" % [a.me, verb, target, a.replies.get(req), s.motor.pos, s.yaw, s.pitch, room.opened.keys(), there])
 	else:
 		actions[verb] = true
 

@@ -523,13 +523,16 @@ func _step_seat(seat: Seat) -> void:
 		wish = c[1]
 		var before := seat.motor.pos
 		seat.motor.aid = spells.assist(seat)
+		var falling := seat.motor.plunge
 		var step_fx := PlayerMotor.step(seat.body, seat.motor, c[1] if seat.alive() else Vector2.ZERO, seat.yaw, seat.pitch, seat.buttons)
 		if step_fx & PlayerMotor.FX_AIR_DASH:
 			spells.share_dash(seat)
+		if step_fx & PlayerMotor.FX_PLUNGE:
+			arms.plunged(seat, falling)
 		fx |= step_fx
 		if seat.motor.flying:
 			seat.stats.flown += before.distance_to(seat.motor.pos)
-		if Weapon.step(seat.weapon, seat.buttons, seat.alive() and not seat.motor.sliding):
+		if Weapon.use(seat.weapon, seat.body, seat.motor, seat.yaw, seat.pitch, seat.buttons, seat.alive()):
 			seat.grace_until = 0
 			arms.fire(seat)
 	_free(seat, from, wish)
@@ -1256,12 +1259,20 @@ func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO) -
 		var to := Hostile._flat(from - seat.motor.pos)
 		if to.length() < 0.5 or to.normalized().dot(Vector3.FORWARD.rotated(Vector3.UP, seat.yaw)) > 0.1:
 			var parried := seat.weapon.guard <= Weapon.PARRY_TICKS
-			events.append(["block", seat.id, int(parried)])
 			if parried:
+				events.append(["block", seat.id, 1])
+				seat.weapon.riposte = Weapon.RIPOSTE_TICKS
 				return true
+			if not Weapon.covers(seat.weapon.kind()):
+				return _wound(seat, roundi(amount * 0.8), from, push)
+			events.append(["block", seat.id, 0])
 			seat.motor.breath = maxf(seat.motor.breath - BLOCK_COST, 0.0)
 			amount = roundi(amount * (0.12 if seat.motor.breath > 0.0 else 0.6))
 			push *= 0.4
+	return _wound(seat, amount, from, push)
+
+
+func _wound(seat: Seat, amount: int, from: Vector3, push: Vector3) -> bool:
 	seat.hp = maxi(seat.hp - amount, 0)
 	if push != Vector3.ZERO and seat.motor.mount == PlayerMotor.NO_MOUNT:
 		PlayerMotor.push(seat.motor, push)

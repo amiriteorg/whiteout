@@ -29,6 +29,7 @@ var seat: Room.Seat
 var ears := Ears.new()
 var hand := Held.new()
 var open := Vector3.ZERO
+var dropped := 0
 var checks := 0
 var failures := 0
 
@@ -56,6 +57,7 @@ func _run() -> void:
 		quit(1)
 		return
 	room = client._host.room
+	client.net.status.connect(func(state: NetClient.State, _why: String) -> void: dropped += int(state == NetClient.State.RETRYING))
 	seat = room.seats[0]
 	client.add_child(ears)
 	client.sound = ears
@@ -76,28 +78,36 @@ func _run() -> void:
 func _hits() -> void:
 	for who in Kit.PEOPLE.size():
 		for id: int in Kit.PEOPLE[who].weapons:
-			_become(who)
-			_place()
 			var melee: bool = Weapon.KINDS[id].how == "melee"
-			var h := _foe("sentinel", 1.8 if melee else 8.0)
-			h.hushed_until = 1 << 40
-			while seat.weapon.id() != id:
-				seat.weapon.slot = 1 - seat.weapon.slot
-			await _frames(40)
-			_look(h)
-			await _frames(20)
-			var before := h.hp
-			ears.heard.clear()
-			client.hud._hit = 0.0
+			var h: Hostile
+			var before := 0
 			var marked := false
-			for i in 120:
-				hand.buttons = Config.B_AIM * int(not melee) | (Config.B_FIRE if i < 45 else 0)
-				await _frames(1)
-				marked = marked or client.hud._hit > 0.0
-				if h.hp < before and i > 70:
-					break
-			hand.buttons = 0
-			var hits: int = ears.heard.filter(func(c: String) -> bool: return c in ["hit_stone", "shatter", "bloom"]).size()
+			var hits := 0
+			for again in 3:
+				var lost := dropped
+				_become(who)
+				_place()
+				h = _foe("sentinel", 1.8 if melee else 8.0)
+				h.hushed_until = 1 << 40
+				while seat.weapon.id() != id:
+					seat.weapon.slot = 1 - seat.weapon.slot
+				await _frames(40)
+				_look(h)
+				await _frames(20)
+				before = h.hp
+				ears.heard.clear()
+				client.hud._hit = 0.0
+				marked = false
+				for i in 120:
+					hand.buttons = Config.B_AIM * int(not melee) | (Config.B_FIRE if i < 45 else 0)
+					await _frames(1)
+					marked = marked or client.hud._hit > 0.0
+					if h.hp < before and i > 70:
+						break
+				hand.buttons = 0
+				hits = ears.heard.filter(func(c: String) -> bool: return c in ["hit_stone", "shatter", "bloom"]).size()
+				if dropped == lost:
+					break  # else the host, whose clock is a real one, hung up on a client whose clock runs ahead: that trial says nothing
 			check(h.hp < before and hits > 0 and marked, "%s with %s: %d damage, %d sounds, %s" % [Kit.PEOPLE[who].name, Weapon.KINDS[id].name, before - h.hp, hits, "marked" if marked else "not marked"])
 
 

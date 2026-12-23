@@ -29,6 +29,7 @@ var world: WorldBuilder.World
 var net := NetClient.new()
 var input := InputHub.new()
 var player := LocalPlayer.new()
+var recoil := Recoil.new()
 var rig := CameraRig.new()
 var fx := Fx.new()
 var sky := Atmosphere.new()
@@ -823,7 +824,7 @@ func _on_event(e: Array) -> void:
 			var who := int(e[1])
 			if avatars.has(who):
 				var at: Vector3 = avatars[who].position + Vector3(sin(avatars[who].rotation.y), 1.2, cos(avatars[who].rotation.y)) * Vector3(0.7, 1, 0.7)
-				avatars[who].shot("shield_parry" if e[2] == 1 else "shield_hit")
+				avatars[who].turned(e[2] == 1)
 				battle.break_up(at, [Battle.ICE, Battle.STONE], 6, 4.0, 0.06)
 				fx.ring(at, 1.2 if e[2] == 1 else 0.7, Color(1.0, 0.9, 0.7), 0.25)
 				sound.play("parry" if e[2] == 1 else "block", at, 2.0)
@@ -858,11 +859,14 @@ func _on_event(e: Array) -> void:
 				rig.snap()
 		"npc_down":
 			if int(e[2]) == me:
-				hud.hit_marker(false)
+				hud.hit_marker(false, true)
 			var h: Variant = creatures.hostiles.get(int(e[1]))
 			if h != null:
 				var at: Vector3 = h.avatar.position
-				_cut(at)
+				if e.size() > 6 and int(e[6]) >= 0:
+					sound.play("hit_stone", at, 3.0, 0.75)
+					if int(e[6]) == me:
+						_felt(h, true)
 				fx.puff(at + Vector3.UP, 30, 4.5, 0.42, Color(0.93, 0.93, 1.0), 0.4, 0.5, 1.1)
 				var away := Vector3(e[3], e[4], e[5]) if e.size() > 5 else Vector3.ZERO
 				if h.kind == "drifter":  # nothing in it to break: it comes apart into cloth and cold
@@ -883,14 +887,28 @@ func _on_event(e: Array) -> void:
 				var at := Vector3(e[3], e[4], e[5])
 				battle.chip(at, (at - h.avatar.position).normalized() * Vector3(1, 0.2, 1), int(e[2]))
 				h.avatar.shot("hit")
-				_cut(at)
-				if battle.passes(at):
+				if e.size() > 7 and int(e[7]) >= 0:
+					sound.play("hit_stone", at, 3.0, 0.75)
+					if int(e[7]) == me:
+						hud.hit_marker(int(e[6]) == 1)
+						_felt(h, int(e[6]) == 1)
+				elif battle.passes(at):
 					hud.hit_marker(false)
 		"swing":
-			_swung[int(e[1])] = _server_tick
 			if int(e[1]) != me and avatars.has(int(e[1])):
 				avatars[int(e[1])].swing(int(e[2]))
 				sound.play("swing", _where(int(e[1])), -2.0)
+		"plunged":
+			var at := _where(int(e[1]))
+			fx.ring(at + Vector3.UP * 0.1, e[2], Color(0.93, 0.97, 1.0, 0.8), 0.35)
+			fx.puff(at, 40, 6.5, 0.5, Color(0.95, 0.94, 0.99), 0.35, 0.5, 1.0)
+			battle.break_up(at, [Battle.SNOW, Battle.STONE], 12, 6.0, 0.09, Vector3.UP * 2.0, 5.0)
+			sound.play("stone", at, 5.0, 0.8)
+			if int(e[1]) == me:
+				rig.kick(0.55)
+				_buzz(60)
+			elif at.distance_to(player.view_position) < 14.0:
+				rig.kick(0.2)
 		"chip":
 			battle.break_up(Vector3(e[1], e[2], e[3]), [Battle.STONE, Battle.SNOW], 5, 3.0, 0.06)
 			sound.play("thunk", Vector3(e[1], e[2], e[3]), -2.0, 0.8)
@@ -1277,14 +1295,17 @@ func _on_shot(who: int, end: Vector3, hit: int, id: int) -> void:
 			hud.hit_marker(hit == 3)
 
 
-## A blade or a mace went in: the host doesn't say whose blow it was, but it lands a few ticks after somebody next to it swung.
-func _cut(at: Vector3) -> void:
-	for who: int in _swung:
-		if _server_tick - _swung[who] < 20.0 and _where(who).distance_to(at) < 4.0:
-			sound.play("hit_stone", at, 3.0, 0.75)
-			if who == me:
-				hud.hit_marker(false)
-			return
+## Your own blade went in: both stand still for a moment, and the hand feels it.
+func _felt(h: Dictionary, hard: bool) -> void:
+	rig.kick(0.3 if hard else 0.2)
+	_buzz(30 if hard else 18)
+	if Prefs.on("steady"):
+		return
+	var pause := 0.10 if hard else 0.06
+	if avatars.has(me):
+		avatars[me].catch_for(pause)
+	if h.avatar is Avatar and h.avatar.visible:
+		h.avatar.catch_for(pause)
 
 
 func _weapon_sound(id: int, at: Vector3, power: float, volume: float) -> void:
@@ -1419,20 +1440,23 @@ func _on_local_shot(from: Vector3, dir: Vector3, id: int, power: float) -> void:
 	if kind.kick > 0.3:
 		_buzz(25)
 	_weapon_sound(id, player.view_position + Vector3.UP, power, 0.0)
-	input.pitch = minf(input.pitch + kind.climb, Config.PITCH_MAX)
+	if kind.climb > 0.0:
+		recoil.kick(kind.climb, kind.climb * 0.35 * (1.0 if player.weapon.shots * 5 % 7 > 2 else -1.0))
 	if not avatars.has(me):
 		return
 	var a: Avatar = avatars[me]
-	a.attack(id, (player.weapon.chain + 2) % 3, power)
+	a.attack(id, player.weapon.move, power)
 	var muzzle := a.muzzle_position()
 	match kind.how:
 		"hit":
 			var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * kind.range, Config.LAYER_WORLD))
+			var far: float = minf(from.distance_to(hit.position) if not hit.is_empty() else kind.range, creatures.first_on(from, dir))
 			muzzle = Aim.muzzle(get_world_3d().direct_space_state, from, muzzle)
-			fx.tracer(muzzle, hit.position if not hit.is_empty() else from + dir * kind.range, id == 1)
+			fx.tracer(muzzle, from + dir * far, id == 1)
 			fx.puff(muzzle, 4, 1.2, 0.1, Color(1.0, 0.9, 0.78), 0.2, 0.05, 0.35)
 		"melee":
-			fx.slash(player.view_position + Vector3.UP * 1.15, input.yaw, (player.weapon.chain + 2) % 3)
+			if player.weapon.move <= Weapon.OVERHEAD:
+				fx.slash(player.view_position + Vector3.UP * 1.15, input.yaw, player.weapon.move)
 		_:
 			battle.shoot(from, muzzle, dir, id, power)
 
@@ -1734,7 +1758,6 @@ func _update_avatars(delta: float) -> void:
 			_bleeding(id, a.position, float(states[id][10]), Kit.by_model(a.character))
 
 
-var _swung := {}  # player id -> server tick of their last swing
 
 
 ## Warm breath in the cold: slow when standing, quick after a run.
@@ -1814,7 +1837,16 @@ func _creature_sound(id: int, clip: String, volume: float, reach: float) -> void
 
 func _aim_assist(delta: float) -> void:
 	hud.on_target = false
+	input.drag = 1.0
+	player.at_blade = INF
+	var by := recoil.step(delta, input.yaw, input.pitch)
+	input.yaw = wrapf(input.yaw + by.x, -PI, PI)
+	input.pitch = clampf(input.pitch + by.y, Config.PITCH_MIN, Config.PITCH_MAX)
 	if not input.enabled or player.motor.sliding:
+		return
+	var thumbs := Prefs.on("aim_help") and (input.touch_mode or not Input.get_connected_joypads().is_empty())
+	if player.weapon.kind().how == "melee" and not player.motor.flying:
+		_square_up(delta, thumbs)
 		return
 	var from := rig.camera.global_position
 	var dir := Aim.direction(input.yaw, input.pitch)
@@ -1822,7 +1854,12 @@ func _aim_assist(delta: float) -> void:
 	if target.is_empty():
 		return
 	hud.on_target = target.angle < 0.02 + 0.5 / maxf(target.to.length(), 1.0)
-	if not Prefs.on("aim_help") or not (input.touch_mode or not Input.get_connected_joypads().is_empty()) or not input.aiming():
+	if thumbs and hud.on_target:
+		input.drag = 0.6
+	if not thumbs or not input.aiming():
+		return
+	# Whoever is on their way off it is let go.
+	if -input.look_delta.x * angle_difference(input.yaw, atan2(-target.to.x, -target.to.z)) < 0.0 and absf(input.look_delta.x) > 0.6 * delta:
 		return
 	# Thumbs get a gentle pull toward the target. A mouse never does.
 	var goal_yaw := atan2(-target.to.x, -target.to.z)
@@ -1830,6 +1867,17 @@ func _aim_assist(delta: float) -> void:
 	var pull := 1.0 - exp(-4.5 * delta)
 	input.yaw = lerp_angle(input.yaw, goal_yaw, pull)
 	input.pitch = lerpf(input.pitch, goal_pitch, pull)
+
+
+## With a blade in hand: who it would meet, and, for thumbs, a turn towards them as it comes round.
+func _square_up(delta: float, thumbs: bool) -> void:
+	var near := creatures.beside(player.view_position, input.yaw, 4.2, 1.05)
+	if near.is_empty():
+		return
+	player.at_blade = near.away
+	hud.on_target = near.away < player.weapon.kind().range + 0.4
+	if thumbs and player.weapon.since < 14 and player.weapon.cooldown > 0:
+		input.yaw = lerp_angle(input.yaw, near.yaw, 1.0 - exp(-11.0 * delta))
 
 
 func _update_hud() -> void:

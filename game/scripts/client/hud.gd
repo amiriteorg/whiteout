@@ -88,6 +88,8 @@ var _told := Rect2()  # where the objective stands now, so that a tag or a line 
 var _last_team_hint := ""
 var _blows: Array[Array] = []  # [where it came from, seconds left]
 var _spread := 0.0
+var _hit_last := false
+var _hit_long := 0.22
 var _prompt_box := Rect2()
 var _red: GradientTexture2D
 
@@ -189,9 +191,14 @@ func _ready() -> void:
 	_red.height = 128
 
 
-func hit_marker(heavy: bool) -> void:
-	_hit = 0.22
+## `heavy`: a head, or a blow after a parry. `last`: it went down.
+func hit_marker(heavy: bool, last := false) -> void:
+	if _hit_last and _hit > 0.0 and not last:
+		return
+	_hit = 0.4 if last else 0.22
+	_hit_long = _hit
 	_hit_heavy = heavy
+	_hit_last = last
 
 
 func hurt(from := Vector3.INF) -> void:
@@ -561,7 +568,7 @@ func _vitals() -> void:
 	if arms > 0.0:
 		var box := Rect2(x, y - 17, ammo_w, 34)
 		draw_style_box(Look.plate(Color(Look.INK, 0.62 * arms), 17, Color(Look.IVORY, 0.3 * arms)), box)
-		var icon: StringName = [&"bullets", &"bullets", &"arrow", &"arrow", &"orb", &"axe", &"mace"][weapon.id()]
+		var icon: StringName = [&"bullets", &"bullets", &"arrow", &"arrow", &"orb", &"axe", &"mace", &"sword"][weapon.id()]
 		Icons.draw(self, icon, Vector2(x + 22, y), 9, Color(Look.IVORY, arms))
 		if weapon.reload > 0:
 			draw_arc(Vector2(x + 66, y), 9, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - float(weapon.reload) / maxf(kind.reload, 1.0)), 32, Color(Look.AMBER, arms), 3.0, true)
@@ -697,7 +704,10 @@ func _reticle(c: Vector2) -> void:
 	draw_circle(c, 1.9, Color(colour, 0.95))
 	if armed > 0.0:
 		var a := armed * (1.0 if aiming else 0.6)
-		var gap := 7.0 + _spread * 9.0 + (0.0 if aiming else 4.0)
+		# As wide as the next shot may stray, and a jump for the one that just went.
+		var camera := get_viewport().get_camera_3d()
+		var stray := tan(weapon.wander(aiming)) / tan(deg_to_rad(camera.fov * 0.5)) * size.y * 0.5 if camera != null else 0.0
+		var gap := 7.0 + _spread * 5.0 + maxf(stray - 5.0, 0.0) + (0.0 if aiming else 4.0)
 		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 			draw_line(c + d * gap, c + d * (gap + 8.0), Color(Look.INK, a * 0.7), 5.0, true)
 			draw_line(c + d * gap, c + d * (gap + 8.0), Color(colour, a), 2.0, true)
@@ -706,9 +716,10 @@ func _reticle(c: Vector2) -> void:
 		draw_arc(c, 21.0, -PI * 0.5, -PI * 0.5 + TAU * drawn, 40, Color(Look.INK, 0.6), 6.0, true)
 		draw_arc(c, 21.0, -PI * 0.5, -PI * 0.5 + TAU * drawn, 40, Look.AMBER if drawn >= 1.0 else Look.IVORY, 3.0, true)
 	if _hit > 0.0:
-		var h := Look.AMBER.lightened(0.2) if _hit_heavy else Look.IVORY
+		var h := Color("ff8a70") if _hit_last else (Look.AMBER.lightened(0.2) if _hit_heavy else Look.IVORY)
+		var out := 5.0 * (1.0 - _hit / _hit_long) if _hit_last else 0.0
 		for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-			draw_line(c + d * 9.0, c + d * (19.0 if _hit_heavy else 16.0), Color(h, _hit / 0.22), 2.5, true)
+			draw_line(c + d * (9.0 + out), c + d * ((20.0 if _hit_heavy or _hit_last else 16.0) + out), Color(h, _hit / _hit_long), 3.5 if _hit_last else 2.5, true)
 
 
 ## Round the crosshair: a solid crimson arc for where a blow came from, an amber arrowhead for one that is on its way.

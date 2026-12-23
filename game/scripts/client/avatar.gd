@@ -13,10 +13,10 @@ const STATES := ["loco", "idle", "idle_look", "jump", "double_jump", "fall", "sl
 	"revive", "victory", "land_hard", "ride", "ride_fast", "cast_hold", "mount", "mantle", "slam", "stagger", "knockdown", "crouch", "lunge", "cut_b", "fan", "ground_slam", "horn", "sidestep", "stalk",
 	"chase", "search", "listen", "wake", "cut_a", "get_up", "sidestep_l", "sidestep_r"]
 ## What the arms hold ready, by weapon, and what they do once. All of it runs through one blend each, whichever clip is picked.
-const HOLDS := ["aim_idle", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready", "shield_up", "bow_draw", "staff_charge", "lantern"]
+const HOLDS := ["aim_idle", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready", "shield_up", "bow_draw", "staff_charge", "lantern", "sword_ready", "sword_guard"]
 const ACTS := ["fire", "reload", "interact", "cast", "veil", "bow_loose", "crossbow_fire", "crossbow_reload", "staff_bolt", "staff_orb", "axe_a", "axe_b", "axe_c", "shield_hit",
-	"shield_parry", "slam", "call", "plant"]
-const QUICK := ["fire", "bow_loose", "crossbow_fire", "staff_bolt", "axe_a", "axe_b", "axe_c", "shield_hit", "shield_parry"]
+	"shield_parry", "slam", "call", "plant", "shield_bash", "plunge", "sword_a", "sword_b", "sword_c", "sword_thrust", "sword_parry"]
+const QUICK := ["fire", "bow_loose", "crossbow_fire", "staff_bolt", "axe_a", "axe_b", "axe_c", "shield_hit", "shield_parry", "shield_bash", "sword_a", "sword_b", "sword_c", "sword_thrust", "sword_parry"]
 const UPPER := ["spine", "chest", "neck", "head", "shoulder_l", "shoulder_r", "upper_arm_l", "upper_arm_r", "lower_arm_l", "lower_arm_r", "hand_l", "hand_r",
 	"hand_socket_r", "hand_socket_l", "finger_l_1", "finger_l_2", "finger_r_1", "finger_r_2", "upper_arm_twist_l", "lower_arm_twist_l", "upper_arm_twist_r", "lower_arm_twist_r"]
 const INSTEAD := {"idle_free": "idle", "walk_free": "walk", "run_free": "run", "sprint_free": "sprint", "jump": "fall", "double_jump": "fall", "glide": "fall", "ride": "sit", "ride_fast": "ride", "cast_hold": "aim_idle", "cast": "interact",
@@ -25,7 +25,9 @@ const INSTEAD := {"idle_free": "idle", "walk_free": "walk", "run_free": "run", "
 	"axe_ready": "aim_idle", "shield_up": "aim_idle", "bow_draw": "bow_aim", "staff_charge": "staff_aim", "lantern": "aim_idle", "bow_loose": "fire", "crossbow_fire": "fire",
 	"crossbow_reload": "reload", "staff_bolt": "fire", "staff_orb": "cast", "axe_a": "interact", "axe_b": "interact", "axe_c": "interact", "shield_hit": "hit", "shield_parry": "hit",
 	"call": "interact", "plant": "interact", "glide_l": "glide", "glide_r": "glide", "glide_dive": "glide", "glide_flare": "glide",
-	"stalk": "walk", "chase": "run", "search": "idle_look", "listen": "idle", "wake": "idle", "cut_a": "strike", "get_up": "idle", "sidestep_l": "strafe_l", "sidestep_r": "strafe_r"}
+	"stalk": "walk", "chase": "run", "search": "idle_look", "listen": "idle", "wake": "idle", "cut_a": "strike", "get_up": "idle", "sidestep_l": "strafe_l", "sidestep_r": "strafe_r",
+	"sword_ready": "axe_ready", "sword_guard": "shield_up", "shield_bash": "shield_parry", "plunge": "axe_c", "sword_a": "axe_a", "sword_b": "axe_b", "sword_c": "axe_c", "sword_thrust": "axe_c",
+	"sword_parry": "shield_parry"}
 ## A weapon nobody uses goes on the back after this many seconds, and both arms are free to swing.
 const KEEP_OUT := 4.0
 const RISING := 0.6  # seconds to get up from being down
@@ -68,6 +70,7 @@ var _holding := ""
 var muzzle := Vector3.ZERO
 var state := ""
 var frozen := false
+var _caught := 0.0  # seconds left of standing in the moment of a blow
 var _stood := 0.0  # seconds it has been frozen and far away
 var speaking := 0.0  # seconds of words left, for whoever says something without standing still for it
 var _pivot := Node3D.new()
@@ -554,9 +557,9 @@ func drive(delta: float, m: Dictionary) -> void:
 	play_state(next)
 
 	var kind: Dictionary = Weapon.KINDS[m.weapon]
-	var hold: String = {"draw": "staff_aim" if kind.get("shaft") == "frost" else "bow_aim", "bolt": "crossbow_aim", "melee": "axe_ready"}.get(kind.how, "aim_idle")
+	var hold: String = {"draw": "staff_aim" if kind.get("shaft") == "frost" else "bow_aim", "bolt": "crossbow_aim", "melee": "axe_ready" if Weapon.covers(kind) else "sword_ready"}.get(kind.how, "aim_idle")
 	if m.guard:
-		hold = "shield_up"
+		hold = "shield_up" if Weapon.covers(kind) else "sword_guard"
 	elif m.drawn > 0.02 and has.has("bow_draw"):
 		hold = "bow_draw" if hold == "bow_aim" else "staff_charge"
 	if hold != _holding:
@@ -758,7 +761,13 @@ func shot(which: String) -> void:
 	tree.set("parameters/%s/request" % which, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
-## What the arms do when weapon `id` goes off; `step` is which swing of a chain, `power` how far it was drawn.
+## A blow that was met: with the shield, or with a blade that has none beside it.
+func turned(in_time: bool) -> void:
+	var bare: bool = _held >= 0 and Weapon.KINDS[_held].how == "melee" and not Weapon.covers(Weapon.KINDS[_held])
+	shot(("sword_parry" if bare else "shield_parry") if in_time else "shield_hit")
+
+
+## What the arms do when weapon `id` goes off; `step` is which of Weapon.BLOWS, `power` how far it was drawn.
 func attack(id: int, step := 0, power := 1.0) -> void:
 	_at_hand()
 	var kind: Dictionary = Weapon.KINDS[id]
@@ -768,7 +777,8 @@ func attack(id: int, step := 0, power := 1.0) -> void:
 		"bolt":
 			shot("crossbow_fire")
 		"melee":
-			shot(["axe_a", "axe_b", "axe_c"][step])
+			var clip: String = Weapon.BLOWS[step].clip
+			shot({"bash": "shield_bash", "thrust": "sword_thrust", "plunge": "plunge"}.get(clip, ("axe_" if Weapon.covers(kind) else "sword_") + clip))
 		_:
 			shot("fire")
 
@@ -824,9 +834,22 @@ func hand_position() -> Vector3:
 func freeze(on: bool) -> void:
 	if on != frozen:
 		frozen = on
-		tree.active = not on
+		tree.active = not on and _caught <= 0.0
 		_stood = 0.0
 		skeleton.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## The moment a blow lands everything about it stops, for as long as an eye needs to see it.
+func catch_for(seconds: float) -> void:
+	_caught = maxf(_caught, seconds)
+	tree.active = false
+
+
+func _process(delta: float) -> void:
+	if _caught > 0.0:
+		_caught -= delta
+		if _caught <= 0.0:
+			tree.active = not frozen
 
 
 ## A statue out of the wind's sight has nothing left to move: its bones rest too, once they have found the ground.

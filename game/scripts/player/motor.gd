@@ -77,6 +77,11 @@ const AIR_JUMP_SPEED := 7.4
 const DASH_SPEED := 19.0
 const DASH_TICKS := 11
 const DASH_COOLDOWN := 34
+const LUNGE_SPEED := 7.0  # a step into a blow, for whoever leans on the stick
+const LUNGE_TICKS := 13
+const PLUNGE_SPEED := 27.0  # out of the air with a blade first
+const PLUNGE_HEIGHT := 2.3  # from at least this far up
+const PLUNGE_LONGEST := 240  # ticks
 const TAILWIND_TICKS := 18
 const TAILWIND_SPEED := 6.0
 
@@ -115,6 +120,7 @@ const FX_SPELL_B := 512
 const FX_LEDGE := 1024
 const FX_DISMOUNT := 2048
 const FX_AIR_DASH := 4096  # only a paid dash with wings open can pass speed to friends
+const FX_PLUNGE := 8192  # came down blade first
 
 ## Columns of rising air: [centre at the base, radius, height]. Set once by the world builder on both sides.
 static var updrafts: Array[Array] = []
@@ -154,6 +160,8 @@ class MotorState:
 	var flap := 0  # ticks left of a wing beat
 	var charms := 0  # relics carried, as Kit.RELICS counts them
 	var stun := 0  # ticks of being thrown about: hardly any grip or steering
+	var lunge := 0  # ticks left of a step into a blow
+	var plunge := 0  # ticks since diving at the ground, blade first
 
 	func wing_flags() -> int:
 		return skim | int(flaring) << 4
@@ -165,7 +173,7 @@ class MotorState:
 			snappedf(facing, 0.0001),
 			int(grounded) | int(on_ice) << 1 | int(sliding) << 2 | int(flying) << 3 | int(windrun) << 4 | int(can_shorten) << 5 | wing_flags() << 6,
 			coyote, jump_buffer, held, snappedf(breath, 0.001), air_jumps, dash, snappedf(lift, 0.0001), mount, cast,
-			who, snappedf(turn, 0.0001), snappedf(tip, 0.0001), flap, stun, charms, slide_buffer, aid, tailwind,
+			who, snappedf(turn, 0.0001), snappedf(tip, 0.0001), flap, stun, charms, slide_buffer, aid, tailwind, lunge, plunge,
 		]
 
 	static func unpack(a: Array) -> MotorState:
@@ -200,6 +208,8 @@ class MotorState:
 		s.slide_buffer = int(a[23]) if a.size() > 23 else 0
 		s.aid = int(a[24]) as Aid if a.size() > 24 else Aid.NONE
 		s.tailwind = int(a[25]) if a.size() > 25 else 0
+		s.lunge = int(a[26]) if a.size() > 26 else 0
+		s.plunge = int(a[27]) if a.size() > 27 else 0
 		# The wire carries decimals. Restore the exact same Vector3 rounding as the
 		# live tick, or a single float bit can change the next contact on a seam.
 		s.settle()
@@ -222,7 +232,7 @@ class MotorState:
 	func differs(o: MotorState) -> bool:
 		return pos.distance_squared_to(o.pos) > 0.0004 or vel.distance_squared_to(o.vel) > 0.01 \
 			or sliding != o.sliding or grounded != o.grounded or flying != o.flying or dash != o.dash or mount != o.mount \
-			or aid != o.aid or tailwind != o.tailwind or absf(breath - o.breath) > 0.5
+			or aid != o.aid or tailwind != o.tailwind or lunge != o.lunge or plunge != o.plunge or absf(breath - o.breath) > 0.5
 
 
 # A second, slightly smaller capsule ignores ordinary surface contact. Its geometry never changes.
@@ -281,6 +291,7 @@ static func _advance(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: f
 		s.dash += 1
 	s.cast = maxi(s.cast - 1, 0)
 	s.stun = maxi(s.stun - 1, 0)
+	s.lunge = maxi(s.lunge - 1, 0)
 	if s.grounded:
 		s.air_jumps = Kit.of(s.who, "air_jumps")
 	if not s.windrun:
@@ -300,6 +311,8 @@ static func _advance(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: f
 				s.flying = false
 				s.dash = FROSTLINE_TICKS
 				s.vel = (wish.normalized() if wish.length_squared() > 0.04 else Vector3.FORWARD.rotated(Vector3.UP, yaw)) * FROSTLINE_SPEED
+	if s.plunge > 0:
+		return fx | _plunge(body, s)
 	if s.mount != NO_MOUNT:
 		s.can_shorten = false
 		s.slide_buffer = 0
@@ -412,6 +425,40 @@ static func _advance(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: f
 		target_facing = atan2(flat_vel.x, flat_vel.z)
 	s.facing = rotate_toward(s.facing, target_facing, TURN_RATE * Config.DT)
 	return fx
+
+
+## High enough over the ground, on nobody's back, to dive at it.
+static func aloft(body: CharacterBody3D, s: MotorState) -> bool:
+	return not s.grounded and s.mount == NO_MOUNT and s.plunge == 0 and body.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+		s.pos + Vector3.UP * 0.5, s.pos + Vector3.DOWN * PLUNGE_HEIGHT, Config.LAYER_WORLD)).is_empty()
+
+
+## What a blow does to the feet: a step into it, or everything into coming down.
+static func throw_into(s: MotorState, move: int, yaw: float, pitch: float) -> void:
+	if move == Weapon.PLUNGE:
+		s.flying = false
+		s.lift = 0.0
+		s.windrun = false
+		s.can_shorten = false
+		s.plunge = 1
+		s.dash = mini(s.dash, 0)
+		s.vel = Aim.direction(yaw, clampf(pitch, -1.35, -0.5)) * PLUNGE_SPEED
+	elif s.grounded and s.mount == NO_MOUNT:
+		s.lunge = LUNGE_TICKS + (4 if move in [Weapon.OVERHEAD, Weapon.THRUST] else 0)
+
+
+static func _plunge(body: CharacterBody3D, s: MotorState) -> int:
+	var before := s.pos
+	s.plunge += 1
+	s.jump_buffer = 0
+	_move(body, s, false)
+	if s.grounded:
+		s.plunge = 0
+		s.vel = Vector3(s.vel.x, 0.0, s.vel.z).limit_length(WALK)
+		return FX_PLUNGE | FX_LAND_HARD
+	if s.plunge > PLUNGE_LONGEST or s.stun > 0 or s.pos.distance_to(before) < 0.05:
+		s.plunge = 0  # caught on something: an ordinary fall from here
+	return 0
 
 
 static func _landing_soon(body: CharacterBody3D, s: MotorState) -> bool:
@@ -720,6 +767,8 @@ static func _walk(body: CharacterBody3D, s: MotorState, wish: Vector3, stick: fl
 		if s.grounded and stick > 0.1:
 			var normal := _floor_probe(body, s)
 			top *= clampf(1.0 + (normal.x * wish.x + normal.z * wish.z) * SLOPE_PACE / maxf(stick, 0.1), 0.72, 1.25)
+		if s.lunge > 0 and s.grounded and stick > 0.3:
+			top = maxf(top, LUNGE_SPEED)
 		flat = _run(s, flat, wish, top)
 	s.vel.x = flat.x
 	s.vel.z = flat.z
