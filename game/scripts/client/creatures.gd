@@ -44,7 +44,18 @@ var _heeds_for := 0.0
 var _heeds_at := Vector3.ZERO
 var hostiles := {}  # id -> {kind, track, avatar, state, hp}
 var animals := {}  # id -> {kind, track, node, anim, clip}
-var _material: Material
+static var _hide: ShaderMaterial
+
+
+## What beasts and Still Ones are painted with. A material of their own, so that the blood on them can be switched off (see `drain`).
+static func hide_of() -> ShaderMaterial:
+	if _hide == null:
+		_hide = (load("res://assets/materials/character.tres") as ShaderMaterial).duplicate()
+	return _hide
+
+
+static func drain(on: bool) -> void:
+	hide_of().set_shader_parameter("drained", float(on))
 
 
 func reset(hostile_list: Array, fauna: Array) -> void:
@@ -54,10 +65,10 @@ func reset(hostile_list: Array, fauna: Array) -> void:
 		a.node.queue_free()
 	hostiles.clear()
 	animals.clear()
-	_material = load("res://assets/materials/character.tres")
 	for h: Array in hostile_list:
 		var avatar: Avatar = Titan.rise(h[1]) if h[1] in ["first", "drifter"] else Avatar.create(h[1], false)
 		avatar.visible = false
+		avatar.wear(hide_of())
 		add_child(avatar)
 		hostiles[int(h[0])] = {"kind": h[1], "track": Track.new(), "avatar": avatar, "state": -1, "hp": 100.0, "fade": 0.0, "clock": 0.0}
 	for f: Array in fauna:
@@ -72,7 +83,7 @@ func _add_animal(id: int, kind: String) -> void:
 	add_child(node)
 	node.visible = false
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = _material
+		mesh.material_override = hide_of()
 	var anim: AnimationPlayer = node.find_children("*", "AnimationPlayer", true, false)[0]
 	for clip in anim.get_animation_list():
 		anim.get_animation(clip).loop_mode = Animation.LOOP_NONE if String(clip) in ONCE else Animation.LOOP_LINEAR

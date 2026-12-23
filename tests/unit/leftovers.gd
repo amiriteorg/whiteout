@@ -71,6 +71,18 @@ func _blood() -> void:
 	battle.drip(Vector3.ZERO)
 	battle.shatter(Vector3.ZERO, Vector3.FORWARD, false)
 	check(battle._bloody.count(1) == 0, "and no more comes")
+	creatures.reset([[1, "sentinel"], [2, "warden"], [3, "first"]], [[4, "wolf"]])
+	var red := 0
+	var painted := 0
+	for who: Node in [creatures.hostiles[1].avatar, creatures.hostiles[2].avatar, creatures.hostiles[3].avatar, creatures.animals[4].node]:
+		for mesh: MeshInstance3D in who.find_children("*", "MeshInstance3D", true, false):
+			if mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				painted += 1
+				red += int((mesh.material_override as ShaderMaterial).get_shader_parameter("drained") != 1.0)
+	check(painted > 3 and red == 0, "nor is there any painted on those one fights (%d of %d parts still red)" % [red, painted])
+	battle.blood = 2
+	check(Creatures.hide_of().get_shader_parameter("drained") == 0.0, "switched on again, it is back on them")
+	battle.blood = 0
 
 
 func _new_game() -> void:

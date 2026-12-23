@@ -58,6 +58,7 @@ func _stand(line: Dictionary) -> void:
 		if at == Vector3.INF:
 			continue
 		var a := Avatar.create("sentinel" if i % 4 else "warden", false)
+		a.wear(Creatures.hide_of())
 		add_child(a)
 		a.position = at
 		a.rotation.y = line.yaw

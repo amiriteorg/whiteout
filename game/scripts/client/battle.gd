@@ -21,6 +21,7 @@ var blood := 2:  # 2 full, 1 less, 0 none: dark ice and powder instead
 		if value == 0 and blood > 0 and _stains != null:
 			_wash()
 		blood = value
+		Creatures.drain(value == 0)
 var fx: Fx
 var sound: Sound
 var creatures: Creatures
