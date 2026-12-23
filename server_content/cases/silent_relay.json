@@ -101,7 +101,8 @@
   },
   "endings": {
     "solved": {"title": "The relay falls silent", "text": "You came down the far side with the spool in your pack. Behind you the hum stopped. On the lake, one by one, they stood still again."},
-    "unsolved": {"title": "Nobody was ever charged", "text": "You got out. In spring they found Aksel's tracks preserved in the ice, and a ring of others around them. The relay keeper's post has been filled again. She came with excellent references."}
+    "unsolved": {"title": "Nobody was ever charged", "text": "You got out. In spring they found Aksel's tracks preserved in the ice, and a ring of others around them. The relay keeper's post has been filled again. She came with excellent references."},
+    "lost": {"title": "The seventh flame is out", "text": "There is no light at the lodge now. By morning the snow has closed the path to the door, and there are new figures standing on the lake. They face the relay. They are listening."}
   },
   "chain": ["Aksel was going to the relay to meet Mira, alone, at nine.", "She had sold the winter's fuel and medicine and altered the manifest.", "She said she left at six. Her key sent the tone at 21:14.", "The recording has her voice over the tone while he begs her to stop.", "Ivar was with his dog, Runa was at the gatehouse, and Soren was counting flour."],
   "personal": [

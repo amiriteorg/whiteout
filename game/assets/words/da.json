@@ -21,8 +21,8 @@
 "Too far away": "For langt væk", "Your eyes need a moment": "Dine øjne skal hvile lidt", "%d of %d agree": "%d af %d er enige", "The party isn't convinced": "Holdet er ikke overbevist",
 "There is no room with that code.": "Der er intet rum med den kode.", "You to %s": "Du til %s",
 "N": "N", "NE": "NØ", "E": "Ø", "SE": "SØ", "S": "S", "SW": "SV", "W": "V", "NW": "NV",
-"%s is %d m away. Without help you wake at the last shelter in %d.": "%s er %d m væk. Uden hjælp vågner du ved det sidste ly om %d.", "You're down": "Du er faldet",
-"You wake at the last shelter in %d.": "Du vågner ved det sidste ly om %d.", "Look here": "Se her", "Gather here": "Saml her", "Danger": "Fare", "%d m up": "%d m oppe", "Watching %s. ": "Du ser %s. ",
+"%s is %d m away. Without help the cold takes you in %d, and a flame goes out.": "%s er %d m væk. Uden hjælp tager kulden dig om %d, og en flamme går ud.", "You're down": "Du er faldet",
+"In %d the cold takes you, and a flame goes out.": "Om %d tager kulden dig, og en flamme går ud.", "Look here": "Se her", "Gather here": "Saml her", "Danger": "Fare", "%d m up": "%d m oppe", "Watching %s. ": "Du ser %s. ",
 "Tap to look at someone else": "Tryk for at se en anden", "Fire to look at someone else": "Skyd for at se en anden", "needs help": "har brug for hjælp", "Badly hurt": "Hårdt såret", "ready": "klar",
 "Gate opens in %d": "Porten åbner om %d",
 "Map": "Kort", "Mountain pass": "Bjergpasset", "Relay station": "Relæstationen", "Ruined arch": "Faldefærdig bue", "Old camp": "Gammel lejr", "The lake": "Søen", "Standing stones": "Stensætning",
@@ -107,5 +107,15 @@
 "In the chest": "I kisten",
 "Leave it": "Lad den ligge",
 "%s carries the %s now": "%s bærer nu: %s",
-"Orm": "Orm"
+"Orm": "Orm",
+  "The cold took you. A flame goes out": "Kulden tog dig. En flamme går ud",
+  "The cold took %s. A flame goes out": "Kulden tog %s. En flamme går ud",
+  "You were left in the ice. A flame goes out": "Du blev ladt tilbage i isen. En flamme går ud",
+  "%s was left in the ice. A flame goes out": "%s blev ladt tilbage i isen. En flamme går ud",
+  "A chest stands open. A flame is lit again": "En kiste står åben. En flamme er tændt igen",
+  "The signs are read. A flame is lit again": "Tegnene er læst. En flamme er tændt igen",
+  "What put the seven out": "Det slukkede de syv",
+  "The cold took %s": "Kulden tog %s",
+  "%s was left in the ice": "%s blev ladt tilbage i isen",
+  "Help up whoever falls, and leave nobody in the ice. A sealed chest, or a friend freed by the signs, lights a flame again.": "Hjælp den op, der falder, og lad ingen blive i isen. En forseglet kiste, eller en ven befriet af tegnene, tænder en flamme igen."
 }

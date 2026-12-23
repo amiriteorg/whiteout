@@ -13,6 +13,9 @@ This overrides 01, 04, 04c and 09 where they differ. What it changes:
 2. **Every lock has three ways**: the way it was meant to be opened (found by looking), somebody's talent, and force. Force always works and is always heard.
 3. **Something hunts the party**, not single players: it wants them apart. It is never just another enemy to shoot.
 4. **The campaign can be lost.** Seven flames in the lodge. What costs one, and what lights one again, is told plainly.
+   Built (`server/seven.gd`, `client/flames.gd`): seven lanterns along the lodge's porch. Somebody left lying until the cold has them costs one; so does
+   leaving somebody in the Gaunt's ring for two and a half minutes. A sealed chest lights one, and so does freeing a friend by the signs. The seventh ends
+   the night for everybody at once, so nobody waits; the last page says what put them out and nothing about the case.
 5. **Nobody sits out.** Whoever is taken goes on playing where they were taken to, and the way out needs both sides.
 6. **30 minutes for a party that goes straight for it, two hours for one that looks into everything.**
 7. **Blood and what was done are shown**, in the low-poly manner of `04c-dark-side.md`: stylised, never a realistic body, and it can be turned off.

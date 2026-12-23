@@ -350,6 +350,7 @@ func act(seat: Room.Seat, target: String, action: String) -> String:
 		ring.got += 1
 		room.events.append(["sign", i, ring.got, 1])
 		if ring.got == SIGNS:
+			room.seven.light("signs", seat)
 			_free("signs")
 		return ""
 	ring.got = 0

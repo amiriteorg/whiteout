@@ -110,6 +110,34 @@ func _run() -> void:
 		room._act(seat, "chest_2", "take", "stone_eye")
 		seat.relics.append_array(["owl_feather", "compass"])
 		client._carry(["owl_feather", "compass"]))
+	# The seven flames: all of them, one going out, the words over somebody who is down, and the night lost.
+	await _scene("seven", 1.0, func() -> void:
+		client.screens.close()
+		client.sky.change("dusk", true)
+		_lodge_front(9.0))
+	await _scene("seven_far", 1.0, func() -> void:
+		client.sky.change("night", true)
+		_lodge_front(17.0))
+	await _scene("seven_out", 1.1, func() -> void:
+		client.sky.change("dusk", true)
+		_lodge_front(7.0)
+		await _wait(0.5)
+		for i in 3:
+			room.seven.lose("snow", seat))
+	await _scene("seven_down", 1.0, func() -> void:
+		_lodge_front(9.0)
+		await _wait(0.3)
+		room._hurt(seat, 999))
+	await _scene("seven_lost", 1.6, func() -> void:
+		_lodge_front(9.0)
+		room.seven.out.append(["ice", 1, "Boden"])
+		while room.seven.lit > 0:
+			room.seven.lose("snow", seat))
+	await _scene("seven_again", 1.5, func() -> void:
+		client.screens.close()
+		room._act(seat, "self", "again", "")
+		await _wait(0.5)
+		_lodge_front(9.0))
 	# Orm: his light from far off, and close by.
 	await _scene("orm_far", 1.0, func() -> void:
 		client.screens.close()
@@ -1161,6 +1189,13 @@ func _look_at(target: Vector3, distance: float, from_yaw: float) -> void:
 	_place(ground if ground != Vector3.INF else at, 0.0)
 	var to := target - seat.motor.pos
 	client.input.yaw = atan2(-to.x, -to.z)
+
+
+func _lodge_front(far: float) -> void:
+	var lodge: Node3D = client.world.root.get_node("lodge")
+	var out := lodge.transform.basis.z.normalized()
+	_look_at(lodge.transform * Vector3(0, 0, 6.2), far, atan2(out.x, out.z) + 0.18)
+	client.input.pitch = 0.04
 
 
 func _near_enemy(kind: String, distance: float) -> void:

@@ -62,7 +62,12 @@ var _progress_seen := 0.0
 var _hit := 0.0
 var _hit_heavy := false
 var _hurt := 0.0
+const FLAME_FOR := 7.0
 var _objective_age := 0.0
+var flames := Flames.ALL
+var _flame_was := Flames.ALL
+var _flame_words := ""
+var _flame_left := 0.0
 var _fight := 0.0
 var _breath_seen := 0.0
 var _hp_seen := 0.0
@@ -144,6 +149,14 @@ func toast(text: String, seconds := 4.0) -> void:
 		_toasts.pop_front()
 
 
+## How many of the seven burn now, and what changed it.
+func flame(now: int, words: String) -> void:
+	_flame_was = flames
+	flames = now
+	_flame_words = words
+	_flame_left = FLAME_FOR
+
+
 func corner(i: int) -> Vector2:
 	return Vector2(size.x - 46 - i * 62 - inset.z, 44 + inset.y)
 
@@ -186,6 +199,7 @@ func _process(delta: float) -> void:
 			clue_marks.erase(c)
 	_spread = maxf(_spread - delta * 5.0, 0.0)
 	_objective_age += delta
+	_flame_left = maxf(_flame_left - delta, 0.0)
 	_banner_age += delta
 	relics_seen = maxf(relics_seen - delta, 0.0)
 	_caption_left = maxf(_caption_left - delta, 0.0)
@@ -535,18 +549,29 @@ func _turn(camera: Camera3D, to: Vector3) -> float:
 # --- words --------------------------------------------------------------------------------------------------------
 
 func _down(middle: Vector2) -> void:
-	_band(middle + Vector2(0, -34), 760, 130, 1.0)
+	_band(middle + Vector2(0, -52), 760, 176, 1.0)
+	if _flame_left <= 0.0:
+		_row_of_flames(middle + Vector2(0, -112), 11.0, 1.0)
 	_centred(middle + Vector2(0, -48), tr("You're down"), Look.serif, 44, Look.IVORY)
 	var near := {}
 	for m in mates:
 		if not m.down and (near.is_empty() or eye.distance_to(m.at) < eye.distance_to(near.at)):
 			near = m
-	var words := tr("You wake at the last shelter in %d.") % ceili(downed_for)
+	var words := tr("In %d the cold takes you, and a flame goes out.") % ceili(downed_for)
 	if not near.is_empty():
-		words = tr("%s is %d m away. Without help you wake at the last shelter in %d.") % [near.name, int(eye.distance_to(near.at)), ceili(downed_for)]
+		words = tr("%s is %d m away. Without help the cold takes you in %d, and a flame goes out.") % [near.name, int(eye.distance_to(near.at)), ceili(downed_for)]
 	_centred(middle + Vector2(0, -12), words, Look.sans, 17, Look.IVORY)
 	if not near.is_empty():
 		_centred(middle + Vector2(0, 16), (tr("Watching %s. ") % watching if watching != "" else "") + tr("Tap to look at someone else" if touch else "Fire to look at someone else"), Look.sans, 14, Color(Look.IVORY, 0.85))
+
+
+## All seven in a row, the burning ones first. One that has just changed swells and settles.
+func _row_of_flames(c: Vector2, r: float, a: float) -> void:
+	for i in Flames.ALL:
+		var burns := i < flames
+		var fresh := i >= mini(flames, _flame_was) and i < maxi(flames, _flame_was) and _flame_left > 0.0
+		var k := 1.0 + (0.5 * exp(-(FLAME_FOR - _flame_left) * 2.2) if fresh and not Prefs.on("steady") else 0.0)
+		Icons.flame(self, c + Vector2((i - (Flames.ALL - 1) * 0.5) * r * 2.6, 0), r * k, a, burns)
 
 
 ## What glows inside the ring. Only the one in there sees it, and it is no use to them alone.
@@ -604,6 +629,12 @@ func _words() -> void:
 		y = maxf(y, 176.0 + inset.y + 98.0)
 	if downed_for > 0.0:  # never across the words that say how long it takes
 		y = maxf(y, size.y * 0.5 + 60.0)
+	if _flame_left > 0.0:
+		var a := minf(clampf(_flame_left, 0.0, 1.0), (FLAME_FOR - _flame_left) * 4.0)
+		_band(Vector2(size.x * 0.5, y + 12), maxf(Look.serif.get_string_size(_flame_words, 0, -1, 23).x + 260, 560.0), 96, a)
+		_row_of_flames(Vector2(size.x * 0.5, y - 4), 13.0, a)
+		_centred(Vector2(size.x * 0.5, y + 38), _flame_words, Look.serif, 23, Color(Look.IVORY, a))
+		y += 88.0
 	for t in _toasts:
 		var a := minf(clampf(t[1], 0.0, 1.0), t[2])
 		var w := Look.serif.get_string_size(t[0], 0, -1, 23).x

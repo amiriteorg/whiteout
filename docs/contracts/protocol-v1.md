@@ -36,6 +36,8 @@ Added since, for what hunts the party and for the chests. Who is told is part of
 | `ev` `comes` / `goes` | everybody | `[id, x, y, z]` / `[x, y, z, how]`, how: `""`, `driven`, `struck`, `taken` |
 | `ev` `held` | everybody | `[id, x, y, z, stones, got]`: which sign each of the six stones carries, never the order |
 | `ev` `sign` / `cracks` / `freed` | everybody | `[stone, got, right]` / `[share]` / `[id, how]`, how: `signs`, `broken`, `thawed`, `lost` |
+| `welcome.flames` / `ev` `flame` | everybody | how many of the seven burn / `[burning, why, id]`, why: `snow` (left lying), `ice` (left in the ring), `chest`, `signs` |
+| `end` with `outcome` `lost` | everybody | the seventh is out: `chain` is empty, no `culprit`, `out` is `[why, id, name]` for each flame lost |
 | `act` `sign_0..5` `touch` | from a client | refused with `range` from inside the ring |
 | `ev` `chest_at` / `chest_open` | everybody | state of a chest being worked on / `[id, quiet]` |
 

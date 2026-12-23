@@ -131,6 +131,22 @@ static func draw(on: CanvasItem, which: StringName, c: Vector2, r: float, colour
 			diamond(on, c, r, colour, true)
 
 
+## A flame that burns, or the bare wick and the shape it had.
+static func flame(on: CanvasItem, c: Vector2, r: float, a: float, burns: bool) -> void:
+	var line: Array = LINES[&"hearth"][0]
+	var out := PackedVector2Array()
+	for i in line.size() / 2 - (1 if burns else 0):
+		out.append(c + Vector2(line[i * 2], line[i * 2 + 1] + 0.2) * r)
+	if not burns:
+		on.draw_polyline(out, Color(Look.IVORY, 0.42 * a), 1.5, true)
+		return
+	on.draw_colored_polygon(out, Color(Look.AMBER, a))
+	var core := PackedVector2Array()
+	for p in out:
+		core.append(c + Vector2(0, 0.30) * r + (p - c - Vector2(0, 0.30) * r) * 0.45)
+	on.draw_colored_polygon(core, Color(1.0, 0.95, 0.78, a))
+
+
 static func heart(on: CanvasItem, c: Vector2, r: float, colour: Color) -> void:
 	var out := PackedVector2Array()
 	for i in 28:

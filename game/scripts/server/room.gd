@@ -134,6 +134,7 @@ var vigil := Vigil.new(self)
 var guide := Wayfarer.new(self)
 var hoard := Hoard.new(self)
 var caller := Caller.new(self)
+var seven := Seven.new(self)
 var loose: Loose
 var rings: Array[Dictionary] = []  # frost running over the ground: {pos, r, hit}
 
@@ -286,7 +287,7 @@ func welcome(seat: Seat) -> String:
 	return Protocol.encode("welcome", {
 		"wilds": tonight,
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
-		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "relics": seat.relics,
+		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "relics": seat.relics,
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
 			func(h: Hostile) -> Array: return [h.id, h.kind]),
@@ -348,6 +349,7 @@ func _physics_process(_delta: float) -> void:
 	vigil.step()
 	hoard.step()
 	caller.step()
+	seven.step()
 	if tick % ANIMAL_EVERY == 0:
 		_step_animals()
 		_step_squall()
@@ -360,6 +362,7 @@ func _physics_process(_delta: float) -> void:
 func _step_seat(seat: Seat) -> void:
 	seat.budget = minf(seat.budget + 1.0, COMMAND_BURST)
 	if not seat.alive() and tick >= seat.downed_until:
+		seven.lose("snow", seat)
 		_spawn(seat)
 		events.append(["respawn", seat.id])
 	var warm := seat.relics.has("ember_heart") and lit(seat)
@@ -657,6 +660,7 @@ func _populate_spirits(n: int) -> void:
 	guide.reset()
 	hoard.reset()
 	caller.reset()
+	seven.reset()
 	threads.clear()
 	remembered.clear()
 	secrets.clear()
@@ -956,8 +960,17 @@ func _send_wave() -> void:
 
 
 func _finish() -> void:
+	_close(case.escape())
+
+
+## The last flame is out. The page says what put them out, and nothing of what really happened to Aksel: that is still there to be found.
+func lose() -> void:
+	var ending: Dictionary = case.data.endings.lost
+	_close({"outcome": "lost", "title": ending.title, "text": ending.text, "chain": [], "out": seven.out})
+
+
+func _close(fields: Dictionary) -> void:
 	ended = true
-	var fields := case.escape()
 	var party := []
 	for s in seats:
 		if s == null:

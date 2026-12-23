@@ -73,6 +73,7 @@ var _deep_near := ""
 var _chest_near := ""
 var trove := Trove.new()
 var stalker := Stalker.new()
+var flames := Flames.new()
 var _sign_near := -1
 var _steed_near := {}
 var _residents := {}  # name -> {track, act}
@@ -98,7 +99,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		get_tree().quit(1)
 		return
-	for n: Node in [net, input, sky, fx, sound, creatures, whale, vapour, magic, battle, procession, cavern, trove, stalker, rig, player, quality]:
+	for n: Node in [net, input, sky, fx, sound, creatures, whale, vapour, magic, battle, procession, cavern, trove, stalker, flames, rig, player, quality]:
 		add_child(n)
 	if world.root.has_node("backdrop"):
 		sky.adopt(world)
@@ -122,6 +123,7 @@ func _ready() -> void:
 	cavern.setup(world, fx, sound)
 	trove.setup(fx, sound)
 	stalker.setup(fx, sound)
+	flames.setup(world, fx, sound)
 	battle.setup(world, fx, sound, creatures)
 	battle.look_of = func(id: int) -> String: return roster[id][1] if roster.has(id) else "scout"
 	creatures.frosted.connect(func(at: Vector3) -> void: fx.puff(at, 3, 0.5, 0.09, Color(0.78, 0.94, 1.0), 0.6, 0.05, 0.8))
@@ -388,6 +390,23 @@ func _on_message(m: Dictionary) -> void:
 				_on_refused(m.code)
 
 
+## One of the seven went out, or was lit again; the words say what did it.
+func _on_flame(now: int, why: String, who: int) -> void:
+	flames.show_lit(now)
+	var mine := who == me
+	var words := ""
+	match why:
+		"snow":
+			words = tr("The cold took you. A flame goes out") if mine else tr("The cold took %s. A flame goes out") % _name_of(who)
+		"ice":
+			words = tr("You were left in the ice. A flame goes out") if mine else tr("%s was left in the ice. A flame goes out") % _name_of(who)
+		"chest":
+			words = tr("A chest stands open. A flame is lit again")
+		"signs":
+			words = tr("The signs are read. A flame is lit again")
+	hud.flame(now, words)
+
+
 ## The host is still gathering people, or has just set out.
 func _on_lobby(m: Dictionary) -> void:
 	var before: bool = _company.get("open", false)
@@ -456,6 +475,9 @@ func _on_welcome(m: Dictionary) -> void:
 	trove.reset(m.get("chests", []))
 	stalker.me = me
 	stalker.reset(m.get("snare", {}))
+	flames.show_lit(int(m.get("flames", Flames.ALL)), true)
+	hud.flames = flames.lit
+	hud._flame_left = 0.0
 	_carry(m.get("relics", []))
 	for b: Array in m.get("blooms", []):
 		magic.bloom(int(b[0]), Vector3(b[1], b[2], b[3]), b[4], false)
@@ -690,6 +712,8 @@ func _on_event(e: Array) -> void:
 				hud.pings.append({"who": int(e[1]), "at": _where(int(e[1])), "kind": &"danger", "name": _name_of(int(e[1])), "left": 9.0})
 		"goes":
 			stalker.goes(Vector3(e[1], e[2], e[3]), e[4])
+		"flame":
+			_on_flame(int(e[1]), e[2], int(e[3]))
 		"held":
 			stalker.close(int(e[1]), e.slice(2))
 			if int(e[1]) == me:

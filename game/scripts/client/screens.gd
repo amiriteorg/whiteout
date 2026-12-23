@@ -961,9 +961,18 @@ func ending(e: Dictionary, mine: int) -> void:
 	across.add_child(left)
 	left.add_child(Look.paragraph(e.title, Look.serif, 40, Look.IVORY, 490))
 	left.add_child(Look.paragraph(e.text, Look.sans, 17, Look.IVORY, 490))
-	left.add_child(Look.label("What happened", Look.serif, 25, Look.AMBER))
+	var lost: bool = e.outcome == "lost"
+	left.add_child(Look.label("What put the seven out" if lost else "What happened", Look.serif, 25, Look.AMBER))
 	for line: String in e.chain:
 		left.add_child(Look.paragraph(line, Look.sans, 15, Color(Look.IVORY, 0.92), 490))
+	if lost:
+		var cost := {}  # the same thing twice is one line
+		for f: Array in e.out:
+			var said := (tr("The cold took %s") if f[0] == "snow" else tr("%s was left in the ice")) % f[2]
+			cost[said] = cost.get(said, 0) + 1
+		for said: String in cost:
+			left.add_child(Look.paragraph(said + (" × %d" % cost[said] if cost[said] > 1 else ""), Look.sans, 15, Color(Look.IVORY, 0.92), 490))
+		left.add_child(Look.paragraph("Help up whoever falls, and leave nobody in the ice. A sealed chest, or a friend freed by the signs, lights a flame again.", Look.sans, 15, Color(Look.IVORY, 0.75), 490))
 	var right := Look.column(14)
 	right.custom_minimum_size.x = 320
 	across.add_child(right)
