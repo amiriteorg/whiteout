@@ -88,9 +88,10 @@ def clips(rig, st, C, B, add, keyed):
     P, t = C["strike"][:2]
     lance(P, -32 + 124 * sm(.03, .18, t))
     P, t = C["downed"][:2]
-    plant(P, (-.44, -.0227, .50), (.10, 1, -.22))        # clips.settle lifts the kneeling body by so much afterwards
+    sink = st.get("sink", (.0227, .0258))                 # clips.settle lifts the kneeling body by so much afterwards
+    plant(P, (-.44, -sink[0], .50), (.10, 1, -.22))
     P, t = C["revive"][:2]
-    plant(P, (-.58, -.0258, .30), (.42, 1, -.12))
+    plant(P, (-.58, -sink[1], .30), (.42, 1, -.12))
     P, t = C["sit"][:2]
     plant(P, (-.40, 0, .56), (.06, 1, -.26))
 

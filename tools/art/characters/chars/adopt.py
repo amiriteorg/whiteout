@@ -285,9 +285,10 @@ def unseen(P, F, still, rays=64):
     return lost
 
 
-def lined_anew(P, F, uv, piece, cz, th, belt):
+def lined_anew(P, F, uv, piece, cz, th, belt, low=0.0):
     """The coat's lining was cut into other facets than the cloth, and where the two bend it comes through. So it is taken out, and the cloth's own facets come
-    again on the inside, th further in and sewn on along every edge, in the lining's colours. Returns also the pairs (new corners, the corners they copy)."""
+    again on the inside, th further in and sewn on along every edge, in the lining's colours; what hangs lower than low, an under-robe,
+    has its own colour on both sides. Returns also the pairs (new corners, the corners they copy)."""
     on = np.isin(piece, CLOTH)
     n = xf.unit(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]))
     mid = P[F].mean(1)
@@ -308,6 +309,8 @@ def lined_anew(P, F, uv, piece, cz, th, belt):
     tree = BVHTree.FromPolygons(P.tolist(), F[inner].tolist())
     own = np.nonzero(inner)[0]
     t = np.array([uv[own[tree.find_nearest(Vector(m))[2]]].mean(0) for m in mid[face]])
+    own_ = P[F[face]][..., 1].min(1) < low
+    t[own_] = uv[face][own_].mean(1)
     G = new[F[face]][:, ::-1]
     P, F = np.concatenate([P, Q]), np.concatenate([F[~inner], G])
     left = np.unique(F)          # the old lining's own corners go
@@ -450,7 +453,7 @@ def adopt(name, st, wear=None, sim=None, **more):
         uv = wiped(P, F, uv, piece, pic)
     twin = None
     if "lining" in js:
-        P, F, uv, piece, twin = lined_anew(P, F, uv, piece, js["trunk"][2] - z0, js["lining"], js["belt"])
+        P, F, uv, piece, twin = lined_anew(P, F, uv, piece, js["trunk"][2] - z0, js["lining"], js["belt"], js.get("under_robe", 0))
     nV = len(P)
     N = np.zeros((nV, 3))
     fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
@@ -796,3 +799,12 @@ def ranger():
               gait=dict(walk=dict(arm=(0, 24), roll=3, bob=.022, clean=1, lean=3), run=dict(arm=(4, 38), lean=6, clean=6), sprint=dict(lean=12)),
               free=dict(walk=dict(arm=(0, 28), cyaw=11), run=dict(arm=(-6, 46), elbow=(82, 20), cyaw=18), sprint=dict(arm=(-4, 62), elbow=(90, 24), cyaw=20)), cy0=0)
     return adopt("ranger", st, wear, thigh_r=.105, hair_sim=dict(k=260.0, k2=160.0, damp=60.0, grav=2.0, drag=.4, quad=.10, flut=.3, r=.10, lean="chest", limit=9), sim=dict(locks=dict(k=160.0, k2=120.0, damp=9.0, flut=.2, limit=14)))
+
+
+# ================================================================== ORM
+def orm():
+    """1.83 m, old and unhurried, in a coat to the shins. The staff is never out of his hand, so nothing hangs on his back; the short braid lies on the hood."""
+    st = dict(staff=1, sink=(.0467, .0458), tempo=1.18, stance={"h.y": -.012, "aB.abd": 13, "fB.x": .055, "chest.pitch": 2}, idle={"h.x": -.045, "h.roll": -3, "spine.roll": 2, "chest.roll": 1.5, "aL.swing": 1, "aL.abd": 15, "head.yaw": 4, "fL.x": .10, "fL.z": .06, "chest.pitch": 2},
+              gait=dict(walk=dict(arm=(0, 20), roll=3, bob=.022, clean=2, lean=4), run=dict(arm=(4, 34), lean=6, clean=6), sprint=dict(lean=12)))
+    return adopt("orm", st, None, thigh_r=.112, shin_r=.095, sit_coat={"coat.fwd": 38, "coat.back": 54}, dead_coat={"coat.side": 14, "coat.fwd": -5, "coat.back": -15, "coat.back2": -8},
+                 hair_sim=dict(k=120.0, k2=80.0, damp=40.0, grav=4.0, drag=.8, quad=.10, flut=.3, r=.17, limit=16))
