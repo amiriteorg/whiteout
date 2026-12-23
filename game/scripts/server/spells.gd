@@ -372,7 +372,7 @@ func _run_wolf(w: Dictionary) -> void:
 	if w.pos.distance_to(owner.motor.pos) > 45.0:
 		w.pos = room.beside(owner, Vector3(1.5, 0, 0))
 		return
-	if prey != null and to.length() < 1.9:
+	if prey != null and to.length() < 1.9 and absf(prey.global_position.y - w.pos.y) < 1.6 and _clear(w.pos, prey.global_position):
 		w.yaw = atan2(to.x, to.z)
 		w.act = Act.BITE
 		w.busy = 70
@@ -400,6 +400,8 @@ func _walk(from: Vector3, by: Vector3, feel := 0.6) -> Vector3:
 	if not space.intersect_ray(PhysicsRayQueryParameters3D.create(chest, chest + by.normalized() * feel, Config.LAYER_WORLD)).is_empty():
 		return Vector3.INF
 	var ground := room._ground(from + by + Vector3.UP * 0.9, 2.4)
+	if ground == Vector3.INF or not room.senses.clear_step(from, ground, 0.21, 0.6) or not room.senses.room_for(from, ground, 0.21):
+		return Vector3.INF
 	return ground
 
 

@@ -160,6 +160,8 @@ func _ready() -> void:
 	_starts_in_lobby = company.lobby
 	world = WorldBuilder.build(self, false)
 	if world != null:
+		senses.space = get_world_3d().direct_space_state
+		senses.helpers = spells.helpers
 		loose = Loose.new(self, world.loose)
 		Hostile.way = Way.new(world.bounds)
 		_populate()
@@ -564,6 +566,14 @@ func _step_hostiles() -> void:
 			h.observed = _is_observed(h, eyes) or tick < h.held_by_stone
 		out.clear()
 		h.tick(targets, tick, out)
+		# Wildlife has no physics bodies. Keep the rewind history on the same side of it too.
+		var step := h.global_position - at
+		if not h is Drifter and h.state != Hostile.State.DOWN and step.length_squared() < 1.0 and Hostile._flat(step).length_squared() > 0.000001 \
+				and not senses.room_for(at, h.global_position, Hostile.girth(h.kind)):
+			h.global_position = at
+			if step.y < 0:
+				h.move_and_collide(Vector3.UP * step.y)
+			h.history[-1] = h.global_position
 		for o: Array in out:
 			match o[0]:
 				"strike":
