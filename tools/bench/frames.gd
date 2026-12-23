@@ -593,6 +593,8 @@ func _memory() -> void:
 			"objects": Performance.get_monitor(Performance.OBJECT_COUNT), "nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT), "orphans": Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), "resources": Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
 			"down": client.net.bytes_in, "up": client.net.bytes_out, "at": str(client.player.view_position.round())}))
 		if m < int(minutes):
+			tour._index = m  # a tour that is stuck somewhere goes on from the next place
+			_put(tour.points[m % tour.points.size()], m * 0.7)
 			await create_timer(60.0).timeout  # of game time
 	Engine.time_scale = 1.0
 
