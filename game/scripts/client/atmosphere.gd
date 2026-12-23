@@ -61,6 +61,10 @@ const SHAFTS := [[Vector3(-28, -4, -46), 70.0, 300.0], [Vector3(14, -6, -10), 44
 const TO_SUN := Vector3(-0.80661, 0.40674, -0.42888)
 const ROOM_AIR := Color(0.42, 0.44, 0.68)
 const ROOM_ENERGY := 0.62
+## What the air turns to while it comes for somebody: the far valley goes, the colour goes, and the lamps die where it walks.
+const FEAR_FOG := Color(0.20, 0.25, 0.33)
+const FEAR_REACH := Vector2(12.0, 210.0)
+const FEAR_LAMPS := Vector2(9.0, 30.0)  # metres from it: out, and untouched
 const SQUALL_SPEED := 17.0  # metres a second; Room uses the same number
 const SQUALL_START := -700.0
 const SQUALL_DEEP := 420.0
@@ -78,6 +82,9 @@ var _squall_age := -1.0  # seconds since it came over the mountains, or -1
 var inside := 0.0  # how deep in a squall the camera is, 0 to 1
 var roof := 0.0  # how far into a room the camera is, 0 to 1: there the lamps burn by day and the sky's light stays outside
 var _roofed := false
+var fear := 0.0  # 0 to 1, how much of it is in the air
+var fear_at := Vector3.INF  # where it stands
+var _felt := 0.0
 var under := false  # in a cave: its own air, and no weather
 var _posing := false
 var _near: Array[float] = []
@@ -211,11 +218,13 @@ func update(delta: float) -> void:
 	var was := roof
 	roof = move_toward(roof, 1.0 if _roofed else 0.0, delta * 1.6)
 	var near := _nearness()
-	if near != _near or roof != was:
+	var feel := snappedf(fear, 0.01)
+	if near != _near or roof != was or feel != _felt:
 		_near = near
+		_felt = feel
 		_apply()
 	var gust := 0.75 + 0.35 * sin(_clock * 0.31) + 0.25 * sin(_clock * 0.83 + 1.0)
-	wind = now.wind * gust
+	wind = now.wind * gust * (1.0 - 0.9 * fear)  # it brings its own stillness
 	snow = now.snow
 	inside = 0.0
 	if _squall_age >= 0.0:
@@ -263,10 +272,12 @@ func _choose_lamps(delta: float, dark: float) -> void:
 		var goal := (roof * 2.6 if lamp.has_meta(&"room") else maxf(dark - roof * 0.5, 0.0) * 0.75) if lamp in _burning else 0.0
 		if goal == 0.0 and not lamp.visible:
 			continue
-		var steady: float = move_toward(lamp.get_meta(&"steady", 0.0), goal, delta * 0.9)
+		var doused := 0.0 if fear <= 0.0 or fear_at == Vector3.INF else fear * (1.0 - smoothstep(FEAR_LAMPS.x, FEAR_LAMPS.y, lamp.global_position.distance_to(fear_at)))
+		goal *= 1.0 - doused
+		var steady: float = move_toward(lamp.get_meta(&"steady", 0.0), goal, delta * (0.9 + 2.5 * doused))
 		lamp.set_meta(&"steady", steady)
 		lamp.visible = steady > 0.001
-		var lively := 0.16 if lamp.get_meta(&"flicker") else 0.02
+		var lively := (0.16 if lamp.get_meta(&"flicker") else 0.02) + fear * 0.3
 		lamp.light_energy = steady * (1.0 + lively * (sin(_clock * 11.0 + i * 1.7) * 0.6 + sin(_clock * 27.0 + i) * 0.4))
 
 
@@ -303,6 +314,26 @@ func _here() -> Dictionary:
 			seen = seen.duplicate()
 			for key: String in PLACES[i][2]:
 				seen[key] = lerp(seen[key], PLACES[i][2][key], k)
+	return _afraid(seen) if _felt > 0.0 and not under and not _posing else seen
+
+
+func _afraid(air: Dictionary) -> Dictionary:
+	var seen := air.duplicate()
+	for key: String in seen:
+		if seen[key] is Color and not key in ["fog", "ambient"]:
+			var c: Color = seen[key]
+			var grey := c.get_luminance()
+			seen[key] = c.lerp(Color(grey * 0.42, grey * 0.50, grey * 0.62), _felt * 0.8)
+	var fill: Color = seen.ambient
+	seen.ambient = fill.lerp(Color(fill.get_luminance() * 0.80, fill.get_luminance() * 0.95, fill.get_luminance() * 1.2), _felt * 0.6)
+	seen.ambient_energy = lerpf(seen.ambient_energy, minf(seen.ambient_energy, 0.62), _felt)
+	seen.sun_energy = seen.sun_energy * (1.0 - 0.75 * _felt)
+	seen.glow = seen.glow * (1.0 - _felt)
+	seen.fog = (seen.fog as Color).lerp(FEAR_FOG, _felt)
+	seen.fog_begin = lerpf(seen.fog_begin, minf(seen.fog_begin, FEAR_REACH.x), _felt)
+	# By reciprocals, so the far valley goes first and steadily.
+	seen.fog_end = 1.0 / lerpf(1.0 / seen.fog_end, 1.0 / minf(seen.fog_end, FEAR_REACH.y), _felt)
+	seen.fog_density = lerpf(seen.fog_density, maxf(seen.fog_density, 0.93), _felt)
 	return seen
 
 

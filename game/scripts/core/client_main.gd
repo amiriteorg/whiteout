@@ -1300,6 +1300,8 @@ func _process(delta: float) -> void:
 	var voice := stalker.update(delta, _render_tick(), rig.camera)
 	if voice != "" and not hud.mates.is_empty():
 		hud.caption(tr(voice), 3.5, hud.mates[0].name)  # in the voice of somebody you know
+	sky.fear = move_toward(sky.fear, 0.0 if screens.current == "ending" else stalker.fear(), delta * 0.45)
+	sky.fear_at = stalker.whereabouts()
 	hud.held_at = stalker.middle if stalker.held >= 0 and stalker.held != me else Vector3.INF
 	hud.held_name = _name_of(stalker.held) if stalker.held >= 0 else ""
 	hud.signs = stalker.order
