@@ -134,6 +134,7 @@ var senses := Senses.new()
 var arms := Arms.new(self)
 var spells := Spells.new(self)
 var company := Company.new(self)
+var _starts_in_lobby := false
 var vigil := Vigil.new(self)
 var guide := Wayfarer.new(self)
 var hoard := Hoard.new(self)
@@ -149,6 +150,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_starts_in_lobby = company.lobby
 	world = WorldBuilder.build(self, false)
 	if world != null:
 		loose = Loose.new(self, world.loose)
@@ -347,6 +349,14 @@ func _physics_process(_delta: float) -> void:
 			seats[i] = null
 			events.append(["gone", i])
 			case.party_changed(player_count(), i)
+			# Keep the game through an outage, even when everybody lost signal together.
+			# Only the last expired reservation releases this case for a new party.
+			if not company.lobby and seats.count(null) == seats.size():
+				events.clear()
+				noise.clear()
+				company.lobby = _starts_in_lobby
+				_populate()
+				return
 			continue
 		if company.lobby:
 			seat.queue.clear()
