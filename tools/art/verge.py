@@ -10,7 +10,7 @@ import botany as BO
 
 GEN = "tools/art/verge.py"
 LEE = P.lin("#DDDFF0")          # the side of a drift that faces away from the wind
-LIT, MID, DEEP = P.lin("#C6B2AA"), P.lin("#9C98AC"), P.lin("#7C7E9E")      # the three values of the sheet's rock
+LIT, MID, DEEP = P.lin("#D2BDB3"), P.lin("#B3A7AC"), P.lin("#9995AC")      # the three values of the sheet's rock
 
 
 def V3(x, y, z):
@@ -131,16 +131,16 @@ def roots(m, c, ax, r, rnd, n=7):
     q, f, b = m.add_v(rim), m.add_v([c + ax * .26]), m.add_v([c - ax * .34])
     for i in range(9):          # the earth they still hold
         k = (i + 1) % 9
-        m.add_f([f, q + i, q + k], P.mix(BO.BARK_DARK, P.WOOD, rnd.random() * .6), 0)
-        m.add_f([b, q + k, q + i], P.mix(BO.BARK_DARK, P.WOOD, rnd.random() * .3), 0)
+        m.add_f([f, q + i, q + k], P.mix(BO.BARK, P.WOOD, rnd.random()), 0)
+        m.add_f([b, q + k, q + i], P.mix(BO.BARK_DARK, BO.BARK, rnd.random()), 0)
     for i in range(n):
         t = 6.283 * i / n + rnd.uniform(-.25, .25)
         d = side * math.cos(t) + up * math.sin(t)
         L = rnd.uniform(.60, 1.05) * (.70 if d[1] < -.3 else 1.0)
         k = c + d * (r + L * .45) + ax * rnd.uniform(.06, .22)
         e = k + d * L * .38 + (side * -math.sin(t) + up * math.cos(t)) * rnd.choice((-1, 1)) * L * .42 + ax * rnd.uniform(-.05, .25)
-        m.tube([c + d * r * .4 - ax * .10, k], [r * .55, r * .30], [BO.BARK_DARK, P.mix(BO.BARK_DARK, P.WOOD, .5)], 4, cap0=False, cap1=False, smooth=False)
-        BO.spike(m, k - d * .06, e, r * .28, P.mix(BO.BARK_DARK, P.WOOD, .5), P.WOOD_PALE)
+        m.tube([c + d * r * .4 - ax * .10, k], [r * .55, r * .30], [BO.BARK, P.mix(BO.BARK, P.WOOD_PALE, .4)], 4, cap0=False, cap1=False, smooth=False)
+        BO.spike(m, k - d * .06, e, r * .28, P.mix(BO.BARK, P.WOOD, .5), P.WOOD_PALE)
         if d[1] > .35:
             BO.mound(m, k + V3(0, r * .16, 0), .17, .15, .13, 5, rnd)
 
@@ -166,8 +166,8 @@ def log(m, a, b, r, rnd, stubs=2):
     """A fallen trunk: broken pale end, bark in planes, snow lying along its back."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     pts = [a, a * .55 + b * .45 + V3(0, .05, .06), b]
-    bark = P.mix(BO.BARK_DARK, P.WOOD, .25)
-    m.tube(pts, [r, r * .92, r * .74], [bark, P.mix(bark, P.WOOD, .4), bark], 6, cap0=False, cap1=False, smooth=False)
+    bark = P.mix(BO.BARK, P.WOOD_PALE, .15)
+    m.tube(pts, [r, r * .92, r * .74], [bark, P.mix(bark, P.WOOD_PALE, .45), bark], 6, cap0=False, cap1=False, smooth=False)
     ax = (b - a) / np.linalg.norm(b - a)
     side = np.cross(ax, V3(0, 1, 0))
     up = np.cross(side, ax)
