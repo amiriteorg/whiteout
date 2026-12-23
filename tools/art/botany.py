@@ -7,9 +7,9 @@ from wo import palette as P
 from wo.mesh import Mesh, rot, ring
 
 GEN = "tools/art/botany.py"
-NEEDLE = P.lin("#40645A")
-NEEDLE_LIGHT = P.lin("#5C8270")
-NEEDLE_DARK = P.lin("#2C4746")
+NEEDLE = P.lin("#3F545A")          # near black-green, sampled off the sheets: #303843 in the folds, #43535C on the backs
+NEEDLE_LIGHT = P.lin("#53696C")
+NEEDLE_DARK = P.lin("#2E3A44")
 BARK = P.lin("#7D6051")
 BARK_DARK = P.lin("#584642")
 DEADWOOD = P.lin("#8A7468")
@@ -51,14 +51,21 @@ def bough(m, c, az, L, W, rnd, rise=.16, droop=.62, tent=.42, hang=.12, snow=1.0
     sn = P.mix(P.SNOW, P.SNOW_DEEP, rnd.uniform(0, .18))
     soft = m.sg()
 
-    def back(f):
-        white = rnd.random() < snow
+    # a cap lies on one side of a bough's back or along its ridge, never over the whole of it: about a quarter of the tree is white
+    side = rnd.randrange(3)
+    caps = ({0, 1}, {2, 3}, {0, 1, 3})[side] if small else ({0, 1, 6}, {3, 4, 7}, {1, 2, 3})[side]
+    laden = rnd.random() < snow
+    if laden and pile > .2 and not small:
+        caps = caps | {2, 6, 7}
+
+    def back(f, q):
+        white = laden and q in caps
         m.add_f(f, sn if white else P.mix(g, NEEDLE, rnd.random() * .6), soft if white else 0)
-    for q, a, b in top:
-        back([k + q, n + b, n + a])
+    for z, (q, a, b) in enumerate(top):
+        back([k + q, n + b, n + a], z)
     if not small:
-        back([k, k + 1, n + 1])
-        back([k + 1, k, n + 4])
+        back([k, k + 1, n + 1], 6)
+        back([k + 1, k, n + 4], 7)
     for i in range(len(T)):
         m.add_f([n + i, n + i + 1, t + i], P.mix(g, NEEDLE_DARK, rnd.random() * .35), 0)
         m.add_f([u, n + i, t + i], P.mix(NEEDLE_DARK, NEEDLE, rnd.random() * .45), 0)
@@ -103,7 +110,7 @@ def hood(m, c, r, h, n, rnd, lean=(0, 0), green=True):
     b = m.add_v([[c[0] + math.cos(a0 + 6.283 * i / n) * r * rnd.uniform(.85, 1.15), c[1] + rnd.uniform(-.06, .06) * h, c[2] + math.sin(a0 + 6.283 * i / n) * r * rnd.uniform(.85, 1.15)] for i in range(n)])
     a = m.add_v([[c[0] + lean[0], c[1] + h, c[2] + lean[1]]])
     for i in range(n):
-        m.add_f([b + (i + 1) % n, b + i, a], P.SNOW, sg)
+        m.add_f([b + (i + 1) % n, b + i, a], P.SNOW if i % 3 == 0 else P.mix(NEEDLE, NEEDLE_LIGHT, .3), sg if i % 3 == 0 else 0)
     if green:
         t = m.add_v([[c[0] + math.cos(a0 + 6.283 * (i + .5) / n) * r * 1.35, c[1] - h * rnd.uniform(.28, .42), c[2] + math.sin(a0 + 6.283 * (i + .5) / n) * r * 1.35] for i in range(n)])
         for i in range(n):
@@ -134,7 +141,7 @@ def spruce_laden(H=9.0, R=2.85, seed=5):
             a = az + 2 * math.pi * i / n + rnd.uniform(-.16, .16)
             y = H * u + rnd.uniform(-.035, .035) * H
             L = R * r * rnd.uniform(.86, 1.14)
-            put_bough(m, along(pts, y), a, L, L * (.54 if n > 4 else .66) * rnd.uniform(.94, 1.1), rnd, rise=.24, droop=.74, tent=.50, hang=.13, snow=.97, pile=.27, small=k > 2)
+            put_bough(m, along(pts, y), a, L, L * (.54 if n > 4 else .66) * rnd.uniform(.94, 1.1), rnd, rise=.24, droop=.74, tent=.50, hang=.13, snow=.78, pile=.22, small=k > 2)
     hood(m, along(pts, H * .875), .46, H * .125, 5, rnd, (.12, .05))
     return m, dict(dist=1.2, strength=.45, floor=.45)
 
@@ -153,7 +160,7 @@ def spruce_asym(H=11.0, seed=11):
         for a, L in zip(an, ln):
             y = H * u + rnd.uniform(-.03, .03) * H
             L *= rnd.uniform(.94, 1.08)
-            put_bough(m, along(pts, y), lee + a + rnd.uniform(-.1, .1), L, L * rnd.uniform(.42, .50), rnd, rise=.12, droop=.52, tent=.55, hang=.15, snow=.62 if k < 4 else .4, pile=.12,
+            put_bough(m, along(pts, y), lee + a + rnd.uniform(-.1, .1), L, L * rnd.uniform(.42, .50), rnd, rise=.12, droop=.52, tent=.55, hang=.15, snow=.80 if k < 4 else .6, pile=.10,
                       small=k > 3 or L < 2.05)
     for y, a, L in ((.17, .5, 1.3), (.30, -.4, 1.5)):
         c = along(pts, H * y)
@@ -163,7 +170,7 @@ def spruce_asym(H=11.0, seed=11):
     return m, dict(dist=1.2, strength=.45, floor=.45)
 
 
-def fir(H=10.5, R=1.95, seed=37, tiers=8, per=4, snow=.55, wood=.24):
+def fir(H=10.5, R=1.95, seed=37, tiers=8, per=4, snow=.72, wood=.24):
     """Alpine fir: a narrow spire of short, close tiers."""
     rnd = random.Random(seed)
     m = Mesh()
@@ -185,25 +192,29 @@ def fir(H=10.5, R=1.95, seed=37, tiers=8, per=4, snow=.55, wood=.24):
     return m, dict(dist=1.0, strength=.45, floor=.45)
 
 
-def conifer_lod(H, R, tiers, base=.12, lean=(0, 0), off=(0, 0), snow=1.0, seed=1, n=5, wood=.2):
-    """The same tree far away: a white hood per tier with a ragged green hem under it. 2n triangles a tier and a stub of trunk."""
+def conifer_lod(H, R, tiers, base=.12, lean=(0, 0), off=(0, 0), snow=1.0, seed=1, n=4, wood=.2):
+    """The same tree far away: close skirts of n planes, each turned and uneven so the outline stays ragged, snow at the root of every fourth. n triangles a tier and a trunk."""
     rnd = random.Random(seed)
     m = Mesh()
-    spike(m, (0, -.3, 0), (0, H * .8, 0), wood * 1.15, BARK_DARK)
+    spike(m, (0, -.3, 0), (0, H * .7, 0), wood * 1.15, BARK_DARK)
+    q = 0
     for t in range(tiers):
         u = t / tiers
-        yb = H * (base + (1 - base) * u * .95)
-        top = min(H, yb + H * (1 - base) / tiers * 1.55) if t < tiers - 1 else H
-        r = R * (1 - u) ** .9 + R * .16
+        yb = H * (base + (.93 - base) * u ** .92)
+        top = min(H, yb + H * (1 - base) / tiers * 1.75) if t < tiers - 1 else H
+        r = R * (1 - u) ** .85 + R * .13
         c = np.array([lean[0] * u + off[0] * (1 - u), 0, lean[1] * u + off[1] * (1 - u)])
-        ph = t * 1.1
+        ph = t * 1.9
         a = m.add_v([[lean[0] * top / H, top, lean[1] * top / H]])
-        at = lambda i, rr, y: [c[0] + math.cos(ph + 6.283 * i / n) * rr, y, c[2] + math.sin(ph + 6.283 * i / n) * rr]
-        sh = m.add_v([at(i, r * rnd.uniform(.74, .90), yb + (top - yb) * rnd.uniform(.06, .22)) for i in range(n)])
-        hm = m.add_v([at(i + .5, r * rnd.uniform(.80, .98), yb - r * rnd.uniform(.16, .30)) for i in range(n)])
+        w = [rnd.uniform(.74, 1.16) for _ in range(n)]
+        e = m.add_v([[c[0] + math.cos(ph + 6.283 * i / n) * r * w[i], yb - r * .20 * w[i] + rnd.uniform(-.05, .05) * r, c[2] + math.sin(ph + 6.283 * i / n) * r * w[i]] for i in range(n)])
         for i in range(n):
-            m.add_f([a, sh + (i + 1) % n, sh + i], P.mix(P.SNOW, NEEDLE, .06) if rnd.random() < snow or t == tiers - 1 else P.mix(NEEDLE, NEEDLE_LIGHT, .4), 0)
-            m.add_f([sh + i, sh + (i + 1) % n, hm + i], P.mix(NEEDLE, NEEDLE_DARK, .2 + rnd.random() * .6), 0)
+            g = P.mix(NEEDLE_DARK, NEEDLE_LIGHT, rnd.random() * .75)
+            q += 1
+            if (q * 5 + t) % 13 < 3 and rnd.random() < snow:
+                m.add_f([a, e + (i + 1) % n, e + i], [P.SNOW, P.mix(P.SNOW, g, .72), P.mix(P.SNOW, g, .35)], 0)
+            else:
+                m.add_f([a, e + (i + 1) % n, e + i], [P.mix(g, NEEDLE_LIGHT, .3), P.mix(g, NEEDLE_DARK, .5), g], 0)
     return m, dict(ao=False)
 
 
@@ -304,7 +315,7 @@ def pine_lod():
         e = m.add_v([c + [math.cos(6.283 * i / n) * rx, -.05, math.sin(6.283 * i / n) * rz] for i in range(n)])
         k, u = m.add_v([c + [0, h, 0]]), m.add_v([c + [0, -.3, 0]])
         for i in range(n):
-            m.add_f([e + (i + 1) % n, e + i, k], P.SNOW if i % 2 else NEEDLE_LIGHT, 0)
+            m.add_f([e + (i + 1) % n, e + i, k], P.SNOW if i % 3 == 0 else NEEDLE_LIGHT, 0)
             m.add_f([e + i, e + (i + 1) % n, u], NEEDLE_DARK, 0)
     return m, dict(ao=False)
 
