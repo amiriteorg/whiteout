@@ -46,6 +46,7 @@ const FLOORED_TIME := 1.9  # 0.8 down, 1.1 getting up
 const DOWN_TIME := 75.0
 const WAKE_TIME := 0.9  # frost cracking off as it straightens; you have that long
 const SEARCH_TIME := 9.0
+const APART := 4.2  # metres from the player at which those circle
 const PACK := 2  # how many press one player at a time; the rest circle
 const CALL := 28.0  # how far one of them passes on what it has seen
 
@@ -111,6 +112,7 @@ static func create(new_id: int, new_kind: String, at: Vector3, facing: float) ->
 	h.yaw = facing
 	h.position = at
 	h._rng.seed = new_id * 7919
+	h._side = 1.0 if new_id % 2 == 0 else -1.0
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = RADIUS
@@ -335,6 +337,11 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 
 
 var _twice := false
+static var _room := _ball(2.0)
+var _side := 1.0  # which way round it circles
+var _turned := 0
+var _waited := -10  # the last tick on which it did
+var _round := Vector3.ZERO  # how it walks there
 
 
 ## True in the one tick in which the timer goes past `left`.
@@ -356,6 +363,12 @@ func _faced(targets: Dictionary) -> bool:
 
 func _rouse() -> void:
 	_enter(State.AWAKE if awake or kind == "warden" else State.STALK)
+
+
+static func _ball(radius: float) -> SphereShape3D:
+	var ball := SphereShape3D.new()
+	ball.radius = radius
+	return ball
 
 
 func _halt() -> void:
@@ -447,12 +460,13 @@ func position_at(ticks_ago: float) -> Vector3:
 
 func _approach(target: Vector3) -> Vector3:
 	var to := _flat(target - global_position)
+	var before := yaw
 	_face(to, 9.0)
 	var pack: int = pressing.get(target_id, 0)
 	var level := absf(target.y - global_position.y) < 1.6
 	if to.length() < spec.reach * 0.85 and level and _sees(target):
 		if pack >= PACK:
-			return Vector3.ZERO
+			return _wait(to, before)
 		pressing[target_id] = pack + 1
 		_enter(State.WINDUP, WINDUP_TIME)
 		return Vector3.ZERO
@@ -462,8 +476,8 @@ func _approach(target: Vector3) -> Vector3:
 			pressing[target_id] = pack + 1
 			_enter(State.CROUCH, CROUCH_TIME)
 			return Vector3.ZERO
-	if pack >= PACK and to.length() < 6.0:
-		return to.normalized().rotated(Vector3.UP, 1.45 if id % 2 == 0 else -1.45) * spec.chase * 0.6
+	if pack >= PACK and to.length() < (7.5 if _now - _waited < 3 else 6.0):
+		return _wait(to, before)
 	var goal := target
 	if kind == "sentinel" and to.length() > 7.0 and views.has(target_id):
 		# Each takes its own side: the first keeps the eyes busy, the others go round behind, wider the more of them there are.
@@ -471,7 +485,42 @@ func _approach(target: Vector3) -> Vector3:
 		var side := (1.0 if place % 2 == 0 else -1.0) * (0.35 + 0.45 * floorf((place + 1) * 0.5))
 		var behind := Vector3(sin(views[target_id]), 0, cos(views[target_id])).rotated(Vector3.UP, side)
 		goal += behind * minf(to.length() * (0.25 if place == 0 else 0.6), 11.0)
-	return _go(goal, spec.chase if state == State.AWAKE else spec.stalk)
+	var speed: float = spec.chase if state == State.AWAKE else spec.stalk
+	var walk := _go(goal, speed)
+	if to.length() < 8.0:
+		walk = (walk + _elbow_room() * speed).limit_length(speed)
+	return walk
+
+
+## Away from its own kind where they stand closer than two metres.
+func _elbow_room() -> Vector3:
+	var away := Vector3.ZERO
+	if (hunting.get(target_id, []) as Array).size() < 2:
+		return away
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _room
+	query.transform.origin = global_position + Vector3.UP
+	query.collision_mask = Config.LAYER_NPCS
+	query.exclude = [get_rid()]
+	for hit in get_world_3d().direct_space_state.intersect_shape(query, 4):
+		var from := _flat(global_position - (hit.collider as Node3D).global_position)
+		away += from.normalized() * clampf(2.2 - from.length(), 0.0, 1.2)
+	return away
+
+
+## Two are at them already. The others walk round at a few steps' distance, one way or the other, and turn back when they meet.
+func _wait(to: Vector3, before: float) -> Vector3:
+	var round_ := to.normalized().rotated(Vector3.UP, PI * 0.5 * _side)
+	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP, global_position + Vector3.UP + round_ * 2.2, Config.LAYER_NPCS | Config.LAYER_WORLD, [get_rid()])
+	if _now >= _turned + 40 and not get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+		_side = -_side
+		_turned = _now
+	var walk: Vector3 = _steer(round_ + to.normalized() * clampf(to.length() - APART, -1.5, 1.0) + _elbow_room()) * spec.chase * 0.6
+	_waited = _now
+	_round = _round.lerp(walk, 0.1)
+	yaw = before
+	_face(_round, 5.0)
+	return _round
 
 
 ## Straight there when nothing is in the way, otherwise along the map of the valley.

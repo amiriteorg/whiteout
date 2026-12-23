@@ -38,6 +38,7 @@ func _run() -> void:
 	await _shot_from_afar()
 	await _at_a_wall()
 	await _watched()
+	await _round_one()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -100,6 +101,33 @@ func _watched() -> void:
 		h._enter(S.WINDUP, Hostile.WINDUP_TIME)
 		await _ticks(90)
 		check(blows.is_empty() == looking, "a raised arm stops when you look at it" if looking else "and comes down when you don't")
+
+
+## Four awake ones round one player who stands still: two press, two wait their turn at a distance, walking the way they face.
+func _round_one() -> void:
+	_clear()
+	_put(open)
+	var pack: Array[Hostile] = []
+	for i in 4:
+		var h := _foe("sentinel", 14.0, (i - 1.5) * 2.5)
+		h.wake()
+		h.target_id = seat.id
+		pack.append(h)
+	var crowded := 0
+	var sideways := 0
+	var walking := 0
+	for i in 1500:
+		await _ticks(1)
+		for h in pack:
+			var v := Hostile._flat(h.velocity)
+			if h.state == S.AWAKE and v.length() > 1.0:
+				walking += 1
+				sideways += int(v.normalized().dot(h._ahead()) < 0.5)
+			for o in pack:
+				crowded += int(o.id > h.id and Hostile._flat(o.global_position - h.global_position).length() < 1.1)
+	check(crowded < 600, "they keep out of one another: %.1f s shoulder to shoulder of 25" % (crowded / 60.0))
+	check(sideways < walking * 0.1, "their feet go where they face: sideways %d %% of the time" % (100 * sideways / maxi(walking, 1)))
+	check(blows.size() >= 10, "and they do press: %d blows" % blows.size())
 
 
 func _heard(_to: Room.Seat, text: String) -> void:
