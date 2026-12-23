@@ -25,7 +25,7 @@ static func draw(on: CanvasItem, c: Vector2, width: float, heading: float, marks
 		on.draw_line(c + Vector2(x, 1), c + Vector2(x, 9 if named else 6), Color(Look.IVORY, fade * 0.9), 2.0 if named else 1.2, true)
 		if named:
 			_word(on, c + Vector2(x, 27), on.tr(NAMES[posmod(d, 360)]), Look.serif, 21, Color(Look.IVORY, fade))
-		elif width > 400.0:
+		elif width > 380.0:
 			_word(on, c + Vector2(x, 23), str(posmod(d, 360)), Look.sans, 11, Color(Look.IVORY, fade * 0.75))
 	on.draw_colored_polygon(PackedVector2Array([c + Vector2(-4, -3), c + Vector2(4, -3), c + Vector2(0, 3)]), Color(Look.IVORY, alpha))
 	for m in marks:

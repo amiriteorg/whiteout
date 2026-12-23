@@ -57,6 +57,7 @@ var busy: Array = []  # what is being opened: [where, words, 0..1]
 var needle := Vector3.INF  # what an Old Compass points at
 var _banner := ""
 var _banner_age := 9.0
+var _name_wide := 0.0
 var _caption := ""
 var _caption_by := ""
 var _caption_left := 0.0
@@ -402,6 +403,8 @@ func _strip() -> void:
 	if marker != Vector3.INF:
 		marks.append({"at": Compass.bearing(eye, marker), "kind": &"goal", "colour": Look.AMBER})
 	var width := clampf(size.x - 2.0 * maxf(260.0 + inset.x, 300.0 + inset.z), 220.0, 480.0)
+	if mates.is_empty():  # the objective stands beside it then
+		width = minf(width, NOTICE + 20.0)
 	Compass.draw(self, Vector2(size.x * 0.5, 34 + inset.y), width, -rad_to_deg(yaw), marks, 0.95)
 	if _flight > 0.0:
 		var at := Vector2(size.x * 0.5, 90 + inset.y)
@@ -796,6 +799,7 @@ func _words() -> void:
 		while points > 24 and Look.spaced().get_string_size(said, 0, -1, points).x > NOTICE + 40.0:
 			points -= 2
 		var w := Look.spaced().get_string_size(said, 0, -1, points).x
+		_name_wide = w
 		_band(at + Vector2(0, -12), w + 260, 66, a * 0.45)
 		_centred(at, said, Look.spaced(), points, Color(Look.IVORY, a))
 		var line := (w * 0.5 + 40) * minf(_banner_age / 1.2, 1.0)
@@ -817,7 +821,7 @@ func _words() -> void:
 		_row_of_flames(Vector2(size.x * 0.5, y - 4), 13.0, a)
 		_notice(y + 38, _flame_words, a)
 		y += 60.0 + tall
-	_heard = Rect2()
+	_heard = Rect2(size.x * 0.5 - _name_wide * 0.5 - 40, minf(140.0, size.y * 0.21) - 44, _name_wide + 80, 66) if named else Rect2()
 	_shown = 0
 	var floor_ := (caption_box.position.y - 6.0 if caption_box.has_area() else _base().y - _lift()) if downed_for >= 0.0 else size.y * 0.5 - 24.0
 	for t in _toasts:

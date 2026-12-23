@@ -180,6 +180,21 @@ func _run() -> void:
 	Hud.remember("enabled", false)
 	Hud.remember("enabled", true)
 	_check(not Hud._guide.has_section_key("tips", "jump"), "first steps switched on again begin again")
+	hub.touch_mode = true
+	root.size = Vector2i(1280, 592)
+	root.add_child(Camera3D.new())
+	var hud := Hud.new()
+	hud.touch = true
+	root.add_child(hud)
+	await process_frame
+	hud.arrive("Observatory")
+	hud.prompt = "Thread the seal"
+	hud.prompt_at = Vector3(0, 9, -20)
+	for i in 80:
+		await process_frame
+	var name_ := Rect2(hud.size.x * 0.5 - 150, minf(140.0, hud.size.y * 0.21) - 40, 300, 60)
+	_check(hud._banner_age < 5.0 and not hud._prompt_box.intersects(name_), "what can be done here stands clear of the name of the place")
+	hud.free()
 	var map := MapView.new()
 	map.size = Vector2(1280, 720)
 	var at := Vector2(900, 200)
