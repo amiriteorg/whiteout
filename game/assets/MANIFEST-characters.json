@@ -2657,7 +2657,7 @@
   },
   "scout": {
    "bones": 69,
-   "bytes": 3006672,
+   "bytes": 3021152,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -2801,6 +2801,10 @@
      "duration": 4.0,
      "loop": true
     },
+    "idle_free": {
+     "duration": 4.0,
+     "loop": true
+    },
     "idle_look": {
      "duration": 5.0,
      "loop": true
@@ -2900,7 +2904,12 @@
      "loop": false
     },
     "run": {
-     "duration": 0.5333333333333333,
+     "duration": 0.4666666666666667,
+     "loop": true,
+     "speed": 4.7
+    },
+    "run_free": {
+     "duration": 0.4666666666666667,
      "loop": true,
      "speed": 4.7
     },
@@ -2936,7 +2945,12 @@
      "loop": true
     },
     "sprint": {
-     "duration": 0.4666666666666667,
+     "duration": 0.4,
+     "loop": true,
+     "speed": 6.5
+    },
+    "sprint_free": {
+     "duration": 0.4,
      "loop": true,
      "speed": 6.5
     },
@@ -3009,7 +3023,7 @@
      "loop": false
     },
     "walk": {
-     "duration": 0.6,
+     "duration": 0.5333333333333333,
      "loop": true,
      "speed": 2.8
     },
@@ -3017,6 +3031,11 @@
      "duration": 0.5333333333333333,
      "loop": true,
      "speed": 2.6
+    },
+    "walk_free": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.8
     },
     "windup": {
      "duration": 0.8,
@@ -3030,9 +3049,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "732c50de8ed7e7d19706e2aca800bb0d019ae997e7b785b8be207b4f861a0a86",
-   "triangles": 11179,
-   "vertices": 14976
+   "sha256": "ca054397cb3ba89a03faaac9fda8f8f79eccccff6e2cf4d09835c91dcfdec032",
+   "triangles": 9793,
+   "vertices": 13695
   },
   "sentinel": {
    "bones": 41,

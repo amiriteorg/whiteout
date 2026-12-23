@@ -180,10 +180,11 @@ def cuff(m, w, y0, y1, r0, r1, col, th=.013, n=8, sign=-1, at=(0, 0), depth=1.06
     m.add(grade(bevel(o, bev, 50, .12), .90, 1.05))
 
 
-def mitt(m, rig, s, col, cc=None, wrist=.036, flare=.043, long=.080, thumb=0.0):
+def mitt(m, rig, s, col, cc=None, wrist=.036, flare=.043, long=.080, thumb=0.0, lean=0.0):
     """A big relaxed glove: a broad back in four planes, two finger masses on the finger bones, a thumb. Palm to -X, thumb +Z, in the straight-down arm frame."""
     y0 = -(rig.d["uarm"] + rig.d["farm"])
     cc = col if cc is None else cc
+    n0 = len(m.v)
     w = lambda p: nw(("lower_arm_l", float(xf.sm(y0 + .010, y0 + .040, p[1]))), ("hand_l", 1 - float(xf.sm(y0 + .010, y0 + .040, p[1]))))
     o = Sculpt()
     R = [oval(y0 + y, a, b, b, 8, ph=.5, pw=2.5) for y, a, b in ((long, flare * .75, flare * .80), (long, flare, flare * 1.06), (long * .42, flare * .90, flare * .97), (.006, wrist * .86, wrist))]
@@ -202,6 +203,10 @@ def mitt(m, rig, s, col, cc=None, wrist=.036, flare=.043, long=.080, thumb=0.0):
     o = Sculpt()
     o.shell([ring(-.004, -.002 - thumb * .4, .0170, .0155, .026, 5), ring(-.040, -.014 - thumb, .0165, .0160, .050, 5), ring(-.070, -.024 - thumb * 1.25, .0145, .0140, .057, 5), ring(-.090, -.031 - thumb * 1.2, .0090, .0090, .055, 5)], lambda i, j: col, w, True, True)
     m.add(bevel(o, .0035 * s, 50))
+    if lean:          # relaxed, the hand hangs straighter than the arm
+        for i in range(n0, len(m.v)):
+            v = m.v[i]
+            m.v[i] = np.array([v[0] - lean * max(0.0, y0 - v[1]), v[1], v[2]])
 
 
 def trousers(S, rig, prof, col, pelvis, under, n=8, seam=None, planes=0):
@@ -390,21 +395,24 @@ def hood(S, rows, col, w, th=.016, lining=None, n=7):
     S.add(m)
 
 
-def knapsack(S, c, size, col, lid, clasp, w, leather, pockets=True, xs=.27, M=None):
+def knapsack(S, c, size, col, lid, clasp, w, leather, pockets=True, xs=.27, M=None, flap=.02, taper=0.0):
     """A pack cut from one block: broad flat sides, a lid folded over it in two planes, two pale clasps."""
     W, H, D = size
     c = np.asarray(c, float)
     b = D * .22
     m = Sculpt()
 
+    bk = lambda y: 1 - taper * max(0.0, y / H + flap) / (.5 + flap)          # taper: how much the back slopes in towards the top
+
     def ring(y, k, kz):
         x, z = W / 2 * k, D / 2 * kz
-        return np.array([[x - b, y, z], [x, y, z - b], [x, y, -z + b], [x - b, y, -z], [-x + b, y, -z], [-x, y, -z + b], [-x, y, z - b], [-x + b, y, z]])
-    m.shell([ring(-H / 2, .94, .88), ring(-H * .36, 1.02, 1.04), ring(H * .18, 1.0, 1.0), ring(H / 2, .95, .86)], col, None, True, True, capcol=dk(col, .15))
+        q = D / 2 * (kz + 1) * bk(y) - D / 2 if taper else z
+        return np.array([[x - b, y, z], [x, y, z - b], [x, y, -q + b], [x - b, y, -q], [-x + b, y, -q], [-x, y, -q + b], [-x, y, z - b], [-x + b, y, z]])
+    m.shell([ring(-H / 2, .94, .88), ring(-H * .36, 1.02, 1.04), *([ring(-H * flap, 1.01, 1.02)] if taper else []), ring(H * .18, 1.0, 1.0), ring(H / 2, .95, .86)], col, None, True, True, capcol=dk(col, .15))
     q = Sculpt()
-    yl = -H * .02
+    yl = -H * flap
     X = (-.5, 0, .5)
-    q.sheet(np.array([[[x * W * k, y, z] for x in X] for k, y, z in ((1.00, H * .48, D * .40), (1.05, H * .535, D * .22), (1.06, H * .53, -D * .36), (1.07, H * .40, -D * .575), (1.07, yl, -D * .615))]), lid, .010, ref=(0, 0, 0), edge=lt(lid, .12), top=True)
+    q.sheet(np.array([[[x * W * k, y, z] for x in X] for k, y, z in ((1.00, H * .48, D * .40), (1.05, H * .535, D * .22), (1.06, H * .53, D / 2 - D * .86 * bk(H * .5)), (1.07, H * .40, D / 2 - D * bk(H * .4) - .0055), (1.07, yl, -D * .5 - .0085))]), lid, .010, ref=(0, 0, 0), edge=lt(lid, .12), top=True)
     m.add(q)
     if pockets:
         for s in (1, -1):
@@ -412,9 +420,9 @@ def knapsack(S, c, size, col, lid, clasp, w, leather, pockets=True, xs=.27, M=No
             m.block((s * W * .572, H * .075, 0), (W * .18, H * .13, D * .72), lid, None, .0)
     for s in (1, -1):
         x = s * W * xs
-        m.block((x, yl - H * .03, -D * .615 - .011), (.027, H * .34, .008), clasp)
-        m.block((x, yl + H * .15, -D * .60 - .010), (.013, H * .20, .005), leather)
-        m.block((x, yl - H * .10, -D * .615 - .017), (.012, .012, .006), dk(clasp, .45))
+        m.block((x, yl - H * .05, -D * .5 - .0125), (.027, H * .30, .008), clasp)
+        m.block((x, yl + H * .10, -D * .5 - .0095), (.013, H * .14, .005), leather)
+        m.block((x, yl - H * .10, -D * .5 - .0190), (.012, .012, .006), dk(clasp, .45))
     m = bevel(m, .0055, 40, .14)
     grade(m, .84, 1.05)
     S.add(m, M, c, w)

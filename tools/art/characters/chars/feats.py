@@ -157,21 +157,22 @@ def moves(rig, st, B, air, add, keyed):
 
 def flight(rig, st, hg, hb, add, keyed):
     """hg: the hanging pose with both fists on the bar, hb: its base. The chest is the sail, so its pitch and roll are the wing's."""
+    sg = st.get("shrug", 0)
     gl = dict(hg, **{"h.pitch": 47, "spine.pitch": -9, "chest.pitch": -12, "lL.swing": -8, "lL.knee": 10, "lR.swing": -2, "lR.knee": 24, "lB.ankle": -52})
     gb = dict(hb, **{"gaze.pitch": 10, "wind.z": -9.5, "wind.y": 2.0})
     for s, name, i, o in ((1, "glide_l", "L", "R"), (-1, "glide_r", "R", "L")):
         # the weight goes to the inside: hips and legs swing over, the inner knee tucks, the head looks where it is going
         p = dict(gl, **{"h.roll": -s * 24, "h.yaw": -s * 6, "spine.roll": -s * 4, "spine.yaw": 0, "chest.roll": -s * 6, "chest.yaw": 0, "h.x": s * .10, "h.pitch": 50, "l%s.swing" % i: 26, "l%s.knee" % i: 66, "l%s.abd" % i: 12, "l%s.swing" % o: -10,
-                        "l%s.knee" % o: 8, "l%s.abd" % o: 10, "gaze.yaw": s * 27, "gaze.roll": s * 12, "a%s.shup" % i: 12, "a%s.shup" % o: 25})
+                        "l%s.knee" % o: 8, "l%s.abd" % o: 10, "gaze.yaw": s * 27, "gaze.roll": s * 12, "a%s.shup" % i: 12 + sg, "a%s.shup" % o: 25 + sg})
         b = dict(gb, **{"wind.x": -s * 2.6})
         add(name, keyed(2.4, [
             (0, p), (.7, {"h.roll": -s * 27, "h.yaw": -s * 7, "l%s.knee" % i: 72, "l%s.swing" % o: -7, "gaze.yaw": s * 30, "h.pitch": 48}),
             (1.5, {"h.roll": -s * 21, "h.yaw": -s * 5, "l%s.knee" % i: 60, "l%s.swing" % i: 21, "l%s.swing" % o: -13, "l%s.knee" % o: 14, "gaze.yaw": s * 25, "h.pitch": 52}), (2.4, p)], b, True, 1.2))
-    dv = dict(gl, **{"h.pitch": 80, "spine.pitch": -14, "chest.pitch": -18, "lB.swing": -8, "lB.knee": 3, "lB.abd": 1, "lB.ankle": -62, "aB.shup": 14, "h.y": .03, "neck.pitch": -10})
+    dv = dict(gl, **{"h.pitch": 80, "spine.pitch": -14, "chest.pitch": -18, "lB.swing": -8, "lB.knee": 3, "lB.abd": 1, "lB.ankle": -62, "aB.shup": 14 + sg, "h.y": .03, "neck.pitch": -10})
     add("glide_dive", keyed(1.6, [       # an arrow: legs shut, toes out, only the feet tremble
         (0, dv), (.4, {"h.roll": 2.5, "lL.swing": -5, "lR.swing": -10, "lL.knee": 7}), (.8, {"h.roll": 0, "h.pitch": 81.5, "lL.swing": -10, "lR.swing": -6, "lR.knee": 7, "lL.knee": 3}), (1.2, {"h.roll": -2.5, "lR.knee": 3}), (1.6, dv)],
         dict(gb, **{"gaze.pitch": 26, "wind.z": -17, "wind.y": 5.0}), True, .7))
-    fl = dict(gl, **{"h.pitch": -8, "spine.pitch": 0, "chest.pitch": -6, "h.y": .02, "h.z": .16, "lL.swing": 44, "lL.knee": 34, "lR.swing": 28, "lR.knee": 46, "lB.ankle": 4, "lB.abd": 8, "aB.shup": 24, "neck.pitch": 6})
+    fl = dict(gl, **{"h.pitch": -8, "spine.pitch": 0, "chest.pitch": -6, "h.y": .02, "h.z": .16, "lL.swing": 44, "lL.knee": 34, "lR.swing": 28, "lR.knee": 46, "lB.ankle": 4, "lB.abd": 8, "aB.shup": 24 + sg, "neck.pitch": 6})
     add("glide_flare", keyed(2.4, [      # sails back, feet first, looking for the ground
         (0, fl), (.6, {"h.roll": 3, "lL.swing": 40, "lL.knee": 42, "lR.swing": 34, "lR.knee": 38, "h.pitch": -6}), (1.2, {"h.roll": 0, "lL.swing": 34, "lL.knee": 46, "lR.swing": 42, "lR.knee": 34, "h.pitch": -10}),
         (1.8, {"h.roll": -3, "lL.swing": 40, "lL.knee": 38, "lR.swing": 36, "lR.knee": 40}), (2.4, fl)], dict(gb, **{"gaze.pitch": 22, "wind.z": -4.5, "wind.y": 5.0, "coat.lift": 6}), True, 1.3))

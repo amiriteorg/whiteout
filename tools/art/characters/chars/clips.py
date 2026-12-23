@@ -633,7 +633,7 @@ def extras(rig, st, B, air, rise, add):
     port = bool(st.get("port"))
     hh = lambda m: (m - rig.J["hips"][1]) / L
     # ---- the glider. It is fixed to the chest, so chest pitch is the pitch of the sail: 20 degrees is level flight.
-    hg = {"bar.w": 1, "h.pitch": 31, "spine.pitch": -5, "chest.pitch": -6, "h.y": .06, "aB.shup": 20, "aB.pout": 1.0, "aB.pdown": .35, "aB.pback": .25, "neck.pitch": -4,
+    hg = {"bar.w": 1, "h.pitch": 31, "spine.pitch": -5, "chest.pitch": -6, "h.y": .06, "aB.shup": 20 + st.get("shrug", 0), "aB.pout": 1.0, "aB.pdown": .35, "aB.pback": .25, "neck.pitch": -4,
           "lL.swing": -10, "lL.knee": 20, "lR.swing": 2, "lR.knee": 42, "lB.ankle": -46, "lB.abd": 4, "h.roll": 0, "h.yaw": 0, "spine.roll": 0, "chest.roll": 0}
     hb = dict(air, **{"bar.w": 1, "head.stab": .85, "gaze.pitch": 6, "wind.z": -7.5, "wind.y": 1.6, "wind.x": .3})
     add("hang", keyed(3.0, [
@@ -653,8 +653,8 @@ def extras(rig, st, B, air, rise, add):
         (2.4, gl)], gb, True, 1.4))
     add("flap", keyed(.5, [          # hauls the nose up, then kicks through
         (0, gl),
-        (.13, {"h.pitch": 22, "spine.pitch": 2, "chest.pitch": -14, "h.y": .02, "aB.shup": 30, "lL.swing": 34, "lL.knee": 62, "lR.swing": 26, "lR.knee": 66, "lB.ankle": -20}),
-        (.29, {"h.pitch": 50, "spine.pitch": -12, "chest.pitch": -14, "h.y": .13, "aB.shup": 12, "lL.swing": -20, "lL.knee": 6, "lR.swing": -16, "lR.knee": 10, "lB.ankle": -56}),
+        (.13, {"h.pitch": 22, "spine.pitch": 2, "chest.pitch": -14, "h.y": .02, "aB.shup": 30 + st.get("shrug", 0), "lL.swing": 34, "lL.knee": 62, "lR.swing": 26, "lR.knee": 66, "lB.ankle": -20}),
+        (.29, {"h.pitch": 50, "spine.pitch": -12, "chest.pitch": -14, "h.y": .13, "aB.shup": 12 + st.get("shrug", 0), "lL.swing": -20, "lL.knee": 6, "lR.swing": -16, "lR.knee": 10, "lB.ankle": -56}),
         (.5, gl)], gb))
 
     feats.flight(rig, st, hg, hb, add, keyed)
