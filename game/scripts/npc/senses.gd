@@ -72,15 +72,35 @@ func can_move(a: Animal, to: Vector3) -> bool:
 	return clear_step(a.pos, to, a.girth(), height) and room_for(a.pos, to, a.girth(), a)
 
 
+## A ground ray alone can put a wolf halfway into a trunk or another wolf. Use the
+## nearest clear patch without rerolling the herd or consuming the room's random stream.
+func place(a: Animal) -> void:
+	if vacant(a.pos, a):
+		return
+	for distance: float in [1.0, 2.0, 4.0, 8.0, 16.0, 32.0]:
+		for i in 8:
+			var reach := distance * 2.0 + 1.0  # an outer cliff can rise faster than it runs
+			var at := ground(a.pos + Vector3.RIGHT.rotated(Vector3.UP, i * PI / 4.0) * distance, reach, reach)
+			if at != Vector3.INF and vacant(at, a):
+				a.pos = at
+				return
+
+
+func vacant(at: Vector3, animal: Animal = null) -> bool:
+	var radius := animal.girth() if animal else 0.21  # summoned wolf
+	var height: float = 0.35 + 0.35 * animal.spec.size if animal else 0.6
+	return room_for(at, at, radius, animal) and clear_step(at, at, radius, height)
+
+
 func clear_step(from: Vector3, to: Vector3, radius: float, height: float) -> bool:
 	var up := Vector3.UP * height
 	(_body.shape as SphereShape3D).radius = radius
 	_body.collision_mask = Config.LAYER_WORLD | Config.LAYER_NPCS
-	if Aim.sweep(space, _body, from + up, to + up) != to + up:
+	if from != to and Aim.sweep(space, _body, from + up, to + up) != to + up:
 		return false
 	_body.transform.origin = to + up
 	_body.motion = Vector3.ZERO
-	return space.intersect_shape(_body, 1).is_empty() and not blocked(from + up, to + up)
+	return space.intersect_shape(_body, 1).is_empty() and (from == to or not blocked(from + up, to + up))
 
 
 ## Test the segment, not just the destination. An elk can travel farther than a wolf is wide.
@@ -97,6 +117,8 @@ func room_for(from: Vector3, to: Vector3, radius: float, self_animal: Animal = n
 
 
 static func _crosses(from: Vector3, to: Vector3, other: Vector3, gap: float) -> bool:
+	if from == to:
+		return from.distance_squared_to(other) < gap * gap
 	# Two that started in contact can always separate.
 	var nearest := Geometry3D.get_closest_point_to_segment(other, from, to)
 	return nearest.distance_squared_to(other) < minf(gap * gap, from.distance_squared_to(other))

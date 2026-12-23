@@ -369,6 +369,11 @@ func _physics_process(_delta: float) -> void:
 				continue
 			a.pos = _ground(a.pos + Vector3.UP * 25.0, 60.0)
 		animals = animals.filter(func(a: Animal) -> bool: return a.pos != Vector3.INF)
+		senses.animals = animals
+		senses.index()
+		for a in animals:
+			if a.kind != "eagle" and (not a is Spirit or a.kind == "elk"):
+				senses.place(a)
 	Hostile.way.grow(get_world_3d().direct_space_state)
 	_step_magic()
 	if profiling:
@@ -1029,11 +1034,11 @@ func _fits_beside(seat: Seat, at: Vector3) -> bool:
 
 
 ## Try both sides before falling back to the ground directly underneath. Never pick a roof overhead.
-func beside(seat: Seat, offset: Vector3) -> Vector3:
+func beside(seat: Seat, offset: Vector3, animal: Animal = null) -> Vector3:
 	var at := seat.motor.pos
 	for turn: float in [0.0, PI, PI * 0.5, -PI * 0.5, PI * 0.25, -PI * 0.25]:
 		var ground := _ground(at + offset.rotated(Vector3.UP, turn) + Vector3.UP * 0.8, 2.0)
-		if ground != Vector3.INF and _fits_beside(seat, ground):
+		if ground != Vector3.INF and _fits_beside(seat, ground) and senses.vacant(ground, animal):
 			return ground
 	var below := _ground(at + Vector3.UP * 0.4, 250.0)
 	return below if below != Vector3.INF else at
@@ -1047,7 +1052,7 @@ func _unseat(seat: Seat) -> void:
 	seat.steed = null
 	seat.motor.mount = PlayerMotor.NO_MOUNT
 	var side := Vector3(cos(seat.motor.facing), 0, -sin(seat.motor.facing)) * 1.6
-	var ground := beside(seat, side)
+	var ground := beside(seat, side, steed)
 	steed.set_down(ground, seat.motor.facing)
 	if steed.kind == "owl" and seat.motor.pos.y - ground.y > 6.0:
 		steed.pos = seat.motor.pos  # in the air the rider jumps clear, the owl flies off by itself
