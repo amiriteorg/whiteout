@@ -52,6 +52,8 @@ def trails():
     r = lambda n, a, b: [p[:2] for p in W.route(n, 1.0)][a:b]
     yield r("refuge_lake", 1, 34), 0.0
     yield r("woods_bridge", 0, 24), .25
+    yield [(-9.0, 117.7), (-6.6, 119.2), (-3.8, 122.4), (-1.6, 125.4)], .1          # from the lodge's steps to the shelter
+    yield [(-8.6, 118.6), (-7.1, 119.9), (-6.3, 121.6)], 0.0                       # and over to the fire
     yield r("woods_bridge", -16, None), -.2
     yield r("arch_relay", -34, None), .2
     yield [(-103.4, -104.9), (-107.5, -107.2), (-111.8, -108.9), (-116.2, -110.5), (-117.6, -111.0)], .35

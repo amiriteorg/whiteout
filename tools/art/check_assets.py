@@ -144,7 +144,7 @@ def main():
     L = json.load(open(os.path.join(ROOT, M.LAYOUT)))
     G = {}
     print("1. files, node names, budgets")
-    budget = {"falls": 8000, "ice_arch": 5000, "viaduct": 3600, "wayside": 16000, "cliffs": 11000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 64000, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, "pier": 1500, "boat": 1500,
+    budget = {"falls": 8000, "ice_arch": 5000, "viaduct": 3600, "floes": 2200, "wayside": 16000, "cliffs": 11000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 64000, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, "pier": 1500, "boat": 1500,
               **{k: 450 for k in M.TREES}, **{k + "_lod": 90 for k in M.TREES}, **{k: 450 for k in M.VERGES}, **{k + "_lod": 24 for k in M.VERGES}, **{k: 200 for k in ("rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "fence", "crate", "lantern")},
               "grass_tuft": 24}
     missing = [k for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS + M.ANCIENT if not os.path.exists(os.path.join(models, k + ".glb"))]
@@ -324,6 +324,9 @@ def main():
                         if w and w not in ("arch", "trestle"):
                             hit.append((w, round(x, 1), round(z, 1)))
         ok(worst <= 38 and not hit, "%-14s max slope %4.1f deg at %s over 3 m width, obstacles: %s" % (name, worst, at, hit[:3] or "none"))
+    lead = L["lead"]["outline"]
+    away = min(math.hypot(x - p[0], z - p[2]) for x, z in lead for r in L["routes"].values() for p in r)
+    ok(away >= 4 and all(abs(surf(x, z)[0]) < .7 for x, z in lead), "the open lead lies in the ice, %.1f m from the nearest path" % away)
     # the trestle deck joins both rims
     s = next(q for q in L["static"] if q["model"] == "trestle")
     c, sn = math.cos(s["yaw"]), math.sin(s["yaw"])

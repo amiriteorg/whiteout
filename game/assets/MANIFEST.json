@@ -24,7 +24,7 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "643e46c84a1265c579e7ee647bfb29b29be8b5698a3ab6e68c2f9ec9a2974bc7",
+   "sha256": "0c8516b5b85f57b0ca6918b38e91b19ed74c3857c86a27c48b84351949b98b81",
    "bytes": 929904,
    "triangles": 24499,
    "materials": 1,
@@ -76,9 +76,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "122ac55bf6817732bb6abebf4c1a40a6abbc0f0a115e4712fc520e120a4c4f73",
-   "bytes": 632596,
-   "triangles": 9325,
+   "sha256": "b8bfdd9b13a5b44829c190908d5fb1ddd0657f0d179b33c622b50a3f0bfff3d4",
+   "bytes": 641396,
+   "triangles": 9485,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
   },
@@ -144,6 +144,19 @@
    "sha256": "8712ae4c9ccf0d9d16abd0e88d5cbb966a396a07c3f652585d1dbf068b07fc4e",
    "bytes": 265112,
    "triangles": 3532,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "floes",
+   "path": "game/assets/models/floes.glb",
+   "generator": "tools/art/floes.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "e186e9ecc00fb40e59da3caa7bd2cdbef7aed3789fdb4867600bd9a0543e358f",
+   "bytes": 195888,
+   "triangles": 2054,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
   },
@@ -1380,8 +1393,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "3c789f1a045210930f645c79f372913a86aed7e28a13f85dde077ee566f0339a",
-   "bytes": 232697
+   "sha256": "0619a130e5397dab3cfec331d0b3b5628692b7b792473f0431dc1db74c8495e9",
+   "bytes": 233034
   }
  ]
 }

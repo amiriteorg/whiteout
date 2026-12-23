@@ -34,7 +34,7 @@ STATIC = {
 PINES = [(-24, -116, 1.1), (-66, -126, .9), (-151, -84, 1.2), (-90, -52, 1.1), (112, -122, 1.0), (118, -136, 1.2), (30, 100, 1.0), (-88, -66, .9),
          (150, -120, 1.1), (174, -30, 1.2), (-168, 30, 1.1), (86, -52, 1.2), (-8, -96, 1.0), (44, -78, .9)]
 SNAGS = [(76.5, -29, 1.1), (-62, 24, 1.0), (28, 76, 1.05), (-30, 52, 1.2), (126, -62, 1.0), (-76, -26, 1.1), (36, -96, 1.0), (108, 44, .9)]
-WORLD_SPACE = ["wayside", "cliffs", "fringe", "falls", "ice_arch", "viaduct"]          # modelled where they stand, against the real terrain mesh
+WORLD_SPACE = ["wayside", "cliffs", "fringe", "falls", "ice_arch", "viaduct", "floes"]          # modelled where they stand, against the real terrain mesh
 # frozen water and the feet of the arch keep clear of trees and stones
 STREAMS = [([(90, -130.5), (88.8, -121.4), (89, -112.5), (84, -101), (80, -88)], 3.0), ([(-46, -118), (-45.5, -110), (-46, -101), (-37, -88), (-26, -72)], 3.2),
            ([(79, -112.5), (99, -114.5)], 3.5), ([(-57, -106), (-35, -103.5)], 3.0), ([(-29, -151), (-19, -151)], 4.5), ([(40, -148), (56, -150)], 5.0)]
@@ -365,7 +365,7 @@ def scatter():
     for k, x, z, s_ in (("spruce_b", 15.5, 115, 1.20), ("spruce_a", 21.5, 119.5, 1.05), ("spruce_b", 21.5, 109, .92),
                         ("spruce_b", -25, 104, 1.05), ("spruce_a", -20.5, 100, .85),
                         ("spruce_a", 66, 84, 1.25), ("sapling_a", 69.5, 86.5, 1.2), ("spruce_b", 104, -24.5, 1.0), ("spruce_b", 107, -14, 1.1), ("spruce_a", 105.5, -1.5, .85),
-                        ("birch_a", 78, 6, 1.0), ("spruce_b", -56, -159, 1.1), ("spruce_a", 60, -128, .7),
+                        ("birch_a", 86.5, 13, 1.0), ("spruce_b", -56, -159, 1.1), ("spruce_a", 60, -128, .7),
                         ("spruce_b", 150, 60, 1.15), ("spruce_a", 154, 64, .95), ("spruce_b", 142, 100, 1.1), ("spruce_a", 147, 104, .9), ("birch_b", 115, 103, 1.0)):
         add(k, x, z, LEE + rnd.uniform(-.5, .5) if k == "spruce_a" else rnd.random() * 6.28, s_)
     # pines lean out from the lips of the cliffs, dead trunks stand where nothing else does
