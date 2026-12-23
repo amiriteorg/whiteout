@@ -8,9 +8,20 @@ func _evening() -> String:
 		var second: bool = story == "borrowed_light"
 		await _begin(story)
 		await _ask_orm()
+		await _early(second)
+		await _down_and_ice()
 		for stage: Dictionary in room.case.data.stages:
 			phase = story + "/" + stage.id
 			await _stage(stage.id)
+			if stage.id not in ["crossing", "find_aksel"]:
+				await _late()
+			if stage.id == "flags":
+				await _guess("b03")
+			if stage.id == "station_records" and not second:
+				await _guess("e03")
+			if stage.id == "hold":
+				await _refused(apps[2], "board", "vote", "yes", "no_vote")
+				await _refused(apps[2], "board", "propose", "ivar|debt|x", "too_early")
 			if stage.id == "accuse":
 				await _race_board(second)
 				await _lost_votes(second)
@@ -173,3 +184,103 @@ func _ask_orm() -> void:
 				_fail("Orm skipped a hint for seat %d in %s" % [i, stage])
 				return
 		_close(a)
+
+
+func _refused(a: App, key: String, verb: String, arg: String, code: String) -> void:
+	_near(a, room._spot(key))
+	a._act(key, verb, arg)
+	var req := a._req
+	await _until(func() -> bool: return a.replies.has(req), "answer to " + verb)
+	if a.replies.get(req) != code:
+		_fail("expected %s on %s, got %s" % [code, verb, a.replies.get(req)])
+
+
+func _together(key: String, verb: String, arg := "") -> void:
+	for i in [0, 1]:
+		_near(apps[i], room._spot(key))
+		apps[i]._act(key, verb, arg)
+	for i in [0, 1]:
+		var a := apps[i]
+		var req := a._req
+		await _until(func() -> bool: return a.replies.has(req), "shared " + verb)
+		if a.replies.get(req) != "":
+			_fail("simultaneous %s failed %s" % [verb, a.replies.get(req)])
+		_close(a)
+
+
+func _early(second: bool) -> void:
+	var puzzle: Dictionary = room.case.data.puzzle
+	await _refused(apps[2], "board", "board", "", "too_early")
+	await _refused(apps[2], "board", "propose", "ivar|debt|x", "too_early")
+	await _together("console_a", "set", str(int(puzzle.channel)))
+	await _visit(apps[2], "console_b", "set", str(int(puzzle.bearing)))
+	if room.case.tokens.has("relay_on") or apps.any(func(a: App) -> bool: return a.case_state.relay):
+		_fail("early dials bypassed story conditions")
+	# Turn one dial away so the first run still visits every stage.
+	await _visit(apps[3], "console_b", "set", "1")
+	var id := "b04" if second else "e12"
+	var holder := apps[4]
+	await _visit(holder, room.case.data.facts[id].spot, "examine")
+	await _resume_socket(holder)
+	if not holder.screens.facts.has(id) or apps.any(func(a: App) -> bool: return a != holder and a.screens.facts.has(id)):
+		_fail("early private find was lost or leaked")
+	await _late()
+	await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.screens.facts.get(id, {}).get("shared", false)), "departing holder passed on the clue")
+
+
+func _late() -> void:
+	var guest := apps[4]
+	var stage := room.case.stage_id()
+	guest._leave()
+	await _until(func() -> bool: return guest.screens.current == "title" and room.seats[4] == null, "free guest seat")
+	guest._join("Bot 4", 4, host.code, url)
+	await _until(func() -> bool: return guest.me == 4 and guest._started and guest.player.ready_to_play and guest.case_state.get("stage") == stage, "join during " + stage)
+	if guest.opening.visible or guest.screens.catalogue.selected != room.case.data.id or guest._goal.text != room.seats[4].personal.text:
+		_fail("late join with stale baseline at " + stage)
+	_close(guest)
+
+
+func _guess(id: String) -> void:
+	var key: String = room.case.data.facts[id].spot
+	await _together(key, "examine", room.case.data.locks[id].answer)
+	if room.case.facts.has(id) or apps.any(func(a: App) -> bool: return a.screens.facts.has(id)):
+		_fail("guessed a lock before finding its pieces")
+
+
+func _find(a: App, id: String) -> void:
+	if not room.case.data.locks.has(id):
+		await super(a, id)
+		return
+	var spot: String = room.case.data.facts[id].spot
+	await _together(spot, "examine", room.case.data.locks[id].answer)
+	for other in apps:
+		if other.screens.facts.has(id) != (other.me < 2):
+			_fail("wrong reader for simultaneous lock " + id)
+	await _act(apps[1], "fact", "share", id)
+	await _until(func() -> bool: return apps.all(func(other: App) -> bool: return other.screens.facts.get(id, {}).get("shared", false)), "two readers sharing " + id)
+
+
+func _down_and_ice() -> void:
+	for s in room.seats:
+		room._hurt(s, 10000)
+	await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.player.downed), "all down")
+	for s in room.seats:
+		s.downed_until = room.tick + 1
+	await _until(func() -> bool: return apps.all(func(a: App) -> bool: return not a.player.downed and a.hud.flames == 2), "five returns")
+	# The Gaunt has one ring. Give every player a turn inside, with a different rescuer.
+	for prisoner in apps:
+		if not room.caller._shut_in(room.seats[prisoner.me]):
+			_fail("no room for ice at " + str(room.seats[prisoner.me].motor.pos))
+			return
+		await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.stalker.held == prisoner.me), "ice on all clients")
+		var helper := apps[(prisoner.me + 1) % apps.size()]
+		for a in apps:
+			if a.stalker.order.size() != (Caller.SIGNS if a == prisoner else 0):
+				_fail("wrong recipient for signs")
+		for sign_value: float in prisoner.stalker.order.duplicate():
+			var index := helper.stalker.stones.find(sign_value)
+			var stone := Snare.stone_at(helper.stalker.middle, index)
+			_place(helper, room._ground(stone + Vector3.UP * 4.0, 9.0))
+			await _act(helper, "sign_%d" % index, "touch")
+		await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.stalker.held < 0 and a.stalker.order.is_empty()), "released from ice")
+	await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.hud.flames == 7), "flames restored")
