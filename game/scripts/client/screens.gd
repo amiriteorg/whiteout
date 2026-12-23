@@ -301,6 +301,7 @@ func _code_keys(root: Control, edit: LineEdit) -> void:
 	sheet.hide()
 	var grid := GridContainer.new()
 	grid.columns = 8
+	grid.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	sheet.add_child(grid)

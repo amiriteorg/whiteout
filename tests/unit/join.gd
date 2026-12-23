@@ -25,6 +25,8 @@ func _tap(button: Button) -> void:
 
 
 func _run() -> void:
+	Prefs.ephemeral = true
+	Prefs.choose("language", "da")
 	var ui := Screens.new()
 	ui.touch = true
 	ui.can_host = true
@@ -51,6 +53,11 @@ func _run() -> void:
 	_check(keys.size() == 1 and keys[0].visible and keys[0].get_child_count() == RoomCode.LETTERS.length() + 1, "touch keypad has every symbol and delete")
 	if not keys.is_empty():
 		var grid: GridContainer = keys[0]
+		var exact := true
+		for i in RoomCode.LETTERS.length():
+			var key := grid.get_child(i) as Button
+			exact = exact and key.atr(key.text) == RoomCode.LETTERS[i]
+		_check(exact, "Danish compass directions never translate room-code letters")
 		for i in 8:
 			_tap(grid.get_child(-1))
 		_check(field.text == "", "delete clears every character on retry")
