@@ -57,7 +57,8 @@ func _process(delta: float) -> void:
 	if avatar.state in ["downed", "dead"]:
 		lids = move_toward(_lids, 1.0, delta * 4.0)
 	var lips := 0.0
-	if avatar.state == "talk":
+	avatar.speaking = maxf(avatar.speaking - delta, 0.0)
+	if avatar.state == "talk" or avatar.speaking > 0.0:
 		# Two uneven waves and a slow one that lets the mouth close between words.
 		_voice += delta
 		lips = maxf(0.0, sin(_voice * 17.0) * 0.45 + sin(_voice * 10.3 + 1.0) * 0.35 + sin(_voice * 2.9) * 0.3)

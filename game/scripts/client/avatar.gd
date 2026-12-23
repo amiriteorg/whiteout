@@ -40,6 +40,7 @@ const RIG := "res://assets/models/characters/%s.glb"
 
 static var _material: Material
 static var _painted := {}  # texture -> the same material with that picture on it
+static var _shades := {}  # mesh -> the same without face shapes
 static var _libraries := {}
 static var _packs := {}  # character -> the shape of what is on the back
 
@@ -64,6 +65,7 @@ var _holding := ""
 var muzzle := Vector3.ZERO
 var state := ""
 var frozen := false
+var speaking := 0.0  # seconds of words left, for whoever says something without standing still for it
 var _pivot := Node3D.new()
 var _model: Node3D
 var _wing_anim: AnimationPlayer
@@ -140,10 +142,24 @@ func _build(armed: bool) -> void:
 		_attach_gear()
 
 
+## The same body without lids and lips: a shadow has no use for them, and every shape costs a phone another pass over the whole mesh.
+static func _faceless(mesh: Mesh) -> Mesh:
+	if not _shades.has(mesh):
+		var plain := ArrayMesh.new()
+		var surfaces: Array = mesh.get("_surfaces")
+		for s: Dictionary in surfaces:
+			s.erase("blend_shapes")
+		plain.set("_surfaces", surfaces)
+		_shades[mesh] = plain
+	return _shades[mesh]
+
+
 ## Half of what a person costs to draw is their shadow, and nobody counts the locks of hair in it: a much coarser body casts it.
 static func _cast(mesh: MeshInstance3D) -> void:
 	var twin := mesh.duplicate() as MeshInstance3D
 	twin.name = "Shade"
+	if mesh.get_blend_shape_count() > 0:
+		twin.mesh = _faceless(mesh.mesh)
 	twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	twin.lod_bias = 0.03
 	mesh.lod_bias = 0.5

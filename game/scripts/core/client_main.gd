@@ -497,6 +497,8 @@ func _on_said(from: int, to: int, text: String) -> void:
 		screens.said.pop_front()
 	screens.refresh_said()
 	chatter.heard(who, text, to >= 0 and from != me)
+	if avatars.has(from):
+		avatars[from].speaking = 0.8 + minf(text.length() * 0.055, 5.0)
 	if from != me and not Prefs.on("chat"):
 		return
 	if from != me:
