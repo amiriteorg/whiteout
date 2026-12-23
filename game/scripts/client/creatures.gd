@@ -149,6 +149,10 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 		h.state = state
 		hostile_state.emit(id, h.kind, state, now[0])
 		if not (state == Hostile.State.STRIKE or state == Hostile.State.LEAP):  # those go on with what the one before began
+		if state == Hostile.State.DOWN:
+			for arrow in get_tree().get_nodes_in_group(&"stuck"):
+				if avatar.is_ancestor_of(arrow):
+					arrow.queue_free()  # it broke up; whole again, it stands there without them
 			h.clock = 0.0
 	h.clock += delta
 	var down := state == Hostile.State.DOWN

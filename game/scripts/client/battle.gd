@@ -260,20 +260,41 @@ func ended(e: Array) -> void:
 	b.trail.queue_free()
 	var node: Node3D = b.node
 	if int(e[2]) == 2 and creatures.hostiles.has(int(e[6])):
-		var body: Node3D = creatures.hostiles[int(e[6])].avatar
+		var limb := _limb(creatures.hostiles[int(e[6])].avatar, at)
 		remove_child(node)
-		body.add_child(node)
+		limb.add_child(node)
 		sound.play("hit_stone", at, 0.0, 1.3)
 	else:
 		sound.play("thunk", at, -2.0)
 		fx.puff(at, 6, 2.0, 0.12, Color(0.95, 0.95, 1.0), 0.6)
 	node.global_position = at + dir * 0.12
 	_point(node, dir)
+	node.add_to_group(&"stuck")
 	_stuck.append(node)
 	if _stuck.size() > STUCK:
 		var old: Node3D = _stuck.pop_front()
 		if is_instance_valid(old):
 			old.queue_free()
+
+
+## The bone nearest to `at`, to hang an arrow on: it goes wherever that part of the body goes.
+func _limb(body: Avatar, at: Vector3) -> Node3D:
+	var s := body.skeleton
+	var near := 0
+	var least := INF
+	for i in s.get_bone_count():
+		var d := (s.global_transform * s.get_bone_global_pose(i).origin).distance_squared_to(at)
+		if d < least:
+			least = d
+			near = i
+	var key := StringName("Limb%d" % near)
+	if not s.has_node(NodePath(key)):
+		var hold := BoneAttachment3D.new()
+		hold.name = key
+		s.add_child(hold)
+		hold.bone_idx = near
+		hold.global_transform = s.global_transform * s.get_bone_global_pose(near)
+	return s.get_node(NodePath(key))
 
 
 func _drop(b: Dictionary) -> void:
@@ -379,31 +400,10 @@ func mark(at: Vector3, size: float, what: int, strength := 1.0) -> void:
 	var side := up.cross(Vector3.FORWARD.rotated(Vector3.UP, _rng.randf() * TAU)).normalized()
 	_stains.set_instance_transform(_next_stain, Transform3D(Basis(side, up, side.cross(up)).scaled_local(Vector3.ONE * size), hit.position + up * (0.018 + 0.0002 * (_next_stain % 40))))
 	_stains.set_instance_custom_data(_next_stain, Color(_clock, _rng.randf() * 90.0, what, strength))
+	_bloody[_next_stain] = int(what == 0)
 	_next_stain = (_next_stain + 1) % STAINS
 
 
-## Somebody living is hurt: chips fly the way the blow went, and the snow behind keeps it.
-func bleed(at: Vector3, amount: int, away: Vector3) -> void:
-	if blood == 0:
-		break_up(at, [Color("56606f"), ICE], 4, 3.0, 0.05, away * 2.0, 3.0)
-		return
-	var heavy := clampf(amount / 34.0, 0.3, 1.4) * (1.0 if blood == 2 else 0.45)
-	break_up(at, [BLOOD, BLOOD, DRIED], int(9 * heavy) + 2, 3.6, 0.055, away * 2.6 + Vector3.UP, 14.0)
-	fx.puff(at, int(10 * heavy), 2.6, 0.11, BLOOD, 0.25, 0.1, 0.45)
-	mark(at + away * _rng.randf_range(0.4, 1.0), 0.45 + 0.4 * heavy, 0)
-	if blood == 2 and heavy > 0.8:
-		mark(at + away * _rng.randf_range(1.2, 2.2), 0.4, 0)
-
-
-func drip(at: Vector3) -> void:
-	if blood > 0:
-		mark(at + Vector3(_rng.randf_range(-0.2, 0.2), 0, _rng.randf_range(-0.2, 0.2)), _rng.randf_range(0.10, 0.22) * (1.0 if blood == 2 else 0.7), 0)
-
-
-	_bloody[_next_stain] = int(what == 0)
-## What a Still One is hit with knocks chips off it: ice, stone, and something that froze red a long time ago.
-func chip(at: Vector3, away: Vector3, amount: int) -> void:
-	var inside := [ICE, STONE, DRIED] if blood > 0 else [ICE, STONE, STONE]
 func _lift(i: int) -> void:
 	_bloody[i] = 0
 	_stains.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.0001), Vector3(0, -500, 0)))
@@ -429,6 +429,27 @@ func _wash() -> void:
 	fx.wash()
 
 
+## Somebody living is hurt: chips fly the way the blow went, and the snow behind keeps it.
+func bleed(at: Vector3, amount: int, away: Vector3) -> void:
+	if blood == 0:
+		break_up(at, [Color("56606f"), ICE], 4, 3.0, 0.05, away * 2.0, 3.0)
+		return
+	var heavy := clampf(amount / 34.0, 0.3, 1.4) * (1.0 if blood == 2 else 0.45)
+	break_up(at, [BLOOD, BLOOD, DRIED], int(9 * heavy) + 2, 3.6, 0.055, away * 2.6 + Vector3.UP, 14.0)
+	fx.puff(at, int(10 * heavy), 2.6, 0.11, BLOOD, 0.25, 0.1, 0.45)
+	mark(at + away * _rng.randf_range(0.4, 1.0), 0.45 + 0.4 * heavy, 0)
+	if blood == 2 and heavy > 0.8:
+		mark(at + away * _rng.randf_range(1.2, 2.2), 0.4, 0)
+
+
+func drip(at: Vector3) -> void:
+	if blood > 0:
+		mark(at + Vector3(_rng.randf_range(-0.2, 0.2), 0, _rng.randf_range(-0.2, 0.2)), _rng.randf_range(0.10, 0.22) * (1.0 if blood == 2 else 0.7), 0)
+
+
+## What a Still One is hit with knocks chips off it: ice, stone, and something that froze red a long time ago.
+func chip(at: Vector3, away: Vector3, amount: int) -> void:
+	var inside := [ICE, STONE, DRIED] if blood > 0 else [ICE, STONE, STONE]
 	break_up(at, inside, clampi(amount / 9, 3, 10), 4.0, 0.075, away * 2.4)
 
 
@@ -528,6 +549,7 @@ func _helper(kind: String, owner: int) -> Dictionary:
 	var node: Node3D
 	if kind == "double":
 		node = Avatar.create(look_of.call(owner), true)
+		(node as Avatar).wear(material)
 		material.set_shader_parameter("strength", 0.92)
 	else:
 		var path := Creatures.CREATURE % "spirit_wolf"
@@ -549,7 +571,6 @@ func helper_end(e: Array) -> void:
 	sound.play("shatter", at, 0.0, 1.3)
 	if _helpers.has(int(e[1])):
 		_helpers[int(e[1])].node.queue_free()
-		(node as Avatar).wear(material)
 		_helpers.erase(int(e[1]))
 
 
