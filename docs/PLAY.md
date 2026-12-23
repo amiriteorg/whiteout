@@ -30,7 +30,7 @@ In the lobby, a phone that falls asleep gets its place and hero back for a minut
 ## Heroes
 | | Good at | Carries | Magic |
 |---|---|---|---|
-| **Kira** | running, a third jump, locked chests | short bow, gust launcher | Frostline, White Veil |
+| **Kira** | running, a third jump, locked chests | short bow, short sword | Frostline, White Veil |
 | **Eli** | seeing far, long breath, rune chests | frost staff, gust launcher | The Long Look, Echo Double |
 | **Boden** | taking a beating, forcing any chest | axe and shield, crossbow | Ice Bloom, Thunderhead |
 | **Silva** | gliding, animals, humming chests | long rifle, gust launcher | Wolf Call, Updraft |
@@ -43,7 +43,7 @@ In the lobby, a phone that falls asleep gets its place and hero back for a minut
 | Look | drag on the right | mouse |
 | Jump, open the wings | jump button, wings button | Space, F |
 | Dash, slide | dash, slide | Q, C |
-| Aim, fire | aim, fire (hold and drag) | right and left mouse button |
+| Aim (or raise the shield or sword), fire (or strike) | aim, fire (hold and drag) | right and left mouse button |
 | Change weapon, reload | swap | X, R |
 | Magic | the two round spell buttons | 1, 2 |
 | Look closer (Echo Sight) | eye | V |
@@ -57,6 +57,9 @@ In the lobby, a phone that falls asleep gets its place and hero back for a minut
 - **Use the ice.** You run a quarter faster on it, slide much further and dash further for less breath, but you stop and turn slowly.
 - **Fly in formation.** Stay close behind a friend to keep your speed. The leader can tap Dash or press Q to give everyone in their slipstream a burst of speed. Pull back or turn away to drop out.
 - **Talk to each other.** What you find is yours until you share it, and no single person has the whole answer. An accusation stays open for a minute and a half; then those who have answered decide.
+- **Fight up close.** Hold fire for three blows; the third, from above, is the heaviest. Push the stick forward to step into them. Raise the guard at the last moment to turn a blow away. Strike while the guard is up: a shield knocks them off their feet, and the sword reaches further. After a blow you turned away with either, the next one lands harder.
+- **Come down on them.** With an axe, mace or sword in hand, fire while high in the air or gliding to dive at the ground. The further you fall, the harder it lands on everything around you.
+- **Shoot in short bursts.** The gust launcher's first shot goes exactly where you point; hold on and the crosshair opens up. Firing also breaks off a reload while something is still loaded.
 - **Look at the ones that stand still.** They move when nobody does.
 - **Don't wander off alone after dark.** If you must, watch what the animals do.
 - If you bleed, stand still and bind it, or let a friend do it faster.

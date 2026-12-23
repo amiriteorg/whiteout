@@ -156,6 +156,9 @@ func tip() -> String:
 		return ""
 	if _help_near and not _guide.has_section_key("tips", "help"):
 		return "Tap Help, then stay close" if touch else "Press E to help, then stay close"
+	var blade: bool = weapon.kind().how == "melee"
+	if blade and weapon.blocking() and not _guide.has_section_key("tips", "counter"):
+		return "Tap fire to strike out of the guard" if touch else "Click to strike out of the guard"
 	if in_danger or aiming:
 		return ""
 	if prompt != "" and not _guide.has_section_key("tips", "interact"):
@@ -168,6 +171,8 @@ func tip() -> String:
 		if not touch:
 			return "Move the mouse to look around"
 		return "Swipe on the left to look" if Prefs.on("left_handed") else "Swipe on the right to look"
+	if blade and flying and not _riding and height > 6.0 and _guide.has_section_key("tips", "fly") and not _guide.has_section_key("tips", "dive"):
+		return "Tap fire to dive at the ground" if touch else "Click to dive at the ground"
 	if _riding or flying or prompt != "":
 		return ""
 	if not _guide.has_section_key("tips", "jump"):

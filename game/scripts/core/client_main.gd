@@ -1445,6 +1445,8 @@ func _on_local_shot(from: Vector3, dir: Vector3, id: int, power: float) -> void:
 	if not avatars.has(me):
 		return
 	var a: Avatar = avatars[me]
+	if kind.how == "melee" and player.weapon.move > Weapon.OVERHEAD:
+		Hud.remember("dive" if player.weapon.move == Weapon.PLUNGE else "counter")
 	a.attack(id, player.weapon.move, power)
 	var muzzle := a.muzzle_position()
 	match kind.how:
