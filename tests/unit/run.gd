@@ -346,8 +346,8 @@ func _case(size := 1) -> CaseEngine:
 
 func _case_routes() -> void:
 	# Every order of finding things that skips one fact must still be winnable, alone or in a party.
-	for size in [1, 2, 3, 4]:
-		for lost: String in ["", "e01", "e02", "e03", "e05", "e07", "e08", "e09", "e10", "e11"]:
+	for size in [1, 2, 3, 4, 5]:
+		for lost: String in ["", "e01", "e02", "e03", "e05", "e07", "e08", "e09", "e10", "e11", "e12"]:
 			var c := _case(size)
 			var progress := true
 			while progress and c.stage_id() != "accuse":
@@ -355,7 +355,8 @@ func _case_routes() -> void:
 				for spot in c.open_spots():
 					if lost != "" and c.data.facts.has(lost) and c.data.facts[lost].spot == spot:
 						continue
-					c.examine(0, spot)
+					var answer: String = {"clue_relay_b": "470", "clue_archive_b": "2118"}.get(spot, "")
+					c.examine(0, spot, answer)
 				for npc: String in c.data.npcs:
 					for t: Dictionary in c.data.npcs[npc].topics:
 						if t.get("gives", "") != lost or lost == "":

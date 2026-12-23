@@ -17,8 +17,8 @@ const ABOUT := {
 	"Freya": "Keeper. Mends everyone by the fire, and rings a bell that stops them cold.",
 }
 const CATEGORY := {"identity": "Who he was meeting", "motive": "Why", "contradiction": "A story that doesn't fit", "corroboration": "Proof",
-	"cleared": "Explains someone's night"}
-const READING := ["read", "notebook", "console", "board", "menu", "map", "history"]  # a tap outside closes these
+	"cleared": "Explains someone's night", "trace": "On the ice"}
+const READING := ["read", "notebook", "console", "lock", "board", "menu", "map", "history"]  # a tap outside closes these
 
 var can_host := false
 var web := false
@@ -709,6 +709,27 @@ func overheard(who: String, words: String) -> void:
 
 # --- evidence -----------------------------------------------------------------------------------------------------
 
+var _pairs := []
+var _board := {}
+var _journal_scroll: ScrollContainer
+
+
+func clear_evidence() -> void:
+	facts.clear()
+	fact_order.clear()
+	_pairs.clear()
+	_board = {}
+	_choice = {"suspect": "", "motive": "", "evidence": {}}
+
+
+func compare(pairs: Array) -> void:
+	_pairs = pairs
+	if current == "notebook":
+		notebook()
+	elif current == "board":
+		board(_board)
+
+
 func add_fact(f: Dictionary) -> bool:
 	var fresh := not facts.has(f.id)
 	facts[f.id] = f
@@ -716,6 +737,10 @@ func add_fact(f: Dictionary) -> bool:
 		fact_order.append(f.id)
 	if current == "notebook":
 		notebook()
+	elif current == "board":
+		board(_board)
+	elif current == "lock" and f.spot == _lock_spot and f.shared:
+		close()
 	return fresh
 
 
@@ -724,17 +749,23 @@ func unshared() -> int:
 
 
 func notebook() -> void:
+	var offset := _journal_scroll.scroll_vertical if current == "notebook" else 0
 	_open("notebook", 0.35)
 	var sheet := Look.sheet(Vector2(34, 26))
 	var col := Look.column(14)
 	sheet.add_child(col)
 	var head := _head("Rucksack")
+	if unshared() > 0:
+		var count := Look.label(tr("Not shared yet (%d)") % unshared(), Look.sans_bold, 17, Look.AMBER)
+		head.add_child(count)
+		head.move_child(count, 1)
 	var past := _round(&"chat", func() -> void: _show_history("notebook"))
 	past.tooltip_text = "What has been said"
 	head.add_child(past)
 	head.move_child(past, 1)
 	col.add_child(head)
 	var scroll := ScrollContainer.new()
+	_journal_scroll = scroll
 	scroll.custom_minimum_size = Vector2(820, minf(size.y - 180.0, 440.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(scroll)
@@ -744,11 +775,19 @@ func notebook() -> void:
 	list.add_child(_worn())
 	list.add_child(_carried())
 	list.add_child(Look.rule(Color(Look.IVORY, 0.12)))
+	if not _pairs.is_empty():
+		list.add_child(Look.label("These clues disagree", Look.serif, 25, Look.AMBER))
+		for pair: Dictionary in _pairs:
+			list.add_child(_comparison(pair, false))
 	list.add_child(Look.label("What we know", Look.serif, 25, Look.IVORY))
 	if facts.is_empty():
 		list.add_child(Look.paragraph("Nothing yet. Evidence you find is kept here. Only you can see it until you show the others.", Look.sans, 18, Look.IVORY, 760))
-	for i in range(fact_order.size() - 1, -1, -1):
-		var f: Dictionary = facts[fact_order[i]]
+	var newest := fact_order.duplicate()
+	newest.reverse()
+	var ordered := newest.filter(func(id: String) -> bool: return not facts[id].shared)
+	ordered.append_array(newest.filter(func(id: String) -> bool: return facts[id].shared))
+	for id: String in ordered:
+		var f: Dictionary = facts[id]
 		var item := Look.row(24)
 		var mark := Look.icon(&"diamond", 14, Look.AMBER)
 		mark.size_flags_vertical = SIZE_SHRINK_BEGIN
@@ -756,7 +795,7 @@ func notebook() -> void:
 		var text := Look.column(3)
 		text.size_flags_horizontal = SIZE_EXPAND_FILL
 		text.add_child(Look.label(CATEGORY.get(f.category, ""), Look.sans, 14, Look.AMBER))
-		text.add_child(Look.label(f.title, Look.serif, 25, Look.IVORY))
+		text.add_child(Look.paragraph(f.title, Look.serif, 25, Look.IVORY))
 		text.add_child(Look.paragraph(f.text, Look.sans, 16, Color(Look.IVORY, 0.92), 500))
 		item.add_child(text)
 		if f.shared:
@@ -764,13 +803,39 @@ func notebook() -> void:
 			shown.size_flags_vertical = SIZE_SHRINK_BEGIN
 			item.add_child(shown)
 		else:
-			var b := Look.button("Show the others", func() -> void: act.emit("fact", "share", f.id), true)
-			b.size_flags_vertical = SIZE_SHRINK_BEGIN
-			item.add_child(b)
+			var actions := Look.column(6)
+			actions.add_child(Look.label("Not shared", Look.sans_bold, 15, Look.AMBER))
+			actions.add_child(Look.button("Show the others", func() -> void: act.emit("fact", "share", f.id), true))
+			item.add_child(actions)
 		list.add_child(item)
-		if i > 0:
+		if id != ordered.back():
 			list.add_child(Look.rule(Color(Look.IVORY, 0.12)))
 	_centre(sheet)
+	scroll.set_deferred("scroll_vertical", offset)
+
+
+func _comparison(pair: Dictionary, full: bool) -> Control:
+	var col := Look.column(8)
+	var row := Look.row(18)
+	for id: String in [pair.left, pair.right]:
+		var card := Look.column(4)
+		card.size_flags_horizontal = SIZE_EXPAND_FILL
+		card.add_child(Look.paragraph(facts[id].title, Look.serif, 21, Look.IVORY))
+		if full:
+			card.add_child(Look.paragraph(facts[id].text, Look.sans, 15, Look.GLACIER))
+		row.add_child(card)
+	col.add_child(row)
+	var why := Look.row(12)
+	var words := Look.paragraph(pair.text, Look.sans_bold, 16, Look.AMBER)
+	words.size_flags_horizontal = SIZE_EXPAND_FILL
+	why.add_child(words)
+	if not full:
+		var caption := "Unpin from board" if pair.pinned else "Pin together"
+		why.add_child(Look.button(caption, func() -> void:
+			act.emit("board", "unpin" if pair.pinned else "pin", pair.id), not pair.pinned))
+	col.add_child(why)
+	col.add_child(Look.rule())
+	return col
 
 
 func console(which: String, value: int) -> void:
@@ -793,7 +858,57 @@ func console(which: String, value: int) -> void:
 	(dial.get_child(value - 1) as Button).grab_focus()
 
 
+## Keep the wheels where the player left them after a wrong answer.
+var _wheels: Array[Label] = []
+var _lock_spot := ""
+
+
+func lock(d: Dictionary) -> void:
+	var keep: bool = current == "lock" and d.spot == _lock_spot and d.reply != "" and _wheels.size() == int(d.digits)
+	_lock_spot = d.spot
+	var previous := _wheels.duplicate() if keep else []
+	_wheels.clear()
+	_open("lock", 0.3)
+	var sheet := Look.sheet(Vector2(30, 22))
+	var col := Look.column(12)
+	sheet.add_child(col)
+	col.add_child(_head(d.title))
+	col.add_child(Look.paragraph(d.text, Look.sans, 18, Look.IVORY, 600))
+	var row := Look.row(18)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(row)
+	for i in int(d.digits):
+		if d.clock and i == 2:
+			row.add_child(Look.label(":", Look.sans, 32, Look.AMBER))
+		var wheel := Look.column(4)
+		var digit := Look.label(previous[i].text if keep else "0", Look.sans_bold, 34, Look.IVORY)
+		digit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_wheels.append(digit)
+		wheel.add_child(_round(&"plus", func() -> void: digit.text = str((digit.text.to_int() + 1) % 10), 52))
+		wheel.add_child(digit)
+		wheel.add_child(_round(&"minus", func() -> void: digit.text = str((digit.text.to_int() + 9) % 10), 52))
+		row.add_child(wheel)
+	if d.reply == "missing":
+		col.add_child(Look.label("A piece is missing. Check the clues first.", Look.sans, 17, Look.AMBER))
+	elif d.reply == "wrong":
+		col.add_child(Look.label("A click. Then nothing. Try again.", Look.sans, 17, Look.AMBER))
+	var actions := Look.row(10)
+	var submit := Look.button("Try it", func() -> void:
+		var entry := ""
+		for wheel in _wheels:
+			entry += wheel.text
+		act.emit(d.spot, "examine", entry), true)
+	actions.add_child(submit)
+	if d.talent != "":
+		actions.add_child(Look.button(d.talent, func() -> void: act.emit(d.spot, "examine", "talent")))
+	actions.add_child(Look.button("Force it (loud)", func() -> void: act.emit(d.spot, "examine", "force")))
+	col.add_child(actions)
+	_centre(sheet)
+	submit.grab_focus()
+
+
 func board(b: Dictionary) -> void:
+	_board = b
 	_open("board", 0.4)
 	var sheet := Look.sheet(Vector2(34, 24))
 	var col := Look.column(12)
@@ -817,13 +932,19 @@ func board(b: Dictionary) -> void:
 	right.custom_minimum_size.x = 420
 	right.add_child(Look.label("What proves it?", Look.serif, 24, Look.IVORY))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(420, clampf(size.y - 330.0, 200.0, 340.0))
+	scroll.custom_minimum_size = Vector2(510, clampf(size.y - 330.0, 200.0, 340.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var list := Look.column(6)
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
 	scroll.add_child(list)
+	for pair: Dictionary in _pairs:
+		if pair.pinned:
+			list.add_child(_comparison(pair, true))
 	for id in fact_order:
-		var pick := _toggle(facts[id].title, _choice.evidence.has(id))
+		var title: String = facts[id].title
+		if not facts[id].shared:
+			title += "  ·  " + tr("Not shared")
+		var pick := _toggle(title, _choice.evidence.has(id))
 		pick.toggled.connect(func(on: bool) -> void:
 			if on:
 				_choice.evidence[id] = true

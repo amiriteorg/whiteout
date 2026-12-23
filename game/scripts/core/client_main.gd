@@ -9,6 +9,7 @@ const PORT := 9080
 const SEAT_FILE := "user://seat.json"
 const SEAT_AGE := 900.0  # seconds; the host decides whether the seat is still there
 const PROPS := {
+	"clue_satchel": "satchel",
 	"clue_cabin": "journal", "clue_refuge": "map_note", "clue_relay_a": "ledger", "clue_relay_b": "radio", "clue_storage": "ledger",
 	"clue_woods": "map_note", "clue_archive_a": "ledger", "clue_archive_b": "tape", "clue_ridge": "radio", "clue_pass": "map_note",
 }
@@ -311,8 +312,7 @@ func _leave() -> void:
 	me = -1
 	_have_tick = false
 	_stop_host()
-	screens.facts.clear()
-	screens.fact_order.clear()
+	screens.clear_evidence()
 	screens.history.clear()
 	screens.said.clear()
 	chatter.close()
@@ -350,6 +350,8 @@ func _on_message(m: Dictionary) -> void:
 			_on_objective(m)
 		"fact":
 			_on_fact(m)
+		"conflicts":
+			screens.compare(m.pairs)
 		"found":
 			if int(m.player) != me:
 				hud.toast(tr("%s found something") % _name_of(int(m.player)))
@@ -377,6 +379,12 @@ func _on_message(m: Dictionary) -> void:
 			_release_for_ui()
 			screens.read(m.title, m.text)
 			sound.ui("bell", -10.0)
+		"lock":
+			_release_for_ui()
+			screens.lock(m)
+		"hint":
+			hud.caption(m.text, 9.0, m.name)
+			screens.overheard(m.name, m.text)
 		"board":
 			_release_for_ui()
 			screens.board(m)
@@ -494,8 +502,7 @@ func _on_welcome(m: Dictionary) -> void:
 	_residents.clear()
 	_was_mounted = 0
 	player.begin(int(m.seq))
-	screens.facts.clear()
-	screens.fact_order.clear()
+	screens.clear_evidence()
 	input.yaw = m.yaw
 	input.pitch = -0.06
 	_have_tick = false
@@ -576,6 +583,8 @@ func _on_snapshot(m: Dictionary) -> void:
 
 func _on_event(e: Array) -> void:
 	match e[0]:
+		"forced":
+			sound.play("thunk", _spot(e[1]), 3.0, 0.8)
 		"join":
 			roster[int(e[1])] = [e[2], e[3]]
 			_ensure_avatar(int(e[1]))
@@ -898,6 +907,10 @@ func _go_under() -> void:
 func _on_objective(m: Dictionary) -> void:
 	var before: String = case_state.get("stage", "")
 	case_state = m
+	for key: String in m.get("traces", {}):
+		world.spots[key] = m.traces[key]
+		if not spot_nodes.has(key) and PROPS.has(key):
+			_place_prop(key)
 	open_spots = m.open
 	hud.set_objective(m.text)
 	hud.marker = world.landmarks[m.marker] + Vector3.UP * 5.0 if m.marker != "" and world.landmarks.has(m.marker) and not sky.under else Vector3.INF
@@ -946,7 +959,7 @@ func _on_fact(m: Dictionary) -> void:
 		return
 	if fresh and avatars.has(int(m.finder)):
 		_pack("", avatars[int(m.finder)].global_position + Basis(Vector3.UP, avatars[int(m.finder)].rotation.y) * Vector3(0, 0.75, 0.55), int(m.finder))
-	if fresh and int(m.finder) == me and Time.get_ticks_msec() - _boot_ms > 0 and _recent_act("examine", "ask"):
+	if fresh and (int(m.finder) == me or not m.shared) and Time.get_ticks_msec() - _boot_ms > 0 and _recent_act("examine", "ask"):
 		_release_for_ui()
 		screens.read(m.title, m.text, m.category, "" if m.shared else m.id)
 		sound.ui("clue", -4.0)
@@ -1748,15 +1761,10 @@ func _dress_world() -> void:
 		body.position = _spot("body")
 		body.rotation.y = world.spots["body"][3]
 		body.play_state("dead")
+		get_tree().physics_frame.connect(_frozen_prints, CONNECT_ONE_SHOT)
 	for key: String in PROPS:
-		var path: String = WorldBuilder.MODELS % PROPS[key]
-		if world.spots.has(key) and ResourceLoader.exists(path):
-			var prop: Node3D = (load(path) as PackedScene).instantiate()
-			WorldBuilder.paint(prop, PROPS[key])
-			add_child(prop)
-			prop.position = _spot(key)
-			prop.rotation.y = world.spots[key][3]
-			spot_nodes[key] = prop
+		if world.spots.has(key):
+			_place_prop(key)
 	for i in 10:
 		var glint := MeshInstance3D.new()
 		glint.mesh = QuadMesh.new()
@@ -1768,6 +1776,40 @@ func _dress_world() -> void:
 		glint.visible = false
 		add_child(glint)
 		_glints.append(glint)
+
+
+## These prints must survive the party walking all over the ice. Reuse the footprint mesh outside the moving pool.
+func _frozen_prints() -> void:
+	var ring := MultiMeshInstance3D.new()
+	ring.multimesh = MultiMesh.new()
+	ring.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	ring.multimesh.mesh = fx._prints.mesh
+	ring.multimesh.instance_count = 12
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var space := get_world_3d().direct_space_state
+	var count := 0
+	for i in 6:
+		var turn := Basis(Vector3.UP, i * TAU / 6.0)
+		for side in [-0.15, 0.15]:
+			var top := _spot("body") + turn * Vector3(side, 2, 2.2)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * 5, Config.LAYER_WORLD))
+			if not hit.is_empty():
+				var slope := Basis(Quaternion(Vector3.UP, hit.normal))
+				ring.multimesh.set_instance_transform(count, Transform3D(slope * turn, hit.position + hit.normal * 0.025))
+				count += 1
+	ring.multimesh.visible_instance_count = count
+	add_child(ring)
+
+
+func _place_prop(key: String) -> void:
+	var path: String = WorldBuilder.MODELS % PROPS[key]
+	if ResourceLoader.exists(path):
+		var prop: Node3D = (load(path) as PackedScene).instantiate()
+		WorldBuilder.paint(prop, PROPS[key])
+		add_child(prop)
+		prop.position = _spot(key)
+		prop.rotation.y = world.spots[key][3]
+		spot_nodes[key] = prop
 
 
 func _refresh_props() -> void:

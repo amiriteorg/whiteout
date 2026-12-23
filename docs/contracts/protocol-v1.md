@@ -60,6 +60,13 @@ Added since, for what hunts the party and for the chests. Who is told is part of
 | `end` with `outcome` `sleep`, `listen`, `broken` | everybody | the First's three endings: also `after` (what became of the case) and `who` (the name for the `%s` in `text`) |
 | `act` `sign_0..5` `touch` | from a client | refused with `range` from inside the ring |
 | `ev` `chest_at` / `chest_open` | everybody | state of a chest being worked on / `[id, quiet]` |
+| `obj.traces` | everybody, including on reconnect | Additional case spots keyed by id, each `[x,y,z,yaw]` on the ground. No clue contents. |
+| `act` with `action: "examine"` | from a client at the spot | Empty `arg` inspects. For a lock, send the digits as a string, `talent` or `force`. The host checks reach, power, party discoveries and the actor's talent as appropriate. |
+| `lock` | examiner only | `spot, title, text, digits, clock, talent, reply`. Empty talent means unavailable. Reply is empty, `missing` or `wrong`. A successful attempt sends the usual private `fact` instead. |
+| `ev` `forced` | everybody | `[spot]` for the sound of breaking a lock. No answer or fact is broadcast. |
+| `conflicts` | everybody after sharing or pinning, also on reconnect | `pairs` is the current list of `{id,left,right,text,pinned}`. Both fact ids must already be shared. |
+| `act` with `target: "board"`, `action: "pin"` or `"unpin"` | from the journal, anywhere | `arg` is a public pair id. Idempotent. Pins affect everybody's board. They do not select evidence for a vote. |
+| `hint` | per player, once after three minutes without progress on a lock | `name, text` for a subtitle and the journal. Only a holder sees a reminder about an unshared clue. |
 
 ## Rules
 - Simulation runs at 60 Hz on both sides; inputs are sent as pairs (30 frames/s); snapshots go out at 15 Hz.
