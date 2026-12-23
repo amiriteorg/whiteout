@@ -38,8 +38,9 @@ C = {
     "cloud_whale": (6000, "swim", "", {}, {"swim": 12.0}, None, ["body", "neck", "head"] + n_("spine_%d", 5) + ["%s_%s_%d" % (a, k, i) for a, m in (("fin", 3), ("fluke", 2)) for k in "lr" for i in range(1, m + 1)], ("length", 90.0)),
     "ptarmigan": (700, "idle fly", "hop takeoff", {}, {}, "two", ["neck", "head"], ("height", .3)),
     "snow_leopard": (4000, "idle walk trot run stalk growl", "look jump", {"walk": 1.05, "trot": 2.85, "run": 7.5, "stalk": .7}, {}, "quad", ["neck", "head", "jaw"] + n_("tail_%d", 3), ("withers", .64)),
+    "stoat": (2000, "idle walk run sniff", "look stand jump", {"walk": .55, "run": 3.6}, {}, "quad", ["neck", "head", "jaw"] + n_("tail_%d", 3), ("withers", .17)),
 }
-PLAIN = ("musk_ox", "ptarmigan", "snow_leopard")          # ordinary animals: nothing on them glows
+PLAIN = ("musk_ox", "ptarmigan", "snow_leopard", "stoat")          # ordinary animals: nothing on them glows
 CT = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 fails = []

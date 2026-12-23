@@ -838,6 +838,70 @@
    "triangles": 2469,
    "vertices": 7407
   },
+  "stoat": {
+   "ankle": {
+    "front_foot_l": 0.015,
+    "hind_foot_l": 0.015
+   },
+   "bones": 28,
+   "bytes": 392152,
+   "chains": {
+    "tail": [
+     "tail_1",
+     "tail_2",
+     "tail_3"
+    ]
+   },
+   "clips": {
+    "idle": {
+     "duration": 3.8,
+     "loop": true
+    },
+    "jump": {
+     "duration": 0.62,
+     "loop": false
+    },
+    "look": {
+     "duration": 2.4,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.3,
+     "loop": true,
+     "speed": 3.6
+    },
+    "sniff": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "stand": {
+     "duration": 3.0,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.4,
+     "loop": true,
+     "speed": 0.55
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/stoat.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 0.17,
+   "id": "stoat",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "height at the shoulder; look lifts the head to 0.29 m; jump height is animated on the hips, the root stays",
+   "sha256": "b01f1214cbe22d9862226fb78cdca4e0ab50d18ca1112db34c2cd5351e7323b2",
+   "speeds": {
+    "run": 3.6,
+    "walk": 0.55
+   },
+   "triangles": 1448,
+   "vertices": 4344
+  },
   "wisp": {
    "bones": 23,
    "bytes": 192800,
