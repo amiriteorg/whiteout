@@ -175,6 +175,12 @@ func _movement() -> void:
 	check(_flat_speed() > 3.5, "ice drifts")
 	await _steps(160)
 	near(_flat_speed(), 0.0, 0.05, "ice drift ends")
+	_reset(Vector3(0, 0, 150))
+	await _steps(5)
+	await _steps(90, NORTH, Config.B_SPRINT)
+	check(_state.on_ice and _flat_speed() > PlayerMotor.SPRINT * 1.2, "ice is faster than snow (%.1f m/s)" % _flat_speed())
+	await _steps(90, NORTH, Config.B_SPRINT | Config.B_AIM)
+	near(_flat_speed(), PlayerMotor.AIM_SPEED, 0.2, "but taking aim there is as steady as anywhere")
 
 	_reset(Vector3(10, 0, 0))
 	await _steps(5)

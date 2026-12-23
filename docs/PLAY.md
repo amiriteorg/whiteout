@@ -52,6 +52,7 @@ After setting out, the game holds a disconnected player's seat for 90 seconds. R
 
 ## Worth knowing
 - **Skim the lake.** Dive to gather speed, then level out just above the ice. When snow sprays from the wings, you lose less height. Pull the stick back or hold S to flare and land.
+- **Use the ice.** You run a quarter faster on it, slide much further and dash further for less breath, but you stop and turn slowly.
 - **Fly in formation.** Stay close behind a friend to keep your speed. The leader can tap Dash or press Q to give everyone in their slipstream a burst of speed. Pull back or turn away to drop out.
 - **Talk to each other.** What you find is yours until you share it, and no single person has the whole answer.
 - **Look at the ones that stand still.** They move when nobody does.

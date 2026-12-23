@@ -15,6 +15,7 @@ const SNOW_ACCEL := 43.0
 const SNOW_BRAKE := 38.0
 const ICE_ACCEL := 9.0
 const ICE_BRAKE := 2.6
+const ICE_PACE := 1.25  # running and sprinting carry further on ice, once there is any speed to carry
 const AIR_ACCEL := 12.0
 
 const SLIDE_MIN_SPEED := 3.6
@@ -714,6 +715,8 @@ static func _walk(body: CharacterBody3D, s: MotorState, wish: Vector3, stick: fl
 		flat = _slide(body, s, flat, wish)
 	else:
 		var top := WINDRUN * (ICE_DASH if s.on_ice else 1.0) if s.windrun else _target_speed(buttons, stick, float(Kit.of(s.who, "sprint")))
+		if s.on_ice and not s.windrun and top > AIM_SPEED and top > WALK:
+			top *= ICE_PACE
 		if s.grounded and stick > 0.1:
 			var normal := _floor_probe(body, s)
 			top *= clampf(1.0 + (normal.x * wish.x + normal.z * wish.z) * SLOPE_PACE / maxf(stick, 0.1), 0.72, 1.25)
