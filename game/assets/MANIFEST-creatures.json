@@ -904,7 +904,7 @@
     "hind_foot_l": 0.015
    },
    "bones": 28,
-   "bytes": 392152,
+   "bytes": 390904,
    "chains": {
     "tail": [
      "tail_1",
@@ -926,7 +926,7 @@
      "loop": false
     },
     "run": {
-     "duration": 0.3,
+     "duration": 0.2,
      "loop": true,
      "speed": 3.6
     },
@@ -954,7 +954,7 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "height at the shoulder; look lifts the head to 0.29 m; jump height is animated on the hips, the root stays",
-   "sha256": "b01f1214cbe22d9862226fb78cdca4e0ab50d18ca1112db34c2cd5351e7323b2",
+   "sha256": "95332691f69132b31cbd4e06514e4748a5c9d9d6e3ca6f1fb426b1b9b53a1865",
    "speeds": {
     "run": 3.6,
     "walk": 0.55

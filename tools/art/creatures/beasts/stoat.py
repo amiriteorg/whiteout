@@ -157,12 +157,12 @@ def bound(m, H, v, N):
         a, r = W(.80), W(.52)
         hip, sp, ch = -12 - 11 * a + 5 * r, 13 + 13 * a, 5 + 7 * a - r
         neck = -.55 * (hip + sp + ch) - 3 * W(.50)
-        o = {"hips.y": .020 * H + .036 * H * W(.28, 2) + .012 * H * W(.72), "hips.z": .015 * H * W(.1), "hips.pitch": hip, "spine.pitch": sp, "chest.pitch": ch, "neck.pitch": neck, "head.pitch": -(hip + sp + ch + neck) + 2 * W(.62),
+        o = {"hips.y": .036 * H * W(.28, 2) + .012 * H * W(.72), "hips.z": .015 * H * W(.1), "hips.pitch": hip, "spine.pitch": sp, "chest.pitch": ch, "neck.pitch": neck, "head.pitch": -(hip + sp + ch + neck) + 2 * W(.62),
              "ears.pitch": -16 + 6 * W(.62), "tail_1.pitch": 20 - hip + 9 * W(.10), "tail_2.pitch": 9 * W(.24), "tail_3.pitch": 12 * W(.38), "tail_1.yaw": 0 * p}
         return o
     cn = {"front": ([0, .5, 1], [-12, 8, 38], [0, .30, .65, .88, 1], [38, 74, 40, -14, -12]), "hind": ([0, .5, 1], [-8, 8, 40], [0, .30, .65, .88, 1], [40, 34, 8, -14, -8])}
     ft = ([0, .5, 1], [0, 0, 40], [0, .35, .75, 1], [40, 52, 10, 0])
-    c = gait(m.sk, v, N, (1 / N, 1 / N), (9 / N, 10 / N, 0, 1 / N), (.085 * H, .040 * H), body, (.02 * H, .02 * H), cannon=cn, foot=ft, k=(.45, .35), fps=60)
+    c = gait(m.sk, v, N, (2 / N, 2 / N), (6 / N, 7 / N, 0, 1 / N), (.085 * H, .050 * H), body, (-.12 * H, .02 * H), cannon=cn, foot=ft, k=(.5, .5), fps=60)
     clear_paws(m.sk, m.S, c)
     c["fps"] = 60
     m.C["run"], m.speeds["run"] = c, v
@@ -182,7 +182,7 @@ def clips(m, H):
     z = {k: 0 for k in s}
     m.key("stand", 3.0, [(0, dict(z, **{"head.yaw": 0})), (.38, dict(s)), (.85, {"head.yaw": 0}), (1.0, {"head.yaw": 38}), (1.45, {"head.yaw": 37}), (1.60, {"head.yaw": -36}), (2.15, {"head.yaw": -35}), (2.35, dict(s, **{"head.yaw": 0})), (3.0, dict(z))], breath=2)
     m.go("walk", .55, 24, "walk", high=1.1, sink=.05, add={"neck.pitch": 4, "head.pitch": -4})
-    bound(m, H, 3.6, 18)
+    bound(m, H, 3.6, 12)
     m.jump(.62)
     m.tails()
     print("MOVE", m.report())

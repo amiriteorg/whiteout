@@ -1639,7 +1639,7 @@
     "hind_foot_l": 0.0146
    },
    "bones": 28,
-   "bytes": 368384,
+   "bytes": 367552,
    "clips": {
     "graze": {
      "duration": 2.8,
@@ -1658,7 +1658,7 @@
      "loop": false
     },
     "run": {
-     "duration": 0.36666666666666664,
+     "duration": 0.3,
      "loop": true,
      "speed": 9.0
     },
@@ -1675,7 +1675,7 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "f4d206688f3ede9f1c37400411df80f76a770b0c574141bfe7c96e6c8da8e775",
+   "sha256": "8630f8f2777494b6239932dc6b1e5b07fec71a052ab1640ee998872bd7c81147",
    "speeds": {
     "run": 9.0,
     "walk": 1.0
