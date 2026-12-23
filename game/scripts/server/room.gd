@@ -162,21 +162,32 @@ func _ready() -> void:
 		set_physics_process(false)
 
 
+func open_story(path: String) -> bool:
+	var next := CaseEngine.from_file(path)
+	if next == null:
+		return false
+	if case != null:
+		for key: String in case.traces:
+			world.spots.erase(key)
+	case = next
+	case_path = path
+	company.learn(path)
+	case.private.connect(_on_case_private)
+	case.public.connect(_broadcast_as)
+	case.forced.connect(func(spot: String) -> void:
+		arms._heard(_spot(spot), Hoard.LOUD)
+		events.append(["forced", spot]))
+	return true
+
+
 func _populate() -> void:
 	# Two seeds that say nothing about each other: clients are told the first, and the second deals the private objectives.
 	var dice := Crypto.new().generate_random_bytes(12)
 	tonight = valley_seed if valley_seed != 0 else maxi(dice.decode_u32(0), 1)
 	rng.seed = hash([valley_seed, "private"]) if valley_seed != 0 else dice.decode_s64(4)
 	WorldBuilder.grow(world, tonight, false)
-	case = CaseEngine.from_file(case_path)
-	company.learn(case_path)
-	if case == null:
+	if not open_story(case_path):
 		return
-	case.private.connect(_on_case_private)
-	case.public.connect(_broadcast_as)
-	case.forced.connect(func(spot: String) -> void:
-		arms._heard(_spot(spot), Hoard.LOUD)
-		events.append(["forced", spot]))
 	for h in hostiles:
 		h.queue_free()
 	squall = []
@@ -306,7 +317,7 @@ func welcome(seat: Seat) -> String:
 	for a in animals:
 		fauna.append([a.id, a.kind])
 	return Protocol.encode("welcome", {
-		"wilds": tonight,
+		"story": case.data.id, "wilds": tonight,
 		"wind": spells.wind_events(),
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
 		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "first": first.welcome(), "bleeding": wounds.open.keys(), "relics": seat.relics,
@@ -317,6 +328,7 @@ func welcome(seat: Seat) -> String:
 
 
 func baseline(seat: Seat) -> void:
+	tell(seat, "stories", company.stories())
 	case.baseline(seat.id)
 	tell(seat, "goal", {"text": seat.personal.text, "goal": seat.personal.goal, "stat": seat.personal.stat})
 
@@ -327,8 +339,7 @@ func player_count() -> int:
 
 func _physics_process(_delta: float) -> void:
 	tick += 1
-	if _unsettled and tick > 1:
-		_unsettled = false
+	if tick > 1 and case != null and case.traces.is_empty():
 		for key: String in case.data.get("traces", {}):
 			var site: Array = case.data.traces[key]
 			var at := _ground(Vector3(site[0], 100, site[1]), 150)
@@ -337,6 +348,8 @@ func _physics_process(_delta: float) -> void:
 				case.traces[key] = world.spots[key]
 		if not case.traces.is_empty():
 			case.public.emit("obj", case.objective())
+	if _unsettled and tick > 1:
+		_unsettled = false
 		for a in animals:
 			if a.kind == "eagle" or a is Spirit and a.kind not in ["elk", "guardian"]:
 				continue
@@ -720,7 +733,6 @@ func _populate_spirits(n: int) -> void:
 	wounds.reset()
 	threads.clear()
 	remembered.clear()
-	secrets.clear()
 	veils.clear()
 	for b in blooms:
 		b.body.queue_free()
@@ -773,6 +785,14 @@ func _populate_spirits(n: int) -> void:
 	add.call("spirit_wolf", [centre.x, centre.y, centre.z, 10.0])
 	if not world.secrets.is_empty():
 		add.call("ribbon_fox", [centre.x, centre.y, centre.z, 10.0])
+	for site in world.wilds.sites:
+		if site.kind == "stones":
+			add.call("wisp", [site.pos.x, site.pos.y, site.pos.z, 0.0])
+	deal_secrets()
+
+
+func deal_secrets() -> void:
+	secrets.clear()
 	# Which story lies where changes every game.
 	var texts: Array = case.data.get("secrets", []).duplicate()
 	for i in world.secrets.size():
@@ -787,9 +807,6 @@ func _populate_spirits(n: int) -> void:
 			break
 		var pick: Dictionary = texts.pop_at(rng.randi() % texts.size())
 		secrets.append({"pos": at, "title": pick.title, "text": pick.text, "found": false})
-	for site in world.wilds.sites:
-		if site.kind == "stones":
-			add.call("wisp", [site.pos.x, site.pos.y, site.pos.z, 0.0])
 
 var _born := 0
 
@@ -1074,9 +1091,11 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 	if action == "again":
 		if not ended:
 			return "too_early"
+		if arg == "lobby":
+			company.replay()
 		_restart()
 		return ""
-	if target == "self" and action in ["lang", "mark", "way", "ready", "look", "begin"]:
+	if target == "self" and action in ["lang", "mark", "way", "ready", "look", "begin", "story"]:
 		return company.act(seat, action, arg)
 	if target == "self" and action == "skip" and seat.watching_until > tick:
 		seat.watching_until = 0

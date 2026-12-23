@@ -130,5 +130,62 @@ func _run() -> void:
 	room._act(b, "self", "lang", "en")
 	check(b.lang == "en" and _last(1, "obj").text.begins_with("Aksel is dead"), "changing it says everything known again")
 	check(room._act(b, "self", "lang", "xx") == "unknown", "an unknown one is refused")
+	await _story_cards()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
+
+
+func _story_cards() -> void:
+	room.free()
+	inbox.clear()
+	room = Room.new()
+	room.valley_seed = 77
+	room.case_path = ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json")
+	room.company.lobby = true
+	room.send.connect(func(s: Room.Seat, raw: String) -> void: inbox.get_or_add(s.id, []).append(Protocol.parse_server(raw)))
+	root.add_child(room)
+	var host: Room.Seat = room.join("Al", "", 0).seat
+	var guest: Room.Seat = room.join("Bo", "", 1, "da").seat
+	await _ticks(3)
+	room.baseline(host)
+	room.baseline(guest)
+	var jackets := _last(host.id, "stories")
+	check(jackets.selected == "silent_relay" and jackets.cards.size() == 2, "the first story remains the default")
+	check(jackets.size() == 4 and jackets.cards.all(func(card: Dictionary) -> bool:
+		return card.size() == 3 and card.has_all(["id", "title", "text"])), "each jacket has just an id, title and one line")
+	check(_last(guest.id, "stories").cards[0].title == "Det tavse relæ" and _last(guest.id, "stories").cards[1].title == "Det lånte lys", "both titles arrive in Danish before choosing")
+	check(room._act(guest, "self", "story", "borrowed_light") == "not_yours", "a guest cannot choose")
+	check(room._act(host, "self", "story", "../borrowed_light") == "unknown" and room.case.data.id == "silent_relay", "the request cannot contain a path")
+	room._act(guest, "self", "ready", "1")
+	check(room._act(host, "self", "story", "borrowed_light") == "" and not guest.ready, "a real change asks for fresh readiness")
+	await _ticks(3)
+	check(room.case.data.id == "borrowed_light" and room.world.spots.has("clue_bag") and not room.world.spots.has("clue_satchel"), "the host has only this case’s props")
+	check(_last(host.id, "stories").selected == "borrowed_light" and _last(guest.id, "stories").selected == "borrowed_light", "both seats see the same choice")
+	check(_last(guest.id, "obj").text.begins_with("Edda skulle") and not _last(host.id, "obj").body, "the private objective is in the new language and the old body is gone")
+	var lines: Array = room.case.data.secrets + room.case.data.wilds
+	check(not room.secrets.is_empty() and room.secrets.all(func(s: Dictionary) -> bool:
+		return lines.any(func(p: Dictionary) -> bool: return p.text == s.text)), "even the fox leads only to this story’s scraps")
+	var public := str(inbox)
+	check(not public.contains(room.case.data.chain[0]) and not public.contains(room.case.data.resolution.solved)
+		and not public.contains(room.case.data.facts.b03.text) and not public.contains(room.company.said_in("da", room.case.data.facts.b03.text)), "neither language leaks the solution or an unearned page")
+	room._act(guest, "self", "lang", "en")
+	check(_last(guest.id, "stories").cards[1].text == room.case.data.card.text, "language changes include both jackets")
+	room._act(guest, "self", "ready", "1")
+	room._act(host, "self", "story", "borrowed_light")
+	check(guest.ready, "selecting the same card keeps readiness")
+	room._act(host, "self", "begin", "")
+	check(_last(host.id, "opening").lines == room.case.data.opening and room._act(host, "self", "story", "silent_relay") == "too_early", "the selected story opens and the choice locks")
+	var late: Room.Seat = room.join("Cy", "", 3).seat
+	room.baseline(late)
+	check(Protocol.parse_server(room.welcome(late)).story == "borrowed_light" and _last(late.id, "stories").selected == "borrowed_light" and _last(late.id, "opening").is_empty(), "a late arrival gets the choice without a film")
+	room.drop(guest)
+	var again := room.join("Bo", guest.token, 1, "da")
+	room.baseline(guest)
+	check(again.resumed and _last(guest.id, "stories").selected == "borrowed_light" and _last(guest.id, "stories").cards[1].title == "Det lånte lys", "a rejoin gets the same case in its own language")
+	for i in Seven.ALL:
+		room.seven.lose("snow", host)
+	check(room._act(guest, "self", "again", "lobby") == "" and room.company.lobby, "play again returns everyone to the lobby")
+	await _ticks(3)
+	check(_last(host.id, "stories").selected == "silent_relay" and _last(late.id, "welcome").story == "silent_relay"
+		and not room.world.spots.has("clue_bag") and room.world.spots.has("clue_satchel"), "the other story is offered with clean evidence")
+	check(room._act(host, "self", "story", "borrowed_light") == "", "the leader can still repeat the previous case")

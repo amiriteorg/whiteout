@@ -326,6 +326,7 @@ func _leave() -> void:
 	screens.clear_evidence()
 	screens.history.clear()
 	screens.said.clear()
+	screens.catalogue.clear()
 	chatter.close()
 	chatter.lines.clear()
 	_company = {}
@@ -378,6 +379,8 @@ func _on_message(m: Dictionary) -> void:
 		"opening":
 			_release_for_ui()
 			opening.begin(m)
+		"stories":
+			screens.stories(m)
 		"lobby":
 			_on_lobby(m)
 		"said":
@@ -454,7 +457,7 @@ func _on_lobby(m: Dictionary) -> void:
 		touch.visible = false
 		_release_for_ui()
 		if not screens.current in ["menu"]:
-			screens.lobby(m, net.room, hosting)
+			screens.lobby(m, net.room if hosting or _host == null else "", hosting)
 		else:
 			screens.company = m
 	elif before:
@@ -543,9 +546,8 @@ func _on_welcome(m: Dictionary) -> void:
 		_ways[int(w[0])] = Vector3(w[1], w[2], w[3])
 	map.forget()
 	screens.close()
-	if _company.open and _host != null and not hosting:
-		_act("self", "begin", "")  # Play alone sets out straight away.
-	elif _company.open:
+	if _company.open:
+		screens.history.clear()
 		_on_lobby(_company)
 	else:
 		_arrive()

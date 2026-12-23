@@ -66,6 +66,23 @@ func _run() -> void:
 		p[3] = 1
 	ui.lobby(ui.company, "", true)
 	_check(not ui._ready_button.disabled, "ready fifth unlocks Set out")
+	var sent := []
+	ui.act.connect(func(target: String, action: String, arg: String) -> void: sent.append([target, action, arg]))
+	ui.stories({"selected": "a", "cards": [{"id": "a", "title": "North", "text": "The lake is frozen."}, {"id": "b", "title": "South", "text": "Somewhere in the valley, a bell rings."}]})
+	for i in 4:
+		await process_frame
+	var jackets := ui._stories.get_children()
+	_check(jackets.size() == 2 and bounds.encloses(ui._stories.get_global_rect()) and not ui._stories.get_global_rect().intersects(ui._cards.get_global_rect()), "two stories fit above the five player cards")
+	jackets[1].pressed.emit()
+	_check(sent == [["self", "story", "b"]] and ui.catalogue.selected == "a", "the host requests a change and waits for the server")
+	ui.me = 1
+	ui.lobby(ui.company, "", true)
+	_check(ui._stories.get_children().all(func(b: Button) -> bool: return b.disabled), "both jacket controls are read-only for a guest")
+	ui.ending({"title": "Over", "text": "The end.", "chain": [], "party": [], "outcome": "solved"}, ui.me)
+	for button: Button in ui._root.find_children("*", "Button", true, false):
+		if button.text == "Play again":
+			button.pressed.emit()
+	_check(sent.back() == ["self", "again", "lobby"], "play again asks for the story choice")
 	ui.free()
 	print("PASS" if failures == 0 else "FAIL")
 	quit(1 if failures else 0)

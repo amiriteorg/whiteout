@@ -26,6 +26,16 @@ Buttons: 1 jump, 2 slide, 4 aim, 8 fire, 16 walk, 32 sprint, 64 reload.
 | `pong` | `n`, `k` |
 | `err` | `code`: `bad_room`, `room_full`, `version`, `bad_join`, `bad_msg`, `replaced`, `rate` |
 
+The optional `welcome.story` identifies this room’s current case. The baseline
+and each change include a separate `stories` message with `selected` and
+`cards: [{id, title, text}]` in the recipient’s language. The lobby seat list
+is unchanged. Only the lobby leader can send `act` with `target: self`,
+`action: story`, `arg: <card id>`. The host accepts only its own card ids,
+clears readiness on a change and sends fresh objectives. During play the
+choice is locked. After an ending, `again` with `arg: lobby` returns the party
+to the lobby with the other case selected. An empty argument keeps the
+original immediate restart of the current case.
+
 On departure from the lobby each connected seat receives one `opening` with
 `name`, four localized `lines` of `{text, view?}`, and `until` (server tick).
 An optional shot name (`crossing`, `windows`, `line`) selects an alternate camera. Neither

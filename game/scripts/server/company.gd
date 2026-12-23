@@ -13,6 +13,9 @@ const LANGUAGES := ["en", "da"]
 
 var room: Room
 var lobby := false
+var cards: Array[Dictionary] = []
+var _paths := {}  # story id -> server path. A client can only name a card.
+var _card_words := {}
 var words := {}  # language -> {English line: the same in that language}. Authored beside the case and read only by the host.
 
 
@@ -20,13 +23,72 @@ func _init(in_room: Room) -> void:
 	room = in_room
 
 
-## Loads the case in other languages: silent_relay.da.json next to silent_relay.json.
+## Read both jackets once. Only the current book supplies the words inside it.
 func learn(case_path: String) -> void:
+	if cards.is_empty() and case_path.get_file().get_basename() in CaseEngine.STORIES:
+		for id: String in CaseEngine.STORIES:
+			var path := case_path.get_base_dir().path_join(id + ".json")
+			if not FileAccess.file_exists(path):
+				continue
+			var story := CaseEngine.from_file(path)
+			if story == null or story.data.id != id or not story.data.has("card"):
+				continue
+			_paths[id] = path
+			var card := {"id": id, "title": story.data.title, "text": story.data.card.text}
+			cards.append(card)
+			for lang: String in LANGUAGES:
+				var translated := _translation(path, lang)
+				for line: String in [card.title, card.text]:
+					if translated.has(line):
+						_card_words.get_or_add(lang, {})[line] = translated[line]
+	words.clear()
 	for lang: String in LANGUAGES:
-		var path := case_path.get_basename() + "." + lang + ".json"
-		var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-		if read is Dictionary:
-			words[lang] = read
+		var translated := _translation(case_path, lang)
+		translated.merge(_card_words.get(lang, {}))
+		if not translated.is_empty():
+			words[lang] = translated
+
+
+func _translation(path: String, lang: String) -> Dictionary:
+	var file := path.get_basename() + "." + lang + ".json"
+	var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else null
+	return read if read is Dictionary else {}
+
+
+func stories() -> Dictionary:
+	return {"selected": room.case.data.id, "cards": cards}
+
+
+func _choose(seat: Room.Seat, id: String) -> String:
+	if not lobby:
+		return "too_early"
+	if seat != lead():
+		return "not_yours"
+	if not _paths.has(id):
+		return "unknown"
+	if id == room.case.data.id:
+		return ""
+	if not room.open_story(_paths[id]):
+		return "unknown"
+	room.deal_secrets()
+	room.guide.reset()
+	room.case.party_changed(room.player_count())
+	for s in _here():
+		s.ready = false
+		s.personal = room.case.data.personal[room.rng.randi() % room.case.data.personal.size()]
+		room.baseline(s)
+	tell_lobby()
+	return ""
+
+
+func replay() -> void:
+	lobby = true
+	for s in _here():
+		s.ready = false
+	for id: String in _paths:
+		if id != room.case.data.id:
+			room.case_path = _paths[id]
+			break
 
 
 ## The same message with every authored line in it said in `lang`.
@@ -47,6 +109,8 @@ func said_in(lang: String, v: Variant) -> Variant:
 
 func act(seat: Room.Seat, action: String, arg: String) -> String:
 	match action:
+		"story":
+			return _choose(seat, arg)
 		"lang":
 			if not arg in LANGUAGES:
 				return "unknown"
