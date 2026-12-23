@@ -1384,6 +1384,10 @@ func _process(delta: float) -> void:
 	round_map.stand(hud)
 	chatter.visible = _started and not opening.visible and (not screens.is_open() or screens.current == "dialogue")
 	screens.touch = input.touch_mode
+	if _started and input.enabled and not player.downed and not opening.visible and not screens.later.is_empty():
+		screens.hand_over()
+		if screens.is_open():
+			_release_for_ui()
 	_update_safe_area()
 	_keep_in -= delta
 	if _keep_in <= 0.0:

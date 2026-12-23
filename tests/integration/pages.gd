@@ -90,6 +90,10 @@ func _evidence(screens: Screens) -> void:
 	client._on_message({"t": "fact", "id": "test", "title": "The red cord", "text": "Her knot.", "category": "identity", "shared": false, "finder": 0, "spot": "nowhere"})
 	_check(screens.current == "dialogue", "a clue given in conversation doesn't cover the answer")
 	_key(KEY_ESCAPE)
+	_check(not screens.is_open(), "one press leaves the conversation")
+	var soon := Time.get_ticks_msec() + 2000
+	while not screens.is_open() and Time.get_ticks_msec() < soon:
+		await process_frame
 	var words: Array = screens._root.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text) if screens._root != null else []
 	_check(screens.current == "read" and "The red cord" in words, "and its page opens when the conversation is over")
 	screens.close()

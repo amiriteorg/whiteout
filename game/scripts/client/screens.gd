@@ -68,6 +68,7 @@ var _spoken: Control
 var _held_in: Control  # what is centred between the notch and the home bar
 var _settles := 0  # when a page that came by itself starts to listen
 var later := []  # evidence somebody handed over while they were still speaking
+var _put_away_at := 0
 
 
 func _ready() -> void:
@@ -118,12 +119,18 @@ func close() -> void:
 	current = ""
 	if not _question.is_empty():  # something else lay on top of a question nobody has answered yet
 		vote.callv(_question)
-	elif not later.is_empty():
-		var page := later
-		later = []
-		read.callv(page)
+	_put_away_at = Time.get_ticks_msec()
 	if current == "":
 		closed.emit()
+
+
+## What was handed over comes a breath after the conversation is closed, so that one press always gives the valley back.
+func hand_over() -> void:
+	if later.is_empty() or is_open() or Time.get_ticks_msec() - _put_away_at < 250:
+		return
+	var page := later
+	later = []
+	read.callv(page)
 
 
 ## Back one page: Escape, or B on a controller. The settings lead back to where they were opened.
