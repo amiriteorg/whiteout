@@ -1281,6 +1281,42 @@ func _shot(label: String) -> void:
 	print("%s fps=%d draws=%d tris=%d" % [label, Engine.get_frames_per_second(),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+	if Args.parse().has("cost"):
+		await _cost()
+
+
+## Where the triangles go: hides one part at a time and counts what is missing.
+func _cost() -> void:
+	var parts := {"trees near": Array(client.world.near_nodes), "trees far": Array(client.world.far_nodes), "grass": Array(client.world.grass_nodes),
+		"people": client.avatars.values(), "creatures": client.creatures.get_children(), "shadows": [client.sky.sun]}
+	var counted: Array = parts["trees near"] + parts["trees far"] + parts["grass"]
+	for node in client.world.root.get_children():
+		if node is Node3D and not counted.has(node) and not node is OmniLight3D:
+			parts["world " + String(node.name).rstrip("0123456789")] = parts.get("world " + String(node.name).rstrip("0123456789"), []) + [node]
+	var whole := await _count()
+	var rows := []
+	for part: String in parts:
+		var hidden := []
+		for node: Node in parts[part]:
+			if node is DirectionalLight3D:
+				node.shadow_enabled = false
+			elif node is Node3D and node.visible:
+				node.visible = false
+				hidden.append(node)
+		var now := await _count()
+		rows.append([whole[0] - now[0], whole[1] - now[1], part])
+		for node: Node3D in hidden:
+			node.visible = true
+		client.sky.sun.shadow_enabled = true
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for r: Array in rows.slice(0, 14):
+		print("   cost %7d tris %4d draws  %s" % r)
+
+
+func _count() -> Array:
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	return [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
 
 
 func _wait(seconds: float) -> void:
