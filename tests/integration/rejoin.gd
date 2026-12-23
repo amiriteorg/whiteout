@@ -22,6 +22,14 @@ func _until(test: Callable) -> bool:
 	return test.call()
 
 
+func _tap(at: Vector2) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.position = at
+		event.pressed = down
+		root.push_input(event, true)
+
+
 func _run() -> void:
 	if not Args.parse().has_all(["solo", "touch", "out"]):
 		quit(2)
@@ -50,6 +58,21 @@ func _run() -> void:
 	_check(client.input.enabled and client.touch.visible and client.hud.connection == "" and client.input.take_buttons() == 0, "controls return with no stale action")
 	client.input.press(Config.B_JUMP)
 	_check(await _until(func() -> bool: return seat.motor.pos.y > where.y + 0.3), "host sees a new jump")
+	_check(await _until(func() -> bool: return seat.motor.grounded), "jump lands")
+	for b: Array in TouchPad.BUTTONS:
+		if b[0] == &"ping":
+			_tap(client.touch.get_global_transform() * client.touch.centre(b))
+	_check(await _until(func() -> bool: return not client.hud.pings.is_empty() and client.hud.pings[0].kind == &"look"), "touch ping returns from the host")
+	var friend: Room.Seat = host.room.seats[4]
+	friend.motor.pos = seat.motor.pos + Vector3.RIGHT
+	host.room._hurt(friend, 500)
+	_check(await _until(func() -> bool: return client._friend_down == 4), "the fifth seat can be helped")
+	_check(client.hud.tip() == "Tap Help, then stay close", "the revive hint appears in reach")
+	# The headless renderer never draws, so supply just the rectangle normally measured by Hud._prompt.
+	client.hud._prompt_box = Rect2(450, 320, 240, 62)
+	_tap(client.hud.get_global_transform() * client.hud._prompt_box.get_center())
+	_check(await _until(func() -> bool: return seat.reviving == 4), "one tap starts helping the right player")
+	_check(await _until(func() -> bool: return friend.alive() and client._friend_down < 0 and Hud._guide.has_section_key("tips", "help")), "the host completes the revive and retires the hint")
 	var url: String = client.net.url
 	client.net.leave()
 	client._stop_host()
