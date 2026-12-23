@@ -676,6 +676,7 @@ func _on_welcome(m: Dictionary) -> void:
 		_ensure_avatar(id)
 	creatures.reset(m.hostiles, m.fauna)
 	WorldBuilder.grow(world, int(m.get("wilds", 1)), DisplayServer.get_name() != "headless" or options.has("visual"))
+	rig.past = world.fold
 	magic.rebuild_air()
 	hearths.rebuild()
 	procession.rebuild(world.wilds.sites)
