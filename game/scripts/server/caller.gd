@@ -235,7 +235,7 @@ func _come(seat: Room.Seat) -> void:
 	if to.length() > TOUCH:
 		return
 	if company_of(seat) == INF or not _shut_in(seat):
-		room._hurt(seat, BLOW, pos, Hostile._flat(to).normalized() * 7.0 + Vector3.UP * 3.0)
+		room._hurt(seat, BLOW, pos, Hostile._flat(to).normalized() * 7.0 + Vector3.UP * 3.0, "gaunt")
 		leave("struck")
 
 
@@ -392,7 +392,7 @@ func act(seat: Room.Seat, target: String, action: String) -> String:
 	room.events.append(["sign", i, 0, 0])
 	var held: Room.Seat = room.seats[ring.id]
 	if held.hp > CHILL:  # the cold bites, but it isn't what kills them
-		room._hurt(held, CHILL)
+		room._hurt(held, CHILL, Vector3.INF, Vector3.ZERO, "stone")
 	room.arms._heard(ring.pos, LOUD * 0.5)
 	return ""
 

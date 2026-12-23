@@ -224,7 +224,7 @@ func strike(h: Hostile, by: int, amount: int, head: bool, push: Vector3, poise: 
 			seat.stats.downs += 1
 		room.events.append(["npc_down", h.id, by, snappedf(push.x, 0.1), snappedf(push.y, 0.1), snappedf(push.z, 0.1), blade])
 	else:
-		room.events.append(["npc_hit", h.id, amount, Room._r(at.x), Room._r(at.y), Room._r(at.z), int(head), blade])
+		room.events.append(["npc_hit", h.id, amount, Room._r(at.x), Room._r(at.y), Room._r(at.z), int(head), blade, by])
 
 
 func _frost(h: Hostile, kind: Dictionary, by: int) -> void:

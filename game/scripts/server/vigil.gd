@@ -213,6 +213,6 @@ func _blow(here: Array) -> void:
 	for s: Room.Seat in here:
 		if not s.alive():
 			continue
-		room._hurt(s, BLOW, mouth)
+		room._hurt(s, BLOW, mouth, Vector3.ZERO, "serpent")
 		if s.alive():
 			carry(s, true)

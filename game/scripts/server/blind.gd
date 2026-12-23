@@ -258,7 +258,7 @@ func _strike() -> bool:
 	for s in room.seats:
 		if _fit(s) and _gap(s) < REACH and absf(s.motor.pos.y - pos.y) < HEIGHT and loud(s) > _gap(s) + 1.0:
 			_look(s.motor.pos)
-			room._hurt(s, BLOW, pos, Hostile._flat(s.motor.pos - pos).normalized() * 6.5 + Vector3.UP * 2.5)
+			room._hurt(s, BLOW, pos, Hostile._flat(s.motor.pos - pos).normalized() * 6.5 + Vector3.UP * 2.5, "blind")
 			blows += 1
 			if blows >= BLOWS:
 				leave("struck")

@@ -492,7 +492,7 @@ func _step_seat(seat: Seat) -> void:
 	if seat.alive() and seat.hp < wounds.ceiling(seat) and tick - seat.hurt_at > (REGEN_DELAY / 2 if warm else REGEN_DELAY) and tick % (3 if warm else 6) == 0:
 		seat.hp = mini(seat.hp + 1, seat.full())
 	if (tick + seat.id * 7) % COLD_EVERY == 0 and seat.alive() and seat.motor.grounded and WorldBuilder.wet(world, seat.motor.pos):
-		_hurt(seat, COLD)
+		_hurt(seat, COLD, Vector3.INF, Vector3.ZERO, "water")
 		events.append(["splash", seat.id])
 	_step_revive(seat)
 	var fx := 0
@@ -677,7 +677,7 @@ func _step_hostiles() -> void:
 				"strike":
 					if o[1] >= Spells.DECOY:
 						spells.broke(o[1])
-					elif _hurt(seats[o[1]], o[2], h.global_position, o[3]):
+					elif _hurt(seats[o[1]], o[2], h.global_position, o[3], h.kind):
 						h.damage(12, o[1], h.global_position - seats[o[1]].motor.pos, 200.0)  # its own weight, thrown back at it
 				"throw":
 					_next_id += 1
@@ -692,7 +692,7 @@ func _step_hostiles() -> void:
 					var caught: Seat = seats[o[1]] if o[1] < Spells.DECOY else null
 					if caught == null:
 						spells.broke(o[1])
-					elif _hurt(caught, roundi(h.spec.damage * h.might), h.global_position, o[2]):
+					elif _hurt(caught, roundi(h.spec.damage * h.might), h.global_position, o[2], h.kind):
 						h.damage(40, o[1], Vector3.UP * 6.0, 200.0)
 					elif lit(caught) and not caught.escaped:
 						caught.darkened = tick + DARKENED
@@ -754,7 +754,7 @@ func _step_lances() -> void:
 				var height := clampf(at.y - s.motor.pos.y, Config.CAPSULE_RADIUS, Config.CAPSULE_HEIGHT - Config.CAPSULE_RADIUS)
 				if senses.blocked(at, s.motor.pos + Vector3.UP * height):
 					continue
-				if _hurt(s, lance.damage, lance.pos - step * 20.0, lance.vel * 0.18):
+				if _hurt(s, lance.damage, lance.pos - step * 20.0, lance.vel * 0.18, "lance"):
 					_send_back(s, lance)
 				end = at
 		if end != Vector3.INF or lance.life <= 0.0:
@@ -789,7 +789,7 @@ func _step_rings() -> void:
 				ring.hit[s.id] = true
 				if senses.blocked(ring.pos + Vector3.UP * 0.7, s.motor.pos + Vector3.UP * 0.7):
 					continue  # it runs along the snow and breaks on a wall
-				_hurt(s, ring.damage, ring.pos, Vector3(to.x, 0, to.z).normalized() * 5.0 + Vector3.UP * 4.0)
+				_hurt(s, ring.damage, ring.pos, Vector3(to.x, 0, to.z).normalized() * 5.0 + Vector3.UP * 4.0, "ring")
 
 
 func lit(seat: Seat) -> bool:
@@ -1294,7 +1294,8 @@ func _close(fields: Dictionary) -> void:
 
 
 ## Returns true when a shield turned the blow at the last moment.
-func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO) -> bool:
+## `why` is what did it, for the words on their screen: a kind of creature, or "water", "lance", "ring" ...
+func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO, why := "") -> bool:
 	seat.motor.angel = 0
 	if seat == null or not seat.alive() or seat.escaped or first.over() or tick < maxi(seat.watching_until, seat.grace_until):
 		return false
@@ -1308,19 +1309,19 @@ func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO) -
 				seat.weapon.riposte = Weapon.RIPOSTE_TICKS
 				return true
 			if not Weapon.covers(seat.weapon.kind()):
-				return _wound(seat, roundi(amount * 0.8), from, push)
+				return _wound(seat, roundi(amount * 0.8), from, push, why)
 			events.append(["block", seat.id, 0])
 			seat.motor.breath = maxf(seat.motor.breath - BLOCK_COST, 0.0)
 			amount = roundi(amount * (0.12 if seat.motor.breath > 0.0 else 0.6))
 			push *= 0.4
-	return _wound(seat, amount, from, push)
+	return _wound(seat, amount, from, push, why)
 
 
-func _wound(seat: Seat, amount: int, from: Vector3, push: Vector3) -> bool:
+func _wound(seat: Seat, amount: int, from: Vector3, push: Vector3, why: String) -> bool:
 	seat.hp = maxi(seat.hp - amount, 0)
 	if push != Vector3.ZERO and seat.motor.mount == PlayerMotor.NO_MOUNT:
 		PlayerMotor.push(seat.motor, push)
-	events.append(["hit", seat.id, seat.hp, amount, _r(from.x) if from != Vector3.INF else 0.0, _r(from.z) if from != Vector3.INF else 0.0])
+	events.append(["hit", seat.id, seat.hp, amount, _r(from.x) if from != Vector3.INF else 0.0, _r(from.z) if from != Vector3.INF else 0.0, why])
 	wounds.struck(seat)
 	if seat.hp == 0:
 		seat.stats.falls += 1

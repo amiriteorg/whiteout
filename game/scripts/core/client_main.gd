@@ -146,6 +146,7 @@ func _ready() -> void:
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for c: Control in [hud, round_map, touch, chatter, opening, veil, screens]:
 		layer.add_child(c)
+	opening.finished.connect(_tell_of_flames)
 	opening.finished.connect(func() -> void:
 		sky.change(options.get("sky", case_state.get("weather", "clear")))
 		hud.remind()  # it was read out while nobody could walk yet
@@ -600,7 +601,14 @@ func _on_flame(now: int, why: String, who: int) -> void:
 			words = tr("A chest stands open. A flame is lit again")
 		"signs":
 			words = tr("The signs are read. A flame is lit again")
-	hud.flame(now, words)
+	hud.flame(now, "%s\n%s" % [words, tr("%d of 7 lives left") % now])
+
+
+## Said once, when they first stand in the valley: what the seven lights at the lodge are to them.
+func _tell_of_flames() -> void:
+	await get_tree().create_timer(9.0).timeout
+	if _started and hud.visible and hud.flames == Flames.ALL and not hud.in_danger:
+		hud.flame(hud.flames, tr(Hud.FLAMES))
 
 
 ## The host is still gathering people, or has just set out.
@@ -829,7 +837,7 @@ func _on_event(e: Array) -> void:
 		"hit":
 			var from := Vector3(e[4], _where(int(e[1])).y, e[5])
 			if int(e[1]) == me:
-				hud.hurt(from if e[4] != 0.0 or e[5] != 0.0 else Vector3.INF)
+				hud.hurt(from if e[4] != 0.0 or e[5] != 0.0 else Vector3.INF, int(e[3]), String(e[6]) if e.size() > 6 else "")
 				_buzz(45)
 				rig.kick(0.5)
 				sound.ui("hurt", -2.0)
@@ -875,6 +883,8 @@ func _on_event(e: Array) -> void:
 			if int(e[2]) == me:
 				_confirm(false, true)
 			var h: Variant = creatures.hostiles.get(int(e[1]))
+			if h != null and int(e[2]) == me:
+				hud.dealt(int(e[1]), h.avatar.position + Vector3.UP * 1.7, 0, true)
 			if h != null:
 				var at: Vector3 = h.avatar.position
 				if e.size() > 6 and int(e[6]) >= 0:
@@ -900,6 +910,8 @@ func _on_event(e: Array) -> void:
 			if h != null and e.size() > 6:
 				var at := Vector3(e[3], e[4], e[5])
 				var blade := int(e[7]) if e.size() > 7 else -1
+				if e.size() > 8 and int(e[8]) == me:
+					hud.dealt(int(e[1]), at, int(e[2]), int(e[6]) == 1)
 				battle.wounded(at, blade, _where(blade) if blade >= 0 else Vector3.ZERO, int(e[2]), int(e[6]) == 1)
 				h.avatar.shot("hit")
 				if blade >= 0:
@@ -2084,6 +2096,11 @@ func _update_hud() -> void:
 	input.draws = touch.arm.how == "draw"
 	touch.can_slide = m.sliding or (m.grounded and Vector2(m.vel.x, m.vel.z).length() > PlayerMotor.SLIDE_MIN_SPEED)
 	hud.threats.clear()
+	hud.foes.clear()
+	for id: int in hud.struck:  # those they are fighting: whose life it is and how much is left
+		var foe: Variant = creatures.hostiles.get(id)
+		if foe != null and foe.avatar.visible and foe.state != Hostile.State.DOWN:
+			hud.foes.append([foe.avatar.position + Vector3.UP * (float(Hostile.SPECS[foe.kind].height) + 0.45), float(foe.hp) / 100.0, Hud.HARM.get(foe.kind, ""), hud.struck[id]])
 	for h: Dictionary in creatures.hostiles.values():
 		var at: Vector3 = h.avatar.position + Vector3.UP * 1.3
 		var far: bool = h.state in [Hostile.State.THROW, Hostile.State.FAN]
@@ -2285,6 +2302,8 @@ func _on_ui(action: StringName) -> void:
 				_act(key, "examine", "")
 		&"sight":
 			_act("self", "sight", "")
+		&"flames":
+			hud.flame(hud.flames, tr(Hud.FLAMES))
 		&"notebook":
 			_release_for_ui()
 			screens.weapons = player.weapon.ids

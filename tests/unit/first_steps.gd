@@ -29,7 +29,7 @@ func _run() -> void:
 	hud.guide(input, false, false)
 	_check(hud.tip() == "Tap the double arrow to jump", "manual look gives way to jump")
 	Hud.remember("jump")
-	_check(hud.tip() == "Tap the wings to fly", "direct flight follows a jump")
+	_check(hud.tip() == "Hold jump to fly", "direct flight follows a jump")
 	hud.guide(input, false, true)
 	_check(hud.tip() == "", "no wings prompt while mounted")
 	hud.guide(input, false, false)

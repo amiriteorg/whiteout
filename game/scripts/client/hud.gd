@@ -9,6 +9,10 @@ const PORTRAIT := 23.0
 const HINT_FOR := 8.0  # seconds, and then again after
 const HINT_EVERY := 26.0
 const NOTICE := 370.0  # how wide words in the middle may run, clear of the objective on one side and the buttons on the other
+## What did the harm, in words.
+const HARM := {"sentinel": "Still One", "warden": "Warden", "drifter": "Drifter", "first": "The First", "lance": "Ice lance", "ring": "Frost ring", "water": "Freezing water",
+	"gaunt": "The Gaunt", "blind": "The blind one", "stone": "Wrong stone", "serpent": "The serpent"}
+const FLAMES := "Seven flames burn at the lodge. They are lives, and you share them. When the last one goes out, you all lose"
 const PINGS := {&"danger": ["warning", "Danger"], &"look": ["sight", "Look here"], &"gather": ["flag", "Gather here"]}
 
 var hp := 100
@@ -77,8 +81,16 @@ var _hit := 0.0
 var _hit_heavy := false
 var _hurt := 0.0
 const FLAME_FOR := 7.0
+const LOSS_FOR := 2.6
+const DEALT_FOR := 0.95
 var _objective_age := 0.0
 var flames := Flames.ALL
+var foes: Array[Array] = []  # those they are fighting: [over its head, how much is left, what it is, seconds to show it]
+var struck := {}  # hostile id -> seconds since which that is shown
+var _losses: Array[Array] = []  # [amount, what did it, seconds left]
+var _dealt: Array[Array] = []  # [where, amount, heavy, seconds gone, aside]
+var _hp_was := 1.0  # the share of life the bar still shows as just lost
+var _last_harm := ""
 var _flame_was := Flames.ALL
 var _flame_words := ""
 var _flame_left := 0.0
@@ -219,12 +231,30 @@ func hit_marker(heavy: bool, last := false) -> void:
 	_hit_last = last
 
 
-func hurt(from := Vector3.INF) -> void:
+func hurt(from := Vector3.INF, amount := 0, why := "") -> void:
+	if amount > 0:
+		var what: String = HARM.get(why, "")
+		_last_harm = what
+		if not _losses.is_empty() and _losses[-1][1] == what and _losses[-1][2] > LOSS_FOR - 0.6:
+			_losses[-1][0] += amount
+			_losses[-1][2] = LOSS_FOR
+		else:
+			_losses.append([amount, what, LOSS_FOR])
+			if _losses.size() > 3:
+				_losses.pop_front()
 	_hurt = 1.0
 	_hp_seen = 6.0
 	_fight = maxf(_fight, 5.0)
 	if from != Vector3.INF:
 		_blows.append([from, 1.4])
+
+
+## What a blow or a shot of theirs did, over the one it hit. 0: that was its end.
+func dealt(id: int, at: Vector3, amount: int, heavy: bool) -> void:
+	struck[id] = 4.0
+	_dealt.append([at, amount, heavy, 0.0, [0.0, 26.0, -26.0][_dealt.size() % 3]])
+	if _dealt.size() > 12:
+		_dealt.pop_front()
 
 
 func fired() -> void:
@@ -240,8 +270,10 @@ func set_objective(text: String) -> void:
 
 ## Marks and words of a room that has been left.
 func forget() -> void:
-	for shown: Array in [pings, waypoints, clue_marks, _toasts, _blows, threats]:
+	for shown: Array in [pings, waypoints, clue_marks, _toasts, _blows, threats, foes, _losses, _dealt]:
 		shown.clear()
+	struck.clear()
+	_last_harm = ""
 	_caption_left = 0.0
 	caption_box = Rect2()
 	_flame_left = 0.0
@@ -314,6 +346,8 @@ func _gui_action(at: Vector2) -> StringName:
 	for i in (4 if Prefs.on("chat") and not mates.is_empty() else 3):
 		if at.distance_to(corner(i)) < 31.0:
 			return [&"menu", &"map", &"notebook", &"chat"][i]
+	if at.distance_to(lives_at()) < 31.0:
+		return &"flames"
 	if downed_for < 0 and prompt != "" and _prompt_box.has_point(at):
 		return &"interact"
 	return &""
@@ -349,6 +383,21 @@ func _process(delta: float) -> void:
 		c[1] -= delta
 		if c[1] <= 0.0:
 			clue_marks.erase(c)
+	for shown: Array in [_losses]:
+		for l: Array in shown.duplicate():
+			l[2] -= delta
+			if l[2] <= 0.0:
+				shown.erase(l)
+	for d in _dealt.duplicate():
+		d[3] += delta
+		if d[3] > DEALT_FOR:
+			_dealt.erase(d)
+	for id: int in struck.keys():
+		struck[id] -= delta
+		if struck[id] <= 0.0:
+			struck.erase(id)
+	var share := float(hp) / maxf(full, 1.0)
+	_hp_was = share if share >= _hp_was else move_toward(_hp_was, share, delta * (0.0 if not _losses.is_empty() and _losses[-1][2] > LOSS_FOR - 0.5 else 0.5))
 	_spread = maxf(_spread - delta * 5.0, 0.0)
 	_objective_age += delta
 	_hint_age += delta
@@ -381,6 +430,7 @@ func _draw() -> void:
 		_reticle(middle)
 		_directions(middle)
 	_places(middle)
+	_blows_dealt()
 	_working()
 	if held_at != Vector3.INF and eye.distance_to(held_at) > 14.0:
 		_pin(held_at + Vector3.UP * 7.0, &"needle", held_name, Look.BLOOD.lightened(0.25), 0.95, middle)
@@ -447,7 +497,7 @@ func _strip() -> void:
 		marks.append({"at": Compass.bearing(eye, needle), "kind": &"clue", "colour": Color(Look.AMBER.lerp(Look.IVORY, 0.4), 0.9), "icon": &"needle"})
 	if marker != Vector3.INF:
 		marks.append({"at": Compass.bearing(eye, marker), "kind": &"goal", "colour": Look.AMBER})
-	var width := clampf(size.x - 2.0 * maxf(260.0 + inset.x, 300.0 + inset.z), 220.0, 480.0)
+	var width := clampf(size.x - 2.0 * maxf(260.0 + inset.x, (366.0 if touch else 300.0) + inset.z), 220.0, 480.0)
 	if mates.is_empty():  # the objective stands beside it then
 		width = minf(width, NOTICE + 20.0)
 	Compass.draw(self, Vector2(size.x * 0.5, 34 + inset.y), width, -rad_to_deg(yaw), marks, 0.95)
@@ -509,7 +559,23 @@ func _party() -> void:
 		_text(at + Vector2(34, 15 + tall - 4), goal, Look.sans, 14, Color(Look.IVORY, a * 0.85))
 
 
+## The lives the whole party has left: always there, and a tap says what they are.
+func _lives() -> void:
+	var c := lives_at()
+	var fresh := _flame_left > 0.0 and flames != _flame_was
+	draw_circle(c, 24, Color(Look.INK, Look.solid(0.52)))
+	if fresh:
+		draw_arc(c, 26, 0, TAU, 40, Look.AMBER, 3.0, true)
+	Icons.flame(self, c + Vector2(-8, 0), 11, 1.0, flames > 0)
+	_text(c + Vector2(4, 7), str(flames), Look.sans_bold, 19, Look.BLOOD.lightened(0.35) if flames <= 2 else Look.IVORY, 0.0, false)
+
+
+func lives_at() -> Vector2:
+	return corner((4 if Prefs.on("chat") and not mates.is_empty() else 3) if touch else (1 if unread > 0 else 0))
+
+
 func _corner_buttons() -> void:
+	_lives()
 	if not touch:
 		if unread > 0:
 			Icons.draw(self, &"chat", corner(0), 11, Look.GLACIER)
@@ -544,6 +610,26 @@ func _lift() -> float:
 	return over
 
 
+## Their own blows, in numbers where they landed, and what is left of whoever took them.
+func _blows_dealt() -> void:
+	for f in foes:
+		var at := _see(f[0])
+		if at == Vector2.INF or eye.distance_to(f[0]) > 90.0:
+			continue
+		var a := clampf(f[3], 0.0, 1.0)
+		draw_rect(Rect2(at - Vector2(47, 5), Vector2(94, 10)), Color(Look.INK, 0.7 * a))
+		draw_rect(Rect2(at - Vector2(45, 3), Vector2(90 * clampf(f[1], 0.0, 1.0), 6)), Color(Look.BLOOD.lightened(0.12), a))
+		_centred(at + Vector2(0, 21), tr(f[2]), Look.sans_bold, 14, Color(Look.IVORY, a))  # the numbers rise above it
+	for d in _dealt:
+		var at := _see(d[0])
+		if at == Vector2.INF:
+			continue
+		var t: float = d[3] / DEALT_FOR
+		var a := clampf((1.0 - t) * 2.5, 0.0, 1.0)
+		var said: String = str(d[1]) if d[1] > 0 else tr("Defeated")
+		_centred(at + Vector2(d[4], -14.0 - (0.0 if Prefs.on("steady") else 46.0 * (1.0 - pow(1.0 - t, 2.0)))), said, Look.sans_bold, 30 if d[2] else 23, Color(Look.AMBER.lightened(0.15) if d[2] else Look.IVORY, a))
+
+
 func _pockets() -> float:
 	return 58.0 if bound >= 0 else 46.0 if hp * 100 < full * 35 else 30.0
 
@@ -569,6 +655,8 @@ func _vitals() -> void:
 			_band(Vector2(bar[0], y), bar[1] + 110, 26, bar[2] * 0.62)
 	if life > 0.0:
 		Icons.heart(self, Vector2(x + 9, y), 9, Color(Look.BLOOD, life))
+		if _hp_was > float(hp) / full + 0.005:  # what the last blow took, before it fades
+			_segments(Vector2(x + 26, y - 4), heart_w, 5, 9.0, _hp_was, Look.AMBER, life)
 		_segments(Vector2(x + 26, y - 4), heart_w, 5, 9.0, float(hp) / full, Color(Look.BLOOD.lightened(0.12) if weak else Look.BLOOD, 1), life)
 		if bound >= 0:
 			_text(Vector2(x + 26, y - 12), tr("Bleeding. Stand still"), Look.sans_bold, 13, Color(Look.IVORY, life))
@@ -576,6 +664,16 @@ func _vitals() -> void:
 				draw_rect(Rect2(x + 26 + i * 12, y - 34, 9, 4), Look.AMBER if i < bound else Color(Look.IVORY, 0.3))
 		elif weak:
 			_text(Vector2(x + 26, y - 12), tr("Badly hurt"), Look.sans_bold, 13, Color(Look.IVORY, life))
+	var up := y - _pockets() - (30.0 if not relics.is_empty() else -6.0)
+	for i in _losses.size():
+		var l: Array = _losses[_losses.size() - 1 - i]
+		var a := clampf(l[2], 0.0, 1.0)
+		var fresh: float = clampf((l[2] - LOSS_FOR + 0.25) * 4.0, 0.0, 1.0) * (0.0 if Prefs.on("steady") else 1.0)
+		var said := "-%d" % l[0]
+		var big := 26 + roundi(8.0 * fresh)
+		_text(Vector2(x + 4, up - i * 28.0), said, Look.sans_bold, big, Color(Look.BLOOD.lightened(0.3), a))
+		if l[1] != "":
+			_text(Vector2(x + 14 + Look.sans_bold.get_string_size(said, 0, -1, big).x, up - i * 28.0), tr(l[1]), Look.sans_bold, 17, Color(Look.IVORY, a))
 	var kept := clampf(maxf(relics_seen, _fight), 0.0, 1.0)
 	for i in relics.size() if kept > 0.0 else 0:
 		var c := Vector2(x + 14 + i * 36, y - _pockets())
@@ -792,7 +890,7 @@ func _down(middle: Vector2) -> void:
 	_band(middle + Vector2(0, -52), 760, 176, 1.0)
 	if _flame_left <= 0.0:
 		_row_of_flames(middle + Vector2(0, -112), 11.0, 1.0)
-	_centred(middle + Vector2(0, -48), tr("You're down"), Look.serif, 44, Look.IVORY)
+	_centred(middle + Vector2(0, -48), tr("You're down") + (": " + tr(_last_harm) if _last_harm != "" else ""), Look.serif, 44 if _last_harm == "" else 36, Look.IVORY)
 	var near := {}
 	for m in mates:
 		if not m.down and (near.is_empty() or eye.distance_to(m.at) < eye.distance_to(near.at)):

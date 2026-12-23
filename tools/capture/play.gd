@@ -806,6 +806,13 @@ func _fights() -> void:
 			seat.motor.vel = Vector3(-6, 0, -12)
 			client.input.pitch = 0.22
 			_hold(Vector2(0, -1), 0))
+	await _scene("harm", 0.45, func() -> void:
+		_near_enemy("sentinel", 5.0)
+		room.hostiles[0].wake()
+		room.arms.strike(room.hostiles[0], seat.id, 65, true, Vector3.ZERO, 0.0, room.hostiles[0].global_position + Vector3.UP * 1.6)
+		room.arms.strike(room.hostiles[0], seat.id, 16, false, Vector3.ZERO, 0.0, room.hostiles[0].global_position + Vector3.UP * 1.2)
+		room._hurt(seat, 28, room.hostiles[0].global_position, Vector3.ZERO, "sentinel"))
+	await _scene("flames", 0.8, func() -> void: client._tell_of_flames.call_deferred(); client.hud.flame(7, tr(Hud.FLAMES)))
 	await _scene("glide_turn", 1.1, func() -> void:
 		await stand.call("Silva")
 		_put("lake", Vector3(40, 34, 60), 0.5)
