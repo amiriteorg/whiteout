@@ -146,8 +146,9 @@ def lodge():
     b.gable_roof((gx, gy, gz / 2 + .10), gw, gz - .20, gr, over=.50, snow=.40, ends=.45, stations=5, icicles=16, drip=2.0)
     b.collide((gx, gy + 1.0, gz / 2), (gw * .62, 2.0, gz))
     b.chimney((-3.4, y + h + 1.2, -.9), 1.0, 4.65)
-    for p_, q_, hh, re in (((-W / 2, -D / 2), (-W / 2, D / 2), .95, 1.1), ((W / 2, D / 2), (W / 2, -D / 2), 1.0, 1.1), ((W / 2, -D / 2), (-W / 2, -D / 2), 1.25, 1.5)):
-        b.banked(p_, q_, hh, re)
+    # the hill falls away under two of its sides
+    for p_, q_, hh, re, gr_ in (((-W / 2, -D / 2), (-W / 2, D / 2), .95, 1.1, None), ((W / 2, D / 2), (W / 2, -D / 2), 1.0, 1.1, (.50, .85, 1.70, 2.10, 1.95)), ((W / 2, -D / 2), (-W / 2, -D / 2), 1.25, 1.5, (1.95, 1.75, 1.20, .52, .38))):
+        b.banked(p_, q_, hh, re, ground=gr_)
     # porch with the evidence board
     b.porch((0, y, D / 2), 9.6, 2.7, 2.45, posts=4, rail=("f", "l", "r"), gap=1.50, col=P.WOOD, hi=.40, step_w=2.9, step_n=3)
     z = D / 2 + .06
@@ -186,6 +187,11 @@ def lodge():
         b.m.tube([c - t_ * .8, c + t_ * .8], [.21, .20], P.WOOD, 7, smooth=False)
         b.m.box(c + [0, .22, 0], (.24, .06, 1.2), P.SNOW, np.stack([np.cross(UP, t_), UP, t_], 1), (.6, .9))
         b.beam_collider(c - t_ * .8, c + t_ * .8, .42, .44)
+    # field stone from the sill down to the slope, on the two sides where the hill drops
+    deep, w2, d2 = 2.6, W / 2 + .20, D / 2 + .20
+    b.courses((w2, -deep, d2), (0, 0, -1), UP, 2 * d2, deep + .06, 1.25, (P.STONE_COOL, P.STONE, P.STONE_COOL, P.STONE_DARK))
+    b.courses((w2, -deep, -d2), (-1, 0, 0), UP, 2 * w2, deep + .06, 1.25, (P.STONE_COOL, P.STONE, P.STONE_COOL, P.STONE_DARK))
+    b.collide((0, -deep / 2, 0), (W + .4, deep, D + .4))
     return b
 
 
