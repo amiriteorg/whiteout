@@ -12,7 +12,8 @@ class Host extends "res://scripts/server/server_main.gd":
 
 
 var host := Host.new()
-var room := preload("five_room.gd").new()
+var room := Room.new()
+var meter := preload("five_room.gd").new()
 var control: String
 var started := 0
 var vacant := false
@@ -54,15 +55,15 @@ func _poll() -> void:
 		"start":
 			started = Time.get_ticks_msec()
 			host.sent = 0
-			room.running = true
+			room.step_probe = meter.record
 			_report({"start": OS.get_static_memory_usage(), "players": room.player_count()})
 		"stats":
-			room.running = false
-			var us := room.steps
+			room.step_probe = Callable()
+			var us := meter.steps
 			us.sort()
 			_report({"stats": {"ms": Time.get_ticks_msec() - started, "memory": OS.get_static_memory_usage(), "bytes": host.sent,
 				"ticks": us.size(), "p95_us": us[int(us.size() * 0.95)], "p99_us": us[int(us.size() * 0.99)],
-				"max_us": us[-1], "total_us": room.active_us, "sections_us": room.totals}})
+				"max_us": us[-1], "total_us": meter.active_us, "sections_us": meter.totals}})
 		"pass":
 			_late()
 		"finish":

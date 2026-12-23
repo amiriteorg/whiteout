@@ -98,6 +98,7 @@ var case_path := ""
 var case: CaseEngine
 var hold_ticks := 90 * Config.TICK_RATE
 var tick := 0
+var step_probe: Callable  # optional observer of phase boundaries in an active room
 var seats: Array[Seat] = []
 var world: WorldBuilder.World
 var hostiles: Array[Hostile] = []
@@ -321,6 +322,9 @@ func player_count() -> int:
 
 
 func _physics_process(_delta: float) -> void:
+	var profiling := step_probe.is_valid()
+	if profiling:
+		step_probe.call(&"begin")
 	tick += 1
 	if _unsettled and tick > 1:
 		_unsettled = false
@@ -339,6 +343,8 @@ func _physics_process(_delta: float) -> void:
 		animals = animals.filter(func(a: Animal) -> bool: return a.pos != Vector3.INF)
 	Hostile.way.grow(get_world_3d().direct_space_state)
 	_step_magic()
+	if profiling:
+		step_probe.call(&"world")
 	for i in seats.size():
 		var seat := seats[i]
 		if seat == null:
@@ -362,6 +368,8 @@ func _physics_process(_delta: float) -> void:
 			seat.queue.clear()
 			continue
 		_step_seat(seat)
+	if profiling:
+		step_probe.call(&"players")
 	company.step()
 	if player_count() == 0:
 		events.clear()
@@ -376,6 +384,8 @@ func _physics_process(_delta: float) -> void:
 			if h is Drifter:
 				h.allowed = h.place < clampi((_suited + 1) / 2, 1, DRIFTERS)
 	_step_hostiles()
+	if profiling:
+		step_probe.call(&"hostiles")
 	arms.step()
 	_step_lances()
 	_step_rings()
@@ -386,13 +396,21 @@ func _physics_process(_delta: float) -> void:
 	caller.step()
 	seven.step()
 	first.step()
+	if profiling:
+		step_probe.call(&"systems")
 	if tick % ANIMAL_EVERY == 0:
 		_step_animals()
 		_step_squall()
+	if profiling:
+		step_probe.call(&"animals")
 	_step_case()
 	_tell_events()
+	if profiling:
+		step_probe.call(&"events")
 	if tick % Config.SNAPSHOT_EVERY == 0:
 		_snapshot()
+	if profiling:
+		step_probe.call(&"snapshots")
 
 
 func _step_seat(seat: Seat) -> void:

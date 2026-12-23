@@ -1,51 +1,20 @@
-extends Room
-## Time only the authoritative simulation. The snapshot interval includes encoding and sending to every peer.
+extends RefCounted
+## Room sends phase boundaries only while this observer is connected. Keep the clock and samples out of production.
 
-var running := false
 var steps := PackedInt64Array()
 var totals := {}
 var active_us := 0
+var _start := 0
+var _last := 0
 
 
-func _physics_process(delta: float) -> void:
-	var before := Time.get_ticks_usec()
-	super(delta)
-	if running:
-		var us := Time.get_ticks_usec() - before
-		steps.append(us)
-		active_us += us
-
-
-func _time(key: String, from: int) -> void:
-	if running:
-		totals[key] = totals.get(key, 0) + Time.get_ticks_usec() - from
-
-
-func _step_seat(seat: Room.Seat) -> void:
-	var before := Time.get_ticks_usec()
-	super(seat)
-	_time("players", before)
-
-
-func _step_animals() -> void:
-	var before := Time.get_ticks_usec()
-	super()
-	_time("animals", before)
-
-
-func _step_hostiles() -> void:
-	var before := Time.get_ticks_usec()
-	super()
-	_time("hostiles", before)
-
-
-func _snapshot() -> void:
-	var before := Time.get_ticks_usec()
-	super()
-	_time("snapshots", before)
-
-
-func _step_magic() -> void:
-	var before := Time.get_ticks_usec()
-	super()
-	_time("magic", before)
+func record(section: StringName) -> void:
+	var now := Time.get_ticks_usec()
+	if section == &"begin":
+		_start = now
+	else:
+		totals[section] = totals.get(section, 0) + now - _last
+		if section == &"snapshots":
+			steps.append(now - _start)
+			active_us += now - _start
+	_last = now
