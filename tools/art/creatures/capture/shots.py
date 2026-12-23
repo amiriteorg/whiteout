@@ -1,6 +1,6 @@
 """Renders creatures in a scratch Godot project with the game's own shader and character.tres.
 python3 shots.py OUT_DIR shot[,shot...] [--models DIR]
-shot: views:<name>[:clip[:t]]  gait:<name>:<clip>:<side|back|q|fq>[:frames]  ride:<name>:<clip>[:t]  around:<name>[:clip] (front, side, back, square on, as on the sheets)  rideseq:<name>:<clip>[:n]  or a name from SETS below"""
+shot: views:<name>[:clip[:t]]  gait:<name>:<clip>:<side|back|q|fq>[:frames]  ride:<name>:<clip>[:t]  around:<name>[:clip[:t:t:t]] (seconds; front, side, back, square on, as on the sheets)  rideseq:<name>:<clip>[:n]  or a name from SETS below"""
 import json
 import os
 import re
@@ -97,7 +97,8 @@ for w in WANT:
         y, h = SIZE[p[1]][:2]
         n = len(shots)
         for i, v in enumerate(("front", "side", "back")):
-            shots.append(dict(out="%s/_a%d_%d.png" % (OUT, n, i), size=(900, 900), light="clear", shadow=h * 8, ground=p[1] not in AIR, sun=[(-.8, .2, -.8)[i], .5, (.55, .85, -.55)[i]], items=[dict(model=path(p[1]), yaw=YAW[v], clip=p[2] if len(p) > 2 else "", time=0)], cam=dict(pos=[0, y, h * 4], target=[0, y, 0], ortho=h)))
+            x = -2.2 if p[1] == "manta" and v == "side" else 0          # its tails trail far behind
+            shots.append(dict(out="%s/_a%d_%d.png" % (OUT, n, i), size=(900, 900), light="clear", shadow=h * 8, ground=p[1] not in AIR, sun=[(-.8, .2, -.8)[i], .5, (.55, .85, -.55)[i]], items=[dict(model=path(p[1]), yaw=YAW[v], clip=p[2] if len(p) > 2 else "", time=float(p[3 + i]) if len(p) > 3 else 0)], cam=dict(pos=[x, y, h * 4], target=[x, y, 0], ortho=h)))
         joins.append(("%s/%s_around.png" % (OUT, p[1]), [x["out"] for x in shots[n:]], "+append"))
     elif p[0] == "rideseq":
         k = int(p[3]) if len(p) > 3 else 6

@@ -1,6 +1,7 @@
 {
  "external_sources": [
-  "tools/art/creatures/adopted/guardian.provenance.json"
+  "tools/art/creatures/adopted/guardian.provenance.json",
+  "tools/art/creatures/adopted/manta.provenance.json"
  ],
  "files": {
   "branchwalker": {
@@ -322,8 +323,8 @@
    "vertices": 6927
   },
   "manta": {
-   "bones": 45,
-   "bytes": 405380,
+   "bones": 46,
+   "bytes": 603188,
    "chains": {
     "fin_l": [
      "fin_l_1",
@@ -376,20 +377,26 @@
      "loop": false
     }
    },
-   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "creator": "WHITEOUT creature_art, on a base mesh generated with Tripo Studio",
    "face_axis": "+Z",
    "file": "models/creatures/manta.glb",
    "generator": "tools/art/creatures/build.py",
    "height": 2.2,
    "id": "manta",
    "kind": "creature",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
-   "notes": "origin in the body's middle; the ribbons hang as on the sheet's front view at 5.2 s of glide and trail as on its side view at 0.8 s; `turn` banks to its own left and returns to the first frame of glide (mirror the node for the right)",
-   "sha256": "1204fc71616d6cc055d35bce36b11617e0f6e69bb557f15a0774f9563f528874",
+   "notes": "origin in the body's middle; a rider lies or kneels between the horns, hips on `seat`; the ribbons hang as on the sheet's front view at 5.2 s of glide and trail as on its side view at 0.8 s; `turn` banks to its own left and returns to the first frame of glide (mirror the node for the right)",
+   "provenance": "tools/art/creatures/adopted/manta.provenance.json",
+   "seat": [
+    0.0,
+    0.9,
+    -0.4
+   ],
+   "sha256": "05578e3cb662bf7787628c7b730eb22c62870c4175774ae5b8dcf9d2f3800094",
    "speeds": {},
-   "triangles": 1538,
-   "vertices": 4614
+   "triangles": 2952,
+   "vertices": 3843
   },
   "moth": {
    "bones": 0,
