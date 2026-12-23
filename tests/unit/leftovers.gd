@@ -1,0 +1,185 @@
+extends SceneTree
+## What stays behind and whose it is: blood when it is switched off, marks after a new game, arrows in a body, doubles, ghosts, a mount just left.
+##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/leftovers.gd
+
+var failures := 0
+var battle := Battle.new()
+var fx := Fx.new()
+var creatures := Creatures.new()
+var magic := Magic.new()
+var world := WorldBuilder.World.new()
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func check(ok: bool, what: String) -> void:
+	failures += int(not ok)
+	print("  ok   " if ok else " FAIL  ", what)
+
+
+func _run() -> void:
+	var sound := Sound.new()
+	var camera := Camera3D.new()
+	var ground := StaticBody3D.new()
+	ground.collision_layer = Config.LAYER_WORLD
+	var shape := CollisionShape3D.new()
+	shape.shape = WorldBoundaryShape3D.new()
+	ground.add_child(shape)
+	for n: Node in [fx, sound, creatures, battle, magic, camera, ground]:
+		root.add_child(n)
+	camera.position = Vector3(0, 2, 6)
+	camera.make_current()
+	battle.setup(world, fx, sound, creatures)
+	battle.look_of = func(id: int) -> String: return Kit.PEOPLE[id].model
+	magic.setup(world, fx, sound)
+	await physics_frame
+	await physics_frame
+	await _blood()
+	await _new_game()
+	await _feet()
+	await _double()
+	await _ghost()
+	await _arrow()
+	await _mount()
+	print("%s %d failures" % ["PASS" if failures == 0 else "FAIL", failures])
+	quit(1 if failures else 0)
+
+
+func _mess() -> void:
+	battle.blood = 2
+	battle.bleed(Vector3(0, 1, 0), 40, Vector3.FORWARD)
+	battle.fall_apart("shards_still", Transform3D.IDENTITY, Vector3.FORWARD)
+	battle.mark(Vector3.ZERO, 1.0, 2)
+	fx.print_at(Vector3.ZERO, Vector3.UP, 0.0, false, 0.5)
+	fx.print_at(Vector3.ZERO, Vector3.UP, 0.0, false)
+
+
+func _flying() -> int:
+	return battle._live.filter(func(s: Dictionary) -> bool: return s.on).size()
+
+
+func _blood() -> void:
+	_mess()
+	await process_frame
+	check(battle._bloody.count(1) > 0 and fx._red.count(1) == 1 and not battle._chunks.is_empty() and _flying() > 0, "a fight leaves blood (%d), red footprints (%d) and pieces (%d, %d)" % [battle._bloody.count(1), fx._red.count(1), battle._chunks.size(), _flying()])
+	battle.blood = 0
+	check(battle._bloody.count(1) == 0 and fx._red.count(1) == 0 and battle._chunks.is_empty() and _flying() == 0, "switched off in the middle of a game, all of it goes")
+	battle.bleed(Vector3(0, 1, 0), 40, Vector3.FORWARD)
+	battle.drip(Vector3.ZERO)
+	battle.shatter(Vector3.ZERO, Vector3.FORWARD, false)
+	check(battle._bloody.count(1) == 0, "and no more comes")
+
+
+func _new_game() -> void:
+	_mess()
+	fx.beacon(Vector3.ZERO, Color.WHITE)
+	fx.ring(Vector3.ZERO, 3.0, Color.WHITE)
+	fx.lance(3, Vector3.ZERO, Vector3.FORWARD)
+	var before := fx.get_child_count()
+	battle.reset([])
+	await process_frame
+	check(battle._bloody.count(1) == 0 and fx._red.count(1) == 0 and battle._chunks.is_empty() and _flying() == 0, "a new game starts without the last one's blood and pieces")
+	check(fx._beacons.is_empty() and fx._rings.is_empty() and fx._lances.is_empty() and fx.get_child_count() == before - 3, "and without its marks in the air")
+
+
+## Two people side by side, step for step.
+func _feet() -> void:
+	var sides := {}
+	for i in 2:
+		var a := Avatar.create(["scout", "courier"][i], false)
+		root.add_child(a)
+		sides[a] = []
+		a.footstep.connect(func(_at: Vector3, _running: bool) -> void: sides[a].append(Fx.foot))
+	for i in 120:
+		for a: Avatar in sides:
+			a.drive(1.0 / 60.0, Avatar.motion(Vector3(0, 0, 4.7), 0.0))
+		await process_frame
+	for a: Avatar in sides:
+		var swaps := 0
+		for i in range(1, sides[a].size()):
+			swaps += int(sides[a][i] != sides[a][i - 1])
+		check(sides[a].size() > 4 and swaps == sides[a].size() - 1, "%s puts down left and right in turn beside somebody else (%s)" % [a.character, sides[a]])
+		a.queue_free()
+
+
+func _shown(node: Node, but: Material) -> Array:
+	return node.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
+		return m.is_visible_in_tree() and m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and m.material_override != but)
+
+
+func _double() -> void:
+	for who: int in [1, 2]:
+		var row := [who, "double", 0.0, 0.0, 0.0, 0.0, Spells.Act.RUN, who]
+		battle.helpers(0.0, [row])
+		battle.helpers(12.0, [row])
+		var it: Avatar = battle._helpers[who].node
+		var worn: Material = (it.find_children("Body", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override
+		for i in 6:
+			battle.update(1.0 / 60.0, 6.0)
+			await process_frame
+		check(it._held == Kit.PEOPLE[who].weapons[0] and it._spare == Kit.PEOPLE[who].weapons[1], "%s's double carries what %s carries" % [Kit.PEOPLE[who].name, Kit.PEOPLE[who].name])
+		var odd := _shown(it, worn)
+		check(odd.is_empty(), "and all of it is made of the same frost (%d parts are not)" % odd.size())
+
+
+func _ghost() -> void:
+	world.memories["here"] = [[0, 0, 0], [0, 0, 10]]
+	magic.echo("here", [{"look": "person", "from": 0.0, "to": 1.0, "start": 0.0, "pace": 1.5}])
+	await process_frame
+	var bodies: Array = magic._ghosts[0].node.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.visible and m.skin != null)
+	check(bodies.size() == 1, "a memory is drawn once, not over its own shadow figure (%d bodies)" % bodies.size())
+
+
+func _arrow() -> void:
+	creatures.reset([[5, "sentinel"]], [])
+	var body: Avatar = creatures.hostiles[5].avatar
+	body.visible = true
+	for i in 4:
+		body.pose(1.0 / 60.0, 0.0, "idle")
+		await process_frame
+	var bone := body.skeleton.find_bone("hand_r")
+	var hand := func() -> Vector3: return (body.skeleton.global_transform * body.skeleton.get_bone_global_pose(bone)).origin
+	var arrow := Node3D.new()
+	var trail := Node3D.new()
+	battle.add_child(arrow)
+	battle.add_child(trail)
+	battle._bolts[9] = {"node": arrow, "trail": trail, "vel": Vector3(0, 0, 30), "shaft": "arrow", "power": 1.0}
+	var at: Vector3 = hand.call()
+	battle.ended(["bolt_end", 9, 2, at.x, at.y, at.z, 5])
+	var gap := arrow.global_position.distance_to(at)
+	var far := 0.0
+	var moved := 0.0
+	for i in 90:
+		body.pose(1.0 / 60.0, 0.0, "axe_a" if body.has.has("axe_a") else "strike")
+		await process_frame
+		far = maxf(far, arrow.global_position.distance_to(hand.call()))
+		moved = maxf(moved, at.distance_to(hand.call()))
+	check(moved > 0.3 and far < gap + 0.06, "an arrow in a hand goes with the hand, which moved %.2f m (never more than %.2f m off)" % [moved, far])
+	creatures.snapshot(0.0, [[5, 0, 0, 0, 0.0, Hostile.State.AWAKE, 100, 0]], [])
+	creatures.update(1.0 / 60.0, 1.0, Vector3.ZERO)
+	creatures.snapshot(3.0, [[5, 0, 0, 0, 0.0, Hostile.State.DOWN, 0, 0]], [])
+	creatures.update(1.0 / 60.0, 4.0, Vector3.ZERO)
+	await process_frame
+	check(not is_instance_valid(arrow), "when the body breaks up the arrow is gone")
+
+
+func _mount() -> void:
+	creatures.reset([], [[7, "elk"]])
+	var elk: Dictionary = creatures.animals[7]
+	creatures.snapshot(100.0, [], [[7, 0, 0, 0, 0.0, Animal.State.IDLE]])
+	creatures.update(1.0 / 60.0, 109.0, Vector3.ZERO)
+	elk.rider = 1
+	for i in 60:
+		creatures.update(1.0 / 60.0, 109.0 + i, Vector3.ZERO)
+		creatures.carry(elk, 1.0 / 60.0, Vector3(0, 0, i * 0.1), Vector3(0, 0, 6), 0.0, i < 50, false)
+	creatures.release(1)
+	var gone := 0
+	for i in 20:
+		if i == 11:
+			creatures.snapshot(180.0, [], [[7, 0, 0, 5.9, 0.0, Animal.State.IDLE]])
+		creatures.update(1.0 / 60.0, 169.0 + i, Vector3.ZERO)
+		gone += int(not elk.node.visible or elk.node.position.distance_to(Vector3(0, 0, 5.9)) > 0.5)
+	check(gone == 0, "the elk stays where one got off it (away for %d of 20 frames)" % gone)
+	check(elk.footing.grounded, "and stands on its feet again, even if one got off in the middle of a jump")
