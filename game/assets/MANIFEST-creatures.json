@@ -1,6 +1,7 @@
 {
  "external_sources": [
   "tools/art/creatures/adopted/guardian.provenance.json",
+  "tools/art/creatures/adopted/lynx.provenance.json",
   "tools/art/creatures/adopted/manta.provenance.json",
   "tools/art/creatures/adopted/spirit_wolf.provenance.json"
  ],
@@ -257,11 +258,11 @@
   },
   "lynx": {
    "ankle": {
-    "front_foot_l": 0.0935,
-    "hind_foot_l": 0.0935
+    "front_foot_l": 0.13,
+    "hind_foot_l": 0.13
    },
-   "bones": 32,
-   "bytes": 478312,
+   "bones": 33,
+   "bytes": 846176,
    "chains": {
     "tail": [
      "tail_1",
@@ -305,23 +306,29 @@
      "speed": 11.0
     }
    },
-   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "creator": "WHITEOUT creature_art, on a base mesh generated with Tripo Studio",
    "face_axis": "+Z",
    "file": "models/creatures/lynx.glb",
    "generator": "tools/art/creatures/build.py",
    "height": 1.1,
    "id": "lynx",
    "kind": "creature",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "notes": "leap starts and ends in the crouch, body stays over the root: move the root about 6 m between 0.30 and 0.84 s",
-   "sha256": "cacc424cf8dec23cb106d713bbbe85cc13088b92d6b89f425824bf2a8b67192a",
+   "provenance": "tools/art/creatures/adopted/lynx.provenance.json",
+   "seat": [
+    0.0,
+    1.14,
+    -0.12
+   ],
+   "sha256": "98981d03776f65220ccbd0824d878ebeb67bb0f1b07bba83fe3b95d38a65fe30",
    "speeds": {
     "prowl": 1.8,
     "run": 11.0
    },
-   "triangles": 2309,
-   "vertices": 6927
+   "triangles": 6910,
+   "vertices": 6309
   },
   "manta": {
    "bones": 46,

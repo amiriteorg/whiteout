@@ -27,7 +27,7 @@ C = {
     "owl": (5000, "perch fly soar dive", "look ruffle takeoff land", {}, {}, "two", ["seat", "neck", "head"], ("height", 2.2)),
     "manta": (3000, "glide", "turn", {}, {"glide": 6.0}, None, ["head"] + n_("ribbon_l_%d", 5) + n_("ribbon_r_%d", 5), ("span", 14.0)),
     "ribbon_fox": (2500, "idle walk run", "look beckon jump vanish", {"walk": 1.5, "run": 8.5}, {}, "quad", ["neck", "head"] + n_("ribbon_l_%d", 5) + n_("ribbon_r_%d", 5), ("height", .7)),
-    "lynx": (3000, "idle crouch prowl run", "look leap", {"prowl": 1.8, "run": 11.0}, {}, "quad", ["neck", "head"] + n_("tuft_l_%d", 2) + n_("tuft_r_%d", 2), ("withers", 1.1)),
+    "lynx": (7000, "idle crouch prowl run", "look leap", {"prowl": 1.8, "run": 11.0}, {}, "quad", ["seat", "neck", "head", "jaw"] + n_("tuft_l_%d", 2) + n_("tuft_r_%d", 2), ("withers", 1.1)),
     "wisp": (600, "drift", "open fade", {}, {}, None, [], ("height", .6)),
     "branchwalker": (6000, "stand walk", "look bend", {"walk": 1.6}, {}, "two", ["neck", "head"] + ["arm_%s_%d" % (k, i) for k in "lr" for i in (1, 2, 3)], ("height", 17.0)),
     "guardian": (5000, "rubble stand walk", "rise block slam settle", {"walk": 1.8}, {"rise": 3.0}, "two", ["neck", "head"], ("height", 4.5)),

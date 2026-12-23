@@ -153,6 +153,13 @@ class Bound(Beast):
     """The rig of a skin: its soles are where Skin.plant found them."""
     swivel = True
 
+    def solve(self, P, t, loop):
+        """A sheet may show the animal stretched out: g["stand"] says how far each pair of feet comes in under it when it lives (front, hind; metres)."""
+        P = dict(P)
+        for (e, k, _), z in zip(LEGS, np.repeat(self.g.get("stand", (0, 0)), 2)):
+            P["%s_%s.z" % (e, k)] = P.get("%s_%s.z" % (e, k), 0) + z
+        return super().solve(P, t, loop)
+
     def paw_pts(self, e):
         h, (a, b) = self.leg[e][3][1], self.g[e + "_sole"]
         return [np.array([0, -h, z]) for z in (a, self.g[e + "_toe"], b)]
