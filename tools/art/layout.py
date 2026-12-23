@@ -6,6 +6,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import placement as PL
+import verge as VG
 import wilds
 from wo import world as W
 from wo.gltf_read import load_tris
@@ -14,6 +15,46 @@ from kit import COLLIDERS, KIT
 FOOT = {"grass_tuft": .12, "shrub_a": .30, "berry_a": .28, "willow_a": .32, "heather_a": .30, "rushes_a": .18, "reeds_a": .20, "moss_a": .40, "branch_a": .9, "sapling_a": .3,
         "spruce_a": .35, "spruce_b": .35, "spruce_c": .25, "birch_a": .2, "birch_b": .2, "birch_c": .2, "pine_a": .5, "trunk_a": .5, "verge_a": 1.5, "verge_b": 1.4, "terrain_drift": 1.8, "verge_d": 1.6, "rock_a": .9, "rock_b": .6, "rock_c": .4}
 R3 = lambda v: round(float(v), 3)
+
+
+SHOWS, BURIED = .12, -.03          # a mound stands at least this far out of the snow, or stays this far under it
+
+
+def mounds(name):
+    """The separate heaps of a snow model, each as its own points."""
+    m, _ = VG.MODELS[name]()
+    boss = list(range(len(m.v)))
+
+    def top(i):
+        while boss[i] != i:
+            i = boss[i]
+        return i
+    for q in m.f:
+        f = [int(i) for i in q[0]]
+        for i in f[1:]:
+            boss[top(i)] = top(f[0])
+    out = {}
+    for i, p in enumerate(m.v):
+        out.setdefault(top(i), []).append(p)
+    return [np.array(p) for p in out.values()]
+
+
+def settle(items, ground, parts):
+    """Turns or lifts each drift until none of its heaps only just breaks the surface: that would lie on the snow as a flat blue scrap. What can't be helped is left out."""
+    out, moved = [], 0
+    for x, y, z, yaw, s in items:
+        for turn, up in ((t, u) for u in (0, .07, .14) for t in (0, .35, -.35, .7, -.7, 1.1, -1.1)):
+            a = yaw + turn
+            if turn and math.hypot(*(np.array(PL.off_path(x, z, a, s)) - (x, z))) > .02:
+                continue
+            c, n = math.cos(a) * s, math.sin(a) * s
+            show = [max(y + up + p[1] * s - ground(x + c * p[0] + n * p[2], z - n * p[0] + c * p[2]) for p in part) for part in parts]
+            if all(q >= SHOWS or q <= BURIED for q in show) and max(show) >= SHOWS:
+                out.append([x, R3(y + up), z, R3(a % (2 * math.pi)), s])
+                moved += bool(turn or up)
+                break
+    print("drifts", len(items), "turned or lifted", moved, "left out", len(items) - len(out))
+    return out
 
 
 def build(models, path):
@@ -56,6 +97,8 @@ def build(models, path):
             sc[k] = {"collider": None, "items": []}
             continue
         sc[k] = {"collider": COLLIDERS.get(k), "items": [[R3(x), R3(max(low(x, z, FOOT.get(k, 0) * s) + dy * s, ground(x, z) - .33)), R3(z), R3(yaw % (2 * math.pi)), R3(s)] for x, z, yaw, s, dy in PL.scatter()[k]]}
+        if k == "terrain_drift":
+            sc[k]["items"] = settle(sc[k]["items"], ground, mounds(k))
         if k + "_lod" in KIT:
             sc[k]["lod"] = k + "_lod"
     out = {"version": 2, "bounds": W.BOUND, "spawns": [[R3(x), R3(ground(x, z)), R3(z), R3(math.pi)] for x, z in PL.SPAWNS],

@@ -12,7 +12,7 @@ from wo.glb import Glb
 from wo.mesh import Mesh
 from wo.noise import fbm, value, sstep
 
-TARGET = 28500
+TARGET = 24500
 STEP = 1.2
 TILES = 4
 
@@ -236,6 +236,33 @@ def bake_vertices(V, N, tree, dist, rays, sun_dist=700.0, bias=.12, spread=2.2):
     return ao, sv
 
 
+def scraps(V, F, rock, area, least=16.0, tall=2.4):
+    """Rock too small to be a rock: a facet or two that happen to be steep, alone in the snow. They are painted as snow."""
+    boss = {}
+
+    def top(i):
+        while boss.setdefault(i, i) != i:
+            i = boss[i]
+        return i
+    ids = np.where(rock)[0]
+    for i in ids:
+        a, b, c = (int(q) for q in F[i])
+        boss[top(b)] = top(a)
+        boss[top(c)] = top(a)
+    size, low, high = {}, {}, {}
+    for i in ids:
+        k = top(int(F[i][0]))
+        y = V[F[i], 1]
+        size[k] = size.get(k, 0) + area[i]
+        low[k], high[k] = min(low.get(k, 1e9), y.min()), max(high.get(k, -1e9), y.max())
+    out = np.zeros(len(F), bool)
+    for i in ids:
+        k = top(int(F[i][0]))
+        out[i] = size[k] < least or high[k] - low[k] < tall
+    print("terrain scraps of rock painted as snow", int(out.sum()))
+    return out
+
+
 def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0, lee=None):
     """Expand to corners: smooth snow, flat rock planes. Returns per-corner pos, nrm, rgba."""
     fn = face_normals(V, F)
@@ -244,6 +271,7 @@ def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0, lee=No
     c = V[F].mean(1)
     lim = rock_lim + .05 * value(c[:, 0] / rock_scale, c[:, 2] / rock_scale, 6.0, 90)
     rock = fu[:, 1] < lim
+    rock &= ~scraps(V, F, rock, ln[:, 0] / 2)
     vn = np.zeros_like(V)
     w = np.where(rock[:, None], .15, 1.0) * fn
     for k in range(3):
