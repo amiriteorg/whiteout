@@ -23,6 +23,12 @@ func _run() -> void:
 	frame.world_3d = root.world_3d
 	var who := Avatar.create(o.get("who", "scout"), true)
 	stage.add_child(who)
+	var others := {}  # --party=tracker:aside:ahead:turn,... : who stands beside them, in metres to the right and further from the eye, and how they turn
+	for one: String in String(o.get("party", "")).split(",", false):
+		var p := one.split(":")
+		var a := Avatar.create(p[0], true)
+		stage.add_child(a)
+		others[a] = Vector3(float(p[1]), float(p[2]), float(p[3]) if p.size() > 3 else 0.0)
 	var at := Vector3(float(o.get("x", "0")), 0, float(o.get("z", "0")))
 	at.y = float(o.get("y", "90"))
 	who.global_position = at
@@ -47,6 +53,8 @@ func _run() -> void:
 		at = eye + to_sun * float(o.get("far", "2.4")) + to_sun.cross(Vector3.UP) * float(o.get("aside", "0")) - Vector3.UP * float(o.get("low", "1.9"))
 		who.global_position = at
 		chest = at + Vector3.UP * 1.5
+		for a: Avatar in others:
+			a.global_position = at + to_sun.cross(Vector3.UP) * others[a].x + to_sun * others[a].y
 	else:
 		camera.look_at_from_position(chest - to_sun * float(o.get("far", "5.2")) - Vector3.UP * 0.55, chest)
 	var fill := OmniLight3D.new()
@@ -65,6 +73,10 @@ func _run() -> void:
 	for i in 40:
 		who.drive(0.016, {"vel": Vector3.ZERO, "facing": facing, "grounded": true, "sliding": false, "flying": false, "windrun": false, "dash": false,
 			"aiming": false, "downed": false, "pitch": 0.0, "weapon": -1, "drawn": 0.0, "guard": false, "turn": 0.0, "reload": false, "mount": 0, "thread": false, "spare": -1, "helps": 0.0})
+		for a: Avatar in others:
+			a.drive(0.016, {"vel": Vector3.ZERO, "facing": facing + others[a].z, "grounded": true, "sliding": false, "flying": false, "windrun": false, "dash": false,
+				"aiming": false, "downed": false, "pitch": 0.0, "weapon": -1, "drawn": 0.0, "guard": false, "turn": 0.0, "reload": false, "mount": 0, "thread": false, "spare": -1, "helps": 0.0})
+			a.wings.visible = false
 		if giant:
 			giant.act(atan2(-to_sun.x, -to_sun.z) + float(o.get("look", "0")), Hostile.State.SEARCH, 0.0)
 		who.wings.visible = float(o.get("wings", "0.8")) > 0.0
