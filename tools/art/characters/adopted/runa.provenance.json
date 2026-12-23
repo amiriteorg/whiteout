@@ -94,7 +94,7 @@
     "the brown tunic between the fronts built anew as a plain two-tailed slab",
     "hips and crotch of the trousers built up to the belt",
     "the long end of the scarf got a plain inner side",
-    "where head and body sheet differ, the head sheet counts: the pointed ears of the body sheet are not on the model",
+    "where head and body sheet differ, the head sheet counts, except for the ears: by the owner's decision they are pointed as on the body sheet, built by hand (scripts/ears.py, after small.py) and coloured from spots of skin already in the picture; the round ears, with the hair behind them, are pressed flat against the head and the locks in front of them end above the new ones",
     "picture brought down from 2048 to 1024 pixels for the game"
    ]
   }
@@ -141,16 +141,17 @@
   "renders/runa_vs_sheet_faces.png": "3e9ca41b08ae58dbfda4308d9cfdc5e8230e3e5feaf160440c2367511448cb86",
   "scripts/asm.py": "18c7022e22583369a988fa61358ded6ef892a0d64069b8e8535feb198bb18321",
   "scripts/cfg.py": "c203edc9035619982044f3fb88431962cb197aa1803fef620f8c95154148e161",
+  "scripts/ears.py": "7d404a0eeb4a69811ca9c3a0e5beae91d759ba9e99a7617e5c907a491a1d3764",
   "scripts/labbody.py": "d007f3e3665081b7126d7ccc76bfda267d9c6db8bc0086d129861e49d75aa649",
   "scripts/labhead.py": "71c34d44b0dba52ea3bc0e185ba74e22b8bc5d3c6e4391312fb1e8348cfb5562",
   "scripts/low.py": "090fe760ca1bc66ce9bb346dde4f723926916a8cf5c1a6b59b445fa8d6301f61",
   "scripts/small.py": "da2f73f8d5de8efd89eaa4f6fd067aadcc797402f55d125e1eccb334745a926d"
  },
  "in_repository": {
-  "note": "runa.glb is 03_low/runa.glb with its colour picture brought down to 1024 x 1024 by scripts/small.py",
+  "note": "runa.glb is 03_low/runa.glb with its colour picture brought down to 1024 x 1024 by scripts/small.py and the pointed ears put on by scripts/ears.py (84 triangles more: 11790); in runa_joints.json the two ear tips are those of the new ears",
   "files_sha256": {
-   "tools/art/characters/adopted/runa/runa.glb": "9ed09e022bd1fd0c0f1af3bda5e27e150ab0b3f0faf0e5b0503692bbca93b9e1",
-   "tools/art/characters/adopted/runa/runa_joints.json": "e1ddd42e637cf1b26f917ed9f545a3f541116c174522cade8d7b37c21e60b98f",
+   "tools/art/characters/adopted/runa/runa.glb": "22f61aa6cc8e9cf21c4810b39a9ebb91c647cb1e8b5d1d29c9824f0f70913c43",
+   "tools/art/characters/adopted/runa/runa_joints.json": "3cc96344d2e3ef0473e3ce49b82cdbed19f4bb5060335efeedb32913967f0e77",
    "tools/art/characters/adopted/runa/fit.json": "d0df4ac7112a54eee2140fdc8652d7e4fdf26518a3c53d05d9e090805b023be3",
    "tools/art/characters/adopted/runa/face.json": "e901d1f9513d60d1fa6ddd320429f7b2b0f24a6feb9c6749eb0598bda088c50b"
   }
