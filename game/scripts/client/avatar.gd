@@ -17,7 +17,7 @@ const ACTS := ["fire", "reload", "interact", "cast", "veil", "bow_loose", "cross
 	"shield_parry", "slam", "call", "plant"]
 const QUICK := ["fire", "bow_loose", "crossbow_fire", "staff_bolt", "axe_a", "axe_b", "axe_c", "shield_hit", "shield_parry"]
 const UPPER := ["spine", "chest", "neck", "head", "shoulder_l", "shoulder_r", "upper_arm_l", "upper_arm_r", "lower_arm_l", "lower_arm_r", "hand_l", "hand_r",
-	"hand_socket_r"]
+	"hand_socket_r", "hand_socket_l", "finger_l_1", "finger_l_2", "finger_r_1", "finger_r_2", "upper_arm_twist_l", "lower_arm_twist_l", "upper_arm_twist_r", "lower_arm_twist_r"]
 const INSTEAD := {"jump": "fall", "double_jump": "fall", "glide": "fall", "ride": "sit", "ride_fast": "ride", "cast_hold": "aim_idle", "cast": "interact",
 	"veil": "interact", "mount": "jump", "mantle": "double_jump", "slam": "cast", "stagger": "hit", "knockdown": "downed", "crouch": "windup", "lunge": "strike", "cut_b": "strike",
 	"fan": "throw", "ground_slam": "windup", "horn": "throw", "sidestep": "strafe_l", "bow_aim": "aim_idle", "crossbow_aim": "aim_idle", "staff_aim": "aim_idle",
