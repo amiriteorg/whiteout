@@ -84,6 +84,7 @@ func _add_animal(id: int, kind: String) -> void:
 	var node: Node3D = (load(path) as PackedScene).instantiate()
 	add_child(node)
 	node.visible = false
+	node.process_mode = Node.PROCESS_MODE_DISABLED
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = hide_of()
 	var anim: AnimationPlayer = node.find_children("*", "AnimationPlayer", true, false)[0]
@@ -177,6 +178,8 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 	avatar.visible = not down and h.fade < 0.98
 	var turning := not avatar is Titan and _turn_head(h, delta, now[1]) and state == Hostile.State.STILL
 	avatar.freeze(not turning and (now[2][2] & 1 == 1 or (state == Hostile.State.STILL and now[3].length() < 0.2)))
+	if not avatar is Titan:
+		avatar.settle(delta, eye.distance_to(now[0]))
 	if now[2][2] & 2 and avatar.visible and randf() < delta * 9.0:
 		frosted.emit(now[0] + Vector3(randf_range(-0.4, 0.4), randf_range(0.2, 1.8), randf_range(-0.4, 0.4)))
 	if down:
@@ -230,8 +233,7 @@ func _update_animal(a: Dictionary, delta: float, tick: float, eye: Vector3) -> v
 	if distance > a.spec.get("view", ANIMAL_VIEW):
 		if node.visible and distance == INF and a.kind in GHOSTLY:
 			came.emit(a.kind, node.position)
-		node.visible = false
-		a.anim.active = false
+		_show(a, false)
 		return
 	var state: int = now[2][0]
 	if not node.visible:
@@ -239,8 +241,7 @@ func _update_animal(a: Dictionary, delta: float, tick: float, eye: Vector3) -> v
 		node.rotation.y = now[1]
 		if a.kind in GHOSTLY:
 			came.emit(a.kind, now[0])
-	node.visible = true
-	a.anim.active = true
+	_show(a, true)
 	node.position = node.position.lerp(now[0], 1.0 - exp(-16.0 * delta)) if node.position.distance_to(now[0]) < 8.0 else now[0]
 	var turn := angle_difference(node.rotation.y, now[1])
 	node.rotation.y = lerp_angle(node.rotation.y, now[1], 1.0 - exp(-9.0 * delta))
@@ -264,6 +265,13 @@ func _update_animal(a: Dictionary, delta: float, tick: float, eye: Vector3) -> v
 		a.footing.weight = 0.0 if state in [Animal.State.FLY, Animal.State.LEAP, Animal.State.RUBBLE, Animal.State.RISE, Animal.State.BOW] else 1.0
 		var curious: bool = state in [Animal.State.LOOK, Animal.State.CROUCH, Animal.State.BOW, Animal.State.PERCH, Animal.State.STAND, Animal.State.BLOCK, Animal.State.IDLE]
 		a.footing.gaze = _watcher if curious and _watcher != Vector3.INF and _watcher.distance_to(node.position) < 22.0 + 6.0 * a.spec.get("size", 1.0) else Vector3.INF
+
+
+## Out of sight an animal stops altogether: its skeleton would go on bending bones nobody sees, and there are over a hundred of them.
+func _show(a: Dictionary, on: bool) -> void:
+	a.node.visible = on
+	a.anim.active = on
+	a.node.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 
 
 ## Ground pitch along the body, from one ray at each end.
@@ -328,8 +336,7 @@ func release(rider: int) -> void:
 ## A ridden animal goes exactly where its rider's motor goes.
 func carry(a: Dictionary, delta: float, at: Vector3, vel: Vector3, facing: float, grounded: bool, flying: bool) -> void:
 	var node: Node3D = a.node
-	node.visible = true
-	a.anim.active = true
+	_show(a, true)
 	var turn := angle_difference(node.rotation.y, facing) / maxf(delta, 0.001)
 	node.position = at
 	node.rotation.y = facing

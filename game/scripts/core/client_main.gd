@@ -4,6 +4,7 @@ extends Node3D
 ## Options after `--`: --join=ws://host:port --room=CODE --name=NAME --solo --bot --touch --lag=MS --look=0..3 --quality=0..4 --print-perf --keep-perf
 ## Web page parameters with the same names work too.
 
+const SKY := Color("a8cbe7")  # what is there before anything else, the same as the launch screen's
 const PLAYER_VIEW := 220.0
 const PORT := 9080
 const SEAT_FILE := "user://seat.json"
@@ -69,6 +70,7 @@ var _talking := ""
 var _glints: Array[MeshInstance3D] = []
 var _notice_wait := 0.0
 var _boot_ms := 0
+var _unveiling := false
 var _report_in := 10.0
 var _goal := {}
 var _restoring := false  # each baseline starts with stories and ends with the personal goal
@@ -112,7 +114,7 @@ func _ready() -> void:
 		var parsed: Variant = JSON.parse_string(query) if query is String else null
 		if parsed is Dictionary:
 			options.merge(parsed, true)
-	RenderingServer.set_default_clear_color(Color("a8cbe7"))
+	RenderingServer.set_default_clear_color(SKY)
 	if AudioServer.get_bus_effect_count(0) == 0:  # five fights at once are louder than a phone's speaker can say
 		var ceiling := AudioEffectHardLimiter.new()
 		ceiling.ceiling_db = -1.0
@@ -224,6 +226,38 @@ func _ready() -> void:
 			"" if options.get("join", "") == "1" else options.get("join", ""))  # a bare --join finds the host from the code
 	else:
 		_title()
+	_unveil()
+
+
+## The title first, then the valley behind it: the shaders of a whole valley take seconds to make, and nobody should wait for them before
+## there is anything to read. A kind of thing a frame comes in behind a plain sky, which then clears.
+func _unveil() -> void:
+	if DisplayServer.get_name() == "headless" or screens.current != "title":
+		return
+	_unveiling = true
+	quality.loading = true
+	veil.color = SKY
+	var hidden: Array[Array] = []
+	for thing: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		hidden.append([thing, thing.layers])
+		thing.layers = 0
+	await RenderingServer.frame_post_draw
+	var made := {}
+	for pair: Array in hidden:
+		if not is_instance_valid(pair[0]):
+			continue
+		var thing: GeometryInstance3D = pair[0]
+		thing.layers = pair[1]
+		var kind := [thing.material_override, thing is MultiMeshInstance3D]
+		if _unveiling and thing.is_visible_in_tree() and not made.has(kind):
+			made[kind] = true
+			await get_tree().process_frame
+	if _unveiling:
+		await RenderingServer.frame_post_draw
+	if _unveiling:
+		_unveiling = false
+		quality.loading = false
+		create_tween().tween_property(veil, "color:a", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
 
 
 ## The case ships inside the native apps, which can host; the web build has neither it nor the server.
@@ -610,6 +644,8 @@ func _on_welcome(m: Dictionary) -> void:
 	roster.clear()
 	for r: Array in m.roster:
 		roster[int(r[0])] = [r[1], r[2]]
+	if (hosting or _host == null) and not screens.web:
+		Avatar.expect(Kit.PEOPLE.map(func(one: Dictionary) -> String: return one.model))
 	for id: int in avatars.keys():
 		avatars[id].queue_free()
 	avatars.clear()
@@ -685,10 +721,14 @@ func _arrive() -> void:
 	_resume()
 	if DisplayServer.get_name() == "headless":
 		return
-	veil.color.a = 1.0
+	_unveiling = false
+	veil.color = Look.INK
+	quality.loading = true
 	await get_tree().process_frame
+	await Warmup.run(rig.camera, fx, hosting or _host == null)
 	await map.paint(sky, not screens.web and quality.level < 4)
 	await get_tree().create_timer(0.15).timeout
+	quality.loading = false
 	create_tween().tween_property(veil, "color:a", 0.0, 1.1).set_trans(Tween.TRANS_SINE)
 
 
@@ -2360,13 +2400,15 @@ func _on_giant_step(at: Vector3) -> void:
 		rig.kick(0.3 * near)
 
 
-func _on_quality(level: int) -> void:
-	fx.detail = [1.0, 0.8, 0.6, 0.5, 0.4, 0.3][level]
-	Footing.reach = [34.0, 26.0, 18.0, 12.0, 8.0, 5.0][level]
-	WorldBuilder.set_detail(world, [1.0, 0.85, 0.72, 0.62, 0.55, 0.5][level])
-	get_viewport().mesh_lod_threshold = [2.0, 3.0, 4.0, 5.0, 6.0, 8.0][level]
-	sky.lamps_lit = [7, 6, 5, 4, 3, 2][level]
-	sky.sun.directional_shadow_max_distance = [90.0, 60.0, 45.0, 36.0, 28.0, 22.0][level]
+## `level` moves from one whole step to the next in small ones.
+func _on_quality(level: float) -> void:
+	var at := func(steps: Array) -> float: return lerpf(steps[floori(level)], steps[ceili(level)], fposmod(level, 1.0))
+	fx.detail = at.call([1.0, 0.8, 0.6, 0.5, 0.4, 0.3])
+	Footing.reach = at.call([34.0, 26.0, 18.0, 12.0, 8.0, 5.0])
+	WorldBuilder.set_detail(world, at.call([1.0, 0.85, 0.72, 0.62, 0.55, 0.5]))
+	get_viewport().mesh_lod_threshold = at.call([2.0, 3.0, 4.0, 5.0, 6.0, 8.0])
+	sky.lamps_lit = roundi(at.call([7, 6, 5, 4, 3, 2]))
+	sky.sun.directional_shadow_max_distance = at.call([90.0, 60.0, 45.0, 36.0, 28.0, 22.0])
 
 
 func _report(delta: float) -> void:

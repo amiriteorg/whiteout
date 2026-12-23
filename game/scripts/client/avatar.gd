@@ -41,7 +41,9 @@ const RIG := "res://assets/models/characters/%s.glb"
 
 static var _material: Material
 static var _painted := {}  # texture -> the same material with that picture on it
-static var _shades := {}  # mesh -> the same without face shapes
+static var _rigs := {}  # character -> its scene
+static var _expected := {}
+static var _plain := {}  # mesh -> the same without face shapes
 static var _libraries := {}
 static var _packs := {}  # character -> the shape of what is on the back
 
@@ -66,6 +68,7 @@ var _holding := ""
 var muzzle := Vector3.ZERO
 var state := ""
 var frozen := false
+var _stood := 0.0  # seconds it has been frozen and far away
 var speaking := 0.0  # seconds of words left, for whoever says something without standing still for it
 var _pivot := Node3D.new()
 var _model: Node3D
@@ -107,6 +110,21 @@ static func create(name_: String, armed: bool) -> Avatar:
 	return a
 
 
+## Kept once it has been read: unpacking a painted person takes a tenth of a second, and people come and go in the middle of a fight.
+static func rig(who: String) -> PackedScene:
+	if not _rigs.has(who):
+		_rigs[who] = load(RIG % who)
+	return _rigs[who]
+
+
+## Reads everybody who may still walk in, on the side, before they do.
+static func expect(people: Array) -> void:
+	for who: String in people:
+		if not _rigs.has(who) and not _expected.has(who):
+			_expected[who] = true
+			ResourceLoader.load_threaded_request(RIG % who)
+
+
 ## The one material of people, with the model's own picture on it where it has one.
 static func paint(mesh: MeshInstance3D) -> Material:
 	if _material == null:
@@ -124,12 +142,14 @@ static func paint(mesh: MeshInstance3D) -> Material:
 
 func _build(armed: bool) -> void:
 	add_child(_pivot)
-	_model = (load(RIG % character) as PackedScene).instantiate()
+	_model = rig(character).instantiate()
 	_pivot.add_child(_model)
 	var meshes := _model.find_children("*", "MeshInstance3D", true, false)
 	for mesh: MeshInstance3D in meshes:
 		mesh.material_override = paint(mesh)
-		_cast(mesh)
+		mesh.lod_bias = 0.5
+		if mesh.get_blend_shape_count() > 0:
+			_still_face(mesh)
 	Face.attach(self, meshes)
 	skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
 	var player: AnimationPlayer = _model.find_children("*", "AnimationPlayer", true, false)[0]
@@ -147,27 +167,20 @@ func _build(armed: bool) -> void:
 		_attach_gear()
 
 
-## The same body without lids and lips: a shadow has no use for them, and every shape costs a phone another pass over the whole mesh.
-static func _faceless(mesh: Mesh) -> Mesh:
-	if not _shades.has(mesh):
+## The same body without lids and lips. The renderer bends every point of a body once a frame for each copy of it and again for each shape,
+## and that is most of what a person costs, so this one is drawn and casts the shadow, and the one with a face only while the face moves (Face).
+static func _still_face(mesh: MeshInstance3D) -> void:
+	if not _plain.has(mesh.mesh):
 		var plain := ArrayMesh.new()
-		var surfaces: Array = mesh.get("_surfaces")
+		var surfaces: Array = mesh.mesh.get("_surfaces")
 		for s: Dictionary in surfaces:
 			s.erase("blend_shapes")
 		plain.set("_surfaces", surfaces)
-		_shades[mesh] = plain
-	return _shades[mesh]
-
-
-## Half of what a person costs to draw is their shadow, and nobody counts the locks of hair in it: a much coarser body casts it.
-static func _cast(mesh: MeshInstance3D) -> void:
+		_plain[mesh.mesh] = plain
 	var twin := mesh.duplicate() as MeshInstance3D
 	twin.name = "Shade"
-	if mesh.get_blend_shape_count() > 0:
-		twin.mesh = _faceless(mesh.mesh)
-	twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	twin.lod_bias = 0.03
-	mesh.lod_bias = 0.5
+	twin.mesh = _plain[mesh.mesh]
+	mesh.visible = false
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.get_parent().add_child(twin)
 
@@ -475,9 +488,6 @@ func _tool(model: String, side: int, how: String, size := 1.0) -> Node3D:
 func wear(material: Material, shadow := true) -> void:
 	_worn = material
 	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		if mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
-			mesh.visible = shadow
-			continue
 		mesh.material_override = material
 		if not shadow:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -815,6 +825,17 @@ func freeze(on: bool) -> void:
 	if on != frozen:
 		frozen = on
 		tree.active = not on
+		_stood = 0.0
+		skeleton.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## A statue out of the wind's sight has nothing left to move: its bones rest too, once they have found the ground.
+func settle(delta: float, away: float) -> void:
+	if not frozen or away < Footing.reach + 2.0:
+		_stood = 0.0
+	else:
+		_stood += delta
+	skeleton.process_mode = Node.PROCESS_MODE_DISABLED if _stood > 1.0 else Node.PROCESS_MODE_INHERIT
 
 
 func _steps(delta: float, speed: float, on_foot: bool) -> void:

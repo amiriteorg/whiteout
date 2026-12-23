@@ -8,8 +8,12 @@ const REST := 0.05
 const RISE := 0.14
 const TWICE := 0.16  # how often a second blink follows the first
 
+const FAR := 26.0  # metres from which nobody sees an eyelid
+
 var avatar: Avatar
 var _mesh: MeshInstance3D
+var _plain: MeshInstance3D  # the same body with a face that keeps still
+var _casts := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 var _blink := -1
 var _talk := -1
 var _next := 0.0
@@ -30,6 +34,7 @@ static func attach(to: Avatar, meshes: Array[Node]) -> void:
 		face.name = "Face"
 		face.avatar = to
 		face._mesh = mesh
+		face._plain = mesh.get_parent().get_node_or_null("Shade")
 		face._blink = blink
 		face._talk = talk
 		face._next = randf_range(0.5, 5.0)
@@ -67,6 +72,21 @@ func _process(delta: float) -> void:
 	_show(_talk, _lips, lips)
 	_lids = lids
 	_lips = lips
+	_stir((lids > 0.001 or lips > 0.001) and (Footing.eye == Vector3.INF or Footing.eye.distance_to(avatar.global_position) < FAR))
+
+
+## The body with a face takes the place of the plain one for as long as something moves in it. The shadow stays the plain one's.
+func _stir(moves: bool) -> void:
+	if _plain == null or moves == _mesh.visible:
+		return
+	_mesh.visible = moves
+	if moves:
+		_casts = _plain.cast_shadow
+		_plain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		_plain.visible = _casts != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		_plain.cast_shadow = _casts
+		_plain.visible = true
 
 
 func _show(shape: int, was: float, now: float) -> void:
