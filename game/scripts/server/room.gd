@@ -1315,9 +1315,12 @@ func level_ground(x: float, z: float, clear: float) -> Vector3:
 
 func _snapshot() -> void:
 	var players := []
+	var here: Array[Seat] = []
 	for s in seats:
 		if s == null:
 			continue
+		if s.connected:
+			here.append(s)
 		var m := s.motor
 		var bits := int(m.grounded) | int(m.on_ice) << 1 | int(m.sliding) << 2 \
 			| int(s.buttons & (Config.B_AIM | Config.B_FIRE) != 0) << 3 | int(not s.alive()) << 4 \
@@ -1326,18 +1329,41 @@ func _snapshot() -> void:
 			| int(s.weapon.blocking()) << 17 | int(lit(s)) << 18
 		players.append([s.id, _r(m.pos.x), _r(m.pos.y), _r(m.pos.z), _r(m.vel.x), _r(m.vel.y), _r(m.vel.z), _r(m.facing),
 			_r(s.pitch), bits, s.hp, s.weapon.id(), snappedf(s.weapon.drawn(), 0.01), _r(m.turn)])
-	for s in seats:
-		if s == null or not s.connected:
+	# Pack a visible creature only once, while keeping each player's view and private fields separate.
+	var npcs: Array[Array] = []
+	var fauna: Array[Array] = []
+	var wildlife := tick % (Config.SNAPSHOT_EVERY * 3) == 0
+	for i in here.size():
+		npcs.append([])
+		if wildlife:
+			fauna.append([])
+	for h in hostiles:
+		if h is Drifter and h.state in [Hostile.State.STILL, Hostile.State.DOWN] and h.timer < Drifter.GONE - 1.0:
 			continue
-		var npcs := []
-		for h in hostiles:
-			if h is Drifter and h.state in [Hostile.State.STILL, Hostile.State.DOWN] and h.timer < Drifter.GONE - 1.0:
-				continue  # nowhere to be seen
-			var p := h.global_position
-			if p.distance_to(s.motor.pos) < (GIANT_RANGE if h is Listener else NPC_RANGE):
-				npcs.append([h.id, _r(p.x), _r(p.y), _r(p.z), _r(h.yaw), h.state, int(100.0 * h.hp / h.full),
-					int(h.observed and h.state == Hostile.State.STALK) | int(h.chill > 0) << 1])
-		var out := {"k": tick, "a": s.last_seq, "me": s.motor.pack(), "wp": s.weapon.pack(), "p": players, "n": npcs}
+		var p := h.global_position
+		var reach := GIANT_RANGE if h is Listener else NPC_RANGE
+		var row: Array
+		for i in here.size():
+			if p.distance_to(here[i].motor.pos) < reach:
+				if row.is_empty():
+					row = [h.id, _r(p.x), _r(p.y), _r(p.z), _r(h.yaw), h.state, int(100.0 * h.hp / h.full),
+						int(h.observed and h.state == Hostile.State.STALK) | int(h.chill > 0) << 1]
+				npcs[i].append(row)
+	if wildlife:
+		for a in animals:
+			if a is Spirit and not a.shown() and a.state != Animal.State.RIDDEN:
+				continue
+			var reach: float = a.spec.view if a is Spirit else ANIMAL_RANGE
+			var row: Array
+			for i in here.size():
+				if a.pos.distance_to(here[i].motor.pos) < reach:
+					if row.is_empty():
+						row = [a.id, snappedf(a.pos.x, 0.01), snappedf(a.pos.y, 0.01), snappedf(a.pos.z, 0.01),
+							snappedf(a.yaw, 0.01), a.state]
+					fauna[i].append(row)
+	for i in here.size():
+		var s := here[i]
+		var out := {"k": tick, "a": s.last_seq, "me": s.motor.pack(), "wp": s.weapon.pack(), "p": players, "n": npcs[i]}
 		var offer := spells.offer(s)
 		if offer != "":
 			out["team"] = offer
@@ -1355,15 +1381,8 @@ func _snapshot() -> void:
 			out["c"] = hunter
 		if case.hold_left > 0.0:
 			out["hold"] = snappedf(case.hold_left, 0.1)
-		if tick % (Config.SNAPSHOT_EVERY * 3) == 0:
-			var fauna := []
-			for a in animals:
-				if a is Spirit and not a.shown() and a.state != Animal.State.RIDDEN:
-					continue
-				if a.pos.distance_to(s.motor.pos) < (a.spec.view if a is Spirit else ANIMAL_RANGE):
-					fauna.append([a.id, snappedf(a.pos.x, 0.01), snappedf(a.pos.y, 0.01), snappedf(a.pos.z, 0.01),
-						snappedf(a.yaw, 0.01), a.state])
-			out["f"] = fauna
+		if wildlife:
+			out["f"] = fauna[i]
 			var people := []
 			for r in residents:
 				if r.pos.distance_to(s.motor.pos) < NPC_RANGE:
