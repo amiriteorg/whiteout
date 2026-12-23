@@ -42,6 +42,7 @@ func _run() -> void:
 	_ground()
 	_flight()
 	_camera()
+	await _poses()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
 
@@ -186,3 +187,32 @@ func _camera() -> void:
 	for i in 90:
 		rig.follow(Config.DT, s.pos, input, s)
 	check(is_zero_approx(rig._roll) and is_equal_approx(rig.camera.fov, CameraRig.FOV), "steady flight has no roll or widening even when aiming")
+	var fast := rig._distance
+	s.vel.z = -9.0
+	for i in 90:
+		rig.follow(Config.DT, s.pos, input, s)
+	check(absf(fast - rig._distance) < 0.01, "steady keeps the same camera distance through speed changes")
+
+
+func _poses() -> void:
+	var avatar := Avatar.create("scout", true)
+	root.add_child(avatar)
+	avatar.position = Vector3.UP * 30
+	var socket := avatar.skeleton.find_bone("back_socket")
+	var turns := []
+	var pitches := []
+	for sample: Vector3 in [Vector3(2.7, -1.5, -13), Vector3(-2.7, -1.5, -13), Vector3(0, -22, -17), Vector3(0, -1.5, -7)]:
+		var m := Avatar.motion(Vector3(0, sample.y, sample.z), PI)
+		m.flying = true
+		m.grounded = false
+		m.turn = sample.x
+		for i in 60:
+			avatar.drive(Config.DT, m)
+			await process_frame
+		var basis := avatar.skeleton.get_bone_global_pose(socket).basis.orthonormalized()
+		turns.append(rad_to_deg(asin(basis.x.y)))
+		pitches.append(rad_to_deg(asin(-basis.z.y)))
+	print("Wing socket banks %.1f / %.1f degrees, dive %.1f, flare %.1f" % [turns[0], turns[1], pitches[2], pitches[3]])
+	check(turns[0] < -15 and turns[1] > 15, "the body leans into both turns")
+	check(pitches[2] > 40 and pitches[3] < -7, "the rider tucks in a dive and sets feet forward to flare")
+	avatar.free()

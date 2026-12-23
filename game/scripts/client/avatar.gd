@@ -33,6 +33,9 @@ const REACH_BACK := 0.17  # seconds until the hand is over the shoulder and lets
 const CARRIAGE := {"scout": Vector2(0.20, 1.2), "tracker": Vector2(0.17, 1.0), "courier": Vector2(0.19, 0.7), "ranger": Vector2(0.14, 0.8), "freya": Vector2(0.17, 1.0)}
 ## And how much of a run is falling forward from the ankles, as every runner does.
 const FALLING := 0.16
+# Positive yaw turns left. The other axis runs from a flare to a dive.
+const FLIGHT_POSES := {"glide": Vector2.ZERO, "glide_l": Vector2(1, 0), "glide_r": Vector2(-1, 0),
+	"glide_dive": Vector2(0, 1), "glide_flare": Vector2(0, -1)}
 const RIG := "res://assets/models/characters/%s.glb"
 
 static var _material: Material
@@ -64,6 +67,8 @@ var frozen := false
 var _pivot := Node3D.new()
 var _model: Node3D
 var _wing_anim: AnimationPlayer
+var _flight_pose := Vector2.ZERO
+var _has_flight_poses := false
 var _aim_weight := 0.0
 var _loco := Vector2.ZERO
 var _bank := 0.0
@@ -121,6 +126,7 @@ func _build(armed: bool) -> void:
 	for clip in player.get_animation_list():
 		has[String(clip)] = true
 		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR if String(clip) in LOOPS else Animation.LOOP_NONE
+	_has_flight_poses = has.has_all(FLIGHT_POSES.keys())
 	_build_tree(player)
 	var pose := AimPose.new()
 	pose.avatar = self
@@ -133,7 +139,7 @@ func _build(armed: bool) -> void:
 
 func _clip(clip: String) -> AnimationNodeAnimation:
 	var node := AnimationNodeAnimation.new()
-	if clip == "glide" and has.has("hang"):
+	if clip == "glide" and has.has("hang") and not _has_flight_poses:
 		clip = "hang"
 	while not has.has(clip):
 		clip = INSTEAD.get(clip, "idle")
@@ -179,6 +185,13 @@ func _build_tree(player: AnimationPlayer) -> void:
 		pick.set_input_reset(i, states[i] != "loco")
 		if states[i] == "loco":
 			graph.connect_node("state", i, "pace")
+		elif states[i] == "glide" and _has_flight_poses:
+			var air := AnimationNodeBlendSpace2D.new()
+			air.sync_mode = AnimationNodeBlendSpace2D.SYNC_MODE_CYCLIC_MUTABLE
+			for clip: String in FLIGHT_POSES:
+				air.add_blend_point(_clip(clip), FLIGHT_POSES[clip], -1, clip)
+			graph.add_node("s_glide", air)
+			graph.connect_node("state", i, "s_glide")
 		else:
 			graph.add_node("s_" + states[i], _clip(states[i]))
 			graph.connect_node("state", i, "s_" + states[i])
@@ -491,6 +504,18 @@ func drive(delta: float, m: Dictionary) -> void:
 		tilt_goal += FALLING * smoothstep(2.6, 7.0, _loco.y) * (0.5 if m.aiming else 1.0)
 	if m.flying:
 		tilt_goal = clampf(-atan2(velocity.y, maxf(speed, 1.0)) * 0.9, -0.7, 1.1)
+		if m.mount == 0 and _has_flight_poses:
+			# The clips move the chest and its wing socket together. Don't bank the whole model a second time.
+			var dive := smoothstep(0.15, 0.8, tilt_goal)
+			var flare := maxf(smoothstep(0.05, 0.55, -tilt_goal), 1.0 - smoothstep(7.5, 12.0, speed))
+			var pose := Vector2(bank_goal / 0.8, lerpf(-flare, 1.0, dive))
+			pose /= maxf(absf(pose.x) + absf(pose.y), 1.0)
+			_flight_pose = _flight_pose.lerp(pose, 1.0 - exp(-8.0 * delta))
+			tree.set("parameters/s_glide/blend_position", _flight_pose)
+			bank_goal = 0.0
+			tilt_goal = 0.0
+	else:
+		_flight_pose = Vector2.ZERO
 	_bank = lerpf(_bank, bank_goal, 1.0 - exp((-5.0 if m.flying else -7.0) * delta))
 	_tilt = lerpf(_tilt, tilt_goal, 1.0 - exp(-8.0 * delta))
 	_pivot.rotation = Vector3(_tilt, 0, -_bank)

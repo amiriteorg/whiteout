@@ -43,7 +43,7 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 		_placed = true
 	# Sideways the pivot is locked to the player so aim stays honest; vertically it eases over steps and landings.
 	_pivot = Vector3(pivot.x, lerpf(_pivot.y, pivot.y, 1.0 - exp(-(24.0 if m.flying or aiming else 15.0) * delta)), pivot.z)
-	var speed := m.vel.length()
+	var speed := 0.0 if steady and m.flying else m.vel.length()
 	var want := 3.15
 	var fov := FOV
 	var lift := 0.0
