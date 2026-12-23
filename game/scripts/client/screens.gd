@@ -58,6 +58,7 @@ var _ready_button: Button
 var _said: VBoxContainer
 var _draft := ""
 var _pane: SettingsPane
+var _spoken: Control
 var later := []  # evidence somebody handed over while they were still speaking
 
 
@@ -824,6 +825,7 @@ func dialogue(d: Dictionary) -> void:
 	panel.offset_bottom = -22
 	panel.custom_minimum_size.x = minf(size.x - 330.0, 860.0)
 	root.add_child(panel)
+	_spoken = panel
 	var col := Look.column(10)
 	panel.add_child(col)
 	var head := Look.row(14)
@@ -865,6 +867,11 @@ func dialogue(d: Dictionary) -> void:
 	root.add_child(past)
 	if again:
 		_root.modulate.a = 1.0
+
+
+## Where somebody's words stand, for whatever else is on the screen beside them.
+func talking() -> Rect2:
+	return Rect2(_spoken.position, _spoken.size) if current == "dialogue" and is_instance_valid(_spoken) else Rect2()
 
 
 func _answer(text: String, action: Callable, icon: StringName) -> Button:

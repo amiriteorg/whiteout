@@ -6,6 +6,7 @@ signal ui_action(action: StringName)
 signal watch  # while down: look at the next of the others
 
 const PORTRAIT := 23.0
+const NOTICE := 370.0  # how wide words in the middle may run, clear of the objective on one side and the buttons on the other
 const PINGS := {&"danger": ["warning", "Danger"], &"look": ["sight", "Look here"], &"gather": ["flag", "Gather here"]}
 
 var hp := 100
@@ -76,8 +77,10 @@ var _breath_seen := 0.0
 var _hp_seen := 0.0
 var _flight := 0.0
 var _toasts: Array[Array] = []
+var _shown := 3  # how many of them there was room for; the others wait their turn
+var roof := 0.0  # nothing in the middle stands higher than this while a line is being written
 var _heard := Rect2()  # where the notices stood a moment ago, so that a prompt goes under them
-var _told := Rect2()  # where the objective stands now, so that a notice goes under it instead of across it
+var _told := Rect2()  # where the objective stands now, so that a tag or a line of chat keeps clear of it
 var _last_team_hint := ""
 var _blows: Array[Array] = []  # [where it came from, seconds left]
 var _spread := 0.0
@@ -317,7 +320,7 @@ func _process(delta: float) -> void:
 	_fight = maxf(_fight, 4.0) if aiming or in_danger or weapon.reload > 0 else maxf(_fight - delta, 0.0)
 	_hp_seen = 4.0 if hp < full or in_danger else maxf(_hp_seen - delta, 0.0)
 	_flight = move_toward(_flight, float(flying), delta * 3.0)
-	for t in _toasts.duplicate():
+	for t: Array in _toasts.slice(0, _shown):
 		t[1] -= delta
 		t[2] = minf(t[2] + delta * 5.0, 1.0)
 		if t[1] <= 0.0:
@@ -371,7 +374,7 @@ func _draw() -> void:
 	_words()
 	var hint := tip()
 	if hint != "":
-		_pill(_base() - Vector2(0, 76), tr(hint), Look.IVORY, Look.AMBER)
+		caption_box = _pill(_base() - Vector2(0, maxf(76.0, _lift() + 27.0)), tr(hint), Look.IVORY, Look.AMBER)  # never at the same time as a spoken line
 	if connection != "":
 		_pill(Vector2(middle.x, middle.y - 90), tr(connection), Look.IVORY, Look.AMBER)
 
@@ -440,13 +443,13 @@ func _party() -> void:
 	# The objective: full strength when it changes, then it steps back.
 	var a := clampf(10.0 - _objective_age, 0.0, 1.0)
 	_told = Rect2()
-	if objective == "" or a <= 0.0:
+	if objective == "" or a <= 0.0 or downed_for >= 0.0:  # whoever is down has one thing to read
 		return
 	at.y += 6.0 if not mates.is_empty() else -8.0
-	if flipped:
-		at.x = size.x - inset.z - 418
 	var words := tr(objective)
-	var wide := clampf(size.x * 0.5 - 215.0 - at.x - 34.0, 230.0, 380.0) if not flipped else 380.0  # the notices stand in the middle
+	var wide := clampf(size.x * 0.5 - NOTICE * 0.5 - 30.0 - (inset.z if flipped else inset.x) - 62.0, 230.0, 380.0)  # the notices stand in the middle
+	if flipped:
+		at.x = size.x - inset.z - 62.0 - wide
 	var tall := Look.serif.get_multiline_string_size(words, 0, wide, 23).y
 	_told = Rect2(at.x, at.y - 12, wide + 34, tall + (28 if goal != "" else 8))
 	_band(at + Vector2(210, tall * 0.5 - 2 + (11 if goal != "" else 0)), 680, tall + 20 + (24 if goal != "" else 0), a)
@@ -481,6 +484,20 @@ func _base() -> Vector2:
 	return Vector2(x, size.y - 30 - inset.w)
 
 
+## How far above that edge words have to stand: over what hangs above the bars when somebody is hurt or carries something.
+func _lift() -> float:
+	var over := 34.0 if touch else 48.0
+	if bound >= 0:
+		over = maxf(over, 42.0)
+	if not relics.is_empty() and maxf(relics_seen, _fight) > 0.0:
+		over = maxf(over, _pockets() + 22.0)
+	return over
+
+
+func _pockets() -> float:
+	return 58.0 if bound >= 0 else 46.0 if hp * 100 < full * 35 else 30.0
+
+
 func _vitals() -> void:
 	var at := _base()
 	var life := clampf(maxf(_hp_seen, _fight), 0.0, 1.0)
@@ -511,7 +528,7 @@ func _vitals() -> void:
 			_text(Vector2(x + 26, y - 12), tr("Badly hurt"), Look.sans_bold, 13, Color(Look.IVORY, life))
 	var kept := clampf(maxf(relics_seen, _fight), 0.0, 1.0)
 	for i in relics.size() if kept > 0.0 else 0:
-		var c := Vector2(x + 14 + i * 36, y - (58 if bound >= 0 else 46 if weak else 30))
+		var c := Vector2(x + 14 + i * 36, y - _pockets())
 		draw_circle(c, 16, Color(Look.INK, 0.55 * kept))
 		draw_arc(c, 16, 0, TAU, 40, Color(Look.AMBER, 0.55 * kept), 1.5, true)
 		draw_texture_rect(Look.relic(relics[i]), Rect2(c - Vector2.ONE * 14, Vector2.ONE * 28), false, Color(1, 1, 1, kept))
@@ -617,7 +634,7 @@ func _places(middle: Vector2) -> void:
 		occupied.append(Rect2(middle.x - 250, minf(140.0, size.y * 0.21) - 42, 500, 70))
 	if not _toasts.is_empty():
 		var y := 110 + inset.y
-		occupied.append(Rect2(middle.x - 210, y, 420, _toasts.size() * 44))
+		occupied.append(Rect2(middle.x - 210, y, 420, maxf(_heard.end.y - y, _toasts.size() * 44)))
 	for m in mates:
 		var at := _see(m.at)
 		if not bounds.has_point(at):
@@ -773,9 +790,12 @@ func _words() -> void:
 		var a := minf(_banner_age / 0.9, 1.0) * clampf(5.0 - _banner_age, 0.0, 1.0)
 		var at := Vector2(size.x * 0.5, minf(140.0, size.y * 0.21))
 		var said := tr(_banner).to_upper()
-		var w := Look.spaced().get_string_size(said, 0, -1, 40).x
+		var points := 40
+		while points > 24 and Look.spaced().get_string_size(said, 0, -1, points).x > NOTICE + 40.0:
+			points -= 2
+		var w := Look.spaced().get_string_size(said, 0, -1, points).x
 		_band(at + Vector2(0, -12), w + 260, 66, a * 0.45)
-		_centred(at, said, Look.spaced(), 40, Color(Look.IVORY, a))
+		_centred(at, said, Look.spaced(), points, Color(Look.IVORY, a))
 		var line := (w * 0.5 + 40) * minf(_banner_age / 1.2, 1.0)
 		draw_line(at + Vector2(-line, 16), at + Vector2(line, 16), Color(Look.AMBER, a * 0.8), 1.2, true)
 		Icons.diamond(self, at + Vector2(0, 16), 6, Color(Look.AMBER, a), true)
@@ -784,36 +804,42 @@ func _words() -> void:
 		y = maxf(y, minf(140.0, size.y * 0.21) + 58.0)
 	if not signs.is_empty():
 		y = maxf(y, 176.0 + inset.y + 98.0)
+	if roof > 0.0:
+		y = maxf(y, roof + 26.0)
 	if downed_for > 0.0:  # never across the words that say how long it takes
 		y = maxf(y, size.y * 0.5 + 60.0)
 	if _flame_left > 0.0:
 		var a := minf(clampf(_flame_left, 0.0, 1.0), (FLAME_FOR - _flame_left) * 4.0)
-		_band(Vector2(size.x * 0.5, y + 12), maxf(Look.serif.get_string_size(_flame_words, 0, -1, 23).x + 260, 560.0), 96, a)
+		var tall := Look.serif.get_multiline_string_size(_flame_words, HORIZONTAL_ALIGNMENT_CENTER, NOTICE, 23).y
+		_band(Vector2(size.x * 0.5, y + tall * 0.5), 560, 68 + tall, a)
 		_row_of_flames(Vector2(size.x * 0.5, y - 4), 13.0, a)
-		_centred(Vector2(size.x * 0.5, y + 38), _flame_words, Look.serif, 23, Color(Look.IVORY, a))
-		y += 88.0
-	for t in _toasts:
-		var w := Look.serif.get_string_size(t[0], 0, -1, 23).x + 52
-		if Rect2((size.x - w) * 0.5, y - 20, w, 40).intersects(_told):
-			y = _told.end.y + 24
+		_notice(y + 38, _flame_words, a)
+		y += 60.0 + tall
 	_heard = Rect2()
+	_shown = 0
+	var floor_ := (caption_box.position.y - 6.0 if caption_box.has_area() else _base().y - _lift()) if downed_for >= 0.0 else size.y * 0.5 - 24.0
 	for t in _toasts:
 		var a := minf(clampf(t[1], 0.0, 1.0), t[2])
-		var w := Look.serif.get_string_size(t[0], 0, -1, 23).x
-		_band(Vector2(size.x * 0.5, y), w + 190, 38, a)
-		draw_line(Vector2(size.x * 0.5 - w * 0.5 - 30, y + 19), Vector2(size.x * 0.5 + w * 0.5 + 30, y + 19), Color(Look.AMBER, a * 0.6), 1.0, true)
+		var extent := Look.serif.get_multiline_string_size(t[0], HORIZONTAL_ALIGNMENT_CENTER, NOTICE, 23)
+		var w := extent.x
+		var more := extent.y - Look.serif.get_height(23)  # the lines after the first
+		if (_shown > 0 or downed_for >= 0.0) and y + 19 + more > floor_:
+			break  # the aim stays free: this one comes when there is room
+		_shown += 1
+		_band(Vector2(size.x * 0.5, y + more * 0.5), w + 190, 38 + more, a)
+		draw_line(Vector2(size.x * 0.5 - w * 0.5 - 30, y + 19 + more), Vector2(size.x * 0.5 + w * 0.5 + 30, y + 19 + more), Color(Look.AMBER, a * 0.6), 1.0, true)
 		Icons.diamond(self, Vector2(size.x * 0.5 - w * 0.5 - 16, y), 8, Color(Look.AMBER, a), true)
-		_text(Vector2(size.x * 0.5 - w * 0.5 + 6, y + 7), t[0], Look.serif, 23, Color(Look.IVORY, a), 0.0, false)
-		var line := Rect2(size.x * 0.5 - w * 0.5 - 30, y - 18, w + 60, 38)
+		_notice(y + 7, t[0], a)
+		var line := Rect2(size.x * 0.5 - w * 0.5 - 30, y - 18, w + 60, 38 + more)
 		_heard = _heard.merge(line) if _heard.has_area() else line
-		y += 44.0
+		y += 44.0 + more
 	caption_box = Rect2()
 	if _caption_left > 0.0:
 		var k := Prefs.num("subtitles")
 		var points := roundi(18 * k)
 		var by := tr(_caption_by) + ":  " if _caption_by != "" and Prefs.on("speakers") else ""
 		var free := size.x - (700.0 + inset.x + inset.z if touch else 480.0)
-		caption_box = subtitle(self, Vector2(_base().x, _base().y - (34.0 if touch else 48.0)), by, tr(_caption), points, clampf(free, 360.0, 760.0), clampf(_caption_left, 0.0, 1.0))
+		caption_box = subtitle(self, Vector2(_base().x, _base().y - _lift()), by, tr(_caption), points, clampf(free, 360.0, 760.0), clampf(_caption_left, 0.0, 1.0))
 
 
 ## One spoken line on its own dark ground, bottom edge at `at`.
@@ -832,6 +858,11 @@ static func subtitle(on: CanvasItem, at: Vector2, by: String, words: String, poi
 
 
 # --- shapes -------------------------------------------------------------------------------------------------------
+
+## The lowest point of what is written across the top, on the window itself. Chat stops there.
+func words_end() -> float:
+	return maxf(_told.end.y, _heard.end.y) * scale.y if visible else 0.0
+
 
 ## Shade in the middle, gone all round.
 func _band(c: Vector2, width: float, tall: float, a: float) -> void:
@@ -855,10 +886,12 @@ func _key(c: Vector2, name_: String, a: float) -> void:
 	draw_string(Look.sans_bold, c + Vector2(-Look.sans_bold.get_string_size(name_, 0, -1, 13).x * 0.5, 5), name_, 0, -1, 13, Color(Look.INK, a))
 
 
-func _pill(c: Vector2, words: String, colour: Color, line: Color) -> void:
+func _pill(c: Vector2, words: String, colour: Color, line: Color) -> Rect2:
 	var w := Look.sans_bold.get_string_size(words, 0, -1, 17).x + 48
-	draw_style_box(Look.plate(Color(Look.INK, 0.85), 21, line), Rect2(c - Vector2(w * 0.5, 21), Vector2(w, 42)))
+	var box := Rect2(c - Vector2(w * 0.5, 21), Vector2(w, 42))
+	draw_style_box(Look.plate(Color(Look.INK, 0.85), 21, line), box)
 	_text(c + Vector2(-w * 0.5 + 24, 6), words, Look.sans_bold, 17, colour, 0.0, false)
+	return box
 
 
 func _text(at: Vector2, words: String, font: Font, points: int, colour: Color, width := 0.0, shade := true) -> void:
@@ -866,6 +899,13 @@ func _text(at: Vector2, words: String, font: Font, points: int, colour: Color, w
 	if shade:
 		draw_multiline_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, w, points, -1, 8 if Prefs.on("contrast") else 5, Color(Look.INK, colour.a * 0.75))
 	draw_multiline_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, w, points, -1, colour)
+
+
+## Words in the middle of the view, on as many lines as they need.
+func _notice(y: float, words: String, a: float) -> void:
+	var at := Vector2((size.x - NOTICE) * 0.5, y)
+	draw_multiline_string_outline(Look.serif, at, words, HORIZONTAL_ALIGNMENT_CENTER, NOTICE, 23, -1, 8 if Prefs.on("contrast") else 5, Color(Look.INK, a * 0.75))
+	draw_multiline_string(Look.serif, at, words, HORIZONTAL_ALIGNMENT_CENTER, NOTICE, 23, -1, Color(Look.IVORY, a))
 
 
 func _centred(at: Vector2, words: String, font: Font, points: int, colour: Color) -> void:

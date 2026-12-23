@@ -1375,8 +1375,11 @@ func _process(delta: float) -> void:
 	hud.touch = input.touch_mode
 	map.touch = input.touch_mode
 	chatter.touch = input.touch_mode
-	chatter.caption = hud.caption_box
 	hud.visible = _started and not opening.visible and not screens.is_open()
+	hud.roof = chatter.foot() / hud.scale.y
+	chatter.ceiling = hud.words_end()
+	chatter.beside = 262.0 if input.touch_mode and not player.downed else 34.0
+	chatter.caption = Rect2(hud.caption_box.position * hud.scale, hud.caption_box.size * hud.scale) if hud.visible else screens.talking()
 	round_map.stand(hud)
 	chatter.visible = _started and not opening.visible and (not screens.is_open() or screens.current == "dialogue")
 	screens.touch = input.touch_mode
