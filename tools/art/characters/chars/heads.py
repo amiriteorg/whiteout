@@ -348,7 +348,7 @@ def _ear(h, F, skin, blush, s):
     up = xf.unit(np.array([0, 1, 0]) - dr * dr[1])
     fr = np.cross(up, dr) * s
     fr = fr if fr[2] > 0 else -fr
-    r = np.array([s * (f["cheek"] * .97), .435, -.015])
+    r = np.array([s * (f["cheek"] * .97), f.get("eary", .435), -.015])
     out = [(-.02, -.105), (.10, -.118), (.34, -.082), (.70, -.018), (1.0, .062), (.66, .088), (.34, .120), (.12, .118), (-.02, .075)]
     inn = [(.03, -.060), (.11, -.074), (.33, -.046), (.62, .006), (.80, .038), (.60, .056), (.33, .076), (.14, .072), (.04, .035)]
     pt = lambda q, d: [r + dr * (a * L if a > 0 else a) + up * c * k + fr * d_ for (a, c), d_ in zip(q, d)]
@@ -425,9 +425,9 @@ def head(S, rig, F, skin, blush, brow, eye, H=.24, lash=None, neck=.050, neckcol
 
 
 # ------------------------------------------------------------------ the four who play
-KIRA = dict(lid=.27, cheek=.345, temple=.334, jaw=.256, jawy=.170, chin=.092, chinz=-.002, mouthw=.198, bone=.270, boney=.375, fore=.264, simple=1,
-            ex=.150, ey=.452, ew=.176, eh=.087, etilt=.10, iris=1.05, lash=.8, flick=.8, by=.524, bl=.172, bt=.050, btilt=.014, bx=.064, barch=.008, bend=.60,
-            ntop=.465, ny=.318, nl=.074, nw=.040, nb=.022, nup=.010, my=.185, mw=.062, mup=.003, lip=.30, liph=.020, blush=.20, nose_blush=.30, freckles=0, ear=.44, earup=10, earback=.52, earh=.98)
+KIRA = dict(lid=.18, cheek=.345, temple=.334, jaw=.246, jawy=.185, chin=.088, chinz=-.002, mouthw=.196, bone=.272, boney=.375, fore=.264, simple=1,
+            ex=.156, ey=.448, ew=.204, eh=.106, etilt=.08, iris=1.06, lash=.55, flick=.7, glint=1.35, by=.548, bl=.170, bt=.042, btilt=.006, bx=.064, barch=.012, bend=.60,
+            ntop=.460, ny=.312, nl=.078, nw=.036, nb=.021, nup=.012, my=.186, mw=.068, mup=.009, lip=.30, liph=.020, blush=.40, nose_blush=.44, freckles=0, ear=.430, eary=.320, earup=-1, earback=.46, earh=1.0)
 ELI = dict(simple=1, cheek=.316, temple=.320, jaw=.222, jawy=.190, chin=.098, chinz=.004, mouthw=.180, bone=.248, boney=.385, fore=.252, hollow=.004,
            ex=.154, ey=.500, ew=.196, eh=.098, etilt=.05, lid=.20, iris=1.06, lash=.50, flick=.3, glint=1.35, by=.590, bl=.190, bt=.046, btilt=.004, bx=.062, barch=.012, bend=.62,
            ntop=.520, ny=.335, nl=.070, nw=.040, nb=.024, nup=.006, my=.182, mw=.074, mup=.008, lip=.16, liph=.020, blush=.24, nose_blush=.32, ear=.455, earup=-5, earback=.50, earh=1.12)

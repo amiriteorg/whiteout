@@ -244,7 +244,7 @@ def upper(rig, st, B, add, keyed):
 
     # ---- lantern: held out to the left at the height of the shoulder, clear of the body, so the light falls ahead and the figure stays dark against it.
     # The palm looks down and the bail lies across; what is in the right hand hangs low
-    lp, lh, le = a_([.80, .17, .66]), xf.unit([-.90, .02, .44]), xf.unit([.44, -.08, .90])
+    lp, lh, le = a_([max(.80, .335 / rig.arm), .17, .66]), xf.unit([-.90, .02, .44]), xf.unit([.44, -.08, .90])
     l0 = dict(at("l", lp, lh, le), **twist(7, 3), **{"arm_l.shup": 7, "arm_l.shfwd": 10, "arm_r.swing": -7, "arm_r.abd": 15, "arm_r.elbow": 26, "arm_r.shfwd": -3, "arm_r.shup": 0, "gaze.pitch": 3, "gaze.yaw": 0})
     lan = dict(U, **l0)
     lan.update({"arm_r.ik": 0, "grip_l.w": 1, "grip_l.auto": .25, "fing_l.curl": 1, "arm_l.pout": .75, "arm_l.pdown": 1.0, "arm_l.pback": .1})

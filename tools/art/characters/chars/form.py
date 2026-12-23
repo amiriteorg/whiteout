@@ -147,7 +147,7 @@ class Skirt:
         return K
 
 
-def scarf(S, st, col, w, n=16, tilt=(), lump=.004, seed=.7):
+def scarf(S, st, col, w, n=16, tilt=(), lump=.004, seed=.7, inner=None, lifts=(), vee=()):
     """A wound scarf as one body. st: [(y in front, y behind, half width, front, back)] from inside the opening over the rim and down."""
     # tilt: how far each ring climbs towards his left; neighbours that climb differently read as cloth wound over itself
     R = []
@@ -155,15 +155,42 @@ def scarf(S, st, col, w, n=16, tilt=(), lump=.004, seed=.7):
         q = ring(0, -x, x, zb, zf, n, 2.2)
         t = np.clip((q[:, 2] - zb) / max(zf - zb, 1e-6), 0, 1)
         a = np.arctan2(q[:, 0] / x, (q[:, 2] - (zf + zb) / 2) / ((zf - zb) / 2))
-        q[:, 1] = yb + (yf - yb) * t + (tilt[k] if k < len(tilt) else 0) * np.sin(a)
+        q[:, 1] = yb + (yf - yb) * t + (tilt[k] if k < len(tilt) else 0) * np.sin(a) + (lifts[k] if k < len(lifts) else 0) * np.sin(a) ** 2          # lifts: a hood hangs to a point behind
+        if k < len(vee) and vee[k]:          # the two edges meet in a point in front, as lapels do
+            f_ = np.cos(a) > 0
+            q[:, 0] = np.where(f_, np.sign(np.sin(a)) * x * ((1 - vee[k]) * np.abs(np.sin(a)) + vee[k] * (1 - np.cos(a))), q[:, 0])
         if 0 < k < len(st) - 1:
             q[:, [0, 2]] *= (1 + lump / x * np.sin(3 * a + seed + k * 1.3))[:, None]
         R.append(q)
         R.append(q)
     m = Sculpt()
-    m.shell(R, lambda i, j: dk(col, .45) if i == 0 else col, w)
+    m.shell(R, lambda i, j: (dk(col, .45) if inner is None else inner) if i == 0 else col, w)
     S.add(soft.grade(planes(m, .05, 2, seed, 1.0, .030), .86, 1.06))
     return R
+
+
+def cowl(S, secs, col, lining, w, sub=2, seed=.4):
+    """A hood lying open round the neck, its front edges turned out like lapels and meeting in a point. secs: from the point in front round his left side to the middle behind,
+    each [inside, edge at the neck, rim, belly, lower edge] as (x, y, z); the first two strips show the lining."""
+    P = np.asarray(secs, float)
+    full = np.concatenate([P, P[-2:0:-1] * [-1, 1, 1]])          # closed loop, front point first
+    n = len(full)
+    Q = []
+    for i in range(n):          # rounded between the sections, sharp at the point in front
+        p0, p1, p2, p3 = full[i - 1], full[i], full[(i + 1) % n], full[(i + 2) % n]
+        if i == 0:
+            p0 = p1
+        if i == n - 1:
+            p3 = p2
+        for t in np.arange(sub) / sub:
+            Q.append(.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+    Q = np.array(Q).transpose(1, 0, 2)
+    R = []
+    for k in range(5):
+        R += [Q[k], Q[k]] if k == 2 else [Q[k]]
+    m = Sculpt()
+    m.shell(R[::-1], lambda i, j: col if i < 3 else lining, w)
+    S.add(soft.grade(planes(m, .06, 3, seed, 1.0, .030), .88, 1.05))
 
 
 def end(S, rows, wid, col, w, face, th=.014, fold=.006, slit=.05, seed=0.0, lo=.86):

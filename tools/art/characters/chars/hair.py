@@ -142,10 +142,92 @@ def kira3(S, skull, o, H, free, col=lin("#74352A")):
     yarn3(S, top + np.array([0, .020, -.004]), .050, CREAM_, {"crown_1": 1.0})
 
 
+def knit_hat(S, c, pitch, st, col, ribs=14, w=None):
+    """A knitted hat pulled down behind, in metres. c: middle of its opening, pitch: how far it leans back. st: [(height along its axis, half width, front, back)]:
+    the first four are the turn-up from its lower inner edge round to the top, the rest the crown."""
+    from . import soft, form
+    w = w or HEAD
+    a = math.radians(pitch)
+    n, f = np.array([0, math.cos(a), -math.sin(a)]), np.array([0, math.sin(a), math.cos(a)])
+    c = np.asarray(c, float)
+
+    def R(h, x, zf, zb):
+        q = oval(0, x, zf, -zb, ribs, ph=.5, pw=2.1)
+        return c + q[:, :1] * [1, 0, 0] + q[:, 2:3] * f + n * h
+    mid = c + n * .05
+
+    def lines(m, P_, wd):
+        for j in range(ribs):
+            q = [r[j] + xf.unit(r[j] - mid) * .0009 for r in P_]
+            for u, v in zip(q[:-1], q[1:]):
+                ax = xf.unit(np.cross(v - u, (u + v) / 2 - mid)) * wd
+                i0 = m.add_v([u - ax, u + ax, v + ax, v - ax], w)
+                ff = [i0, i0 + 1, i0 + 2, i0 + 3]
+                m.add_f(ff if np.cross(2 * ax, v - u) @ ((u + v) / 2 - mid) > 0 else ff[::-1], dk(col, .24), 0, .001)
+    A, B = [R(*q) for q in st[:5]], [R(*q) for q in st[5:]]
+    m = Sculpt()
+    m.shell(A, lambda i, j: dk(col, .40) if i == 0 else col, w)
+    m = soft.bevel(m, .005, 48, .08)
+    lines(m, A[1:4], .0019)
+    S.add(soft.grade(form.planes(m, .035, 4, .4, .6, 0, .5), .92, 1.04))
+    m = Sculpt()
+    m.shell(B, col, w, False, True)
+    lines(m, B[:-1], .0014)
+    S.add(soft.grade(form.planes(m, .035, 4, 1.4, .6, 0, .5), .94, 1.04))
+
+
+def kira4(S, skull, o, H, free, col, wool, bob, r):
+    """The sheet's head: a knitted hat pulled down behind, its big bobble at the back of the crown; under it a short bob, parted in the middle like a curtain,
+    that turns out at the jaw and flips up at the nape. bob: where the bobble sits."""
+    from . import wander, form, soft
+    K = Hair(S, skull, o, H, tips(o, H, .20, -.08, .55))
+    c, hi, lo = col, lt(col, .09), dk(col, .16)
+    K.cap([(0, 50), (30, 46), (54, 32), (72, 8), (86, -4), (112, -18), (145, -30), (180, -32)], lo, lift=.012, rows=3, seed=4, tones=(0,), w=HEAD)
+    at = np.array([0, o[1] + .111, o[2] + .001])
+    ax, fw = np.array([0, math.cos(math.radians(36.5)), -math.sin(math.radians(36.5))]), np.array([0, math.sin(math.radians(36.5)), math.cos(math.radians(36.5))])
+    for v in S.v:          # what the hat covers of the head is pressed in under it; the ears stand clear
+        t, f_ = (v - at) @ ax, (v - at) @ fw
+        u = math.hypot(v[0] / .105, f_ / (.105 if f_ > 0 else .111)) * (1 + max(0.0, t - .05) * 3.2)
+        if v[1] > o[1] + .07 and t > -.012 and u < 1.5:
+            q = min(1.0, .955 / max(u, 1e-6))
+            q = 1 + (q - 1) * min(1.0, (t + .012) / .014)
+            v[:] = at + ax * t + np.array([v[0], 0, 0]) * q + fw * f_ * q
+    mass(S, o, H, [(-.095, .27, -.44, -.12), (-.04, .32, -.45, -.08), (.08, .355, -.43, .03), (.20, .385, -.42, .06), (.32, .385, -.36, .10), (.44, .37, -.30, .14)], lo)
+    pol = lambda a, r_, y: X(math.sin(math.radians(a)) * r_, y, math.cos(math.radians(a)) * r_)
+    # the bob behind: one body of hair that sweeps out from under the hat, its lower edge cut into points
+    A = np.arange(-9, 10)
+    long_ = [.5, 0, 1, .25, .85, .1, 1, .3, .7, 0]
+    G = []
+    for r_, y in ((.375, .42), (.430, .27), (.490, .165)):
+        G.append([pol(180 + 11.2 * j, r_ + .012 * (j % 2), y) for j in A])
+    G.append([pol(180 + 11.2 * j, .565 + .040 * long_[abs(j)], .100 - .010 * long_[abs(j)] - .02 * abs(j) / 9) for j in A])
+    G.append([pol(180 + 11.2 * (j + (0 if long_[abs(j)] > .4 else .35 * np.sign(j))), .575 + .175 * long_[abs(j)], .070 - .010 * long_[abs(j)] - .03 * abs(j) / 9) for j in A])
+    m = Sculpt()
+    m.sheet(np.array([[(q[1] * (1 - .13 * min(1.0, abs(q[1]) / .5)), q[2], q[3]) for q in g] for g in G], float) * H + o, lambda i, j: (c, hi, c, lo, c, hi)[(j + i // 3) % 6], .045 * H, dk(col, .35), ref=(o[0], o[1] + .2 * H, o[2]), w=K.w if hasattr(K, "w") else HEAD)
+    S.add(soft.grade(m, .86, 1.05))
+    for s in (1, -1):          # over the ear, up under the hat
+        K.lock([(lambda p: p if s > 0 else mir([p])[0])(X(*q)) for q in ((.31, .66, .10), (.350, .50, .07), (.350, .36, .05), (.350, .26, .04))], [.26, .30, .26, .10], .040, lo)
+    for s in (1, -1):
+        m = (lambda p: p) if s > 0 else mir
+        K.lock(m([X(.34, .40, .03), X(.405, .27, .03), X(.460, .175, .03), X(.575, .085, .04)]), [.26, .30, .24, 0], .055, hi if s > 0 else c, side=.3 * s)
+        K.lock(m([X(.34, .34, .08), X(.390, .19, .07), X(.415, .06, .07), X(.450, -.055, .08)]), [.26, .28, .20, 0], .050, lo, side=.3 * s)
+        K.lock(m([X(.275, .66, .225), X(.372, .47, .165), X(.405, .28, .140), X(.398, .11, .150), X(.350, -.045, .165)]), [.22, .25, .23, .17, 0], .048, c if s > 0 else hi, side=.3 * s)
+        K.lock(m([X(.030, .790, .290), X(.170, .695, .345), X(.306, .565, .300), X(.366, .39, .235), X(.352, .17, .215)]), [.20, .21, .17, .13, 0], .044, hi if s > 0 else c, side=-.3 * s)
+    for ch, sg in zip(free, (1, -1)):
+        J, nm = wander.chain_of(ch)
+        loose(S, J, wander.along(J, nm), hi if sg > 0 else c, [(0, .008 * sg, -.25, .95, .036, 0)], .010)
+    knit_hat(S, at, 36.5, [(.012, .100, .102, -.106), (.000, .110, .112, -.118), (.034, .120, .120, -.129), (.067, .114, .111, -.128), (.070, .107, .104, -.120),
+                           (.060, .110, .107, -.124), (.104, .093, .086, -.117), (.132, .066, .057, -.094), (.150, .028, .020, -.046)], wool)
+    q = Sculpt()
+    b_ = np.asarray(bob, float)
+    q.shell([b_ + oval(y * r, r * k, r * k, r * k, 8, ph=p, pw=2) for y, k, p in ((-.93, .36, 0), (-.52, .86, .5), (.08, 1.02, 0), (.62, .80, .5), (.96, .30, 0))], wool, {"crown_1": 1.0}, True, True)
+    S.add(soft.grade(form.planes(q, .05, 3, .4, 1.0, .03), .88, 1.04))
+
+
 CREAM_ = lin("#B4A793")
 
 
-def soft_hat(S, o, H, col, brim=.655, tall=.215, rx=.432, zf=.462, zb=.505, tilt=.20, ribs=14, w=None):
+def soft_hat(S, o, H, col, brim=.655, tall=.215, rx=.432, zf=.462, zb=.505, tilt=.20, ribs=14, w=None, dome=None):
     """The hat of the sheet: a turn-up in broad flat ribs parted by a thin dark line, over it a round crown cut along the same ribs."""
     from . import soft
     w = w or HEAD
@@ -172,7 +254,7 @@ def soft_hat(S, o, H, col, brim=.655, tall=.215, rx=.432, zf=.462, zb=.505, tilt
     S.add(m)
     m = Sculpt()
     y0 = brim + tall
-    prof = [(y0 - .02, .945), (y0 + .10, .92, -.02), (y0 + .22, .74, -.055), (y0 + .295, .44, -.085), (y0 + .325, .15, -.105)]
+    prof = [(y0 + q[0],) + tuple(q[1:]) for q in (dome or [(-.02, .945), (.10, .92, -.02), (.22, .74, -.055), (.295, .44, -.085), (.325, .15, -.105)])]
     m.shell([R(*q) for q in prof], col, w, False, True)
     lines(m, prof[:4], .0016)
     S.add(soft.grade(m, .92, 1.06))
