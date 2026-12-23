@@ -1,120 +1,22 @@
-"""Wings and weapons."""
+"""The glider and the weapons."""
 import math
 import numpy as np
 from . import xf
 from .rig import Skel
 from .parts import *
+from .pose import BAR, BAR_R
 
-PORC, PORC_D = lin("#D9DBE7"), lin("#A9B3CF")
+BIRCH, BIRCH_D, BARKM = lin("#BDB3AA"), lin("#958A83"), lin("#453C40")
+CLOTH, CLOTH_D = lin("#C6B699"), lin("#A8977C")
+DYE, DYE_D = lin("#94503F"), lin("#74392F")
+CORD = lin("#4A3832")
 
 
-# ------------------------------------------------------------------ wings
-WB = [("root", None)] + [x for s in "lr" for x in (("wing_%s_1" % s, "root"), ("wing_%s_2" % s, "wing_%s_1" % s), ("wing_%s_3" % s, "wing_%s_2" % s))]
-
-
-def wings():
-    """Rest pose: spread. Origin at back_socket; span along X, chord down the body (-Y is the trailing edge), back is -Z."""
-    J = {"root": (0, 0, 0)}
-    a = [(.045, .02, -.03), (.42, .20, -.10), (.82, .16, -.12)]
-    tip = np.array([1.34, .02, -.10])
-    for s, k in ((1, "l"), (-1, "r")):
-        for i, p in enumerate(a):
-            J["wing_%s_%d" % (k, i + 1)] = np.array(p) * [s, 1, 1]
-    sk = Skel(WB, J)
-    S = Sculpt()
-    A = [np.array(p) for p in a] + [tip]
-
-    def along(t):
-        t = min(max(t, 0), 2.999)
-        i = int(t)
-        return A[i] + (A[i + 1] - A[i]) * (t - i)
-
-    def wt(t):
-        w = {"wing_l_1": 1.0}
-        for i in (1, 2):
-            q = float(xf.sm(i - .22, i + .22, t))
-            if q:
-                w = wmix(w, {"wing_l_%d" % (i + 1): 1.0}, q)
-        return w
-    m = Sculpt()
-    # leading edge: a tapering faceted arm
-    ts = [0, .35, .7, 1, 1.35, 1.7, 2, 2.4, 2.8]
-    m.pole([along(t) for t in ts], [(.034, .024), (.040, .026), (.036, .024), (.040, .026), (.032, .022), (.028, .020), (.028, .020), (.020, .014), (.010, .008)], PORC, 6, [wt(t) for t in ts], up=(0, 0, 1))
-
-    def feather(t, l, wd, ang, z, col, tipc, curl=.05):
-        """ang: degrees from straight down, outwards."""
-        b = along(t) + np.array([0, -.005, z])
-        d = np.array([math.sin(math.radians(ang)), -math.cos(math.radians(ang)), 0])
-        sd = np.array([d[1], -d[0], 0]) * -1
-        w = wt(t)
-        n = np.array([0, 0, -1.0])
-        k = [(0, .45, 0), (.35, 1.0, .30), (.74, .92, .75), (1.0, 0, 1.0)]
-        c = [b + d * l * u - n * curl * l * v for u, _, v in k]
-        r = wd * .10
-        s0 = m.mark()
-        ids = []
-        for (u, q, _), p in zip(k[:-1], c[:-1]):
-            h = wd * q / 2
-            ids.append(m.add_v([p - sd * h, p + n * r, p + sd * h, p - n * r * .5], w))
-        e = m.add_v([c[-1]], w)
-        for i in range(2):
-            for j in range(4):
-                f = [ids[i] + j, ids[i] + (j + 1) % 4, ids[i + 1] + (j + 1) % 4, ids[i + 1] + j]
-                cc = col if i == 0 else mix(col, tipc, .0)
-                m.add_f(f, cc if j in (0, 3) else dk(cc, .10))
-        for j in range(4):
-            m.add_f([ids[2] + j, ids[2] + (j + 1) % 4, e], tipc if j in (0, 3) else dk(tipc, .12))
-        m._outward(s0)
-    # primaries fan out, secondaries hang, coverts overlap on top
-    for i in range(6):
-        t = 2.08 + i * .17
-        feather(t, .62 - .045 * i, .125 - .006 * i, 14 + i * 13.5, .012 + .004 * (i % 2), PORC if i % 2 else lt(PORC_D, .3), EMBER)
-    for i in range(7):
-        t = .22 + i * .265
-        feather(t, .36 + .035 * i, .135, 2 + i * 1.8, .012 + .004 * (i % 2), PORC if i % 2 else lt(PORC_D, .3), lt(EMBER, .12) if i > 1 else PORC_D)
-    for i in range(10):
-        t = .15 + i * .27
-        feather(t, .21 + .008 * i, .115, 4 + i * 4.2, -.012 - .003 * (i % 2), lt(PORC, .2) if i % 2 else PORC, PORC_D, .02)
-    # harness plate between the wings
-    S.add(m)
-    o = Sculpt()
-    o.merge(m, np.diag([-1.0, 1, 1]))
-    o.w = [{b.replace("_l_", "_r_"): v for b, v in w.items()} for w in o.w]
-    S.merge(o)
-    S.block((0, .0, -.012), (.11, .14, .030), LEA, None, .010, w={"root": 1.0})
-    S.block((0, .015, -.032), (.05, .05, .014), BRASS, xf.rz(45), w={"root": 1.0})
-
-    # ---- clips. up: beat (tips towards -Z, the character's back), sweep: closing in the wing plane, fold: about the leading edge
-    LAY = xf.fold_chain([((.42, .82, -.38), (.45, -.55, -.70)), ((.06, -.96, -.22), (-.55, -.25, -.80)), ((.02, -.98, .16), (-.62, -.10, -.78))], False)
-
-    def pose(up, sweep, tw=(0, 0, 0), fold=0.0):
-        r = {}
-        F = len(np.atleast_1d(up[0]))
-        for s, k in ((1, "l"), (-1, "r")):
-            for i in range(3):
-                u, w, t = np.broadcast_arrays(np.atleast_1d(up[i]), np.atleast_1d(sweep[i]), np.atleast_1d(tw[i]))
-                # local axes equal model axes: Y turns the wing towards the back, Z sweeps it in its plane
-                m_ = np.diag([s, 1.0, 1.0])
-                o_ = xf.rz(s * w) @ xf.ry(s * u) @ xf.rx(t)
-                r["wing_%s_%d" % (k, i + 1)] = xf.blend(o_, np.broadcast_to(m_ @ LAY[i] @ m_, o_.shape), np.broadcast_to(fold, (F,)))
-        r["root"] = np.broadcast_to(np.eye(3), (F, 3, 3))
-        return r
-
-    def clip(T, keys, loop=False):
-        F = int(round(T * 30)) + 1
-        t = np.linspace(0, T, F)
-        ks = [k for k, _ in keys]
-        col = lambda n, i: xf.pchip(ks, [v[n][i] for _, v in keys], t, loop)
-        return dict(t=t, rot=pose([col(0, i) for i in range(3)], [col(1, i) for i in range(3)], [col(2, i) for i in range(3)], xf.pchip(ks, [v[3] if len(v) > 3 else 0.0 for _, v in keys], t, loop)), pos={}, loop=loop)
-    folded = ((0, 0, 0), (0, 0, 0), (0, 0, 0), 1.0)
-    half = ((30, 8, 4), (0, 0, 0), (0, 0, 0), .45)
-    over = ((-14, -8, -10), (14, -10, 6), (0, 0, 0))
-    open_ = ((4, 4, 3), (0, 0, 0), (0, 0, 0))
-    C = {"fold": clip(.3, [(0, open_), (.12, half), (.24, folded), (.3, folded)]),
-         "unfold": clip(.3, [(0, folded), (.10, half), (.20, over), (.3, open_)]),
-         "glide": clip(2.4, [(0, open_), (.6, ((8, 7, 7), (1, -1, 2), (2, 1, 1))), (1.2, ((3, 5, 9), (0, 0, 0), (0, 0, 0))), (1.8, ((0, 1, 1), (-1, 1, -2), (-2, -1, -1))), (2.4, open_)], True),
-         "flap": clip(.5, [(0, open_), (.13, ((44, 14, -10), (6, 10, -14), (-10, -6, -4))), (.29, ((-46, -16, 18), (2, -4, 6), (14, 8, 6))), (.40, ((-20, -14, -10), (0, 4, -4), (6, 4, 2))), (.5, open_)])}
-    return sk, S, C
+# ------------------------------------------------------------------ the glider
+LEVEL = 20.0         # chest pitch of the `hang` clip: with it the sail flies level
+WB = [("root", None), ("frame", "root"), ("grip", "frame")] + [x for s in "lr" for x in (
+    ("wing_%s_1" % s, "frame"), ("wing_%s_2" % s, "wing_%s_1" % s), ("wing_%s_3" % s, "wing_%s_2" % s),
+    ("belly_%s_1" % s, "wing_%s_1" % s), ("belly_%s_2" % s, "wing_%s_2" % s), ("hem_%s_1" % s, "wing_%s_1" % s), ("hem_%s_2" % s, "wing_%s_2" % s), ("ribbon_%s" % s, "wing_%s_3" % s))]
 
 
 # ------------------------------------------------------------------ weapons

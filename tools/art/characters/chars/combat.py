@@ -1,0 +1,253 @@
+"""Weapon clips for the upper body, laid by the game over running legs. Nothing here turns the hips or moves a foot: every clip starts and ends in
+the plain stance from the hips down, and all the twist sits in spine and chest. A one-shot begins and ends in the pose of the loop it belongs to.
+
+Hand targets (grip_*.x/y/z) are arm lengths from the chest joint in the model's axes; what must fit a weapon is given in metres and divided by the arm.
+EVENTS lists the moments the game needs: when the string lets go, when the edge lands."""
+import numpy as np
+from . import xf
+from . import arsenal as W
+from .pose import SEAT
+
+LOOPS = {"bow_aim": 2.4, "crossbow_aim": 2.4, "staff_aim": 2.4, "staff_charge": 1.2, "axe_ready": 2.4, "shield_up": 2.4, "lantern": 2.4}
+SHOTS = {"bow_draw": W.BOW_T, "bow_loose": .35, "crossbow_fire": .4, "crossbow_reload": W.XB_T, "staff_bolt": .35, "staff_orb": .5, "axe_a": .45, "axe_b": .45, "axe_c": .7,
+         "shield_hit": .3, "shield_parry": .35}
+UPPER = list(LOOPS) + list(SHOTS)
+F_ = 1 / 30.0
+EVENTS = {"bow_draw": {"full": W.BOW_T}, "bow_loose": {"release": 0.0}, "crossbow_fire": {"release": 0.0}, "crossbow_reload": {"pull": W.XB_PULL[0], "latch": W.XB_PULL[1], "bolt": 41 * F_},
+          "staff_bolt": {"release": 4 * F_}, "staff_orb": {"release": 6 * F_}, "axe_a": {"strike": 5 * F_}, "axe_b": {"strike": 5 * F_}, "axe_c": {"strike": 9 * F_},
+          "shield_parry": {"strike": 3 * F_}}
+
+
+def az(deg, up=0.0):
+    """A direction: degrees to the left of straight ahead, degrees up."""
+    a, u = np.radians(deg), np.radians(up)
+    return np.array([np.sin(a) * np.cos(u), np.sin(u), np.cos(a) * np.cos(u)])
+
+
+def at(k, p=None, h=None, e=None, o=None, **kw):
+    """Shorthand for one hand's target."""
+    g = "grip_%s." % k
+    r = {}
+    for pre, v in (("", p), ("h", h), ("e", e), ("o", o)):
+        if v is not None:
+            r.update({g + pre + a: float(b) for a, b in zip("xyz", v)})
+    r.update({g + a: b for a, b in kw.items()})
+    return r
+
+
+def twist(yaw, pitch=0.0, roll=0.0):
+    """Yaw shared by spine and chest, so the shoulders turn without the hips."""
+    return {"spine.yaw": .42 * yaw, "chest.yaw": .58 * yaw, "spine.pitch": .45 * pitch, "chest.pitch": .55 * pitch, "spine.roll": .5 * roll, "chest.roll": .5 * roll}
+
+
+def pole(k, yaw, out, down, back):
+    """Where the elbow pokes, given in the model's axes for a chest turned by yaw."""
+    s = 1 if k == "l" else -1
+    a = np.radians(yaw)
+    x, z = s * out, -back
+    x, z = x * np.cos(a) - z * np.sin(a), x * np.sin(a) + z * np.cos(a)
+    return {"arm_%s.pout" % k: s * x, "arm_%s.pdown" % k: down, "arm_%s.pback" % k: -z}
+
+
+def upper(rig, st, B, add, keyed):
+    A = rig.arm
+    m = lambda *v: np.array(v, float) / A                       # metres
+    a_ = np.array
+    # the straight arm is as long as the arm is: small people hold the bow nearer, everyone draws it as far
+    big = np.clip((A - .395) / .09, 0, 1.2)
+    U = dict(B, **{"head.stab": .95, "gaze.pitch": 2, "gaze.yaw": 0, "gaze.roll": 0, "cloth.calm": .8, "neck.yaw": 0, "head.yaw": 0, "head.roll": 0})
+
+    # ---- short bow. Left fist on the grip, three fingers on the string; the draw is linear, so the game can hold it anywhere
+    side = -.098 - .022 * big
+    full = m(side, .190 + .030 * big, .500 + .095 * big)
+    bh, be = xf.unit([-.10, .99, .04]), a_([0, 0, 1.0])
+    low = m(.010, .030, .335 + .05 * big)
+    string = dict(cx=.014, cy=0, cz=.026)
+    bow = dict(U, **at("l", full, bh, be, w=1), **at("r", h=(.05, 1, 0), e=(-.10, 0, 1), o=(0, W.NOCK_Y, -W.bow_nock(9)), w=1, on=1, auto=.45, **string),
+               **{"fing_l.curl": 1, "fing_r.curl": .62, **pole("r", -58, .75, .30, 1), **pole("l", -58, .5, .8, 0),
+                  "arm_r.shfwd": -20, "arm_l.shfwd": 12, "arm_r.shup": 6, "arm_l.shup": 0, "gaze.roll": 5, "neck.pitch": 3}, **twist(-58, 1))
+    ready = dict(at("l", low, xf.unit([-.42, .90, -.05]), xf.unit([-.12, -.42, .90])), **twist(-14, 7), **{"arm_r.shfwd": 6, "arm_l.shfwd": 6, "arm_r.shup": 1, "arm_l.shup": 1, "gaze.roll": 0, "gaze.pitch": 5,
+                 "arm_r.pout": .9, "arm_r.pdown": .8, "arm_r.pback": .5, "grip_r.auto": .75})
+    aim = {k: bow[k] for k in ready}
+    r = keyed(W.BOW_T, [(0, ready), (.24, dict(at("l", low * .35 + full * .65 + m(0, .035, .015), xf.unit([-.24, .97, -.02]), xf.unit([-.03, .02, 1])), **twist(-36, 1), **{"arm_r.pdown": .5, "gaze.pitch": 2})),
+                        (.46, dict(at("l", full + m(0, .012, .004), bh, be), **twist(-54, -1), **{"arm_r.shup": 9})), (W.BOW_T, aim)], bow, lag=.5)
+    r[0]["grip_r.oz"] = -W.bow_nock(r[1])
+    add("bow_draw", r)
+    s_ = lambda dx, dy: at("l", full + m(dx, dy, 0))
+    add("bow_aim", keyed(2.4, [(0, aim), (.6, dict(s_(.002, .004), **{"chest.pitch": -.6, "arm_l.shup": 2, "arm_r.shup": 7.5})), (1.2, dict(s_(-.002, .001), **{"chest.pitch": .4, "arm_r.shup": 6.5})),
+                               (1.8, dict(s_(.001, -.003), **{"chest.pitch": 1.2, "arm_l.shup": 0, "arm_r.shup": 5})), (2.4, aim)], bow, True, .8))
+    D = W.bow_nock(9)
+    nock = lambda z, x=0.0, y=0.0: {"grip_r.ox": x, "grip_r.oy": W.NOCK_Y + y, "grip_r.oz": -z}
+    add("bow_loose", keyed(.35, [      # the hand goes straight back past the ear as the bow jumps forward and tips; then both come down to the next arrow
+        (0, dict(aim, **nock(D), **{"fing_r.curl": .55})),
+        (.05, dict(at("l", full + m(.004, .004, .030), xf.unit([-.12, .97, .22]), be), **nock(D + .080, -.045, -.030), **twist(-64, -2), **{"fing_r.curl": .05, "arm_r.shfwd": -24, "gaze.roll": 4})),
+        (.12, dict(at("l", full + m(.004, -.010, .018), xf.unit([-.16, .86, .46]), xf.unit([0, -.22, 1])), **nock(D + .065, -.085, -.055), **twist(-62, -1), **{"fing_r.curl": .15})),
+        (.22, dict(at("l", (full + low) / 2 + m(0, 0, .02), xf.unit([-.30, .92, .18]), xf.unit([-.05, -.34, .93])), **nock(.33, -.055, -.015), **twist(-34, 3), **{"fing_r.curl": .4, "arm_r.pdown": .3})),
+        (.35, dict(ready, **nock(W.BRACE), **{"fing_r.curl": .62}))], bow, lag=.25))
+
+    # ---- crossbow: butt in the shoulder, left hand under the fore stock
+    g0 = m(-.088 - .012 * big, .150 + .015 * big, .262 + .045 * big)
+    up = a_([0, 1.0, 0])
+    fore = dict(at("l", h=xf.unit([.78, 0, .62]), e=xf.unit([-.62, .10, .78]), o=W.XB_FORE + [0, .0, 0], w=1, on=1, auto=.15), **{"fing_l.curl": .55})
+    xb = dict(U, **fore, **at("r", g0, up, be, w=1), **{"fing_r.curl": .88, "arm_r.pout": 1.0, "arm_r.pdown": .55, "arm_r.pback": .5, "arm_l.pout": .30, "arm_l.pdown": 1.0, "arm_l.pback": 0, "arm_r.shfwd": -4, "arm_l.shfwd": 15,
+              "arm_r.shup": 6, "arm_l.shup": 1, "gaze.roll": 6, "gaze.pitch": 4, "neck.pitch": 6}, **twist(-34, 6))
+    X0 = {k: xb[k] for k in xb if k.split(".")[0] in ("grip_r", "grip_l", "spine", "chest", "arm_r", "arm_l", "gaze", "fing_l", "neck") and not k.endswith(".w")}
+    add("crossbow_aim", keyed(2.4, [(0, X0), (.7, dict(at("r", g0 + m(.002, .005, 0), xf.unit([0, 1, -.008])), **{"chest.pitch": 2.2, "arm_r.shup": 7.5, "arm_l.shup": 2.5})),
+                                    (1.5, dict(at("r", g0 + m(-.002, -.004, 0), xf.unit([0, 1, .006])), **{"chest.pitch": 3.9, "arm_r.shup": 5})), (2.4, X0)], xb, True, .8))
+    add("crossbow_fire", keyed(.4, [
+        (0, X0),
+        (F_, dict(at("r", g0 + m(-.004, .016, -.050), xf.unit([-.02, 1, -.10]), xf.unit([0, .10, 1])), **twist(-41, -1, -1), **{"arm_r.shfwd": -13, "gaze.pitch": 1, "neck.pitch": 2, "arm_r.shup": 10})),
+        (.10, dict(at("r", g0 + m(-.002, .034, -.030), xf.unit([-.03, 1, -.17]), xf.unit([0, .17, 1])), **twist(-39, 1, -1), **{"arm_r.shfwd": -10})),
+        (.22, dict(at("r", g0 + m(0, -.006, -.004), xf.unit([0, 1, .03]), xf.unit([0, -.03, 1])), **twist(-33, 8), **{"gaze.pitch": 5})),
+        (.4, X0)], xb, lag=.2))
+    # reload: muzzle down across the left knee, butt clamped under the right arm, the left arm hauls the string home, a bolt from the belt
+    d_ = xf.unit([.30, -.48, .82])                                # where the crossbow looks while it is spanned
+    dh = xf.unit(np.cross(d_, [1.0, 0, .0]) * [1, 1, 1])
+    dh = dh if dh[1] > 0 else -dh
+    lap = m(-.165 - .03 * big, -.020 - .03 * big, .130 + .03 * big)
+    pull = dict(h=(-1, .0, .0), e=(0, -.10, 1.0))
+    belt = m(.200 + .03 * big, -.190 - .05 * big, .060)
+    st_o = lambda t: (-.004, W.XB_Y + .004, float(W.xb_string(t)))
+    hook = dict(cx=-.012, cy=0, cz=.022)
+    R = [(0, X0),
+         (.14, dict(at("r", g0 + m(.004, .020, -.010), up, be), **twist(-24, 5), **{"grip_l.on": 1})),
+         (.34, dict(at("r", lap + m(0, .012, .004), dh, d_), **twist(-22, 19), **{"gaze.pitch": 30, "gaze.roll": 2, "gaze.yaw": 4, "arm_r.shfwd": 4, "arm_r.pout": 1.0, "arm_r.pback": 1.0, "arm_r.shup": 2})),
+         (.44, dict(at("r", lap, dh, d_), **twist(-28, 26), **{"gaze.pitch": 33, "arm_l.shfwd": 26, "arm_l.shup": -4})),
+         (.62, dict(at("r", lap + m(0, -.012, .006), dh, d_), **twist(-16, 23), **{"arm_l.shfwd": 10})),
+         (.86, dict(at("r", lap + m(0, .010, -.002), dh, d_), **twist(-3, 2, -4), **{"arm_l.shfwd": -10, "arm_l.shup": 14, "gaze.pitch": 30, "neck.pitch": 10})),
+         (.93, dict(twist(-2, 1, -4), **{"arm_l.shup": 14, "arm_l.shfwd": -10})),
+         (1.12, dict(at("r", lap + m(-.004, .020, .010), dh, d_), **twist(8, 12, 4), **{"arm_l.shup": 0, "arm_l.shfwd": -10, "gaze.pitch": 26, "gaze.yaw": 10})),
+         (1.34, dict(at("r", lap + m(0, .030, .014), dh, d_), **twist(-8, 14), **{"arm_l.shfwd": 10, "gaze.pitch": 30, "gaze.yaw": 2, "neck.pitch": 8})),
+         (1.44, dict(at("r", lap + m(0, .032, .014), dh, d_), **twist(-10, 13))),
+         (1.66, dict(at("r", g0 + m(.004, .012, .004), xf.unit([0, 1, .05]), xf.unit([0, -.05, 1])), **twist(-32, 5), **{"gaze.pitch": 6, "gaze.yaw": 0, "gaze.roll": 6, "arm_r.pback": .5})),
+         (1.8, X0)]
+    r = keyed(W.XB_T, R, xb, lag=.35)
+    P, t = r[0], r[1]
+    # the left hand by phases: fore stock, string, belt, rail, fore stock
+    ph = {"on": [(0, 1), (.95, 1), (1.10, 0), (1.16, 0), (1.32, 1), (1.8, 1)],
+          "ox": [(0, 0), (.16, 0), (.36, .055), (.47, -.004), (.92, -.004), (1.0, .06), (1.24, .05), (1.33, .012), (1.42, .010), (1.52, .060), (1.62, 0), (1.8, 0)],
+          "oy": [(0, W.XB_FORE[1]), (.16, W.XB_FORE[1] - .02), (.36, W.XB_Y + .05), (.47, W.XB_Y + .004), (.92, W.XB_Y + .004), (1.0, W.XB_Y + .06), (1.24, W.XB_Y + .07), (1.33, W.XB_Y + .016), (1.42, W.XB_Y + .014), (1.52, W.XB_Y + .010), (1.62, W.XB_FORE[1]),
+                 (1.8, W.XB_FORE[1])],
+          "auto": [(0, .15), (.2, .4), (.45, .5), (.92, .5), (1.1, 1), (1.3, .5), (1.45, .4), (1.62, .15), (1.8, .15)]}
+    for k, v in ph.items():
+        P["grip_l." + k] = xf.pchip([a for a, _ in v], [b for _, b in v], t)
+    fz = W.XB_FORE[2]
+    oz = xf.pchip([0, .16, .38, .47, .93, 1.02, 1.24, 1.33, 1.42, 1.52, 1.62, 1.8], [fz, fz + .01, W.XB_REST + .01, W.XB_REST, W.XB_LATCH, W.XB_LATCH + .02, .18, .165, .150, .20, fz, fz], t)
+    P["grip_l.oz"] = np.where((t > .46) & (t < .925), W.xb_string(t), oz)
+    P["grip_l.x"], P["grip_l.y"], P["grip_l.z"] = [np.full(P.F, v) for v in belt]
+    H = [(0, [.78, 0, .62], [-.62, .10, .78]), (.18, [.70, .1, .62], [-.62, .10, .78]), (.36, [-.55, .75, .25], [-.3, 0, .95]), (.46, [-1, .10, 0], [0, -.15, 1]), (.93, [-1, .10, 0], [0, -.15, 1]), (1.06, [-.7, .3, .5], [.1, -.8, .3]), (1.18, [-.7, .1, .5], [0, -1, .1]),
+         (1.32, [-.35, .10, -.90], [-.75, -.35, .35]), (1.42, [-.35, .10, -.90], [-.75, -.35, .35]), (1.52, [.30, .90, .20], [-.70, -.1, .60]), (1.62, [.78, 0, .62], [-.62, .10, .78]), (1.8, [.78, 0, .62], [-.62, .10, .78])]
+    for i, c in enumerate("xyz"):
+        P["grip_l.h" + c] = xf.pchip([a for a, _, _ in H], [b[i] for _, b, _ in H], t)
+        P["grip_l.e" + c] = xf.pchip([a for a, _, _ in H], [b[i] for _, _, b in H], t)
+        P["grip_l.c" + c] = xf.pchip([0, .30, .46, .93, 1.05, 1.8], [(SEAT * [-1, 1, 1])[i]] * 2 + [(-.014, 0, .024)[i]] * 2 + [(SEAT * [-1, 1, 1])[i]] * 2, t)
+    P["fing_l.curl"] = xf.pchip([0, .18, .36, .46, .92, 1.0, 1.10, 1.16, 1.40, 1.48, 1.62, 1.8], [.55, .3, .2, .75, .75, .3, .3, .8, .75, .3, .55, .55], t)
+    P["arm_l.pout"] = xf.pchip([0, .3, .5, .9, 1.1, 1.35, 1.6, 1.8], [.30, .8, .9, 1.1, .9, .9, .3, .30], t)
+    P["arm_l.pdown"] = xf.pchip([0, .3, .5, .9, 1.1, 1.35, 1.6, 1.8], [1, .8, .5, .35, .2, .8, 1, 1], t)
+    P["arm_l.pback"] = xf.pchip([0, .3, .5, .9, 1.1, 1.35, 1.6, 1.8], [0, .2, .4, 1.0, 1.0, .3, 0, 0], t)
+    add("crossbow_reload", r)
+
+    # ---- frost staff
+    free = {"arm_l.ik": 0}                                       # the left arm keeps the balance
+    sp = a_([-.52, .02, .70])
+    sh = xf.unit([.20, .72, .66])
+    s0 = dict(at("r", sp, sh, xf.unit([.1, -.62, .78])), **twist(9, 5), **{"arm_l.swing": -10, "arm_l.abd": 27, "arm_l.elbow": 48, "arm_l.twist": 20, "arm_l.hflex": 8, "arm_r.shfwd": 9, "arm_r.shup": 2, "arm_l.shfwd": -4, "gaze.pitch": 2,
+                "grip_l.w": 0, "fing_l.curl": .25})
+    low2 = dict(at("l", h=(0, 1, 0), e=(-.35, 0, .94), o=(SEAT[0], W.STAFF_LOW, SEAT[2]), on=1, auto=.55))
+    stf = dict(U, **low2, **s0)
+    stf.update({"grip_r.w": 1, "grip_r.auto": .55, "fing_r.curl": 1, "arm_r.pout": .8, "arm_r.pdown": 1.0, "arm_r.pback": .5, "arm_l.pout": .8, "arm_l.pdown": .7, "arm_l.pback": .4})
+    add("staff_aim", keyed(2.4, [
+        (0, s0), (.7, dict(at("r", sp + [.01, .035, .0], xf.unit([.19, .74, .64])), **{"chest.pitch": 1.4, "arm_l.abd": 30, "arm_l.shup": 3, "arm_r.shup": 4})),
+        (1.5, dict(at("r", sp + [-.008, -.02, .012], xf.unit([.21, .70, .68])), **{"chest.pitch": 3.6, "arm_l.abd": 26, "arm_l.elbow": 51, "arm_l.shup": 0, "arm_r.shup": 1})), (2.4, s0)], stf, True, 1.0))
+    add("staff_bolt", keyed(.35, [      # a jab with the crystal: back an inch, out, and home
+        (0, s0),
+        (2 * F_, dict(at("r", sp + [-.05, .10, -.22], xf.unit([.16, .90, .40])), **twist(-7, 0), **{"arm_r.shfwd": -8, "arm_l.swing": 12, "arm_l.abd": 22})),
+        (4 * F_, dict(at("r", sp + [.10, .16, .24], xf.unit([.22, .36, .90])), **twist(25, 10), **{"arm_r.shfwd": 20, "arm_l.swing": -34, "arm_l.abd": 38, "arm_l.elbow": 40, "gaze.pitch": 3})),
+        (.20, dict(at("r", sp + [.08, .13, .19], xf.unit([.21, .50, .84])), **twist(21, 8), **{"arm_l.swing": -30})),
+        (.35, s0)], stf, lag=.2))
+    ch = a_([-.24, .66, .46])
+    chh = xf.unit([.04, .98, -.16])
+    c0 = dict(at("r", ch, chh, xf.unit([.25, .1, .95])), **twist(-20, -7), **{"grip_l.w": 1, "fing_l.curl": 1, "arm_r.shfwd": -6, "arm_r.shup": 14, "arm_l.shfwd": 16, "arm_l.shup": 4, "gaze.pitch": -3, "grip_l.auto": .55, "arm_r.pout": 1.2, "arm_r.pdown": .5,
+                "arm_l.swing": 40, "arm_l.abd": 10, "arm_l.elbow": 70})
+    stc = dict(stf, **c0)
+    sh_ = lambda x, y, z=0: dict(at("r", ch + [x, y, z], xf.unit(chh + a_([x, 0, z]) * 1.2)))
+    add("staff_charge", keyed(1.2, [      # gathers: the staff shivers, the back arches and gives
+        (0, c0), (.15, sh_(.010, .012)), (.3, dict(sh_(-.008, .020), **twist(-24, -11))), (.45, sh_(.012, .022)), (.6, dict(sh_(-.010, .028), **twist(-25, -12), **{"arm_r.shup": 17})), (.75, sh_(.010, .022)),
+        (.9, dict(sh_(-.010, .014), **twist(-23, -10))), (1.05, sh_(.006, .006)), (1.2, c0)], stc, True, .3))
+    add("staff_orb", keyed(.5, [
+        (0, c0),
+        (3 * F_, dict(at("r", ch + [-.10, .10, -.22], xf.unit([.18, .86, -.52]), xf.unit([.2, .5, .85])), **twist(-34, -15), **{"arm_r.shup": 20})),
+        (6 * F_, dict(at("r", [-.42, .40, .92], xf.unit([.24, .30, .92]), xf.unit([.1, -.95, .3])), **twist(22, 16), **{"arm_r.shfwd": 18, "arm_r.shup": 2, "gaze.pitch": 4, "arm_r.pout": .8, "arm_r.pdown": 1.0, "grip_l.w": 1})),
+        (.27, dict(at("r", [-.42, .10, .90], xf.unit([.24, .02, .97]), xf.unit([.1, -1, .0])), **twist(28, 23), **{"grip_l.w": 1, "gaze.pitch": 6})),
+        (.36, dict(at("r", [-.42, .02, .82], xf.unit([.14, .40, .90])), **twist(20, 14), **{"grip_l.w": 0, "fing_l.curl": .3})),
+        (.5, dict(s0, **{"arm_r.pout": .8, "arm_r.pdown": 1.0, "grip_l.auto": .55}))], stc, lag=.2))
+
+    # ---- axe in the right hand, shield on the left arm
+    guard = dict(at("l", (.12, -.06, .60), xf.unit([.45, .05, .90]), w=1, face=1), **{"fing_l.curl": 1, "arm_l.pout": 1.1, "arm_l.pdown": .55, "arm_l.pback": .1, "arm_l.shfwd": 8, "arm_l.shup": 0})
+    rp, rh = a_([-.62, .10, .56]), xf.unit([-.04, .90, .42])
+    r0 = dict(at("r", rp, rh), **twist(-9, 7), **{"arm_r.shfwd": 4, "arm_r.shup": 1, "arm_r.pout": .7, "arm_r.pdown": 1.0, "arm_r.pback": .5, "h.y": B["h.y"], "gaze.pitch": 3}, **{k: v for k, v in guard.items() if not k.endswith((".w", ".face"))})
+    ax = dict(U, **guard)
+    ax.update(r0)
+    ax.update({"grip_r.w": 1, "grip_r.auto": 1, "fing_r.curl": 1})
+    add("axe_ready", keyed(2.4, [
+        (0, r0), (.7, dict(at("r", rp + [0, .03, .01], xf.unit([-.06, .92, .38])), **at("l", (.12, -.035, .60)), **{"chest.pitch": 2.4, "arm_r.shup": 3, "arm_l.shup": 2.5})),
+        (1.5, dict(at("r", rp + [.01, -.015, 0], xf.unit([-.02, .88, .46])), **at("l", (.12, -.075, .605)), **{"chest.pitch": 4.6, "arm_r.shup": 0, "arm_l.shup": 0})), (2.4, r0)], ax, True, 1.0))
+    left = dict(at("r", (.12, .56, .50), az(108, 42)), **twist(27, 6), **at("l", (.46, -.20, .42), xf.unit([.85, .10, .55])), **{"arm_r.shfwd": 26, "arm_r.shup": 8, "arm_r.pout": .9, "arm_r.pdown": .8, "arm_r.pback": 0, "h.y": B["h.y"]})
+    add("axe_a", keyed(.45, [          # right to left, from the shoulder
+        (0, r0),
+        (.075, dict(at("r", (-.86, .52, .06), az(-128, 48)), **twist(-34, -3), **at("l", (.16, .02, .66), xf.unit([.25, .05, .97])), **{"arm_r.shfwd": -16, "arm_r.shup": 10, "arm_r.pout": 1.0, "arm_r.pdown": .7, "arm_r.pback": 1.0})),
+        (4 * F_, dict(at("r", (-.56, .42, .80), az(-66, 20)), **twist(-4, 7), **{"arm_r.shfwd": 8, "arm_r.shup": 5})),
+        (5 * F_, dict(at("r", (-.10, .27, .97), az(-26, 4)), **twist(17, 12), **at("l", (.38, -.06, .48), xf.unit([.7, .05, .7])), **{"arm_r.shfwd": 18, "arm_r.pback": .3, "h.y": B["h.y"] - .03})),
+        (7 * F_, dict(at("r", (.32, .10, .76), az(34, -4)), **twist(34, 13), **{"arm_r.shfwd": 28, "arm_r.shup": 2, "arm_r.pback": 0})),
+        (.31, dict(at("r", (.34, .30, .58), az(78, 20)), **twist(34, 9), **at("l", (.48, -.20, .40), xf.unit([.88, .05, .5])))),
+        (.45, left)], ax, lag=.15))
+    right = dict(at("r", (-.74, .62, .22), az(-150, 52)), **twist(-24, -2), **at("l", (.14, .00, .64), xf.unit([.25, .05, .97])), **{"arm_r.shfwd": -10, "arm_r.shup": 10, "arm_r.pout": 1.0, "arm_r.pdown": .7, "arm_r.pback": .8, "h.y": B["h.y"]})
+    add("axe_b", keyed(.45, [          # and back again, the elbow leading
+        (0, left),
+        (.07, dict(at("r", (.20, .55, .44), az(122, 36)), **twist(36, 8), **{"arm_r.shfwd": 30})),
+        (4 * F_, dict(at("r", (.10, .40, .86), az(74, 14)), **twist(15, 9), **{"arm_r.shfwd": 20, "arm_r.pout": 1.1, "arm_r.pdown": .45})),
+        (5 * F_, dict(at("r", (-.26, .28, 1.0), az(32, 2)), **twist(-5, 9), **at("l", (.40, -.06, .46), xf.unit([.75, .05, .65])), **{"arm_r.shfwd": 6, "arm_r.shup": 4, "h.y": B["h.y"] - .025})),
+        (7 * F_, dict(at("r", (-.86, .20, .50), az(-40, 0)), **twist(-30, 7), **{"arm_r.shfwd": -14, "arm_r.pdown": .7, "arm_r.pback": .5})),
+        (.32, dict(at("r", (-.90, .38, .20), az(-108, 26)), **twist(-32, 2), **at("l", (.20, -.02, .60), xf.unit([.35, .05, .93])))),
+        (.45, right)], ax, lag=.15))
+    add("axe_c", keyed(.7, [           # overhead, with the whole back in it
+        (0, right),
+        (.13, dict(at("r", (-.46, 1.12, .02), xf.unit([.10, .10, -1])), **twist(-22, -18), **at("l", (.20, .12, .66), xf.unit([.2, .15, .97])), **{"arm_r.shup": 24, "arm_r.shfwd": -6, "arm_r.pout": 1.0, "arm_r.pdown": .2, "arm_r.pback": -.4, "gaze.pitch": 0})),
+        (.20, dict(at("r", (-.40, 1.16, .12), xf.unit([.10, -.10, -1])), **twist(-18, -17), **{"arm_r.shup": 26})),
+        (8 * F_, dict(at("r", (-.24, .66, .82), xf.unit([.02, .98, .10])), **twist(6, 12), **{"arm_r.shup": 6, "arm_r.shfwd": 14, "arm_r.pback": .2, "arm_r.pdown": .8})),
+        (9 * F_, dict(at("r", (-.14, .10, .96), xf.unit([.0, .55, .84])), **twist(16, 26), **at("l", (.44, -.05, .34), xf.unit([.8, .1, .55])), **{"arm_r.shup": -4, "arm_r.shfwd": 18, "h.y": B["h.y"] - .07, "gaze.pitch": 7})),
+        (.37, dict(at("r", (-.06, -.34, .78), xf.unit([.0, -.10, 1])), **twist(20, 33), **{"h.y": B["h.y"] - .085, "gaze.pitch": 10})),
+        (.45, dict(at("r", (-.10, -.32, .76), xf.unit([.0, .06, 1])), **twist(17, 29), **{"h.y": B["h.y"] - .07})),
+        (.7, r0)], ax, lag=.25))
+
+    # ---- shield
+    sg = a_([-.24, .16, .70])
+    fwd = a_([.05, .10, 1.0])
+    u0 = dict(at("l", sg, fwd), **at("r", (-.66, -.12, .22), xf.unit([-.10, .72, .69])), **twist(-14, 12), **{"arm_l.shfwd": 14, "arm_l.shup": 7, "arm_l.pout": 1.15, "arm_l.pdown": .40, "arm_l.pback": -.1, "arm_r.shfwd": -8, "arm_r.shup": 3, "arm_r.pout": .8, "arm_r.pdown": .9,
+              "arm_r.pback": 1.0, "neck.pitch": 8, "gaze.pitch": 5, "h.y": B["h.y"]})
+    sb = dict(ax, **u0)
+    add("shield_up", keyed(2.4, [
+        (0, u0), (.7, dict(at("l", sg + [0, .02, -.008]), **{"chest.pitch": 5.4, "arm_l.shup": 9})), (1.5, dict(at("l", sg + [.008, -.012, .006]), **{"chest.pitch": 7.4, "arm_l.shup": 6})), (2.4, u0)], sb, True, 1.0))
+    add("shield_hit", keyed(.3, [
+        (0, u0),
+        (F_, dict(at("l", sg + [-.02, .05, -.24], xf.unit([-.10, .26, .96])), **twist(-25, 1, 3), **{"arm_l.shfwd": -2, "arm_l.shup": 13, "neck.pitch": 16, "arm_r.shup": 8, "gaze.pitch": 2, "h.y": B["h.y"] - .02})),
+        (.10, dict(at("l", sg + [.02, -.03, -.15], xf.unit([.05, .16, .98])), **twist(-21, 13, 1), **{"h.y": B["h.y"] - .03})),
+        (.19, dict(at("l", sg + [.01, .015, .035], xf.unit([0, .03, 1])), **twist(-12, 13), **{"neck.pitch": 9})),
+        (.3, u0)], sb, lag=.15))
+    add("shield_parry", keyed(.35, [      # knocks it aside: rim first, out to the left
+        (0, u0),
+        (F_, dict(at("l", sg + [-.12, -.02, -.06], xf.unit([-.22, .05, .97])), **twist(-22, 11))),
+        (3 * F_, dict(at("l", sg + [.52, .14, .20], xf.unit([.42, .12, .90])), **twist(16, 6, -3), **{"arm_l.shfwd": 12, "arm_l.shup": 10, "arm_r.shfwd": -16, "neck.pitch": 4})),
+        (.15, dict(at("l", sg + [.76, .16, -.02], xf.unit([.80, .12, .58])), **twist(27, 4, -4), **{"arm_l.shfwd": 0, "arm_l.shup": 9})),
+        (.22, dict(at("l", sg + [.54, .10, .00], xf.unit([.62, .08, .78])), **twist(15, 7, -2))),
+        (.35, u0)], sb, lag=.15))
+
+    # ---- lantern: held out to the left at the height of the shoulder, clear of the body, so the light falls ahead and the figure stays dark against it.
+    # The palm looks down and the bail lies across; what is in the right hand hangs low
+    lp, lh, le = a_([.80, .17, .66]), xf.unit([-.90, .02, .44]), xf.unit([.44, -.08, .90])
+    l0 = dict(at("l", lp, lh, le), **twist(7, 3), **{"arm_l.shup": 7, "arm_l.shfwd": 10, "arm_r.swing": -7, "arm_r.abd": 15, "arm_r.elbow": 26, "arm_r.shfwd": -3, "arm_r.shup": 0, "gaze.pitch": 3, "gaze.yaw": 0})
+    lan = dict(U, **l0)
+    lan.update({"arm_r.ik": 0, "grip_l.w": 1, "grip_l.auto": .25, "fing_l.curl": 1, "arm_l.pout": .75, "arm_l.pdown": 1.0, "arm_l.pback": .1})
+    add("lantern", keyed(2.4, [      # the arm tires and is lifted again; the lamp's own `swing` runs in step
+        (0, l0), (.7, dict(at("l", lp + [.006, .022, -.004], xf.unit([-.90, .05, .44])), **{"arm_l.shup": 9, "chest.pitch": 1.2, "arm_r.abd": 16.5})),
+        (1.6, dict(at("l", lp + [-.006, -.024, .006], xf.unit([-.90, -.02, .45])), **{"arm_l.shup": 5.5, "chest.pitch": 2.4, "arm_r.abd": 14, "gaze.yaw": 3})), (2.4, l0)], lan, True, 1.0))

@@ -1,0 +1,961 @@
+{
+ "build": "tools/art/places/build.sh",
+ "files": {
+  "bell_stone": {
+   "bytes": 45612,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/hall.py",
+   "id": "bell_stone",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -1.422,
+    -0.028,
+    -1.385
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Channels"
+   ],
+   "note": "front +Z",
+   "path": "game/assets/models/places/bell_stone.glb",
+   "sha256": "1ce8dfcfc6b60b48b54c669cbf8d7cdf65d6fb7d583b6c16113e9ef4a94c1e56",
+   "size": [
+    3.068,
+    3.048,
+    2.363
+   ],
+   "source": null,
+   "triangles": 652
+  },
+  "bone_key": {
+   "bytes": 34320,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "bone_key",
+   "kind": "tool",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.086,
+    -0.002,
+    -0.129
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/relics/bone_key.glb",
+   "sha256": "759efa825713fe336f2fffdb98e73a4ebeedd7dd6de3ec008a8c346528cefd8c",
+   "size": [
+    0.194,
+    0.025,
+    0.241
+   ],
+   "source": null,
+   "triangles": 558
+  },
+  "compass": {
+   "bytes": 56664,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "compass",
+   "kind": "tool",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.066,
+    -0.0,
+    -0.093
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Lid",
+    "Needle"
+   ],
+   "path": "game/assets/models/relics/compass.glb",
+   "sha256": "c695e8508ab0990802346b706deecc170ad749a4fd2594b1ac4dd8651f41920d",
+   "size": [
+    0.112,
+    0.121,
+    0.181
+   ],
+   "source": null,
+   "triangles": 884
+  },
+  "disc_lock": {
+   "bytes": 53632,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "disc_lock",
+   "kind": "tool",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.176,
+    -0.001,
+    -0.052
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "RingOuter",
+    "RingMiddle",
+    "RingInner"
+   ],
+   "path": "game/assets/models/relics/disc_lock.glb",
+   "sha256": "818744894c53277730eb77f7fa9a5e4d401c1d8b0a0d9d9c6bf5cc9b4537dcee",
+   "size": [
+    0.352,
+    0.381,
+    0.136
+   ],
+   "source": null,
+   "triangles": 888
+  },
+  "ember_heart": {
+   "bytes": 56924,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "ember_heart",
+   "kind": "relic",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.088,
+    -0.0,
+    -0.07
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Flame"
+   ],
+   "path": "game/assets/models/relics/ember_heart.glb",
+   "sha256": "95ceb0b9a6de7bdc047fad78a98e1fd4b0757c175f91d67dbfacfa2e32ca9113",
+   "size": [
+    0.176,
+    0.212,
+    0.14
+   ],
+   "source": null,
+   "triangles": 898
+  },
+  "field_journal": {
+   "bytes": 26580,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "field_journal",
+   "kind": "tool",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.119,
+    0.0,
+    -0.124
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/relics/field_journal.glb",
+   "sha256": "597b3f3ac720672745a1f9d0c2fed4615d5c0befa28435094e2bcdb7b74c2cfe",
+   "size": [
+    0.23,
+    0.051,
+    0.252
+   ],
+   "source": null,
+   "triangles": 428
+  },
+  "flask": {
+   "bytes": 28872,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "flask",
+   "kind": "tool",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.058,
+    0.0,
+    -0.058
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/relics/flask.glb",
+   "sha256": "7bdd133bc7905a73d3991f3091b04438bc7bd23635e4b7987f70d4d3747d0c8e",
+   "size": [
+    0.116,
+    0.15,
+    0.116
+   ],
+   "source": null,
+   "triangles": 461
+  },
+  "hall_arch": {
+   "bytes": 31008,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/hall.py",
+   "id": "hall_arch",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.047,
+    0.0,
+    -1.0
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Channels"
+   ],
+   "note": "stands on the middle of a cell's edge, the room at +Z",
+   "path": "game/assets/models/places/hall_arch.glb",
+   "sha256": "54ab36d24ab57663b2253d715ed0e9e1b4ffce3a4525a76d4523ef10b7b9915b",
+   "size": [
+    6.095,
+    7.0,
+    1.777
+   ],
+   "source": null,
+   "triangles": 434
+  },
+  "hall_corner": {
+   "bytes": 25104,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/hall.py",
+   "id": "hall_corner",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.95,
+    0.0,
+    -0.95
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Channels"
+   ],
+   "note": "stands on a crossing of the grid where walls meet",
+   "path": "game/assets/models/places/hall_corner.glb",
+   "sha256": "8a2b476360efd6ca4375a45d64d86e1ad6dc2693b2cf8ac9d7ab5291fa5c3309",
+   "size": [
+    2.415,
+    7.0,
+    2.59
+   ],
+   "source": null,
+   "triangles": 400
+  },
+  "hall_floor": {
+   "bytes": 15456,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/hall.py",
+   "id": "hall_floor",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.0,
+    -0.5,
+    -3.0
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Channels"
+   ],
+   "note": "a cell, 6 x 6 m; its top is y = 0",
+   "path": "game/assets/models/places/hall_floor.glb",
+   "sha256": "92581ac8e1274a8c0d2d390f9853793435e8eadd4b98347b2e086cc51bdc7282",
+   "size": [
+    6.0,
+    0.551,
+    6.0
+   ],
+   "source": null,
+   "triangles": 231
+  },
+  "hall_pillar": {
+   "bytes": 29336,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/hall.py",
+   "id": "hall_pillar",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.85,
+    0.0,
+    -1.122
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Channels"
+   ],
+   "note": "stands on a crossing of the grid",
+   "path": "game/assets/models/places/hall_pillar.glb",
+   "sha256": "8425f5fe768943a34494d3dbf5819da66705a872e502cc661071a80023eecca2",
+   "size": [
+    1.948,
+    4.12,
+    1.972
+   ],
+   "source": null,
+   "triangles": 476
+  },
+  "hall_stair": {
+   "bytes": 32336,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/hall.py",
+   "id": "hall_stair",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.0,
+    0.0,
+    -3.02
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Channels"
+   ],
+   "note": "a cell; walk up towards -Z, 0 to 3 m",
+   "path": "game/assets/models/places/hall_stair.glb",
+   "sha256": "2d169d398d567d4ea4441374876e93ff68d5d4af5790de237d4d7d73a5606506",
+   "size": [
+    6.0,
+    3.42,
+    6.269
+   ],
+   "source": null,
+   "triangles": 496
+  },
+  "hall_vault": {
+   "bytes": 27724,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/hall.py",
+   "id": "hall_vault",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.0,
+    3.86,
+    -3.0
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Channels"
+   ],
+   "note": "a cell; springs at 4.1 m, closes at 7 m; origin on the floor below it",
+   "path": "game/assets/models/places/hall_vault.glb",
+   "sha256": "1dcdb4e649ccb806b6a83dc4a0728b87401cf915b457e71f16852e96c7d0e8d8",
+   "size": [
+    6.0,
+    3.24,
+    6.0
+   ],
+   "source": null,
+   "triangles": 408
+  },
+  "hall_wall": {
+   "bytes": 25572,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/hall.py",
+   "id": "hall_wall",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.047,
+    0.0,
+    -0.8
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Channels"
+   ],
+   "note": "stands on the middle of a cell's edge, the room at +Z",
+   "path": "game/assets/models/places/hall_wall.glb",
+   "sha256": "908f5e78519051673954cab699017c1ac27731c62ae14191d6de38970279a514",
+   "size": [
+    6.095,
+    7.0,
+    1.485
+   ],
+   "source": null,
+   "triangles": 370
+  },
+  "hall_wall_niche": {
+   "bytes": 25956,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/hall.py",
+   "id": "hall_wall_niche",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.047,
+    0.0,
+    -1.3
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Channels",
+    "Stand"
+   ],
+   "note": "stands on the middle of a cell's edge, the room at +Z; whoever stands in it stands at the node Stand, facing +Z",
+   "path": "game/assets/models/places/hall_wall_niche.glb",
+   "sha256": "7a9d33c02f089837236922f547320c1f3973bc7d5a73c0d4ae931ef0c9bc3c21",
+   "size": [
+    6.095,
+    7.0,
+    2.199
+   ],
+   "source": null,
+   "triangles": 356
+  },
+  "icon_bone_key": {
+   "bytes": 31482,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_bone_key",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/bone_key.png",
+   "sha256": "4e72bb952a8287122089a78cdaddbfdc72cb69de3ef729df9f9580479e48dc2a",
+   "source": null
+  },
+  "icon_compass": {
+   "bytes": 36612,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_compass",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/compass.png",
+   "sha256": "92bac8d65869f16fcb91be1568a8eb06a70b58fe1763305ccf83213cdda8645e",
+   "source": null
+  },
+  "icon_disc_lock": {
+   "bytes": 58593,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_disc_lock",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/disc_lock.png",
+   "sha256": "40011f2746328426d906eb6a96550185924d2803fcc726ad7b9a8a3530cf7701",
+   "source": null
+  },
+  "icon_ember_heart": {
+   "bytes": 40042,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_ember_heart",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/ember_heart.png",
+   "sha256": "27703763a3ade4f672224d9541fe022c34ace028fe16d911a1fc0b7de48cae39",
+   "source": null
+  },
+  "icon_field_journal": {
+   "bytes": 28198,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_field_journal",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/field_journal.png",
+   "sha256": "914c641f9458ff1c100e0c26c31fe9198a32e1a0aa4510e88ac3646e48a30c02",
+   "source": null
+  },
+  "icon_flask": {
+   "bytes": 25399,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_flask",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/flask.png",
+   "sha256": "96f8be660cc2746dfe9ae3739c505578a1f1b87fd6c9cf0d35c8cd26d6a82d8f",
+   "source": null
+  },
+  "icon_listeners_bell": {
+   "bytes": 41243,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_listeners_bell",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/listeners_bell.png",
+   "sha256": "49ebda4cd477478ff56ee39a645d1ab5ad1d05f329be7ebe8d2962219a6c3f59",
+   "source": null
+  },
+  "icon_moth_lantern": {
+   "bytes": 41855,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_moth_lantern",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/moth_lantern.png",
+   "sha256": "1f8b36e3a379328ba70d2e37c54706bad136a197b6d29f81956c716ffb6fad43",
+   "source": null
+  },
+  "icon_music_box": {
+   "bytes": 41233,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_music_box",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/music_box.png",
+   "sha256": "fbdc2f79b50e64f12849352929c614c8eea895cc5eebc36e7713c74e391653e7",
+   "source": null
+  },
+  "icon_owl_feather": {
+   "bytes": 24983,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_owl_feather",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/owl_feather.png",
+   "sha256": "aee039147f3a43be4d2a349742f3b354caf12ce409889bd61f6148c6890df244",
+   "source": null
+  },
+  "icon_puzzle_box": {
+   "bytes": 42740,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_puzzle_box",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/puzzle_box.png",
+   "sha256": "e797688ef8d36b64362632ed0662f536148e7ab4b066473bf81d483357e15dee",
+   "source": null
+  },
+  "icon_railway_spike": {
+   "bytes": 20434,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_railway_spike",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/railway_spike.png",
+   "sha256": "ab3606ad42d687ce14b8de033fc6e8a7a5213dca46d7bdd9c9df7b4b642419e5",
+   "source": null
+  },
+  "icon_rime_ring": {
+   "bytes": 36952,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_rime_ring",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/rime_ring.png",
+   "sha256": "5c14edd97a3b9c3985f61d133fe598db72b2e3680503f66d52d15696a42c1944",
+   "source": null
+  },
+  "icon_rune_tablet": {
+   "bytes": 46735,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_rune_tablet",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/rune_tablet.png",
+   "sha256": "38f3ca163d0ef1fad93d802fbed753be780743ea3712a08e7ca02354c0bccf69",
+   "source": null
+  },
+  "icon_signal_flare": {
+   "bytes": 20818,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_signal_flare",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/signal_flare.png",
+   "sha256": "2ddb94e2fd44429251ba990b1ba03581aac0d1b82f099452be12d7b7122c173f",
+   "source": null
+  },
+  "icon_stone_eye": {
+   "bytes": 44111,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_stone_eye",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/stone_eye.png",
+   "sha256": "0893fa26b32093626a68e9d678c0ea912b3b16f45937b92a57ebe9606ac19a06",
+   "source": null
+  },
+  "icon_telescope": {
+   "bytes": 30884,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_telescope",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/telescope.png",
+   "sha256": "40ba60cb22b2745184754bd0e78c719f02de3590d044727b140e2a6c8d051c4a",
+   "source": null
+  },
+  "icon_wolf_tooth": {
+   "bytes": 32119,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/capture/icons.py",
+   "id": "icon_wolf_tooth",
+   "kind": "icon",
+   "licence": "Original work, owned by the project",
+   "path": "game/assets/textures/icons/wolf_tooth.png",
+   "sha256": "a5450827a4ef5e5b2f7d5ca9ea20c92f2f8c42f175f283e31929b514348ae45b",
+   "source": null
+  },
+  "listeners_bell": {
+   "bytes": 50672,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "listeners_bell",
+   "kind": "relic",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.062,
+    -0.002,
+    -0.059
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Clapper"
+   ],
+   "path": "game/assets/models/relics/listeners_bell.glb",
+   "sha256": "7f1246bf374f82430ad0556dbbd0c6ffa2e1d2020fb9d78a344ad10c0c65cc65",
+   "size": [
+    0.156,
+    0.154,
+    0.119
+   ],
+   "source": null,
+   "triangles": 860
+  },
+  "moth_lantern": {
+   "bytes": 53356,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "moth_lantern",
+   "kind": "relic",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.138,
+    0.0,
+    -0.06
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Flame"
+   ],
+   "path": "game/assets/models/relics/moth_lantern.glb",
+   "sha256": "17ca05c45aac28eceb7e139828a4edb702615c3168c6202412ee55c236e25fa3",
+   "size": [
+    0.277,
+    0.377,
+    0.129
+   ],
+   "source": null,
+   "triangles": 876
+  },
+  "music_box": {
+   "bytes": 49524,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "music_box",
+   "kind": "tool",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.083,
+    0.0,
+    -0.084
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Lid",
+    "Crank"
+   ],
+   "path": "game/assets/models/relics/music_box.glb",
+   "sha256": "89d246208043664886d0df6b0c77f67d91ea10347f347ef4836d03d4c9e2171b",
+   "size": [
+    0.216,
+    0.187,
+    0.148
+   ],
+   "source": null,
+   "triangles": 765
+  },
+  "owl_feather": {
+   "bytes": 29908,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "owl_feather",
+   "kind": "relic",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.024,
+    0.0,
+    -0.198
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/relics/owl_feather.glb",
+   "sha256": "79329e6134ca3d983ac72b17204905c762426a20a6ecd8deb686288dc82411b4",
+   "size": [
+    0.09,
+    0.094,
+    0.379
+   ],
+   "source": null,
+   "triangles": 455
+  },
+  "puzzle_box": {
+   "bytes": 42680,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "puzzle_box",
+   "kind": "tool",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.091,
+    0.0,
+    -0.091
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/relics/puzzle_box.glb",
+   "sha256": "bf578f41885d6692b0fea0daf2cc20bf30a5098e5261375faa86d6177b100bac",
+   "size": [
+    0.182,
+    0.146,
+    0.182
+   ],
+   "source": null,
+   "triangles": 722
+  },
+  "railway_spike": {
+   "bytes": 20200,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "railway_spike",
+   "kind": "relic",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.022,
+    0.0,
+    -0.098
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/relics/railway_spike.glb",
+   "sha256": "772161dffb2ae5a8d6e96f6ab508aa8f845bb58c8b0f5295c5d778356449756c",
+   "size": [
+    0.163,
+    0.05,
+    0.121
+   ],
+   "source": null,
+   "triangles": 311
+  },
+  "rime_ring": {
+   "bytes": 45520,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "rime_ring",
+   "kind": "relic",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.079,
+    -0.001,
+    -0.124
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/relics/rime_ring.glb",
+   "sha256": "ce2416a12f5fcf3d9d16b0e2d8c32aaca843aed3c8a33bcffe0d1f5ec94ee394",
+   "size": [
+    0.158,
+    0.115,
+    0.202
+   ],
+   "source": null,
+   "triangles": 698
+  },
+  "rune_tablet": {
+   "bytes": 21260,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "rune_tablet",
+   "kind": "tool",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.243,
+    -0.007,
+    -0.131
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/relics/rune_tablet.glb",
+   "sha256": "f19fe37239e634b2f66d413dc03feb2d9e033c5c162532e403373ddc399d3418",
+   "size": [
+    0.443,
+    0.412,
+    0.264
+   ],
+   "source": null,
+   "triangles": 388
+  },
+  "signal_flare": {
+   "bytes": 29924,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "signal_flare",
+   "kind": "tool",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.137,
+    0.0,
+    -0.078
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/relics/signal_flare.glb",
+   "sha256": "ddf5d334d2acfbb6395e4bc0a8cb839306cc28877be0f2290747d2e374c81da0",
+   "size": [
+    0.313,
+    0.049,
+    0.152
+   ],
+   "source": null,
+   "triangles": 472
+  },
+  "stone_eye": {
+   "bytes": 24564,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "stone_eye",
+   "kind": "relic",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.074,
+    -0.001,
+    -0.052
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/relics/stone_eye.glb",
+   "sha256": "0b2d3b3f469a18486eb614dd3eda595ea5dcd0259ae78eb9162bf4747d216bf7",
+   "size": [
+    0.153,
+    0.124,
+    0.103
+   ],
+   "source": null,
+   "triangles": 407
+  },
+  "telescope": {
+   "bytes": 56900,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "telescope",
+   "kind": "tool",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.163,
+    0.0,
+    -0.199
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Tube"
+   ],
+   "path": "game/assets/models/relics/telescope.glb",
+   "sha256": "4c30c1d72817703927ef4da45e8ecab27d0ca067f777de1af2c3fc573b9416a9",
+   "size": [
+    0.326,
+    0.515,
+    0.394
+   ],
+   "source": null,
+   "triangles": 891
+  },
+  "wolf_tooth": {
+   "bytes": 47596,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/relics.py",
+   "id": "wolf_tooth",
+   "kind": "relic",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.117,
+    0.0,
+    -0.109
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/relics/wolf_tooth.glb",
+   "sha256": "9a24f83d8a2ea4859a79effb779e063501d9f28887192cf7cc49ca70b93951ce",
+   "size": [
+    0.188,
+    0.057,
+    0.189
+   ],
+   "source": null,
+   "triangles": 766
+  }
+ },
+ "notes": {
+  "axes": "metres, y up, front +Z, origin on the ground at the middle of the plan unless a file's own note says otherwise",
+  "collision": "child mesh named <model>-colonly; Godot turns it into a StaticBody3D on import. A moving part has its own, as its child",
+  "colour": "COLOR_0 is linear, alpha = 1 - emission",
+  "far model": "<model>_lod: same origin, no interior, no collision",
+  "nodes": "moving parts and named points; a part's origin is its pivot"
+ },
+ "owner": "place_art",
+ "third_party": [],
+ "version": 1
+}

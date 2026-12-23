@@ -2,8 +2,8 @@
  "external_sources": [],
  "files": {
   "aksel": {
-   "bones": 34,
-   "bytes": 979424,
+   "bones": 42,
+   "bytes": 1232700,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -159,17 +159,200 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "af2dd5439dd5a6935644ee411cf863a82c5adecb22d4840b8918af1b1294afd6",
-   "triangles": 3132,
-   "vertices": 7300
+   "sha256": "a55927395c88e34259b7aaf7915571975407c1228a6c4c896a6151b1bfd0dbfc",
+   "triangles": 4644,
+   "vertices": 10798
+  },
+  "arrow": {
+   "bones": 0,
+   "bytes": 9528,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/arrow.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "arrow",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Tip": [
+     0.0,
+     0.0,
+     0.75
+    ]
+   },
+   "sha256": "8e981fd4134454b904f3798203f57c490b058098ad6efe386a88d4bf6198b95f",
+   "triangles": 126,
+   "vertices": 270
+  },
+  "axe": {
+   "bones": 0,
+   "bytes": 39760,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/axe.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "axe",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Edge": [
+     0.012,
+     0.365,
+     0.12
+    ]
+   },
+   "sha256": "5cf37ea2fde19e693a5a9e69ba2ce4c5b5a525818ab59d88770a45fdd0e9acbe",
+   "triangles": 644,
+   "vertices": 1238
+  },
+  "bell_mace": {
+   "bones": 0,
+   "bytes": 52956,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/bell_mace.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "bell_mace",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Bell": [
+     0.012,
+     0.47,
+     -0.012
+    ]
+   },
+   "sha256": "d4420cc2660e497f264ebb409d0133ab2ef86aabe14f383d43a4ff630b872b14",
+   "triangles": 872,
+   "vertices": 1660
+  },
+  "bolt": {
+   "bones": 0,
+   "bytes": 8120,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/bolt.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "bolt",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Tip": [
+     0.0,
+     0.0,
+     0.4
+    ]
+   },
+   "sha256": "74786dd9e6195ff8f831a0ae29f76884daaa951e251030943b77fc2112bad4ab",
+   "triangles": 114,
+   "vertices": 222
+  },
+  "chest": {
+   "bones": 0,
+   "bytes": 74224,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/chest.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "chest",
+   "kind": "prop",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Lid": [
+     0.0,
+     0.36,
+     -0.268
+    ]
+   },
+   "sha256": "01e9d4ee7188e45aad1f2f3cc571dc0219f8b274b2ef46eca161f128964741c4",
+   "triangles": 1114,
+   "vertices": 2340
   },
   "courier": {
-   "bones": 34,
-   "bytes": 1102492,
+   "bones": 42,
+   "bytes": 2007992,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
      "loop": true
+    },
+    "axe_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.3
+     },
+     "loop": false
+    },
+    "axe_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_draw": {
+     "duration": 0.65,
+     "events": {
+      "full": 0.65
+     },
+     "loop": false
+    },
+    "bow_loose": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "call": {
+     "duration": 0.9,
+     "events": {
+      "voice": 0.3667
+     },
+     "loop": false
+    },
+    "cast": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "cast_hold": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "crossbow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "crossbow_fire": {
+     "duration": 0.4,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "crossbow_reload": {
+     "duration": 1.8,
+     "events": {
+      "bolt": 1.3667,
+      "latch": 0.9,
+      "pull": 0.5
+     },
+     "loop": false
     },
     "dash": {
      "duration": 0.35,
@@ -203,6 +386,26 @@
      "duration": 2.4,
      "loop": true
     },
+    "glide_dive": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "glide_flare": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_l": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_r": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hang": {
+     "duration": 3.0,
+     "loop": true
+    },
     "hit": {
      "duration": 0.3,
      "loop": false
@@ -231,12 +434,78 @@
      "duration": 0.7,
      "loop": false
     },
+    "lantern": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "mantle": {
+     "duration": 0.5,
+     "events": {
+      "hands_off": 0.3333
+     },
+     "loop": false,
+     "root": {
+      "forward": [
+       0.56,
+       0.2,
+       0.47
+      ],
+      "ledge_ahead": 0.36,
+      "up": [
+       1.6,
+       0.04,
+       0.35
+      ]
+     }
+    },
+    "mount": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "open": {
+     "duration": 1.0,
+     "events": {
+      "give": 0.6,
+      "let_go": 0.7,
+      "up": 0.84
+     },
+     "lid": {
+      "chest_ahead": 0.64,
+      "degrees": 62.0,
+      "flies": [
+       0.94,
+       0.58,
+       0.84
+      ],
+      "gives": [
+       0.06,
+       0.3,
+       0.58
+      ]
+     },
+     "loop": false
+    },
+    "plant": {
+     "duration": 0.6,
+     "events": {
+      "place": 0.3
+     },
+     "loop": false
+    },
     "reload": {
      "duration": 1.1,
      "loop": false
     },
     "revive": {
      "duration": 1.2,
+     "loop": true
+    },
+    "ride": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride_fast": {
+     "duration": 0.5,
      "loop": true
     },
     "roll": {
@@ -248,9 +517,32 @@
      "loop": true,
      "speed": 4.7
     },
+    "shield_hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "shield_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "shield_up": {
+     "duration": 2.4,
+     "loop": true
+    },
     "sit": {
      "duration": 4.0,
      "loop": true
+    },
+    "slam": {
+     "duration": 0.7,
+     "events": {
+      "leave": 0.1667,
+      "strike": 0.4
+     },
+     "loop": false
     },
     "slide": {
      "duration": 0.6,
@@ -260,6 +552,32 @@
      "duration": 0.5333333333333333,
      "loop": true,
      "speed": 6.5
+    },
+    "staff_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "staff_bolt": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.1333
+     },
+     "loop": false
+    },
+    "staff_charge": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "staff_orb": {
+     "duration": 0.5,
+     "events": {
+      "release": 0.2
+     },
+     "loop": false
+    },
+    "stagger": {
+     "duration": 0.6,
+     "loop": false
     },
     "strafe_l": {
      "duration": 0.6,
@@ -295,6 +613,10 @@
      "duration": 0.5,
      "loop": false
     },
+    "veil": {
+     "duration": 0.7,
+     "loop": false
+    },
     "victory": {
      "duration": 1.6,
      "loop": false
@@ -321,9 +643,172 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "ecec687bf4b266dab78251e4cface741cbfb3312b6553852a5b3410acb81f5d6",
-   "triangles": 4134,
-   "vertices": 9735
+   "sha256": "476c3c266e35a3e7983479c1963e00cd0483c958d7fcf152244f3c5d4b2031b0",
+   "triangles": 5886,
+   "vertices": 13465
+  },
+  "crossbow": {
+   "bones": 4,
+   "bytes": 97652,
+   "clips": {
+    "reload": {
+     "duration": 1.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/crossbow.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "crossbow",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Muzzle": [
+     0.0,
+     0.066,
+     0.455
+    ]
+   },
+   "sha256": "62b52cb596fd047632fcdcf5b1be90c46f8b9895f7676a1c06eb40260ccd3ab3",
+   "triangles": 896,
+   "vertices": 1821
+  },
+  "d20": {
+   "bones": 0,
+   "bytes": 58296,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "faces": {
+    "1": [
+     -0.0,
+     -0.18142,
+     0.98341,
+     0.0
+    ],
+    "10": [
+     0.4917,
+     0.15712,
+     0.85165,
+     -0.09071
+    ],
+    "11": [
+     -0.09071,
+     0.85165,
+     -0.15712,
+     -0.4917
+    ],
+    "12": [
+     -0.43564,
+     0.79559,
+     0.14677,
+     0.3946
+    ],
+    "13": [
+     0.79559,
+     0.43564,
+     0.3946,
+     -0.14677
+    ],
+    "14": [
+     0.09071,
+     0.73953,
+     0.45066,
+     0.4917
+    ],
+    "15": [
+     -0.21318,
+     -0.14677,
+     0.79559,
+     0.54777
+    ],
+    "16": [
+     0.70488,
+     0.30389,
+     0.05606,
+     -0.63848
+    ],
+    "17": [
+     0.73953,
+     -0.09071,
+     0.4917,
+     -0.45066
+    ],
+    "18": [
+     0.40099,
+     0.58241,
+     -0.40099,
+     -0.58241
+    ],
+    "19": [
+     0.40099,
+     0.40099,
+     0.58241,
+     -0.58241
+    ],
+    "2": [
+     0.58241,
+     0.58241,
+     -0.40099,
+     0.40099
+    ],
+    "20": [
+     0.0,
+     0.98341,
+     0.18142,
+     0.0
+    ],
+    "3": [
+     0.58241,
+     -0.40099,
+     -0.58241,
+     0.40099
+    ],
+    "4": [
+     0.14677,
+     -0.3946,
+     0.43564,
+     0.79559
+    ],
+    "5": [
+     -0.05606,
+     -0.63848,
+     0.70488,
+     -0.30389
+    ],
+    "6": [
+     0.14677,
+     -0.21318,
+     -0.54777,
+     0.79559
+    ],
+    "7": [
+     -0.3946,
+     -0.14677,
+     0.79559,
+     -0.43564
+    ],
+    "8": [
+     0.45066,
+     -0.4917,
+     -0.09071,
+     0.73953
+    ],
+    "9": [
+     -0.4917,
+     -0.45066,
+     0.73953,
+     0.09071
+    ]
+   },
+   "file": "models/characters/d20.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "d20",
+   "kind": "prop",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "dac64e82f9113b88920c7bb5c8f6f3eb6e20f0d2cf090e59b196946f7fbe45ff",
+   "triangles": 1196,
+   "vertices": 1784
   },
   "eagle": {
    "bones": 18,
@@ -375,9 +860,392 @@
    "triangles": 1978,
    "vertices": 4460
   },
+  "edda": {
+   "bones": 42,
+   "bytes": 2080988,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "axe_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.3
+     },
+     "loop": false
+    },
+    "axe_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_draw": {
+     "duration": 0.65,
+     "events": {
+      "full": 0.65
+     },
+     "loop": false
+    },
+    "bow_loose": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "call": {
+     "duration": 0.9,
+     "events": {
+      "voice": 0.3667
+     },
+     "loop": false
+    },
+    "cast": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "cast_hold": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "crossbow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "crossbow_fire": {
+     "duration": 0.4,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "crossbow_reload": {
+     "duration": 1.8,
+     "events": {
+      "bolt": 1.3667,
+      "latch": 0.9,
+      "pull": 0.5
+     },
+     "loop": false
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_dive": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "glide_flare": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_l": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_r": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hang": {
+     "duration": 3.0,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "lantern": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "mantle": {
+     "duration": 0.5,
+     "events": {
+      "hands_off": 0.3333
+     },
+     "loop": false,
+     "root": {
+      "forward": [
+       0.56,
+       0.2,
+       0.47
+      ],
+      "ledge_ahead": 0.36,
+      "up": [
+       1.6,
+       0.04,
+       0.35
+      ]
+     }
+    },
+    "mount": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "open": {
+     "duration": 1.0,
+     "events": {
+      "give": 0.6,
+      "let_go": 0.7,
+      "up": 0.84
+     },
+     "lid": {
+      "chest_ahead": 0.64,
+      "degrees": 62.0,
+      "flies": [
+       0.94,
+       0.58,
+       0.84
+      ],
+      "gives": [
+       0.06,
+       0.3,
+       0.58
+      ]
+     },
+     "loop": false
+    },
+    "plant": {
+     "duration": 0.6,
+     "events": {
+      "place": 0.3
+     },
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride_fast": {
+     "duration": 0.5,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 4.7
+    },
+    "shield_hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "shield_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "shield_up": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slam": {
+     "duration": 0.7,
+     "events": {
+      "leave": 0.1667,
+      "strike": 0.4
+     },
+     "loop": false
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 6.5
+    },
+    "staff_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "staff_bolt": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.1333
+     },
+     "loop": false
+    },
+    "staff_charge": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "staff_orb": {
+     "duration": 0.5,
+     "events": {
+      "release": 0.2
+     },
+     "loop": false
+    },
+    "stagger": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "strafe_l": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "veil": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.7333333333333333,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/edda.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "edda",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "6fb74724dee4ab9275470f6838df0d6734768fc8802aa59264e5cf83d0d6b329",
+   "triangles": 5980,
+   "vertices": 14056
+  },
   "fox": {
+   "ankle": {
+    "front_foot_l": 0.027,
+    "hind_foot_l": 0.027
+   },
    "bones": 28,
-   "bytes": 275340,
+   "bytes": 277200,
    "clips": {
     "graze": {
      "duration": 3.0,
@@ -405,7 +1273,7 @@
      "loop": true
     },
     "walk": {
-     "duration": 0.6666666666666666,
+     "duration": 0.4,
      "loop": true,
      "speed": 1.5
     }
@@ -417,17 +1285,42 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "1f43fdc3b4c444cdae6a7b28584426c3b29635307768c14cf57d2259412eda82",
+   "sha256": "21de9df4a1c492f28d5aabcfd088a7b6e199079d69a791a1df4ecbddebb92ebc",
    "speeds": {
     "run": 7.5,
     "walk": 1.5
    },
-   "triangles": 1456,
-   "vertices": 3472
+   "triangles": 1176,
+   "vertices": 3528
+  },
+  "frost_staff": {
+   "bones": 0,
+   "bytes": 53648,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/frost_staff.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "frost_staff",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Muzzle": [
+     0.012,
+     0.755,
+     0.044
+    ]
+   },
+   "sha256": "d144e6cf8143f60aebdca56ee173eb9eff867ab28c7b14a9a959eece90c5a4d7",
+   "triangles": 818,
+   "vertices": 1696
   },
   "hare": {
+   "ankle": {
+    "front_foot_l": 0.015,
+    "hind_foot_l": 0.0175
+   },
    "bones": 28,
-   "bytes": 183240,
+   "bytes": 212316,
    "clips": {
     "graze": {
      "duration": 2.4,
@@ -463,17 +1356,17 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "1ef5f715048e11a6f294d9163fa6eede9a1aa1e7f733b155d1da8b6683f6d855",
+   "sha256": "f5f736fae8d344c584dcd44f33dca5a0a57d0b8275f640c8c4bbaac05a7bfc26",
    "speeds": {
     "run": 9.0,
     "walk": 1.0
    },
-   "triangles": 856,
-   "vertices": 1980
+   "triangles": 852,
+   "vertices": 2556
   },
   "ivar": {
-   "bones": 34,
-   "bytes": 1033364,
+   "bones": 42,
+   "bytes": 1286060,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -629,9 +1522,58 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "7d40a6e726903690a2d3bc925b579ee40f0ba92d71e4cf8c4a77d722a35a8ba4",
-   "triangles": 3586,
-   "vertices": 8447
+   "sha256": "fb787a08dec5bd44de6b4af7cf9cb74e163f887695784fe44caed87b1491e5e4",
+   "triangles": 5044,
+   "vertices": 11860
+  },
+  "lamp_staff": {
+   "bones": 2,
+   "bytes": 111752,
+   "clips": {},
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/lamp_staff.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "lamp_staff",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Flame": [
+     0.0,
+     -0.098,
+     0.0
+    ]
+   },
+   "sha256": "41b696eeaa3d8299dab2141c6ad07707a5cda586307015f71212ac8fdb8c73f2",
+   "triangles": 1122,
+   "vertices": 2146
+  },
+  "lantern": {
+   "bones": 2,
+   "bytes": 90296,
+   "clips": {
+    "swing": {
+     "duration": 2.4,
+     "loop": true
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/lantern.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "lantern",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Flame": [
+     -0.236,
+     0.0,
+     0.0
+    ]
+   },
+   "sha256": "1618abd3fa783b3307fd96d74099d8cfb920f08aef88c3d6214fdcddbdf345b2",
+   "triangles": 850,
+   "vertices": 1718
   },
   "launcher": {
    "bones": 0,
@@ -672,8 +1614,8 @@
    "vertices": 1470
   },
   "mira": {
-   "bones": 34,
-   "bytes": 993576,
+   "bones": 42,
+   "bytes": 1256288,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -829,13 +1771,13 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "d190adc3982350831a90dfb5fb4d7802471dc3fb2c8b2637f220b1ac81006622",
-   "triangles": 3362,
-   "vertices": 7752
+   "sha256": "9db776c75eb821370b018d0bc78567ac5783916787de5df74acfd2d2f5a5df48",
+   "triangles": 4826,
+   "vertices": 11269
   },
-  "ranger": {
-   "bones": 34,
-   "bytes": 1109068,
+  "orm": {
+   "bones": 42,
+   "bytes": 1541476,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -901,6 +1843,29 @@
      "duration": 0.7,
      "loop": false
     },
+    "laugh": {
+     "duration": 1.5,
+     "loop": false
+    },
+    "lean": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "lift_lamp": {
+     "duration": 1.4,
+     "events": {
+      "down": 1.2667,
+      "up": 0.5333
+     },
+     "loop": false
+    },
+    "point": {
+     "duration": 1.2,
+     "events": {
+      "there": 0.4333
+     },
+     "loop": false
+    },
     "reload": {
      "duration": 1.1,
      "loop": false
@@ -914,11 +1879,15 @@
      "loop": false
     },
     "run": {
-     "duration": 0.6,
+     "duration": 0.6666666666666666,
      "loop": true,
      "speed": 4.7
     },
     "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "sit_fire": {
      "duration": 4.0,
      "loop": true
     },
@@ -927,17 +1896,17 @@
      "loop": true
     },
     "sprint": {
-     "duration": 0.5333333333333333,
+     "duration": 0.6,
      "loop": true,
      "speed": 6.5
     },
     "strafe_l": {
-     "duration": 0.6,
+     "duration": 0.6666666666666666,
      "loop": true,
      "speed": 2.6
     },
     "strafe_r": {
-     "duration": 0.6,
+     "duration": 0.6666666666666666,
      "loop": true,
      "speed": 2.6
     },
@@ -975,6 +1944,385 @@
      "speed": 2.8
     },
     "walk_back": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/orm.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "orm",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "6ed6d47e82768cfb365a0d9ef8c3f400cad43991c83f06be58e60d46792c7f40",
+   "triangles": 5880,
+   "vertices": 13865
+  },
+  "ranger": {
+   "bones": 42,
+   "bytes": 1989692,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "axe_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.3
+     },
+     "loop": false
+    },
+    "axe_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_draw": {
+     "duration": 0.65,
+     "events": {
+      "full": 0.65
+     },
+     "loop": false
+    },
+    "bow_loose": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "call": {
+     "duration": 0.9,
+     "events": {
+      "voice": 0.3667
+     },
+     "loop": false
+    },
+    "cast": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "cast_hold": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "crossbow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "crossbow_fire": {
+     "duration": 0.4,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "crossbow_reload": {
+     "duration": 1.8,
+     "events": {
+      "bolt": 1.3667,
+      "latch": 0.9,
+      "pull": 0.5
+     },
+     "loop": false
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_dive": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "glide_flare": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_l": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_r": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hang": {
+     "duration": 3.0,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "lantern": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "mantle": {
+     "duration": 0.5,
+     "events": {
+      "hands_off": 0.3333
+     },
+     "loop": false,
+     "root": {
+      "forward": [
+       0.56,
+       0.2,
+       0.47
+      ],
+      "ledge_ahead": 0.36,
+      "up": [
+       1.6,
+       0.04,
+       0.35
+      ]
+     }
+    },
+    "mount": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "open": {
+     "duration": 1.0,
+     "events": {
+      "give": 0.6,
+      "let_go": 0.7,
+      "up": 0.84
+     },
+     "lid": {
+      "chest_ahead": 0.64,
+      "degrees": 62.0,
+      "flies": [
+       0.94,
+       0.58,
+       0.84
+      ],
+      "gives": [
+       0.06,
+       0.3,
+       0.58
+      ]
+     },
+     "loop": false
+    },
+    "plant": {
+     "duration": 0.6,
+     "events": {
+      "place": 0.3
+     },
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride_fast": {
+     "duration": 0.5,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 4.7
+    },
+    "shield_hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "shield_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "shield_up": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slam": {
+     "duration": 0.7,
+     "events": {
+      "leave": 0.1667,
+      "strike": 0.4
+     },
+     "loop": false
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 6.5
+    },
+    "staff_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "staff_bolt": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.1333
+     },
+     "loop": false
+    },
+    "staff_charge": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "staff_orb": {
+     "duration": 0.5,
+     "events": {
+      "release": 0.2
+     },
+     "loop": false
+    },
+    "stagger": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "strafe_l": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "veil": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
      "duration": 0.6,
      "loop": true,
      "speed": 2.6
@@ -991,9 +2339,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "fc27fe06e006e4bdf9ff266566906b38808b6f1ea08ad2e615ba469679879b15",
-   "triangles": 4216,
-   "vertices": 9706
+   "sha256": "6cd17200a36764943376f62a2ed1a00a1e3743e32503d89e93c390d02cf25d77",
+   "triangles": 5058,
+   "vertices": 12142
   },
   "raven": {
    "bones": 18,
@@ -1046,8 +2394,12 @@
    "vertices": 4360
   },
   "reindeer": {
+   "ankle": {
+    "front_foot_l": 0.085,
+    "hind_foot_l": 0.085
+   },
    "bones": 28,
-   "bytes": 321728,
+   "bytes": 378076,
    "clips": {
     "graze": {
      "duration": 4.0,
@@ -1071,7 +2423,7 @@
      "speed": 8.5
     },
     "walk": {
-     "duration": 1.2,
+     "duration": 1.0,
      "loop": true,
      "speed": 1.3
     }
@@ -1083,341 +2435,67 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "6f558849048a75c1dea4027402e74969d9c2ab3243eccde6d9bda299b6965156",
+   "sha256": "3f860a9ef6cf094c5bdfdabc7f20f9893c5a13de3634b2cfeedbe5e2358481e4",
    "speeds": {
     "run": 8.5,
     "walk": 1.3
    },
-   "triangles": 1866,
-   "vertices": 4411
+   "triangles": 1867,
+   "vertices": 5601
+  },
+  "reindeer_cow": {
+   "ankle": {
+    "front_foot_l": 0.085,
+    "hind_foot_l": 0.085
+   },
+   "bones": 28,
+   "bytes": 321676,
+   "clips": {
+    "graze": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "jump": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "look": {
+     "duration": 2.0,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 8.5
+    },
+    "walk": {
+     "duration": 1.0,
+     "loop": true,
+     "speed": 1.3
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/wildlife/reindeer_cow.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "reindeer_cow",
+   "kind": "animal",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "007cd6bb28f639416725e14b65f7fcd80795fcb5635b90e311a3c678722aa580",
+   "speeds": {
+    "run": 8.5,
+    "walk": 1.3
+   },
+   "triangles": 1491,
+   "vertices": 4473
   },
   "runa": {
-   "bones": 34,
-   "bytes": 969632,
-   "clips": {
-    "aim_idle": {
-     "duration": 2.4,
-     "loop": true
-    },
-    "dash": {
-     "duration": 0.35,
-     "loop": false
-    },
-    "dead": {
-     "duration": 2.0,
-     "loop": true
-    },
-    "double_jump": {
-     "duration": 0.45,
-     "loop": false
-    },
-    "downed": {
-     "duration": 2.4,
-     "loop": true
-    },
-    "fall": {
-     "duration": 0.8,
-     "loop": true
-    },
-    "fire": {
-     "duration": 0.2,
-     "loop": false
-    },
-    "flap": {
-     "duration": 0.5,
-     "loop": false
-    },
-    "glide": {
-     "duration": 2.4,
-     "loop": true
-    },
-    "hit": {
-     "duration": 0.3,
-     "loop": false
-    },
-    "idle": {
-     "duration": 4.0,
-     "loop": true
-    },
-    "idle_look": {
-     "duration": 5.0,
-     "loop": true
-    },
-    "interact": {
-     "duration": 0.8,
-     "loop": false
-    },
-    "jump": {
-     "duration": 0.35,
-     "loop": false
-    },
-    "land": {
-     "duration": 0.3,
-     "loop": false
-    },
-    "land_hard": {
-     "duration": 0.7,
-     "loop": false
-    },
-    "reload": {
-     "duration": 1.1,
-     "loop": false
-    },
-    "revive": {
-     "duration": 1.2,
-     "loop": true
-    },
-    "roll": {
-     "duration": 0.6,
-     "loop": false
-    },
-    "run": {
-     "duration": 0.5333333333333333,
-     "loop": true,
-     "speed": 4.7
-    },
-    "sit": {
-     "duration": 4.0,
-     "loop": true
-    },
-    "slide": {
-     "duration": 0.6,
-     "loop": true
-    },
-    "sprint": {
-     "duration": 0.4666666666666667,
-     "loop": true,
-     "speed": 6.5
-    },
-    "strafe_l": {
-     "duration": 0.5333333333333333,
-     "loop": true,
-     "speed": 2.6
-    },
-    "strafe_r": {
-     "duration": 0.5333333333333333,
-     "loop": true,
-     "speed": 2.6
-    },
-    "strike": {
-     "duration": 0.35,
-     "loop": false
-    },
-    "talk": {
-     "duration": 3.6,
-     "loop": true
-    },
-    "talk_b": {
-     "duration": 3.6,
-     "loop": true
-    },
-    "throw": {
-     "duration": 0.9,
-     "loop": false
-    },
-    "turn_l": {
-     "duration": 0.5,
-     "loop": false
-    },
-    "turn_r": {
-     "duration": 0.5,
-     "loop": false
-    },
-    "victory": {
-     "duration": 1.6,
-     "loop": false
-    },
-    "walk": {
-     "duration": 0.6,
-     "loop": true,
-     "speed": 2.8
-    },
-    "walk_back": {
-     "duration": 0.5333333333333333,
-     "loop": true,
-     "speed": 2.6
-    },
-    "windup": {
-     "duration": 0.8,
-     "loop": false
-    }
-   },
-   "creator": "WHITEOUT character_art (procedural, no external sources)",
-   "file": "models/characters/runa.glb",
-   "generator": "tools/art/characters/build.py",
-   "id": "runa",
-   "kind": "person",
-   "licence": "project-owned original work",
-   "materials": 1,
-   "sha256": "5b55a7d7b3b8ec0df45b9e84053bd90fb0bd438035cf4f631205431cac4e27d0",
-   "triangles": 3046,
-   "vertices": 7278
-  },
-  "scout": {
-   "bones": 34,
-   "bytes": 1133008,
-   "clips": {
-    "aim_idle": {
-     "duration": 2.4,
-     "loop": true
-    },
-    "dash": {
-     "duration": 0.35,
-     "loop": false
-    },
-    "dead": {
-     "duration": 2.0,
-     "loop": true
-    },
-    "double_jump": {
-     "duration": 0.45,
-     "loop": false
-    },
-    "downed": {
-     "duration": 2.4,
-     "loop": true
-    },
-    "fall": {
-     "duration": 0.8,
-     "loop": true
-    },
-    "fire": {
-     "duration": 0.2,
-     "loop": false
-    },
-    "flap": {
-     "duration": 0.5,
-     "loop": false
-    },
-    "glide": {
-     "duration": 2.4,
-     "loop": true
-    },
-    "hit": {
-     "duration": 0.3,
-     "loop": false
-    },
-    "idle": {
-     "duration": 4.0,
-     "loop": true
-    },
-    "idle_look": {
-     "duration": 5.0,
-     "loop": true
-    },
-    "interact": {
-     "duration": 0.8,
-     "loop": false
-    },
-    "jump": {
-     "duration": 0.35,
-     "loop": false
-    },
-    "land": {
-     "duration": 0.3,
-     "loop": false
-    },
-    "land_hard": {
-     "duration": 0.7,
-     "loop": false
-    },
-    "reload": {
-     "duration": 1.1,
-     "loop": false
-    },
-    "revive": {
-     "duration": 1.2,
-     "loop": true
-    },
-    "roll": {
-     "duration": 0.6,
-     "loop": false
-    },
-    "run": {
-     "duration": 0.5333333333333333,
-     "loop": true,
-     "speed": 4.7
-    },
-    "sit": {
-     "duration": 4.0,
-     "loop": true
-    },
-    "slide": {
-     "duration": 0.6,
-     "loop": true
-    },
-    "sprint": {
-     "duration": 0.4666666666666667,
-     "loop": true,
-     "speed": 6.5
-    },
-    "strafe_l": {
-     "duration": 0.5333333333333333,
-     "loop": true,
-     "speed": 2.6
-    },
-    "strafe_r": {
-     "duration": 0.5333333333333333,
-     "loop": true,
-     "speed": 2.6
-    },
-    "strike": {
-     "duration": 0.35,
-     "loop": false
-    },
-    "talk": {
-     "duration": 3.6,
-     "loop": true
-    },
-    "talk_b": {
-     "duration": 3.6,
-     "loop": true
-    },
-    "throw": {
-     "duration": 0.9,
-     "loop": false
-    },
-    "turn_l": {
-     "duration": 0.5,
-     "loop": false
-    },
-    "turn_r": {
-     "duration": 0.5,
-     "loop": false
-    },
-    "victory": {
-     "duration": 1.6,
-     "loop": false
-    },
-    "walk": {
-     "duration": 0.6,
-     "loop": true,
-     "speed": 2.8
-    },
-    "walk_back": {
-     "duration": 0.5333333333333333,
-     "loop": true,
-     "speed": 2.6
-    },
-    "windup": {
-     "duration": 0.8,
-     "loop": false
-    }
-   },
-   "creator": "WHITEOUT character_art (procedural, no external sources)",
-   "file": "models/characters/scout.glb",
-   "generator": "tools/art/characters/build.py",
-   "id": "scout",
-   "kind": "person",
-   "licence": "project-owned original work",
-   "materials": 1,
-   "sha256": "0ca3f69890fbaeb08cddd5a6f7255078220771406bed7d4e081e1765d4e67e26",
-   "triangles": 4372,
-   "vertices": 10406
-  },
-  "sentinel": {
-   "bones": 34,
-   "bytes": 974784,
+   "bones": 42,
+   "bytes": 1168876,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1567,19 +2645,672 @@
     }
    },
    "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/runa.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "runa",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "1024c446f3400c356453c6cd06431688876b38a3b0c327d66b0acf89c2528528",
+   "triangles": 3975,
+   "vertices": 9551
+  },
+  "scout": {
+   "bones": 42,
+   "bytes": 1922088,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "axe_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.3
+     },
+     "loop": false
+    },
+    "axe_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_draw": {
+     "duration": 0.65,
+     "events": {
+      "full": 0.65
+     },
+     "loop": false
+    },
+    "bow_loose": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "call": {
+     "duration": 0.9,
+     "events": {
+      "voice": 0.3667
+     },
+     "loop": false
+    },
+    "cast": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "cast_hold": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "crossbow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "crossbow_fire": {
+     "duration": 0.4,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "crossbow_reload": {
+     "duration": 1.8,
+     "events": {
+      "bolt": 1.3667,
+      "latch": 0.9,
+      "pull": 0.5
+     },
+     "loop": false
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_dive": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "glide_flare": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_l": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_r": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hang": {
+     "duration": 3.0,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "lantern": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "mantle": {
+     "duration": 0.5,
+     "events": {
+      "hands_off": 0.3333
+     },
+     "loop": false,
+     "root": {
+      "forward": [
+       0.56,
+       0.2,
+       0.47
+      ],
+      "ledge_ahead": 0.36,
+      "up": [
+       1.6,
+       0.04,
+       0.35
+      ]
+     }
+    },
+    "mount": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "open": {
+     "duration": 1.0,
+     "events": {
+      "give": 0.6,
+      "let_go": 0.7,
+      "up": 0.84
+     },
+     "lid": {
+      "chest_ahead": 0.64,
+      "degrees": 62.0,
+      "flies": [
+       0.94,
+       0.58,
+       0.84
+      ],
+      "gives": [
+       0.06,
+       0.3,
+       0.58
+      ]
+     },
+     "loop": false
+    },
+    "plant": {
+     "duration": 0.6,
+     "events": {
+      "place": 0.3
+     },
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride_fast": {
+     "duration": 0.5,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 4.7
+    },
+    "shield_hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "shield_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "shield_up": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slam": {
+     "duration": 0.7,
+     "events": {
+      "leave": 0.1667,
+      "strike": 0.4
+     },
+     "loop": false
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.4666666666666667,
+     "loop": true,
+     "speed": 6.5
+    },
+    "staff_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "staff_bolt": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.1333
+     },
+     "loop": false
+    },
+    "staff_charge": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "staff_orb": {
+     "duration": 0.5,
+     "events": {
+      "release": 0.2
+     },
+     "loop": false
+    },
+    "stagger": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "strafe_l": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "veil": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/scout.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "scout",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "e7ce900e96f709b8e641ae240f871d3a97d57236ae12f72fc5386a7da7870243",
+   "triangles": 4898,
+   "vertices": 11427
+  },
+  "sentinel": {
+   "bones": 41,
+   "bytes": 1434464,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "chase": {
+     "duration": 0.4,
+     "loop": true,
+     "speed": 5.2
+    },
+    "cut_a": {
+     "duration": 0.75,
+     "loop": false,
+     "reach": 1.4,
+     "strike": 0.45
+    },
+    "cut_b": {
+     "duration": 0.6,
+     "loop": false,
+     "reach": 1.4,
+     "strike": 0.3
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "get_up": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "knockdown": {
+     "duration": 0.8,
+     "lands": 0.46,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "listen": {
+     "duration": 6.0,
+     "loop": true
+    },
+    "lunge": {
+     "duration": 1.1,
+     "loop": false,
+     "moves": [
+      0.6,
+      0.85
+     ],
+     "reach": 1.5,
+     "strike": 0.85
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 4.7
+    },
+    "search": {
+     "duration": 7.0,
+     "loop": true
+    },
+    "sidestep_l": {
+     "duration": 0.45,
+     "loop": false,
+     "travel": [
+      1.2,
+      0.05,
+      0.39
+     ]
+    },
+    "sidestep_r": {
+     "duration": 0.45,
+     "loop": false,
+     "travel": [
+      -1.2,
+      0.05,
+      0.39
+     ]
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 6.5
+    },
+    "stagger": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "stalk": {
+     "duration": 0.7333333333333333,
+     "loop": true,
+     "speed": 6.4
+    },
+    "strafe_l": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "wake": {
+     "duration": 0.9,
+     "loop": false,
+     "stands": 0.52
+    },
+    "walk": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
    "file": "models/characters/sentinel.glb",
    "generator": "tools/art/characters/build.py",
    "id": "sentinel",
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "7313161c355b4bafdf6e0f87a50eacd81d9468c505dd63939884f10bb1b6823c",
-   "triangles": 3095,
-   "vertices": 7217
+   "sha256": "07cc7e076a58e3bdf9ff38fbeceaa6d615115755de219c7ec58dd61c57f5b51e",
+   "triangles": 3295,
+   "vertices": 9885
+  },
+  "shield": {
+   "bones": 0,
+   "bytes": 48428,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/shield.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "shield",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {},
+   "sha256": "2d3aad0722ff143fadb3105ab13dad52e14b543614ee923d8f22afe12a502456",
+   "triangles": 764,
+   "vertices": 1524
+  },
+  "short_bow": {
+   "bones": 4,
+   "bytes": 78440,
+   "clips": {
+    "draw": {
+     "duration": 0.65,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/short_bow.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "short_bow",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {},
+   "sha256": "f9c7aed6065aee53d4fec043511a484fd1b2a45a0e60641b4dccd9e4df8132d2",
+   "triangles": 710,
+   "vertices": 1468
   },
   "soren": {
-   "bones": 34,
-   "bytes": 959112,
+   "bones": 42,
+   "bytes": 1196848,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1735,17 +3466,95 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "d47aed5a0e30c414fa48a7d68c2599bb4be7e8bbcbdf23aa8558e3a1366da67b",
-   "triangles": 3070,
-   "vertices": 6951
+   "sha256": "e10ba407226a96463137735bdec8145549a2a973fbddf747e26a6735a7a3e437",
+   "triangles": 4346,
+   "vertices": 10155
   },
-  "tracker": {
-   "bones": 34,
-   "bytes": 1088732,
+  "tor": {
+   "bones": 42,
+   "bytes": 1967148,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
      "loop": true
+    },
+    "axe_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.3
+     },
+     "loop": false
+    },
+    "axe_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_draw": {
+     "duration": 0.65,
+     "events": {
+      "full": 0.65
+     },
+     "loop": false
+    },
+    "bow_loose": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "call": {
+     "duration": 0.9,
+     "events": {
+      "voice": 0.3667
+     },
+     "loop": false
+    },
+    "cast": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "cast_hold": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "crossbow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "crossbow_fire": {
+     "duration": 0.4,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "crossbow_reload": {
+     "duration": 1.8,
+     "events": {
+      "bolt": 1.3667,
+      "latch": 0.9,
+      "pull": 0.5
+     },
+     "loop": false
     },
     "dash": {
      "duration": 0.35,
@@ -1779,6 +3588,26 @@
      "duration": 2.4,
      "loop": true
     },
+    "glide_dive": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "glide_flare": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_l": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_r": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hang": {
+     "duration": 3.0,
+     "loop": true
+    },
     "hit": {
      "duration": 0.3,
      "loop": false
@@ -1807,6 +3636,64 @@
      "duration": 0.7,
      "loop": false
     },
+    "lantern": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "mantle": {
+     "duration": 0.5,
+     "events": {
+      "hands_off": 0.3333
+     },
+     "loop": false,
+     "root": {
+      "forward": [
+       0.56,
+       0.2,
+       0.47
+      ],
+      "ledge_ahead": 0.36,
+      "up": [
+       1.6,
+       0.04,
+       0.35
+      ]
+     }
+    },
+    "mount": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "open": {
+     "duration": 1.0,
+     "events": {
+      "give": 0.6,
+      "let_go": 0.7,
+      "up": 0.84
+     },
+     "lid": {
+      "chest_ahead": 0.64,
+      "degrees": 62.0,
+      "flies": [
+       0.94,
+       0.58,
+       0.84
+      ],
+      "gives": [
+       0.06,
+       0.3,
+       0.58
+      ]
+     },
+     "loop": false
+    },
+    "plant": {
+     "duration": 0.6,
+     "events": {
+      "place": 0.3
+     },
+     "loop": false
+    },
     "reload": {
      "duration": 1.1,
      "loop": false
@@ -1815,35 +3702,92 @@
      "duration": 1.2,
      "loop": true
     },
+    "ride": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride_fast": {
+     "duration": 0.5,
+     "loop": true
+    },
     "roll": {
      "duration": 0.6,
      "loop": false
     },
     "run": {
-     "duration": 0.4666666666666667,
+     "duration": 0.6,
      "loop": true,
      "speed": 4.7
+    },
+    "shield_hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "shield_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "shield_up": {
+     "duration": 2.4,
+     "loop": true
     },
     "sit": {
      "duration": 4.0,
      "loop": true
+    },
+    "slam": {
+     "duration": 0.7,
+     "events": {
+      "leave": 0.1667,
+      "strike": 0.4
+     },
+     "loop": false
     },
     "slide": {
      "duration": 0.6,
      "loop": true
     },
     "sprint": {
-     "duration": 0.4666666666666667,
+     "duration": 0.5333333333333333,
      "loop": true,
      "speed": 6.5
     },
+    "staff_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "staff_bolt": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.1333
+     },
+     "loop": false
+    },
+    "staff_charge": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "staff_orb": {
+     "duration": 0.5,
+     "events": {
+      "release": 0.2
+     },
+     "loop": false
+    },
+    "stagger": {
+     "duration": 0.6,
+     "loop": false
+    },
     "strafe_l": {
-     "duration": 0.4666666666666667,
+     "duration": 0.6,
      "loop": true,
      "speed": 2.6
     },
     "strafe_r": {
-     "duration": 0.4666666666666667,
+     "duration": 0.6,
      "loop": true,
      "speed": 2.6
     },
@@ -1871,17 +3815,400 @@
      "duration": 0.5,
      "loop": false
     },
+    "veil": {
+     "duration": 0.7,
+     "loop": false
+    },
     "victory": {
      "duration": 1.6,
      "loop": false
     },
     "walk": {
-     "duration": 0.5333333333333333,
+     "duration": 0.6666666666666666,
      "loop": true,
      "speed": 2.8
     },
     "walk_back": {
-     "duration": 0.4666666666666667,
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/tor.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "tor",
+   "kind": "person",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "4fe08e7199e9b87c331154fba5f2b61cd0c2f1c316595187f29781181a8656bb",
+   "triangles": 5628,
+   "vertices": 12649
+  },
+  "tracker": {
+   "bones": 42,
+   "bytes": 1913768,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "axe_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.3
+     },
+     "loop": false
+    },
+    "axe_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_draw": {
+     "duration": 0.65,
+     "events": {
+      "full": 0.65
+     },
+     "loop": false
+    },
+    "bow_loose": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "call": {
+     "duration": 0.9,
+     "events": {
+      "voice": 0.3667
+     },
+     "loop": false
+    },
+    "cast": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "cast_hold": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "crossbow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "crossbow_fire": {
+     "duration": 0.4,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "crossbow_reload": {
+     "duration": 1.8,
+     "events": {
+      "bolt": 1.3667,
+      "latch": 0.9,
+      "pull": 0.5
+     },
+     "loop": false
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_dive": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "glide_flare": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_l": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_r": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hang": {
+     "duration": 3.0,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "lantern": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "mantle": {
+     "duration": 0.5,
+     "events": {
+      "hands_off": 0.3333
+     },
+     "loop": false,
+     "root": {
+      "forward": [
+       0.56,
+       0.2,
+       0.47
+      ],
+      "ledge_ahead": 0.36,
+      "up": [
+       1.6,
+       0.04,
+       0.35
+      ]
+     }
+    },
+    "mount": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "open": {
+     "duration": 1.0,
+     "events": {
+      "give": 0.6,
+      "let_go": 0.7,
+      "up": 0.84
+     },
+     "lid": {
+      "chest_ahead": 0.64,
+      "degrees": 62.0,
+      "flies": [
+       0.94,
+       0.58,
+       0.84
+      ],
+      "gives": [
+       0.06,
+       0.3,
+       0.58
+      ]
+     },
+     "loop": false
+    },
+    "plant": {
+     "duration": 0.6,
+     "events": {
+      "place": 0.3
+     },
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride_fast": {
+     "duration": 0.5,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 4.7
+    },
+    "shield_hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "shield_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "shield_up": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slam": {
+     "duration": 0.7,
+     "events": {
+      "leave": 0.1667,
+      "strike": 0.4
+     },
+     "loop": false
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 6.5
+    },
+    "staff_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "staff_bolt": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.1333
+     },
+     "loop": false
+    },
+    "staff_charge": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "staff_orb": {
+     "duration": 0.5,
+     "events": {
+      "release": 0.2
+     },
+     "loop": false
+    },
+    "stagger": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "strafe_l": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "veil": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.6,
      "loop": true,
      "speed": 2.6
     },
@@ -1897,17 +4224,22 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "b63c9d8e238e37e52b453a0be06317a91eecc41a7d65f58fe0dcb6b617de11f6",
-   "triangles": 4029,
-   "vertices": 9582
+   "sha256": "4d6a9ecad0fff6db82ed4916e688e5a8d19de6791f9d9fc8f896c40d2823cb69",
+   "triangles": 4944,
+   "vertices": 11630
   },
   "warden": {
-   "bones": 34,
-   "bytes": 1007604,
+   "bones": 41,
+   "bytes": 1498920,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
      "loop": true
+    },
+    "chase": {
+     "duration": 0.7333333333333333,
+     "loop": true,
+     "speed": 2.6
     },
     "dash": {
      "duration": 0.35,
@@ -1929,6 +4261,16 @@
      "duration": 0.8,
      "loop": true
     },
+    "fan": {
+     "duration": 1.3,
+     "loop": false,
+     "reach": 2.3,
+     "strike": 0.9,
+     "sweep": [
+      0.78,
+      1.0
+     ]
+    },
     "fire": {
      "duration": 0.2,
      "loop": false
@@ -1937,12 +4279,30 @@
      "duration": 0.5,
      "loop": false
     },
+    "get_up": {
+     "duration": 1.1,
+     "loop": false
+    },
     "glide": {
      "duration": 2.4,
      "loop": true
     },
+    "ground_slam": {
+     "duration": 1.4,
+     "loop": false,
+     "reach": 0.55,
+     "strike": 0.95
+    },
     "hit": {
      "duration": 0.3,
+     "loop": false
+    },
+    "horn": {
+     "blows": [
+      0.66,
+      1.28
+     ],
+     "duration": 1.6,
      "loop": false
     },
     "idle": {
@@ -1961,6 +4321,11 @@
      "duration": 0.35,
      "loop": false
     },
+    "knockdown": {
+     "duration": 0.8,
+     "lands": 0.52,
+     "loop": false
+    },
     "land": {
      "duration": 0.3,
      "loop": false
@@ -1968,6 +4333,10 @@
     "land_hard": {
      "duration": 0.7,
      "loop": false
+    },
+    "listen": {
+     "duration": 6.5,
+     "loop": true
     },
     "reload": {
      "duration": 1.1,
@@ -1986,6 +4355,28 @@
      "loop": true,
      "speed": 4.7
     },
+    "search": {
+     "duration": 8.0,
+     "loop": true
+    },
+    "sidestep_l": {
+     "duration": 0.45,
+     "loop": false,
+     "travel": [
+      1.0,
+      0.05,
+      0.39
+     ]
+    },
+    "sidestep_r": {
+     "duration": 0.45,
+     "loop": false,
+     "travel": [
+      -1.0,
+      0.05,
+      0.39
+     ]
+    },
     "sit": {
      "duration": 4.0,
      "loop": true
@@ -1998,6 +4389,15 @@
      "duration": 0.6,
      "loop": true,
      "speed": 6.5
+    },
+    "stagger": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "stalk": {
+     "duration": 0.8666666666666667,
+     "loop": true,
+     "speed": 2.2
     },
     "strafe_l": {
      "duration": 0.6666666666666666,
@@ -2036,6 +4436,11 @@
     "victory": {
      "duration": 1.6,
      "loop": false
+    },
+    "wake": {
+     "duration": 0.9,
+     "loop": false,
+     "stands": 0.56
     },
     "walk": {
      "duration": 0.8,
@@ -2059,13 +4464,13 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "10331b293a27f1f3f20b9987c0f922f3b320a77d8faf052b929cbff6b116c474",
-   "triangles": 3415,
-   "vertices": 7887
+   "sha256": "81f859645e5cf63d6be39bfeae8a6de211a7de739cbdb388865e0e82d0aad5d1",
+   "triangles": 3639,
+   "vertices": 10917
   },
   "wings": {
-   "bones": 7,
-   "bytes": 165280,
+   "bones": 19,
+   "bytes": 222512,
    "clips": {
     "flap": {
      "duration": 0.5,
@@ -2091,9 +4496,169 @@
    "kind": "wings",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "6d754e2f9c4e1c9eebcbf4152c4308cf8a4da342b3bd515680d130620926fa4e",
-   "triangles": 1200,
-   "vertices": 2954
+   "sha256": "a5abae66edc40fbc4d2444a05577b34c6232ca799dd6d736d54e9393c5b89c07",
+   "triangles": 1576,
+   "vertices": 3404
+  },
+  "wings_aurora": {
+   "bones": 19,
+   "bytes": 174384,
+   "clips": {
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "fold": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "unfold": {
+     "duration": 0.3,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/wings_aurora.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "wings_aurora",
+   "kind": "wings",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "dc2c5be17de4351e9b1152432a170e346032a60430ea048c216ffa5d28a273fa",
+   "triangles": 1130,
+   "vertices": 2456
+  },
+  "wings_crystal": {
+   "bones": 19,
+   "bytes": 215444,
+   "clips": {
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "fold": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "unfold": {
+     "duration": 0.3,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/wings_crystal.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "wings_crystal",
+   "kind": "wings",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "edf2c6f53880956e7cbd82e9b575363193b542e1faf11b7949b5684d47a763ec",
+   "triangles": 1332,
+   "vertices": 3286
+  },
+  "wings_moth": {
+   "bones": 19,
+   "bytes": 269460,
+   "clips": {
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "fold": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "unfold": {
+     "duration": 0.3,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/wings_moth.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "wings_moth",
+   "kind": "wings",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "3a35aada74665fc5f2dc2e5009a62bb83919822b8094518204e754e2d5cb882c",
+   "triangles": 1729,
+   "vertices": 4363
+  },
+  "wings_owl": {
+   "bones": 19,
+   "bytes": 261380,
+   "clips": {
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "fold": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "unfold": {
+     "duration": 0.3,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/wings_owl.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "wings_owl",
+   "kind": "wings",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "d213f8da5846b49e59d8625d333abe8eff1188cfc4da9b468c8a8f443604c1c7",
+   "triangles": 1788,
+   "vertices": 4186
+  },
+  "wings_raven": {
+   "bones": 19,
+   "bytes": 230528,
+   "clips": {
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "fold": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "unfold": {
+     "duration": 0.3,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/wings_raven.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "wings_raven",
+   "kind": "wings",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "sha256": "070197755f6962ff3d218034e5194f0c73a44a3d7b391eb836b5a824cc4c8e6e",
+   "triangles": 1462,
+   "vertices": 3584
   },
   "wolf": {
    "bones": 28,
@@ -2160,9 +4725,24 @@
  },
  "notes": {
   "colour": "COLOR_0 is linear, alpha = 1 - emission; Godot Compatibility needs linear-to-sRGB in the shader",
+  "events": "seconds into the clip: when the string lets go, the staff looses or the blow lands; slam leave = off the ground, call voice = the shout, plant place = the thing stands, mantle hands_off, open give / let_go / up = the lid moves / leaves the hands / stands",
+  "faces": "d20: the turn (x, y, z, w) that puts this number on top, upright for a viewer who looks from +Z",
+  "flight": "glide_l, glide_r, glide_dive and glide_flare blend with glide; they bank and pitch the chest and so the wings on back_socket by themselves: about 25 degrees of bank, 47 nose down, 14 nose up. Do not add the same turn to the model",
+  "hands": "short_bow, shield and lantern go on hand_socket_l, everything else on hand_socket_r; arrow and bolt go on the bone `string` of their weapon",
+  "hang": "a set of wings goes on back_socket; in hang, glide and flap the fists are 0.27 m to each side, 0.60 up and 0.34 forward of it, chest axes",
+  "lantern": "lantern.glb hangs along -X, because the back of the left hand is up in the clip `lantern`; turn it 90 degrees about Z to stand it upright in the world. All of it hangs on the bone swing, which turns about the bail: play its clip swing in step with lantern, or drive the bone so that its -X stays plumb while the bearer runs. Flame is the place for the light and follows the bone",
+  "lid": "chest: turn the node Lid by up to -100 degrees about X to open it",
   "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
+  "mantle": "made for a ledge 1.6 m above the root with its edge 0.36 m ahead. While it plays the game lifts the root by root.up [metres, from, to] and pushes it forward by root.forward, both as smoothstep(from, to, t); it ends standing 0.20 m in from the edge. A higher or lower ledge: move the start of the root, not the clip",
+  "open": "stand with the middle of the chest lid.chest_ahead metres in front, its lock towards the person; Lid turns by -degrees * (gives[0] * smoothstep(gives[1], gives[2], t) + flies[0] * smoothstep(flies[1], flies[2], t))",
   "phase": "in every human gait the left foot lands at 0.0 and the right foot at 0.5 of the clip",
-  "speed": "m/s the clip was made for; play at speed/speed to keep feet planted"
+  "ride": "in ride and ride_fast the hips bone stays at (0, 0.80, 0): put the model 0.80 m under the mount's seat bone; the trousers reach 0.18 to 0.23 m below the hips bone, so the seat bone wants to be about 0.12 to 0.16 m above the back",
+  "sockets": "hand_socket_r and hand_socket_l: Y runs along a haft through the closed fist and out at the thumb, Z the way the fingers point; X comes out of the right palm and out of the back of the left hand. Weapons attach with an identity transform",
+  "speed": "m/s the clip was made for; play at speed/speed to keep feet planted",
+  "staff": "lamp_staff goes on orm's hand_socket_r in every clip and is never put away: its tip stands on the snow in idle, idle_look, talk, talk_b, interact, sit, sit_fire, lean, point, laugh, downed and revive, and is set down with the left foot in walk. Bone stone: turn it to let the amber swing; Flame is where the light sits and follows it",
+  "string": "short_bow/draw runs in step with bow_draw and is linear: scrub both to the same second. It stays at 0.65 s during bow_aim and goes to 0 when bow_loose starts. crossbow/reload runs in step with crossbow_reload; its last frame is the spanned bow, its first the loosed one",
+  "upper": "bow_*, crossbow_*, staff_*, axe_*, shield_* and lantern start and end in the plain stance from the hips down; lay them over the legs with spine, chest, neck, head, both arms, hand_socket_l/r and finger_l/r_1/2",
+  "wings": "six sets with the same bones and clips: wings (birch and cloth), wings_crystal, wings_owl, wings_raven, wings_moth, wings_aurora. The last frame of fold is the shut set, worn on the back: hold it to show the wings while walking, instead of hiding them. The grips on bone grip meet the fists and are drawn in when shut"
  },
  "version": 1
 }

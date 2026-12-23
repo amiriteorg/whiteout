@@ -3,7 +3,7 @@ extends Node3D
 ## Predicts the local player with the shared motor and corrects itself when the server disagrees.
 
 signal acted(fx: int)
-signal fired(from: Vector3, dir: Vector3, slot: int)
+signal fired(from: Vector3, dir: Vector3, id: int, power: float)
 
 const MAX_PENDING := 240
 
@@ -16,7 +16,9 @@ var corrections := 0
 var worst_correction := 0.0
 var trace := false  # tests: say what differed
 var view_position := Vector3.ZERO  # smoothed for rendering
+var view_facing := 0.0
 var _previous := Vector3.ZERO
+var _previous_facing := 0.0
 var _error := Vector3.ZERO
 var _seq := 0
 var _pending: Array[Array] = []  # [command, motor after it, weapon after it]
@@ -49,6 +51,7 @@ func tick(input: InputHub, net: NetClient, render_tick: float) -> void:
 	var pitch := snappedf(input.pitch, 0.0001)
 	var cmd := [_seq, move.x, move.y, yaw, pitch, input.take_buttons()]
 	_previous = motor.pos
+	_previous_facing = motor.facing
 	var fx := _apply(motor, weapon, cmd, true)
 	if fx != 0:
 		acted.emit(fx)
@@ -81,7 +84,7 @@ func _settle(ack: int, me: Array, wp: Array) -> void:
 	while not _pending.is_empty() and _pending[0][0][0] <= ack:
 		predicted = _pending.pop_front()
 	if not predicted.is_empty() and predicted[0][0] == ack and not truth.differs(predicted[1]) \
-			and predicted[2][0] == int(wp[0]) and predicted[2][1] == int(wp[1]) and predicted[2][2] == int(wp[2]):
+			and _same_weapon(predicted[2], wp):
 		return
 	if trace:
 		print("correction at %d: %s" % [ack, "nothing pending" if predicted.is_empty() else "\n  truth %s %s\n  guess %s %s" % [me, wp, predicted[1].pack(), predicted[2]]])
@@ -101,9 +104,19 @@ func _settle(ack: int, me: Array, wp: Array) -> void:
 		_previous = motor.pos
 
 
+## The slot, what is loaded and what is carried. Timers may differ by nothing that matters for long.
+static func _same_weapon(a: Array, b: Array) -> bool:
+	for i: int in [0, 1, 2, 6, 7]:
+		if a[i] != int(b[i]):
+			return false
+	return absi(a[8] - int(b[8])) < 2 and absi(a[11] - int(b[11])) < 2
+
+
 func update_view(delta: float) -> void:
 	_error = _error.lerp(Vector3.ZERO, 1.0 - exp(-14.0 * delta))
-	view_position = _previous.lerp(motor.pos, Engine.get_physics_interpolation_fraction()) + _error
+	var part := Engine.get_physics_interpolation_fraction()
+	view_position = _previous.lerp(motor.pos, part) + _error
+	view_facing = lerp_angle(_previous_facing, motor.facing, part)
 
 
 func _apply(m: PlayerMotor.MotorState, w: Weapon.WeaponState, cmd: Array, live: bool) -> int:
@@ -115,6 +128,6 @@ func _apply(m: PlayerMotor.MotorState, w: Weapon.WeaponState, cmd: Array, live: 
 	var fx := PlayerMotor.step(body, m, move, cmd[3], cmd[4], buttons)
 	if Weapon.step(w, buttons, not downed and not m.sliding) and live:
 		var left := buttons & Config.B_LEFT_SHOULDER != 0
-		var from := Aim.shoulder_point(get_world_3d().direct_space_state, m.pos, cmd[3], left)
-		fired.emit(from, Aim.direction(cmd[3], cmd[4]), w.slot)
+		var from := Aim.shoulder_point(get_world_3d().direct_space_state, m.pos, cmd[3], left, m.mount)
+		fired.emit(from, Aim.direction(cmd[3], cmd[4]), w.id(), w.power)
 	return fx

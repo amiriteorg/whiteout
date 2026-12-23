@@ -73,6 +73,8 @@ func attach(n: Node3D, a: Dictionary) -> void:
 	stage.add_child(m)
 	m.global_transform = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(a.bone))
 	pose(m, a.get("clip", ""), float(a.get("time", 0)))
+	for b in a.get("attach", []):          # an arrow on the string of the bow
+		attach(m, b)
 
 func v3(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
@@ -103,10 +105,33 @@ func shot(s: Dictionary) -> void:
 		paint(n)
 		n.position = v3(it.get("pos", [0, 0, 0]))
 		n.rotation_degrees.y = float(it.get("yaw", 0))
+		if it.get("quat") != null:
+			n.quaternion = Quaternion(it.quat[0], it.quat[1], it.quat[2], it.quat[3])
+		if it.has("turn"):
+			(n.find_child(it.turn.node, true, false) as Node3D).rotation_degrees.x = float(it.turn.x)
 		n.scale = Vector3.ONE * float(it.get("scale", 1))
 		pose(n, it.get("clip", ""), float(it.get("time", 0)))
 		for a in it.get("attach", []):
 			attach(n, a)
+	for q in s.get("prims", []):          # stand-ins for a mount's back and for a seat
+		var mi := MeshInstance3D.new()
+		if q.kind == "barrel":
+			var cy := CapsuleMesh.new()
+			cy.radius = 0.5
+			cy.height = 2.0
+			mi.mesh = cy
+			mi.rotation_degrees.x = 90
+		else:
+			mi.mesh = BoxMesh.new()
+		var piv := Node3D.new()
+		piv.position = v3(q.pos)
+		piv.rotation_degrees.y = float(q.get("yaw", 0))
+		piv.scale = v3(q.size)
+		piv.add_child(mi)
+		stage.add_child(piv)
+		var pmat := StandardMaterial3D.new()
+		pmat.albedo_color = Color(q.get("color", "#c9cdd8"))
+		mi.material_override = pmat
 	var c: Dictionary = s.cam
 	if c.has("ortho"):
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL

@@ -4,29 +4,60 @@ extends CharacterBody3D
 ##
 ## A sentinel stands like a statue. Once it has noticed someone it moves only while no player can see it, silently and fast.
 ## Enough damage (or the relay tone in the finale) wakes it, and then being watched no longer holds it.
-## A warden never hides: it walks slowly and throws ice lances with a long, readable wind-up.
+## A warden never hides: it walks slowly, throws ice lances, strikes rings of frost out of the ground and wakes the others.
+##
+## Fairness: nothing hits without a wind-up of at least 0.6 s, a wind-up commits near its end so stepping aside works, and at most
+## PACK of them press one person at a time.
 
-enum State { STILL, STALK, AWAKE, WINDUP, STRIKE, RECOVER, THROW, DOWN }
+enum State { STILL, STALK, AWAKE, WINDUP, STRIKE, RECOVER, THROW, DOWN, SEARCH, STAGGER, FLOORED, CROUCH, LEAP, SECOND, DODGE, FAN, SLAM, HORN, WAKE }
 
 const SPECS := {
-	"sentinel": {"hp": 110, "wake_at": 70, "stalk": 6.4, "chase": 5.2, "reach": 2.1, "damage": 28, "sight": 26.0, "height": 1.9},
-	"warden": {"hp": 220, "wake_at": 220, "stalk": 2.2, "chase": 2.6, "reach": 2.6, "damage": 36, "sight": 48.0, "height": 2.3},
+	"sentinel": {"hp": 110, "wake_at": 70, "stalk": 6.4, "chase": 5.2, "reach": 2.1, "damage": 28, "sight": 26.0, "height": 1.9, "poise": 60.0},
+	"warden": {"hp": 220, "wake_at": 220, "stalk": 2.2, "chase": 2.6, "reach": 2.6, "damage": 36, "sight": 48.0, "height": 2.3, "poise": 130.0},
 }
 const RADIUS := 0.45
 const LEASH := 55.0
 const WINDUP_TIME := 0.8
 const STRIKE_TIME := 0.35
 const RECOVER_TIME := 1.1
+const SECOND_TIME := 0.4  # the second cut of a pair the first one announced
 const THROW_TIME := 0.9
 const THROW_RELEASE := 0.3  # seconds left on the timer when the lance leaves the hand
 const THROW_MIN := 7.0
+const LANCE_SPEED := 26.0
+const FAN_TIME := 1.3
+const FAN_RELEASE := 0.4
+const SLAM_TIME := 1.4
+const SLAM_RELEASE := 0.45
+const SLAM_NEAR := 6.5
+const HORN_TIME := 1.6
+const HORN_RELEASE := 0.6
+const CROUCH_TIME := 0.6
+const LEAP_TIME := 0.42
+const LEAP_SPEED := 12.5
+const LUNGE_FROM := 3.6
+const LUNGE_TO := 6.8
+const DODGE_TIME := 0.45
+const STAGGER_TIME := 0.6
+const FLOORED_TIME := 1.9  # 0.8 down, 1.1 getting up
 const DOWN_TIME := 75.0
+const WAKE_TIME := 0.9  # frost cracking off as it straightens; you have that long
+const SEARCH_TIME := 9.0
+const PACK := 2  # how many press one player at a time; the rest circle
+const CALL := 28.0  # how far one of them passes on what it has seen
+
+static var pressing := {}  # player id -> how many are striking at them right now; the room clears it every tick
+static var hunting := {}  # player id -> ids of everything that is after them, so each can take a side
+static var known := {}  # player id -> [where, tick, seen from]
+static var way: Way
 
 var id := 0
 var kind := "sentinel"
 var spec: Dictionary
 var state := State.STILL
 var hp := 0
+var full := 0
+var might := 1.0  # damage scale for the size of the party
 var yaw := 0.0
 var home := Vector3.ZERO
 var home_yaw := 0.0
@@ -34,12 +65,32 @@ var timer := 0.0
 var throw_cooldown := 2.0
 var target_id := -1
 var awake := false
+static var shows := {}  # player id -> how well they can be seen: a lantern in the dark carries far, a squall hides everybody
 var observed := false
+var aimed_at := false  # someone's weapon is pointed at it
 var active := false
+var chill := 0  # ticks of frost left
 var history: Array[Vector3] = []  # newest last, one per tick, for lag compensation
+var last_known := Vector3.INF  # where it lost someone, or heard a shot
+var views := {}  # player id -> yaw, so it can come from behind
 var _stuck := 0.0
 var _detour := 0.0
 var _seen_at := 0  # ticks since the target was last visible
+var _poise := 0.0
+var _steady := 0.0  # seconds before it can be thrown off balance again
+var _shove := Vector3.ZERO
+var _lunge_cooldown := 1.0
+var _dodge_cooldown := 1.0
+var _dodge := Vector3.ZERO
+var _called := false
+var _hit_in_leap := false
+var _drift := Vector3.ZERO  # how fast the target is moving, for leading a throw
+var _was := Vector3.INF
+var _path := PackedVector3Array()
+var _path_at := -1000
+var _path_to := Vector3.INF
+var _now := 0
+var _rng := RandomNumberGenerator.new()
 
 
 static func create(new_id: int, new_kind: String, at: Vector3, facing: float) -> Hostile:
@@ -47,11 +98,13 @@ static func create(new_id: int, new_kind: String, at: Vector3, facing: float) ->
 	h.id = new_id
 	h.kind = new_kind
 	h.spec = SPECS[new_kind]
-	h.hp = h.spec.hp
+	h.full = h.spec.hp
+	h.hp = h.full
 	h.home = at
 	h.home_yaw = facing
 	h.yaw = facing
 	h.position = at
+	h._rng.seed = new_id * 7919
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = RADIUS
@@ -66,86 +119,203 @@ static func create(new_id: int, new_kind: String, at: Vector3, facing: float) ->
 	return h
 
 
-## `targets`: player id -> feet position, living players only. `out` collects ["strike", player] and ["throw", from, velocity].
+## Fewer people, weaker ones: tuned for three.
+func suit(party: int) -> void:
+	var share := float(hp) / full
+	full = roundi(spec.hp * [0.75, 0.75, 0.9, 1.0, 1.1, 1.2, 1.3][clampi(party, 0, 6)])
+	hp = ceili(full * share)
+	might = [0.8, 0.8, 0.9, 1.0, 1.0, 1.05, 1.1][clampi(party, 0, 6)]
+
+
+func attacking() -> bool:
+	return state in [State.WINDUP, State.STRIKE, State.CROUCH, State.LEAP, State.SECOND]
+
+
+## `targets`: id -> feet position, living players and decoys only. `out` collects what the room has to carry out:
+## ["strike", id, damage, push], ["throw", from, velocity, damage], ["ring", at], ["horn", at].
 func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
+	_now = now
 	timer = maxf(timer - Config.DT, 0.0)
-	throw_cooldown = maxf(throw_cooldown - Config.DT, 0.0)
+	var pace := 0.45 if chill > 0 else 1.0
+	chill = maxi(chill - 1, 0)
+	throw_cooldown = maxf(throw_cooldown - Config.DT * pace, 0.0)
+	_lunge_cooldown = maxf(_lunge_cooldown - Config.DT * pace, 0.0)
+	_dodge_cooldown = maxf(_dodge_cooldown - Config.DT, 0.0)
+	_steady = maxf(_steady - Config.DT, 0.0)
+	_poise = maxf(_poise - 18.0 * Config.DT, 0.0)
 	var target: Variant = targets.get(target_id)
 	if (now + id) % 12 == 0 and state != State.DOWN:
 		_look_for(targets)
 		target = targets.get(target_id)
+	if target != null:
+		if _was != Vector3.INF:
+			_drift = _drift.lerp(((target - _was) / Config.DT).limit_length(32.0), 0.12)
+		_was = target
+	else:
+		_was = Vector3.INF
+		_drift = Vector3.ZERO
 
 	var walk := Vector3.ZERO
 	match state:
 		State.STILL:
 			var back := _flat(home - global_position)
 			if target != null:
-				_enter(State.AWAKE if awake or kind == "warden" else State.STALK)
+				_rouse()
+			elif last_known != Vector3.INF:
+				_enter(State.SEARCH, SEARCH_TIME)
 			elif back.length() > 0.8 and not observed:
-				walk = _steer(back) * spec.stalk
+				walk = _go(home, spec.stalk)
 				_face(walk, 6.0)
 			elif not observed:
 				_face(Vector3(sin(home_yaw), 0, cos(home_yaw)), 2.0)
+		State.SEARCH:
+			# Goes to where it last knew someone to be, then stands and turns its head. Unwoken, it still can't be seen moving.
+			var there := _flat(last_known - global_position) if last_known != Vector3.INF else Vector3.ZERO
+			if target != null:
+				_rouse()
+			elif timer == 0.0 or last_known == Vector3.INF or home.distance_to(last_known) > LEASH:
+				last_known = Vector3.INF
+				_enter(State.STILL)
+			elif observed and _shy():
+				_halt()
+			elif there.length() > 2.0:
+				walk = _go(last_known, (spec.chase if awake else spec.stalk) * 0.7)
+				_face(walk, 6.0)
+				timer = maxf(timer, 4.0)
+			else:
+				yaw += sin(now * 0.03 + id) * 1.4 * Config.DT
 		State.STALK:
 			if target == null:
-				_enter(State.STILL)
+				_enter(State.SEARCH, SEARCH_TIME)
 			elif not observed:
 				walk = _approach(target)
 			if observed:
-				velocity.x = 0.0
-				velocity.z = 0.0
+				_halt()
 		State.AWAKE:
 			if target == null:
-				_enter(State.STILL)
+				_enter(State.SEARCH, SEARCH_TIME)
 			else:
 				var gap := _flat(target - global_position).length()
-				if kind == "warden" and throw_cooldown == 0.0 and gap > THROW_MIN and _sees(target):
-					_enter(State.THROW, THROW_TIME)
+				if kind == "warden":
+					walk = _command(target, gap)
+				elif aimed_at and _dodge_cooldown == 0.0 and gap > 6.0:
+					var aside := _flat(target - global_position).normalized().cross(Vector3.UP) * (1.0 if _rng.randf() < 0.5 else -1.0)
+					_dodge = aside * 7.0
+					_dodge_cooldown = _rng.randf_range(2.2, 4.0)
+					_enter(State.DODGE, DODGE_TIME)
 				else:
 					walk = _approach(target)
-		State.WINDUP:
-			if target != null and timer > WINDUP_TIME * 0.4:
+		State.DODGE:
+			walk = _dodge
+			if target != null:
+				_face(target - global_position, 9.0)
+			if timer == 0.0:
+				_enter(State.AWAKE)
+		State.WINDUP, State.SECOND:
+			var whole := WINDUP_TIME if state == State.WINDUP else SECOND_TIME
+			if target != null and timer > whole * 0.4:
 				_face(target - global_position, 6.0)  # commits for the last part, so sidestepping works
 			if timer == 0.0:
-				_enter(State.STRIKE, STRIKE_TIME)
+				var first := state == State.WINDUP
 				for pid: int in targets:
 					if _in_reach(targets[pid]):
-						out.append(["strike", pid])
+						out.append(["strike", pid, roundi(spec.damage * might * (1.0 if first else 0.7)), _ahead() * (4.0 if first else 6.0)])
+				_twice = first and awake and kind == "sentinel" and target != null and _flat(target - global_position).length() < spec.reach * 1.6
+				_enter(State.STRIKE, STRIKE_TIME)
 		State.STRIKE:
 			if timer == 0.0:
-				_enter(State.RECOVER, RECOVER_TIME)
+				if _twice:
+					_twice = false
+					_enter(State.SECOND, SECOND_TIME)
+				else:
+					_enter(State.RECOVER, RECOVER_TIME)
+		State.CROUCH:
+			if observed and _shy():
+				_enter(State.STALK)  # you turned round in time
+			elif target == null:
+				_enter(State.SEARCH, SEARCH_TIME)
+			else:
+				if timer > CROUCH_TIME * 0.35:
+					_face(target - global_position, 8.0)
+				if timer == 0.0:
+					_hit_in_leap = false
+					velocity = _ahead() * LEAP_SPEED  # at once: from the far end of its range it would otherwise fall short
+					_enter(State.LEAP, LEAP_TIME)
+		State.LEAP:
+			walk = _ahead() * LEAP_SPEED
+			if not _hit_in_leap:
+				for pid: int in targets:
+					if _flat(targets[pid] - global_position).length() < 1.5 and absf(targets[pid].y - global_position.y) < 1.6:
+						_hit_in_leap = true
+						out.append(["strike", pid, roundi(spec.damage * might * 0.85), _ahead() * 7.0 + Vector3.UP * 2.0])
+			if timer == 0.0:
+				_lunge_cooldown = _rng.randf_range(4.0, 7.0)
+				_enter(State.RECOVER, RECOVER_TIME * 1.2)
 		State.RECOVER:
 			if timer == 0.0:
-				_enter(State.AWAKE if awake or kind == "warden" else State.STALK)
+				_rouse()
 		State.THROW:
 			if target != null and timer > THROW_RELEASE:
-				_face(target - global_position, 7.0)
-			var before := timer + Config.DT
-			if before > THROW_RELEASE and timer <= THROW_RELEASE and target != null:
-				var from := global_position + Vector3(0, 1.9, 0) + Vector3(sin(yaw), 0, cos(yaw)) * 0.7
-				out.append(["throw", from, (target + Vector3.UP * 1.0 - from).normalized() * 26.0])
+				_face(target + _drift * 0.4 - global_position, 7.0)
+			if _passed(THROW_RELEASE) and target != null:
+				_cast_lance(target, 0.0, 1.0, out)
 			if timer == 0.0:
 				throw_cooldown = 2.6
 				_enter(State.AWAKE)
+		State.FAN:
+			if target != null and timer > FAN_RELEASE:
+				_face(target - global_position, 6.0)
+			if _passed(FAN_RELEASE) and target != null:
+				for k: float in [-0.21, 0.0, 0.21]:
+					_cast_lance(target, k, 0.65, out)
+			if timer == 0.0:
+				throw_cooldown = 3.4
+				_enter(State.AWAKE)
+		State.SLAM:
+			if _passed(SLAM_RELEASE):
+				out.append(["ring", global_position])
+			if timer == 0.0:
+				throw_cooldown = 2.2
+				_enter(State.AWAKE)
+		State.HORN:
+			if _passed(HORN_RELEASE):
+				out.append(["horn", global_position])
+			if timer == 0.0:
+				_enter(State.AWAKE)
+		State.WAKE:
+			if target != null:
+				_face(target - global_position, 2.5)
+			if timer == 0.0:
+				_enter(State.AWAKE)
+		State.STAGGER, State.FLOORED:
+			if timer == 0.0:
+				_steady = 1.6
+				_rouse()
 		State.DOWN:
 			if timer == 0.0 and not observed:
-				hp = spec.hp
+				hp = full
 				awake = false
+				_called = false
+				last_known = Vector3.INF
 				global_position = home
 				yaw = home_yaw
 				target_id = -1
 				_enter(State.STILL)
 
-	velocity.x = move_toward(velocity.x, walk.x, 30.0 * Config.DT)
-	velocity.z = move_toward(velocity.z, walk.z, 30.0 * Config.DT)
+	walk *= pace
+	_shove = _shove.move_toward(Vector3.ZERO, 26.0 * Config.DT)
+	var grip := 70.0 if state in [State.LEAP, State.DODGE] else 30.0
+	velocity.x = move_toward(velocity.x, walk.x + _shove.x, grip * Config.DT)
+	velocity.z = move_toward(velocity.z, walk.z + _shove.z, grip * Config.DT)
 	velocity.y = maxf(velocity.y - PlayerMotor.GRAVITY * Config.DT, -30.0)
 	if state != State.STILL or walk != Vector3.ZERO or not is_on_floor():
 		move_and_slide()
-	if walk != Vector3.ZERO:
+	if walk != Vector3.ZERO and not state in [State.LEAP, State.DODGE]:
 		var moved := Vector2(get_real_velocity().x, get_real_velocity().z).length()
 		_stuck = _stuck + Config.DT if moved < walk.length() * 0.25 else maxf(_stuck - Config.DT, 0.0)
 		if _stuck > 0.5:
 			_stuck = 0.0
+			_path_at = -1000
 			_detour = 1.1 if (now / 60 + id) % 2 == 0 else -1.1
 	_detour = move_toward(_detour, 0.0, 0.7 * Config.DT)
 	if global_position.y < -20.0:
@@ -155,27 +325,97 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 		history.pop_front()
 
 
+var _twice := false
+
+
+## True in the one tick in which the timer goes past `left`.
+func _passed(left: float) -> bool:
+	return timer + Config.DT > left and timer <= left
+
+
+func _shy() -> bool:
+	return not awake and kind != "warden"
+
+
+func _rouse() -> void:
+	_enter(State.AWAKE if awake or kind == "warden" else State.STALK)
+
+
+func _halt() -> void:
+	velocity.x = 0.0
+	velocity.z = 0.0
+
+
+func _ahead() -> Vector3:
+	return Vector3(sin(yaw), 0, cos(yaw))
+
+
+## What a warden does next: call the others, break the ground under whoever comes close, or throw.
+func _command(target: Vector3, gap: float) -> Vector3:
+	if not _called:
+		_called = true
+		_enter(State.HORN, HORN_TIME)
+		return Vector3.ZERO
+	if throw_cooldown == 0.0:
+		if gap < SLAM_NEAR and absf(target.y - global_position.y) < 2.0:
+			_enter(State.SLAM, SLAM_TIME)
+			return Vector3.ZERO
+		if gap > THROW_MIN and _sees(target):
+			if gap < 24.0 and _rng.randf() < 0.4:
+				_enter(State.FAN, FAN_TIME)
+			else:
+				_enter(State.THROW, THROW_TIME)
+			return Vector3.ZERO
+	return _approach(target)
+
+
+## Aims at where someone will be, not at where they are.
+func _cast_lance(target: Vector3, aside: float, share: float, out: Array[Array]) -> void:
+	var from := global_position + Vector3(0, 1.9, 0) + _ahead() * 0.7
+	var goal := target + Vector3.UP
+	var flight := from.distance_to(goal) / LANCE_SPEED
+	goal += _drift * flight * 0.75
+	out.append(["throw", from, (goal - from).normalized().rotated(Vector3.UP, aside) * LANCE_SPEED, roundi(spec.damage * might * share)])
+
+
 ## Returns true when this hit brings it down.
-func damage(amount: int, by: int) -> bool:
+func damage(amount: int, by: int, push := Vector3.ZERO, poise := 0.0) -> bool:
 	if state == State.DOWN:
 		return false
 	hp = maxi(hp - amount, 0)
-	target_id = by
+	if by >= 0:
+		target_id = by
 	if hp == 0:
 		target_id = -1
 		_enter(State.DOWN, DOWN_TIME)
 		return true
-	if hp <= spec.wake_at:
+	_shove += _flat(push) * (0.5 if kind == "warden" else 1.0)
+	if hp <= spec.wake_at * full / spec.hp:
 		wake()
-	elif state == State.STILL:
+	elif state in [State.STILL, State.SEARCH]:
 		_enter(State.STALK if kind == "sentinel" else State.AWAKE)
+	if _steady == 0.0 and state != State.FLOORED:
+		_poise += poise
+		if _poise >= spec.poise * 1.6:
+			_poise = 0.0
+			_enter(State.FLOORED, FLOORED_TIME)
+		elif _poise >= spec.poise and state != State.STAGGER:
+			_enter(State.STAGGER, STAGGER_TIME)
 	return false
 
 
 func wake() -> void:
-	awake = true
-	if state == State.STILL or state == State.STALK:
+	if not awake and state in [State.STILL, State.STALK, State.SEARCH, State.CROUCH]:
+		_enter(State.WAKE, WAKE_TIME)
+	elif state in [State.STILL, State.STALK, State.SEARCH]:
 		_enter(State.AWAKE)
+	awake = true
+
+
+## A shot somewhere near. The ones standing about go to see.
+func hear(at: Vector3) -> void:
+	if state == State.STILL and target_id < 0 and global_position.distance_to(at) < 38.0:
+		last_known = at
 
 
 func position_at(ticks_ago: float) -> Vector3:
@@ -188,13 +428,65 @@ func position_at(ticks_ago: float) -> Vector3:
 func _approach(target: Vector3) -> Vector3:
 	var to := _flat(target - global_position)
 	_face(to, 9.0)
-	if to.length() < spec.reach * 0.85 and absf(target.y - global_position.y) < 1.6:
+	var pack: int = pressing.get(target_id, 0)
+	var level := absf(target.y - global_position.y) < 1.6
+	if to.length() < spec.reach * 0.85 and level:
+		if pack >= PACK:
+			return Vector3.ZERO
+		pressing[target_id] = pack + 1
 		_enter(State.WINDUP, WINDUP_TIME)
 		return Vector3.ZERO
-	return _steer(to) * (spec.chase if state == State.AWAKE else spec.stalk)
+	if kind == "sentinel" and _lunge_cooldown == 0.0 and pack < PACK and level and to.length() > LUNGE_FROM and to.length() < LUNGE_TO and _sees(target):
+		var turned: bool = not views.has(target_id) or Vector3(-sin(views[target_id]), 0, -cos(views[target_id])).dot(to.normalized()) > 0.1
+		if awake or turned:  # an unwoken one only leaps at a turned back
+			pressing[target_id] = pack + 1
+			_enter(State.CROUCH, CROUCH_TIME)
+			return Vector3.ZERO
+	if pack >= PACK and to.length() < 6.0:
+		return to.normalized().rotated(Vector3.UP, 1.45 if id % 2 == 0 else -1.45) * spec.chase * 0.6
+	var goal := target
+	if kind == "sentinel" and to.length() > 7.0 and views.has(target_id):
+		# Each takes its own side: the first keeps the eyes busy, the others go round behind, wider the more of them there are.
+		var place: int = maxi((hunting.get(target_id, []) as Array).find(id), 0)
+		var side := (1.0 if place % 2 == 0 else -1.0) * (0.35 + 0.45 * floorf((place + 1) * 0.5))
+		var behind := Vector3(sin(views[target_id]), 0, cos(views[target_id])).rotated(Vector3.UP, side)
+		goal += behind * minf(to.length() * (0.25 if place == 0 else 0.6), 11.0)
+	return _go(goal, spec.chase if state == State.AWAKE else spec.stalk)
 
 
-## Straight at the goal, bent around whatever a short whisker touches.
+## Straight there when nothing is in the way, otherwise along the map of the valley.
+func _go(to: Vector3, speed: float) -> Vector3:
+	var flat := _flat(to - global_position)
+	if flat.length() < 0.3:
+		return Vector3.ZERO
+	if way == null or not way.ready or _open(to):
+		return _steer(flat) * speed
+	if _now - _path_at > 45 or _path_to.distance_to(to) > 4.0:
+		_path_at = _now + (id % 7)
+		_path_to = to
+		_path = way.between(global_position, to)
+	while _path.size() > 1 and _flat(_path[0] - global_position).length() < 1.3:
+		_path.remove_at(0)
+	if _path.is_empty():
+		return _steer(flat) * speed
+	# Cut corners as far as the eye can follow the ground.
+	var next := _path[0]
+	for i in range(mini(_path.size() - 1, 5), 0, -1):
+		if _open(_path[i]):
+			next = _path[i]
+			break
+	return _steer(_flat(next - global_position)) * speed
+
+
+func _open(to: Vector3) -> bool:
+	var from := global_position + Vector3.UP * 0.7
+	var goal := to + Vector3.UP * 0.7
+	if from.distance_to(goal) > 16.0:
+		goal = from + (goal - from).normalized() * 16.0
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, goal, Config.LAYER_WORLD)).is_empty()
+
+
+## Bends the way around whatever a short whisker touches.
 func _steer(to: Vector3) -> Vector3:
 	var dir := to.normalized().rotated(Vector3.UP, _detour)
 	var from := global_position + Vector3.UP * 0.7
@@ -210,23 +502,34 @@ func _steer(to: Vector3) -> Vector3:
 func _look_for(targets: Dictionary) -> void:
 	var current: Variant = targets.get(target_id)
 	if current != null:
-		_seen_at = 0 if _sees(current) else _seen_at + 12
+		_seen_at += 12
+		if _sees(current):
+			_seen_at = 0
+			last_known = current
+			known[target_id] = [current, _now, global_position]
 		if _seen_at < 420 and global_position.distance_to(home) < LEASH and global_position.distance_to(current) < LEASH:
 			return
 		target_id = -1
 	var best: float = spec.sight if not awake else LEASH
 	for pid: int in targets:
-		var distance: float = global_position.distance_to(targets[pid])
+		var distance: float = global_position.distance_to(targets[pid]) / float(shows.get(pid, 1.0))
 		if distance < best and home.distance_to(targets[pid]) < LEASH and _sees(targets[pid]):
 			target_id = pid
 			best = distance
 			_seen_at = 0
+	if target_id >= 0 or not state in [State.STILL, State.SEARCH]:
+		return
+	# What one of them sees, those near it know.
+	for pid: int in known:
+		var word: Array = known[pid]
+		if _now - word[1] < 40 and _now >= word[1] and global_position.distance_to(word[2]) < CALL and home.distance_to(word[0]) < LEASH:
+			last_known = word[0]
 
 
 func _in_reach(feet: Vector3) -> bool:
 	var to := _flat(feet - global_position)
 	return to.length() < spec.reach and absf(feet.y - global_position.y) < 1.6 and _sees(feet) \
-		and (to.length() < 0.6 or to.normalized().dot(Vector3(sin(yaw), 0, cos(yaw))) > 0.35)
+		and (to.length() < 0.6 or to.normalized().dot(_ahead()) > 0.35)
 
 
 func _enter(next: State, seconds := 0.0) -> void:
@@ -236,7 +539,7 @@ func _enter(next: State, seconds := 0.0) -> void:
 
 func _face(to: Vector3, rate: float) -> void:
 	if _flat(to).length_squared() > 0.001:
-		yaw = rotate_toward(yaw, atan2(to.x, to.z), rate * Config.DT)
+		yaw = rotate_toward(yaw, atan2(to.x, to.z), rate * (0.5 if chill > 0 else 1.0) * Config.DT)
 
 
 func _sees(feet: Vector3) -> bool:

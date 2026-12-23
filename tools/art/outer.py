@@ -97,6 +97,8 @@ def build(path):
     # keep the canyon and the fjord mouth open
     c = np.array([(162, -158, 0), (196, -176, 0), (238, -186, 0), (290, -230, 0), (330, -300, 0)], float)
     f = f * (W.dist_poly(px, pz, c)[0] > 16)
+    # inside the reach of play the game grows real trees (game/scripts/world/wilds.gd); these spikes are only for the horizon
+    f = f * (np.hypot(px, pz) > 790)
     idx = np.where(r.uniform(0, 1, len(px)) < f * .30)[0][:800]
     tp, tn, tc = [], [], []
     for i in idx:

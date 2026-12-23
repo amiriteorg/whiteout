@@ -35,6 +35,9 @@ for n in kit.KIT:
     step(n, lambda: kit.build(n, mp(n)))
 for n in st.STRUCTURES:
     step(n, lambda: st.build(n, mp(n)))
+cp = importlib.import_module("camp")
+for n in cp.CAMP:
+    step(n, lambda: cp.build(n, mp(n)))
 an = importlib.import_module("ancient")
 for n in an.BUILD:
     step(n, lambda: an.build(n, mp(n)))

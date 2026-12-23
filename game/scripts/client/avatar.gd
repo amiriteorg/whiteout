@@ -6,11 +6,25 @@ extends Node3D
 signal footstep(foot_position: Vector3, running: bool)
 
 const LOOPS := ["idle", "idle_look", "walk", "run", "sprint", "walk_back", "strafe_l", "strafe_r", "fall", "slide", "glide", "aim_idle", "talk",
-	"talk_b", "sit", "downed", "revive", "dead"]
-const STATES := ["loco", "jump", "double_jump", "fall", "slide", "glide", "dash", "downed", "roll", "windup", "strike", "throw", "talk", "sit", "dead",
-	"revive", "victory", "land_hard"]
+	"talk_b", "sit", "downed", "revive", "dead", "ride", "ride_fast", "hang", "cast_hold", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready",
+	"shield_up", "staff_charge", "lantern", "glide_l", "glide_r", "glide_dive", "glide_flare", "stalk", "chase", "search", "listen"]
+const STATES := ["loco", "idle", "idle_look", "jump", "double_jump", "fall", "slide", "glide", "dash", "downed", "roll", "windup", "strike", "throw", "talk", "sit", "dead",
+	"revive", "victory", "land_hard", "ride", "ride_fast", "cast_hold", "mount", "mantle", "slam", "stagger", "knockdown", "crouch", "lunge", "cut_b", "fan", "ground_slam", "horn", "sidestep", "stalk",
+	"chase", "search", "listen", "wake", "cut_a", "get_up", "sidestep_l", "sidestep_r"]
+## What the arms hold ready, by weapon, and what they do once. All of it runs through one blend each, whichever clip is picked.
+const HOLDS := ["aim_idle", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready", "shield_up", "bow_draw", "staff_charge", "lantern"]
+const ACTS := ["fire", "reload", "interact", "cast", "veil", "bow_loose", "crossbow_fire", "crossbow_reload", "staff_bolt", "staff_orb", "axe_a", "axe_b", "axe_c", "shield_hit",
+	"shield_parry", "slam", "call", "plant"]
+const QUICK := ["fire", "bow_loose", "crossbow_fire", "staff_bolt", "axe_a", "axe_b", "axe_c", "shield_hit", "shield_parry"]
 const UPPER := ["spine", "chest", "neck", "head", "shoulder_l", "shoulder_r", "upper_arm_l", "upper_arm_r", "lower_arm_l", "lower_arm_r", "hand_l", "hand_r",
 	"hand_socket_r"]
+const INSTEAD := {"jump": "fall", "double_jump": "fall", "glide": "fall", "ride": "sit", "ride_fast": "ride", "cast_hold": "aim_idle", "cast": "interact",
+	"veil": "interact", "mount": "jump", "mantle": "double_jump", "slam": "cast", "stagger": "hit", "knockdown": "downed", "crouch": "windup", "lunge": "strike", "cut_b": "strike",
+	"fan": "throw", "ground_slam": "windup", "horn": "throw", "sidestep": "strafe_l", "bow_aim": "aim_idle", "crossbow_aim": "aim_idle", "staff_aim": "aim_idle",
+	"axe_ready": "aim_idle", "shield_up": "aim_idle", "bow_draw": "bow_aim", "staff_charge": "staff_aim", "lantern": "aim_idle", "bow_loose": "fire", "crossbow_fire": "fire",
+	"crossbow_reload": "reload", "staff_bolt": "fire", "staff_orb": "cast", "axe_a": "interact", "axe_b": "interact", "axe_c": "interact", "shield_hit": "hit", "shield_parry": "hit",
+	"call": "interact", "plant": "interact", "glide_l": "glide", "glide_r": "glide", "glide_dive": "glide", "glide_flare": "glide",
+	"stalk": "walk", "chase": "run", "search": "idle_look", "listen": "idle", "wake": "idle", "cut_a": "strike", "get_up": "idle", "sidestep_l": "strafe_l", "sidestep_r": "strafe_r"}
 const RIG := "res://assets/models/characters/%s.glb"
 
 static var _material: Material
@@ -23,7 +37,10 @@ var skeleton: Skeleton3D
 var has := {}
 var tree: AnimationTree
 var wings: Node3D
-var weapons: Array[Node3D] = []
+var weapons := {}  # id in Weapon.KINDS -> [node in the right hand, node on the left or null]
+var _hands: Array[BoneAttachment3D] = []
+var _held := -1
+var _holding := ""
 var muzzle := Vector3.ZERO
 var state := ""
 var frozen := false
@@ -41,6 +58,14 @@ var _squash_speed := 0.0
 var _hold := 0.0  # seconds the current one-shot state still owns the body
 var _wing_scale := 0.0
 var _stride := 0.0
+var footing: Footing
+var steed: Node3D  # what carries this person; has a bone `seat`
+var _seat: Array = []  # [skeleton, bone] of the steed
+var _hips := -1
+var _lamp: Node3D  # the lantern at the hip, made the first time it is lit
+var _flame: OmniLight3D
+var _swing := Vector2.ZERO
+var _swing_speed := Vector2.ZERO
 
 
 static func create(name_: String, armed: bool) -> Avatar:
@@ -68,13 +93,19 @@ func _build(armed: bool) -> void:
 	var pose := AimPose.new()
 	pose.avatar = self
 	skeleton.add_child(pose)
+	footing = Footing.attach(skeleton, self, 1.0)
+	_hips = skeleton.find_bone("hips")
 	if armed:
 		_attach_gear()
 
 
 func _clip(clip: String) -> AnimationNodeAnimation:
 	var node := AnimationNodeAnimation.new()
-	node.animation = clip if has.has(clip) else ("fall" if clip in ["jump", "double_jump", "glide"] and has.has("fall") else "idle")
+	if clip == "glide" and has.has("hang"):
+		clip = "hang"
+	while not has.has(clip):
+		clip = INSTEAD.get(clip, "idle")
+	node.animation = clip
 	return node
 
 
@@ -109,23 +140,26 @@ func _build_tree(player: AnimationPlayer) -> void:
 	aim.filter_enabled = true
 	for path in filter:
 		aim.set_filter_path(path, true)
-	graph.add_node("aim_clip", _clip("aim_idle"))
+	graph.add_node("gait", AnimationNodeTimeScale.new())
+	graph.connect_node("gait", 0, "state")
+	_pick(graph, "hold", HOLDS, 0.12)
 	graph.add_node("aim", aim)
-	graph.connect_node("aim", 0, "state")
-	graph.connect_node("aim", 1, "aim_clip")
+	graph.connect_node("aim", 0, "gait")
+	graph.connect_node("aim", 1, "hold")
+	_pick(graph, "acts", ACTS, 0.0)
+	graph.add_node("hit_clip", _clip("hit"))
 	var last := "aim"
-	for shot: String in ["fire", "reload", "interact", "hit"]:
+	for pair: Array in [["act", "acts"], ["hit", "hit_clip"]]:
 		var one := AnimationNodeOneShot.new()
-		one.fadein_time = 0.04 if shot in ["fire", "hit"] else 0.12
-		one.fadeout_time = 0.1 if shot in ["fire", "hit"] else 0.2
+		one.fadein_time = 0.05
+		one.fadeout_time = 0.14
 		one.filter_enabled = true
 		for path in filter:
 			one.set_filter_path(path, true)
-		graph.add_node(shot + "_clip", _clip(shot))
-		graph.add_node(shot, one)
-		graph.connect_node(shot, 0, last)
-		graph.connect_node(shot, 1, shot + "_clip")
-		last = shot
+		graph.add_node(pair[0], one)
+		graph.connect_node(pair[0], 0, last)
+		graph.connect_node(pair[0], 1, pair[1])
+		last = pair[0]
 	graph.connect_node("output", 0, last)
 
 	tree = AnimationTree.new()
@@ -133,6 +167,18 @@ func _build_tree(player: AnimationPlayer) -> void:
 	_model.add_child(tree)
 	tree.anim_player = tree.get_path_to(player)
 	tree.active = true
+
+
+func _pick(graph: AnimationNodeBlendTree, name_: String, clips: Array, fade: float) -> void:
+	var pick := AnimationNodeTransition.new()
+	pick.xfade_time = fade
+	pick.input_count = clips.size()
+	graph.add_node(name_, pick)
+	for i in clips.size():
+		pick.set_input_name(i, clips[i])
+		pick.set_input_reset(i, not clips[i].ends_with("_aim"))
+		graph.add_node("%s_%s" % [name_, clips[i]], _clip(clips[i]))
+		graph.connect_node(name_, i, "%s_%s" % [name_, clips[i]])
 
 
 func _upper_tracks(player: AnimationPlayer) -> Array[NodePath]:
@@ -147,18 +193,11 @@ func _upper_tracks(player: AnimationPlayer) -> Array[NodePath]:
 
 
 func _attach_gear() -> void:
-	var hand := BoneAttachment3D.new()
-	skeleton.add_child(hand)
-	hand.bone_name = "hand_socket_r"
-	for kind: Dictionary in Weapon.KINDS:
-		var path: String = RIG % kind.model
-		if not ResourceLoader.exists(path):
-			continue
-		var gun: Node3D = (load(path) as PackedScene).instantiate()
-		hand.add_child(gun)
-		weapons.append(gun)
-		for mesh: MeshInstance3D in gun.find_children("*", "MeshInstance3D", true, false):
-			mesh.material_override = _material
+	for bone: String in ["hand_socket_r", "hand_socket_l"]:
+		var hand := BoneAttachment3D.new()
+		skeleton.add_child(hand)
+		hand.bone_name = bone if skeleton.find_bone(bone) >= 0 else "hand_l"
+		_hands.append(hand)
 	if ResourceLoader.exists(RIG % "wings"):
 		var back := BoneAttachment3D.new()
 		skeleton.add_child(back)
@@ -173,7 +212,36 @@ func _attach_gear() -> void:
 			_wing_anim.get_animation("glide").loop_mode = Animation.LOOP_LINEAR
 
 
-## `m` keys: vel, facing, grounded, sliding, flying, windrun, dash, aiming, downed, pitch, slot, reload.
+## Puts weapon `id` in the hands. Each is made the first time it is needed.
+func _take(id: int) -> void:
+	if not weapons.has(id):
+		var kind: Dictionary = Weapon.KINDS[id]
+		weapons[id] = [_tool(kind.model, 1 if kind.how == "draw" and kind.get("shaft") == "arrow" else 0), _tool(kind.off, 1) if kind.has("off") else null]
+	for other: int in weapons:
+		for part: Variant in weapons[other]:
+			if part != null:
+				part.visible = other == id
+	_held = id
+
+
+func _tool(model: String, side: int) -> Node3D:
+	var path := RIG % model
+	if not ResourceLoader.exists(path):
+		return null
+	var node: Node3D = (load(path) as PackedScene).instantiate()
+	_hands[side].add_child(node)
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = _material
+	return node
+
+
+## Motion facts for somebody who only stands or walks.
+static func motion(vel: Vector3, facing: float) -> Dictionary:
+	return {"vel": vel, "facing": facing, "grounded": true, "sliding": false, "flying": false, "windrun": false, "dash": false, "aiming": false,
+		"downed": false, "pitch": 0.0, "weapon": 0, "drawn": 0.0, "guard": false, "turn": 0.0, "reload": false, "mount": 0, "thread": false}
+
+
+## `m` keys: see `motion`.
 func drive(delta: float, m: Dictionary) -> void:
 	pitch = lerpf(pitch, m.pitch, 1.0 - exp(-18.0 * delta))
 	rotation.y = m.facing
@@ -193,6 +261,10 @@ func drive(delta: float, m: Dictionary) -> void:
 	var next := "loco"
 	if m.downed:
 		next = "downed"
+	elif m.mount != 0:
+		next = "ride_fast" if speed > 9.0 else "ride"
+	elif m.thread and speed < 0.6:
+		next = "cast_hold"
 	elif m.flying:
 		next = "glide"
 	elif m.dash:
@@ -200,12 +272,21 @@ func drive(delta: float, m: Dictionary) -> void:
 	elif m.sliding:
 		next = "slide"
 	elif not m.grounded:
-		next = state if state in ["jump", "double_jump"] and _hold > 0.0 else "fall"
-	elif _hold > 0.0 and state in ["roll", "land_hard"]:
+		next = state if state in ["jump", "double_jump", "mantle", "slam"] and _hold > 0.0 else "fall"
+	elif _hold > 0.0 and state in ["roll", "land_hard", "slam", "mantle", "lunge", "sidestep"]:
 		next = state
 	play_state(next)
 
-	_aim_weight = move_toward(_aim_weight, 1.0 if m.aiming and not m.sliding and not m.downed else 0.0, delta * 8.0)
+	var kind: Dictionary = Weapon.KINDS[m.weapon]
+	var hold: String = {"draw": "staff_aim" if kind.get("shaft") == "frost" else "bow_aim", "bolt": "crossbow_aim", "melee": "axe_ready"}.get(kind.how, "aim_idle")
+	if m.guard:
+		hold = "shield_up"
+	elif m.drawn > 0.02 and has.has("bow_draw"):
+		hold = "bow_draw" if hold == "bow_aim" else "staff_charge"
+	if hold != _holding:
+		_holding = hold
+		tree.set("parameters/hold/transition_request", hold)
+	_aim_weight = move_toward(_aim_weight, 1.0 if (m.aiming or m.guard or m.drawn > 0.02) and not m.sliding and not m.downed else 0.0, delta * 8.0)
 	tree.set("parameters/aim/blend_amount", _aim_weight)
 
 	# Lean: into acceleration on the ground, into the turn in the air.
@@ -214,14 +295,18 @@ func drive(delta: float, m: Dictionary) -> void:
 	var push := (flat - _last_velocity) / maxf(delta, 0.001)
 	_last_velocity = flat
 	var forward_push := push.dot(Vector3(sin(m.facing), 0, cos(m.facing)))
-	var bank_goal := clampf(turn * speed * (0.045 if m.flying else 0.012), -0.95 if m.flying else -0.22, 0.95 if m.flying else 0.22)
+	# In the air the wing's own turn decides, so the body never twitches with the hand on the controls.
+	var bank_goal := clampf(m.turn * speed * 0.05, -1.05, 1.05) if m.flying else clampf(turn * speed * 0.012, -0.22, 0.22)
 	var tilt_goal := clampf(forward_push * 0.006, -0.16, 0.16) + (0.10 if m.windrun else 0.0)
 	if m.flying:
 		tilt_goal = clampf(-atan2(velocity.y, maxf(speed, 1.0)) * 0.9, -0.7, 1.1)
-	_bank = lerpf(_bank, bank_goal, 1.0 - exp(-7.0 * delta))
+	_bank = lerpf(_bank, bank_goal, 1.0 - exp((-5.0 if m.flying else -7.0) * delta))
 	_tilt = lerpf(_tilt, tilt_goal, 1.0 - exp(-8.0 * delta))
 	_pivot.rotation = Vector3(_tilt, 0, -_bank)
-	_pivot.position.y = 0.0
+	_pivot.position = Vector3.ZERO
+	footing.weight = 1.0 if next in ["loco", "cast_hold", "talk", "revive"] and visible else 0.0
+	if m.mount != 0 and steed != null:
+		_sit()
 
 	# A small spring on height gives landings and jumps weight without touching the clips.
 	_squash_speed += (-_squash * 260.0 - _squash_speed * 20.0) * delta
@@ -229,14 +314,119 @@ func drive(delta: float, m: Dictionary) -> void:
 	_pivot.scale = Vector3(1.0 - _squash * 0.5, 1.0 + _squash, 1.0 - _squash * 0.5)
 
 	if wings != null:
-		_wing_scale = move_toward(_wing_scale, 1.0 if m.flying else 0.0, delta * 5.0)
+		_wing_scale = move_toward(_wing_scale, 1.0 if m.flying and m.mount == 0 else 0.0, delta * 5.0)
 		wings.visible = _wing_scale > 0.01
 		wings.scale = Vector3.ONE * maxf(_wing_scale, 0.01)
-		if m.flying and not _wing_anim.is_playing():
+		if m.flying and m.mount == 0 and not _wing_anim.is_playing():
 			_wing_anim.play("glide", 0.15)
-	for i in weapons.size():
-		weapons[i].visible = i == m.slot and not m.downed
-	_steps(delta, speed, m.grounded and not m.sliding and not m.dash)
+	if not _hands.is_empty():
+		if m.weapon != _held:
+			_take(m.weapon)
+		for hand in _hands:
+			hand.visible = not m.downed
+	_steps(delta, speed, m.grounded and not m.sliding and not m.dash and m.mount == 0)
+
+
+## The lantern hangs from the belt and swings with every step; its light is what the night is seen by.
+func lantern(delta: float, on: bool, dark: float) -> void:
+	if _lamp == null:
+		if not on:
+			return
+		var belt := BoneAttachment3D.new()
+		skeleton.add_child(belt)
+		belt.bone_name = "hips"
+		_lamp = Node3D.new()
+		belt.add_child(_lamp)
+		_lamp.top_level = true
+		if ResourceLoader.exists(RIG % "lantern"):
+			var model: Node3D = (load(RIG % "lantern") as PackedScene).instantiate()
+			for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+				mesh.material_override = _material
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_lamp.add_child(model)
+		else:
+			_lamp.add_child(_plain_lantern())
+		_flame = OmniLight3D.new()
+		_flame.light_color = Color(1.0, 0.60, 0.27)
+		_flame.omni_range = 13.0
+		_flame.omni_attenuation = 1.15
+		_flame.light_specular = 0.0
+		_flame.light_energy = 0.0
+		_flame.distance_fade_enabled = true
+		_flame.distance_fade_begin = 80.0
+		_flame.distance_fade_length = 20.0
+		add_child(_flame)
+	_lamp.visible = on
+	_flame.visible = on
+	if not on:
+		_flame.light_energy = 0.0
+		return
+	var beside := global_basis.orthonormalized() * Vector3(0.30, 0, 0.06)
+	var hips := skeleton.global_transform * skeleton.get_bone_global_pose(_hips).origin
+	_swing_speed += (-_swing * 60.0 - _swing_speed * 2.6 - Vector2(_last_velocity.x, _last_velocity.z) * 0.8 + Vector2(sin(_stride * 7.0), 0) * _loco.length() * 1.2) * delta
+	_swing = (_swing + _swing_speed * delta).limit_length(0.7)
+	_lamp.global_transform = Transform3D(Basis.from_euler(Vector3(_swing.y, rotation.y, -_swing.x)), hips + beside + Vector3.UP * 0.02)
+	_flame.global_position = hips + beside * 2.2 + Vector3.UP * 0.35
+	var t := Time.get_ticks_msec() * 0.001 + float(get_instance_id() % 97)
+	_flame.light_energy = lerpf(_flame.light_energy, lerpf(0.10, 0.62, dark) * (1.0 + 0.05 * sin(t * 9.0) + 0.04 * sin(t * 23.0)), 1.0 - exp(-6.0 * delta))
+
+
+## Four panes in an iron frame, for as long as there is no better one.
+func _plain_lantern() -> Node3D:
+	var out := Node3D.new()
+	for part: Array in [[0.045, 0.055, 0.13, -0.145, Color(1.0, 0.72, 0.36, 0.0)], [0.02, 0.07, 0.05, -0.055, Color(0.03, 0.035, 0.045)], [0.07, 0.065, 0.02, -0.22, Color(0.03, 0.035, 0.045)]]:
+		var node := MeshInstance3D.new()
+		var tin := CylinderMesh.new()
+		tin.top_radius = part[0]
+		tin.bottom_radius = part[1]
+		tin.height = part[2]
+		tin.radial_segments = 6
+		tin.rings = 0
+		var tool := SurfaceTool.new()
+		tool.create_from(tin, 0)
+		var arrays := tool.commit_to_arrays()
+		var colours := PackedColorArray()
+		colours.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		colours.fill(part[4])
+		arrays[Mesh.ARRAY_COLOR] = colours
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		node.mesh = mesh
+		node.material_override = _material
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.position.y = part[3]
+		out.add_child(node)
+	return out
+
+
+func mouth() -> Vector3:
+	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("head")).origin + global_basis.orthonormalized() * Vector3(0, 0.05, 0.16)
+
+
+## For whoever is told what to do frame by frame: a Still One has no controls to read, only what the host says it is doing.
+func pose(delta: float, facing: float, clip: String, pace := 1.0, planted := true) -> void:
+	rotation.y = facing
+	_pivot.rotation = _pivot.rotation.lerp(Vector3.ZERO, 1.0 - exp(-8.0 * delta))
+	tree.set("parameters/gait/scale", pace)
+	tree.set("parameters/aim/blend_amount", 0.0)
+	footing.weight = 1.0 if planted and visible else 0.0
+	play_state(clip)
+
+
+## Puts the hips where the saddle is, turned the way the animal's back is turned.
+func _sit() -> void:
+	if _seat.is_empty() or _seat[0] == null or not steed.is_ancestor_of(_seat[0]):
+		_seat = [null, -1]
+		for s: Skeleton3D in steed.find_children("*", "Skeleton3D", true, false):
+			_seat = [s, s.find_bone("seat")]
+	var at := steed.global_transform.translated_local(Vector3.UP * 1.6)
+	if _seat[0] != null and _seat[1] >= 0:
+		at = (_seat[0] as Skeleton3D).global_transform * (_seat[0] as Skeleton3D).get_bone_global_pose(_seat[1])
+	# The bone's own axes are whatever the exporter made them; only its position and the animal's attitude count.
+	var turn := steed.global_transform.basis.orthonormalized()
+	_pivot.global_transform = Transform3D(turn, _pivot.global_position)
+	var hips := _pivot.global_transform.affine_inverse() * (skeleton.global_transform * skeleton.get_bone_global_pose(_hips)).origin
+	_pivot.global_position = at.origin - turn * hips
 
 
 func play_state(next: String, hold := 0.0) -> void:
@@ -248,7 +438,24 @@ func play_state(next: String, hold := 0.0) -> void:
 
 
 func shot(which: String) -> void:
+	if which != "hit":
+		tree.set("parameters/acts/transition_request", which)
+		which = "act"
 	tree.set("parameters/%s/request" % which, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
+## What the arms do when weapon `id` goes off; `step` is which swing of a chain, `power` how far it was drawn.
+func attack(id: int, step := 0, power := 1.0) -> void:
+	var kind: Dictionary = Weapon.KINDS[id]
+	match kind.how:
+		"draw":
+			shot("bow_loose" if kind.shaft == "arrow" else ("staff_orb" if power > 0.5 else "staff_bolt"))
+		"bolt":
+			shot("crossbow_fire")
+		"melee":
+			shot(["axe_a", "axe_b", "axe_c"][step])
+		_:
+			shot("fire")
 
 
 func effect(fx: int) -> void:
@@ -258,9 +465,18 @@ func effect(fx: int) -> void:
 	if fx & PlayerMotor.FX_AIR_JUMP:
 		play_state("double_jump", 0.45)
 		_squash_speed = 2.6
+	for second: bool in [false, true]:
+		if fx & (PlayerMotor.FX_SPELL_B if second else PlayerMotor.FX_SPELL_A):
+			var spell := Kit.spell_id(Kit.by_model(character), second)
+			if spell == "thunder" and has.has("slam"):
+				play_state("slam", 0.7)
+			elif spell != "frostline":
+				shot({"veil": "veil", "wolf": "call", "lens": "plant"}.get(spell, "cast"))
+	if fx & PlayerMotor.FX_LEDGE and has.has("mantle"):
+		play_state("mantle", 0.5)
 	if fx & PlayerMotor.FX_LAND:
 		_squash_speed = -1.7
-	if fx & PlayerMotor.FX_LAND_HARD:
+	if fx & PlayerMotor.FX_LAND_HARD and steed == null:
 		_squash_speed = -3.4
 		play_state("roll" if _loco.length() > 3.0 else "land_hard", 0.5)
 	if fx & PlayerMotor.FX_WINGS and _wing_anim != null and _wing_anim.has_animation("unfold"):
@@ -272,11 +488,15 @@ func effect(fx: int) -> void:
 
 
 func muzzle_position() -> Vector3:
-	for gun in weapons:
-		if gun.visible:
-			var node := gun.find_child("Muzzle", true, false) as Node3D
-			return node.global_position if node != null else gun.global_position
+	if weapons.has(_held) and weapons[_held][0] != null:
+		var gun: Node3D = weapons[_held][0]
+		var node := gun.find_child("Muzzle", true, false) as Node3D
+		return node.global_position if node != null else gun.global_position
 	return global_position + Vector3.UP * 1.2
+
+
+func hand_position() -> Vector3:
+	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("hand_r")).origin
 
 
 ## Holds the current pose exactly, the way a statue does.
@@ -306,7 +526,7 @@ class AimPose:
 
 	func _process_modification_with_delta(_delta: float) -> void:
 		var s := get_skeleton()
-		if s == null or avatar == null or avatar.state in ["downed", "dead", "glide", "roll", "double_jump"]:
+		if s == null or avatar == null or avatar.state in ["downed", "dead", "glide", "roll", "double_jump", "sit"]:
 			return
 		var w := avatar._aim_weight
 		for part: Array in [["spine", 0.30 * w], ["chest", 0.45 * w], ["head", 0.2 * w + 0.35 * (1.0 - w)]]:

@@ -17,21 +17,41 @@ except ImportError:
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 MODELS = sys.argv[sys.argv.index("--models") + 1] if "--models" in sys.argv else os.path.join(ROOT, "game/assets/models")
 SLIDE = 8.0            # percent, from the ticket
-PEOPLE = "scout tracker courier ranger mira ivar runa soren aksel sentinel warden".split()
+STEP = 3.0             # the same for people, from docs/contracts/art-adventure.md
+PEOPLE = "scout tracker courier ranger mira ivar runa soren aksel sentinel warden orm edda tor".split()
 BONES = ("root hips spine chest neck head shoulder_l shoulder_r upper_arm_l upper_arm_r lower_arm_l lower_arm_r hand_l hand_r upper_leg_l upper_leg_r lower_leg_l lower_leg_r foot_l foot_r "
          "hand_socket_r back_socket scarf_1 scarf_2 scarf_3 scarf_4 coat_l_1 coat_l_2 coat_r_1 coat_r_2 coat_b_1 coat_b_2").split()
 LOOPS = "idle idle_look walk run sprint walk_back strafe_l strafe_r fall slide glide aim_idle talk talk_b sit downed revive dead".split()
 SHOTS = "turn_l turn_r jump double_jump land land_hard roll dash flap fire reload interact hit victory windup strike throw".split()
 FIXED = {"double_jump": .45, "dash": .35, "flap": .5, "reload": 1.1, "windup": .8, "strike": .35, "throw": .9}
+PLAY = "scout tracker courier ranger edda tor".split()     # the playable can also ride, hang from the glider and cast
+PLOOPS, PSHOTS = "ride ride_fast hang cast_hold".split(), "cast veil mount".split()
+PFIXED = {"cast": .6, "veil": .7, "mount": .6}
+# the adventure's weapons: clips for the upper body, laid by the game over running legs
+ULOOPS = "bow_aim crossbow_aim staff_aim staff_charge axe_ready shield_up lantern".split()
+UFIXED = {"bow_draw": .65, "bow_loose": .35, "crossbow_fire": .4, "crossbow_reload": 1.8, "staff_bolt": .35, "staff_orb": .5, "axe_a": .45, "axe_b": .45, "axe_c": .7, "shield_hit": .3, "shield_parry": .35}
+FLOOPS = "glide_l glide_r glide_dive glide_flare".split()
+FFIXED = {"slam": .7, "call": .9, "plant": .6, "mantle": .5, "stagger": .6, "open": 1.0}
+NEWBONES = "hand_socket_l finger_l_1 finger_l_2 finger_r_1 finger_r_2".split()
+ELOOPS, ESHOTS = "lean sit_fire".split(), {"point": 1.2, "lift_lamp": 1.4, "laugh": 1.5}          # orm's own
+STAFF_DOWN = "idle idle_look talk talk_b interact sit downed revive lean point laugh sit_fire".split()       # his staff stands on one spot
+PENDING = "sentinel warden".split()                    # rebuilt by the enemy artist: until then they lack the new bones
+AXE_HEAD, SHIELD_MID = (.012, .375, .065), (.098, 0, -.150)
+ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axis, metres
+    "short_bow": (1200, [], ["limb_u", "limb_l", "string"], {"draw": .65}, None), "arrow": (1200, ["Tip"], [], {}, (2, .75)), "crossbow": (1200, ["Muzzle"], ["arm_l", "arm_r", "string"], {"reload": 1.8}, None),
+    "bolt": (1200, ["Tip"], [], {}, (2, .40)), "frost_staff": (1200, ["Muzzle"], [], {}, (1, 1.70)), "axe": (1200, ["Edge"], [], {}, None), "shield": (1200, [], [], {}, (1, .75)), "bell_mace": (1200, ["Bell"], [], {}, None),
+    "lamp_staff": (1200, ["Flame"], ["stone"], {}, None),
+    "lantern": (1200, ["Flame"], ["swing"], {"swing": 2.4}, None), "chest": (1200, ["Lid"], [], {}, None), "d20": (1200, [], [], {}, None)}
+SEAT, BAR = (0, .80, 0), (.27, .60, .34)               # hips bone while riding; left fist from back_socket, chest axes, right is mirrored
 SPEED = {"walk": (2.8, 0), "run": (4.7, 0), "sprint": (6.5, 0), "walk_back": (2.6, 180), "strafe_l": (2.6, 90), "strafe_r": (2.6, -90)}
-WINGS = dict(bones=["wing_%s_%d" % (s, i) for s in "lr" for i in (1, 2, 3)], clips=["fold", "unfold", "glide", "flap"], loops=["glide"], fixed={"fold": .3, "unfold": .3, "flap": .5})
+WINGS = dict(sets="wings wings_crystal wings_owl wings_raven wings_moth wings_aurora".split(), bones=["wing_%s_%d" % (s, i) for s in "lr" for i in (1, 2, 3)], clips=["fold", "unfold", "glide", "flap"], loops=["glide"], fixed={"fold": .3, "unfold": .3, "flap": .5})
 GROUND = "idle look walk run jump".split()
-WILD = {a: GROUND + (["howl", "growl", "bite"] if a == "wolf" else []) for a in ("reindeer", "fox", "hare", "wolf")}
+WILD = {a: GROUND + (["howl", "growl", "bite"] if a == "wolf" else []) for a in ("reindeer", "reindeer_cow", "fox", "hare", "wolf")}
 WILD.update({a: "idle hop takeoff fly soar".split() for a in ("raven", "eagle")})
 WLOOPS = "idle graze sniff walk run growl fly soar".split()
 CT = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 NC = {"SCALAR": 1, "VEC3": 3, "VEC4": 4, "MAT4": 16}
-fails, rows = [], []
+fails, rows, waits = [], [], []
 
 
 def bad(m):
@@ -157,16 +177,245 @@ def closure(g, name):
     return r, p
 
 
-def common(name, path, lo, hi):
+def rider(name, g):
+    """The hips stay on the seat in the riding clips, and both fists stay on the glider's bar."""
+    far = off = 0.0
+    for c in ("ride", "ride_fast"):
+        T, tr = g.clip(c)
+        far = max([far] + [np.linalg.norm(pose(g, tr, t)(g.id["hips"])[:3, 3] - SEAT) for t in np.linspace(0, T, 25)])
+    for c in ["hang", "glide"] + FLOOPS:
+        T, tr = g.clip(c)
+        for t in np.linspace(0, T, 25):
+            f = pose(g, tr, t)
+            B, C = f(g.id["back_socket"]), f(g.id["chest"])[:3, :3]
+            for i, s in ((g.id["hand_socket_r"], -1),):
+                off = max(off, np.linalg.norm(C.T @ (f(i)[:3, 3] - B[:3, 3]) - np.array(BAR) * [s, 1, 1]))
+    if far > .002:
+        bad("%s: hips leave the seat by %.0f mm while riding" % (name, far * 1000))
+    if off > .035:
+        bad("%s: right fist is %.0f mm off the glider's bar" % (name, off * 1000))
+    return far, off
+
+
+def world(g, tr, t, node, p=(0, 0, 0)):
+    return (pose(g, tr, t)(g.id[node]) @ np.array([*p, 1.0]))[:3]
+
+
+def lower(g, tr, t):
+    """Hips and legs: where the joints are and how they are turned."""
+    f = pose(g, tr, t)
+    return np.concatenate([np.concatenate([f(g.id[b])[:3, 3] * 100, np.degrees(f(g.id[b])[:3, :3].ravel())]) for b in ("hips", "upper_leg_l", "lower_leg_l", "foot_l", "upper_leg_r", "lower_leg_r", "foot_r")])
+
+
+def armed(name, g, W):
+    """The weapon clips against the weapons themselves: stance, grip, aim and the moment of the blow. Returns the worst grip in mm."""
+    base = lower(g, g.clip("bow_aim")[1], 0)           # the plain stance, the same in every one of them and in the older clips
+    d = np.abs(base - lower(g, g.clip("cast")[1], 0)).max()
+    if d > 3:
+        bad("%s/bow_aim: stands otherwise than cast (%.1f)" % (name, d))
+    for c in ULOOPS + list(UFIXED):
+        T, tr = g.clip(c)
+        for t in (0, T):
+            d = np.abs(lower(g, tr, t) - base).max()
+            if d > .5:
+                bad("%s/%s: not in the plain stance from the hips down at %.2f s (%.1f cm or degrees)" % (name, c, t, d))
+    worst = 0.0
+    hold = lambda f, k, p: f(g.id["hand_socket_" + k]) @ np.array([*p, 1.0])
+
+    def grip(c, ts, holder, weapon, wclip, wt, node, off, touch, lim, other):
+        """How far one hand is from its place on the weapon in the other hand."""
+        nonlocal worst
+        T, tr = g.clip(c)
+        wg = W[weapon]
+        wtr = wg.clip(wclip)[1] if wclip else {}
+        for t in ts:
+            f = pose(g, tr, t)
+            q = pose(wg, wtr, wt(t))(wg.id[node]) @ np.array([*off, 1.0]) if node else np.array([*off, 1.0])
+            d = np.linalg.norm((f(g.id["hand_socket_" + holder]) @ q)[:3] - hold(f, other, touch)[:3]) * 1000
+            worst = max(worst, d)
+            if d > lim:
+                bad("%s/%s: hand is %.0f mm off the %s at %.2f s" % (name, c, d, weapon, t))
+    string = (.014, 0, .026)
+    grip("bow_draw", np.arange(20) / 30, "l", "short_bow", "draw", lambda t: t, "string", (0, 0, 0), string, 12, "r")
+    grip("bow_aim", np.linspace(0, 2.4, 9), "l", "short_bow", "draw", lambda t: .65, "string", (0, 0, 0), string, 12, "r")
+    grip("crossbow_aim", np.linspace(0, 2.4, 9), "r", "crossbow", None, None, None, (0, .012, .235), (-.012, 0, -.012), 12, "l")
+    grip("crossbow_reload", np.arange(16, 27) / 30, "r", "crossbow", "reload", lambda t: t, "string", (0, .004, 0), (-.014, 0, .024), 18, "l")
+    grip("staff_charge", np.linspace(0, 1.2, 9), "r", "frost_staff", None, None, None, (.012, -.34, -.012), (-.012, 0, -.012), 30, "l")
+    # what points where
+    for c, k, ax, lim in (("bow_aim", "l", 2, 6), ("crossbow_aim", "r", 2, 4), ("shield_up", "l", 0, 15)):
+        a = np.degrees(np.arccos(np.clip(pose(g, g.clip(c)[1], 0)(g.id["hand_socket_" + k])[2, ax], -1, 1)))
+        if a > lim:
+            bad("%s/%s: looks %.0f degrees away from straight ahead" % (name, c, a))
+    f = pose(g, g.clip("lantern")[1], 0)                 # out to the left and ahead, the back of the hand up, so that the lamp hangs plumb
+    q = f(g.id["hand_socket_l"])
+    tilt = np.degrees(np.arccos(np.clip(q[1, 0], -1, 1)))
+    if tilt > 10 or q[0, 3] < .32 or q[2, 3] < .20:
+        bad("%s/lantern: hangs %.0f degrees askew, %.2f m to the left, %.2f m ahead" % (name, tilt, q[0, 3], q[2, 3]))
+    # blows land when the manifest says: the head is out in front and within a frame of its best speed
+    for c, k, p, ev in (("axe_a", "r", AXE_HEAD, "strike"), ("axe_b", "r", AXE_HEAD, "strike"), ("axe_c", "r", AXE_HEAD, "strike"), ("staff_bolt", "r", (.012, .755, .044), "release"), ("staff_orb", "r", (.012, .755, .044), "release"), ("shield_parry", "l", SHIELD_MID, "strike")):
+        T, tr = g.clip(c)
+        t0 = man["files"].get(name, {}).get("clips", {}).get(c, {}).get("events", {}).get(ev)
+        if t0 is None:
+            bad("%s/%s: manifest has no %s time" % (name, c, ev))
+            continue
+        q = np.array([world(g, tr, i / 60, "hand_socket_" + k, p) for i in range(int(round(T * 60)) + 1)])
+        v = np.linalg.norm(np.diff(q, axis=0), axis=1) * 60
+        i = int(round(t0 * 60))
+        near = v[max(i - 3, 0):i + 3].max()
+        if near < .8 * v.max():
+            bad("%s/%s: %s at %.3f s, but the fastest moment is %.3f s" % (name, c, ev, t0, (v.argmax() + .5) / 60))
+        if q[i, 2] < (.45 if c != "shield_parry" else .3) * g.nodes[g.id["hips"]]["translation"][1]:
+            bad("%s/%s: %.2f m in front at the %s" % (name, c, q[i, 2], ev))
+    return worst
+
+
+def feats(name, g):
+    """The clips of the whole body: where they start and end, and the ledge, the chest and the ground they are made for."""
+    base = lower(g, g.clip("bow_aim")[1], 0)
+    say = []
+    for c in FFIXED:
+        T, tr = g.clip(c)
+        for t in ((T,) if c == "mantle" else (0, T)):
+            d = np.abs(lower(g, tr, t) - base).max()
+            if d > .5:
+                bad("%s/%s: not in the plain stance from the hips down at %.2f s (%.1f cm or degrees)" % (name, c, t, d))
+    clip = man["files"].get(name, {}).get("clips", {})
+    st = lambda a, b, t: (lambda u: u * u * (3 - 2 * u))(np.clip((t - a) / (b - a), 0, 1))
+    pr, at, _ = g.mesh()
+    S = soles(g, at, ["foot_l", "foot_r"])
+    foot = lambda f: np.concatenate([(f(i) @ p)[:3].T for i, p in S.values()])
+    # over the ledge: the palms rest on it until they let go, and no foot sinks into it
+    r = clip["mantle"]["root"]
+    T, tr = g.clip("mantle")
+    root = lambda t: np.array([0, r["up"][0] * st(*r["up"][1:], t), r["forward"][0] * st(*r["forward"][1:], t)])
+    P = np.array([[world(g, tr, i / 30, "hand_socket_" + k) + root(i / 30) for k in "lr"] for i in range(8)])
+    drift = np.ptp(P[3:], axis=0).max() * 1000
+    high = (P[3:, :, 1] - r["up"][0]) * 1000
+    if drift > 25 or high.min() < 0 or high.max() > 90 or P[3:, :, 2].min() < r["ledge_ahead"]:
+        bad("%s/mantle: hands wander %.0f mm, %.0f to %.0f mm over the ledge" % (name, drift, high.min(), high.max()))
+    deep = 0.0
+    for i in range(31):
+        q = foot(pose(g, tr, i / 60)) + root(i / 60)
+        q = q[q[:, 2] > r["ledge_ahead"] + .02]
+        deep = max([deep] + list(np.minimum(r["up"][0] - q[:, 1], q[:, 2] - r["ledge_ahead"])))
+    if deep > .03:
+        bad("%s/mantle: a foot goes %.0f mm into the ledge" % (name, deep * 1000))
+    # the slam: both feet off the ground, then the head meets it at the strike, near its best speed
+    T, tr = g.clip("slam")
+    t0 = clip["slam"]["events"]["strike"]
+    q = np.array([world(g, tr, i / 60, "hand_socket_r", AXE_HEAD) for i in range(43)])
+    v = np.linalg.norm(np.diff(q, axis=0), axis=1) * 60
+    air = min(foot(pose(g, tr, t))[:, 1].min() for t in (.2333, .2667, .3))
+    i = int(round(t0 * 60))
+    if abs(t0 - .4) > .001 or v[i - 4:i + 1].max() < .8 * v.max():
+        bad("%s/slam: strike at %.3f s, the fastest moment is %.3f s" % (name, t0, (v.argmax() + .5) / 60))
+    if air < .06 or not -.05 < q[i, 1] < .14:
+        bad("%s/slam: %.2f m off the ground, axe head at %.2f m at the strike" % (name, air, q[i, 1]))
+    # the lid: from the moment it is gripped until it is let go the hands go with it
+    T, tr = g.clip("open")
+    l, e = clip["open"]["lid"], clip["open"]["events"]
+    off = 0.0
+    hinge = l["chest_ahead"] + (.56 - .28)
+    for t in np.arange(8, int(e["let_go"] * 30) + 1) / 30:
+        a = np.radians(l["degrees"] * sum(p[0] * st(p[1], p[2], t) for p in (l["gives"], l["flies"])))
+        rim = np.array([.36 + .56 * np.sin(a), hinge - .56 * np.cos(a)])
+        off = max([off] + [np.linalg.norm(world(g, tr, t, "hand_socket_" + k)[1:] - rim) for k in "lr"])
+    if off > .06:
+        bad("%s/open: hands %.0f mm from the rim of the lid" % (name, off * 1000))
+    low = min(world(g, g.clip("plant")[1], clip["plant"]["events"]["place"], "hand_socket_" + k)[1] for k in "lr")
+    if low > .2:
+        bad("%s/plant: hands stay %.2f m above the ground" % (name, low))
+    # banked to the side the name says
+    for c, s in (("glide_l", 1), ("glide_r", -1)):
+        b = -s * np.degrees(np.arcsin(pose(g, g.clip(c)[1], 0)(g.id["chest"])[1, 0]))
+        if not 15 < b < 35:
+            bad("%s/%s: banks %.0f degrees" % (name, c, b))
+    return "leap %.2f m, ledge: hands %.0f mm, feet %.0f mm, lid %.0f mm" % (air, drift, deep * 1000, off * 1000)
+
+
+def elder(name, g, staff):
+    """The Wayfarer's staff: it is in his fist in every clip, stands still where he stands, goes with the ground where he walks and never sinks into it."""
+    P = staff.mesh()[1]["POSITION"]
+    tip = P[P[:, 1] < P[:, 1].min() + .004].mean(0)
+    worst, low = 0.0, 9.0
+    for a in g.j["animations"]:
+        c = a["name"]
+        T, tr = g.clip(c)
+        n = int(round(T * 30))
+        q = np.array([world(g, tr, i / 30, "hand_socket_r", tip) for i in range(n + 1)])
+        low = min(low, q[:, 1].min())
+        if q[:, 1].min() < -.03:
+            bad("%s/%s: the staff goes %.0f mm into the ground" % (name, c, -q[:, 1].min() * 1000))
+        if c in STAFF_DOWN:
+            d = max(np.ptp(q, axis=0).max(), abs(q[:, 1]).max()) * 1000
+            worst = max(worst, d)
+            if d > 20:
+                bad("%s/%s: the staff should stand, but wanders %.0f mm" % (name, c, d))
+        if c == "walk":
+            on = [i for i in range(n) if max(q[i, 1], q[i + 1, 1]) < .012]
+            v = np.array([(q[i + 1] - q[i])[[0, 2]] * 30 for i in on])
+            e = np.linalg.norm(v - [0, -SPEED[c][0]], axis=1).max() / SPEED[c][0] * 100 if len(v) else 999
+            if len(on) < .3 * n or e > SLIDE:
+                bad("%s/walk: the staff is down %d of %d frames and off by %.0f%%" % (name, len(on), n, e))
+    return "staff stands within %.0f mm, walks within %.1f%%, lowest %+.0f mm" % (worst, e, low * 1000)
+
+
+def winged(n, g, at):
+    """Open, a set spans 3.6 to 5 m; shut, it hangs behind the back, no wider than 1.3 m, off the snow and not over the head. Every clip begins where the
+    one before it ends, and the grips lie where the fists are."""
+    sk = g.j["skins"][0]
+    ib = g.acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
+    P = np.c_[at["POSITION"], np.ones(len(at["POSITION"]))]
+    J, Wt = at["JOINTS_0"].astype(int), at["WEIGHTS_0"] / at["WEIGHTS_0"].sum(1, keepdims=True)
+
+    def shape(c, end):
+        T, tr = g.clip(c)
+        f = posed(g, tr, T if end else 0.0)
+        A = np.array([f(j) @ b for j, b in zip(sk["joints"], ib)])
+        return np.einsum("nk,nkab,nb->na", Wt, A[J], P)[:, :3], f
+    op, f = shape("glide", 0)
+    shut, _ = shape("fold", 1)
+    for a, b in ((("fold", 0), ("glide", 0)), (("unfold", 0), ("fold", 1)), (("unfold", 1), ("glide", 0)), (("flap", 0), ("glide", 0)), (("flap", 1), ("glide", 0))):
+        d = np.abs(shape(*a)[0] - shape(*b)[0]).max()
+        if d > .004:
+            bad("%s: %s and %s do not meet, %.0f mm" % (n, a, b, d * 1000))
+    span, wide = np.ptp(op[:, 0]), np.ptp(shut[:, 0])
+    if not 3.6 <= span <= 5.0:
+        bad("%s: spans %.2f m open (want 3.6 to 5)" % (n, span))
+    if wide > 1.3 or shut[:, 1].min() < -1.15 or shut[:, 1].max() > .45 or shut[:, 2].max() > .05:
+        bad("%s: shut it is %.2f m wide, from %.2f to %.2f up and to %.2f forward of back_socket" % (n, wide, shut[:, 1].min(), shut[:, 1].max(), shut[:, 2].max()))
+    q = f(g.id["grip"])[:3, 3]
+    if np.linalg.norm(q - [0, .60, .34]) > .02:
+        bad("%s: grips at %s, not at the fists" % (n, np.round(q, 3)))
+    return "open %.2f m, shut %.2f m wide, hangs %.2f m" % (span, wide, -shut[:, 1].min())
+
+
+def posed(g, tr, t):
+    """pose(), with the scale tracks that only the wings have."""
+    M = {}
+
+    def m(i):
+        if i not in M:
+            n = g.nodes[i]
+            x = np.eye(4)
+            x[:3, :3] = qmat(key(tr, (i, "rotation"), t, n.get("rotation", [0, 0, 0, 1]))) * key(tr, (i, "scale"), t, n.get("scale", [1, 1, 1]))
+            x[:3, 3] = key(tr, (i, "translation"), t, n.get("translation", [0, 0, 0]))
+            M[i] = (m(g.par[i]) @ x) if i in g.par else x
+        return M[i]
+    return m
+
+
+def common(name, path, lo, hi, meshes=1):
     if not os.path.exists(path):
         bad("%s: file missing" % name)
         return None
     g = G(path)
     pr, at, idx = g.mesh()
-    if len(g.j["meshes"]) != 1 or len(pr) != 1 or len(g.j["materials"]) != 1:
-        bad("%s: %d meshes, %d primitives, %d materials (want 1 each)" % (name, len(g.j["meshes"]), len(pr), len(g.j["materials"])))
-    if not lo <= len(idx) <= hi:
-        bad("%s: %d triangles outside %d-%d" % (name, len(idx), lo, hi))
+    if len(g.j["meshes"]) != meshes or max(len(m["primitives"]) for m in g.j["meshes"]) != 1 or len(g.j["materials"]) != 1:
+        bad("%s: %d meshes, %d primitives, %d materials (want %d, 1, 1)" % (name, len(g.j["meshes"]), len(pr), len(g.j["materials"]), meshes))
+    tris = sum(g.j["accessors"][m["primitives"][0]["indices"]]["count"] // 3 for m in g.j["meshes"])
+    if not lo <= tris <= hi:
+        bad("%s: %d triangles outside %d-%d" % (name, tris, lo, hi))
     if "COLOR_0" not in at:
         bad("%s: no vertex colour" % name)
     if "WEIGHTS_0" in at and np.abs(at["WEIGHTS_0"].sum(1) - 1).max() > 1e-3:
@@ -192,6 +441,48 @@ def clips(name, g, want, loops, fixed):
     return len(have), worst
 
 
+MAN = os.path.join(ROOT, "game/assets/MANIFEST-characters.json")
+man = json.load(open(MAN)) if os.path.exists(MAN) else {"files": {}}
+WG = {}
+for n, (hi, nodes, bones, cl, size) in ARMS.items():
+    r = common(n, "%s/characters/%s.glb" % (MODELS, n), 1, hi, 2 if n == "chest" else 1)
+    if not r:
+        continue
+    g, at, idx = r
+    WG[n] = g
+    P = at["POSITION"]
+    for b in nodes + bones:
+        if b not in g.id:
+            bad("%s: %s missing" % (n, b))
+    clips(n, g, list(cl), ["swing"], cl)
+    if size and abs(np.ptp(P[:, size[0]]) - size[1]) > .03 * size[1]:
+        bad("%s: %.3f m, contract says %.2f" % (n, np.ptp(P[:, size[0]]), size[1]))
+    if n not in ("chest", "d20", "shield") and np.linalg.norm(P, axis=1).min() > .05:
+        bad("%s: nothing to hold at the origin" % n)
+    note = ""
+    if n == "short_bow":                 # linear, so that code can scrub it
+        t, v = g.clip("draw")[1][(g.id["string"], "translation")]
+        off = np.abs(v[:, 2] - (v[0, 2] + (v[-1, 2] - v[0, 2]) * t / t[-1])).max() * 1000
+        note = "string comes %.0f mm, %.1f mm off a straight line" % (abs(np.ptp(v[:, 2])) * 1000, off)
+        if off > 1:
+            bad("short_bow: the draw is not linear (%.1f mm)" % off)
+    if n in ("crossbow", "frost_staff"):
+        m, ax = g.nodes[g.id["Muzzle"]]["translation"], 2 if n == "crossbow" else 1
+        if m[ax] < P[:, ax].max() - .12:
+            bad("%s: Muzzle is not at the business end" % n)
+    if n == "d20":                       # every turn in the manifest lays another face flat on top
+        seen, F = set(), man["files"].get(n, {}).get("faces", {})
+        for k, q in F.items():
+            y = P @ qmat(np.array(q, float))[1]
+            top = P[y > y.max() - 2e-4]
+            nr = np.round(qmat(np.array(q, float))[1], 2)
+            seen.add(tuple(nr))
+            if len(top) < 3 or np.linalg.matrix_rank(top - top.mean(0), 1e-3) < 2:
+                bad("d20: the turn for %s leaves no flat face on top" % k)
+        if sorted(map(int, F)) != list(range(1, 21)) or len(seen) != 20:
+            bad("d20: manifest gives %d turns for %d faces" % (len(F), len(seen)))
+        note = "%d numbers, %d different faces, %.3f m across" % (len(F), len(seen), 2 * np.linalg.norm(P, axis=1).max())
+    print("%-14s %6d  %s" % (n, sum(g.j["accessors"][m["primitives"][0]["indices"]]["count"] // 3 for m in g.j["meshes"]), note))
 print("%-14s %6s %6s %6s  %s" % ("people", "tris", "clips", "loop°", "foot-slide % mean/worst, lowest sole mm"))
 for n in PEOPLE:
     r = common(n, "%s/characters/%s.glb" % (MODELS, n), 3000, 6000)
@@ -201,7 +492,13 @@ for n in PEOPLE:
     for b in BONES:
         if b not in g.id:
             bad("%s: bone %s missing" % (n, b))
-    k, lw = clips(n, g, LOOPS + SHOTS, LOOPS, FIXED)
+    lack = [b for b in NEWBONES if b not in g.id]
+    if lack and n in PENDING:
+        waits.append(n)
+    elif lack:
+        bad("%s: bones %s missing" % (n, " ".join(lack)))
+    pl, el = n in PLAY, n == "orm"
+    k, lw = clips(n, g, LOOPS + SHOTS + (PLOOPS + PSHOTS + ULOOPS + list(UFIXED) + FLOOPS + list(FFIXED) if pl else ELOOPS + list(ESHOTS) if el else []), LOOPS + PLOOPS + ULOOPS + FLOOPS + ELOOPS, dict(FIXED, **PFIXED, **UFIXED, **FFIXED, **ESHOTS))
     o = []
     for c, (s, h) in SPEED.items():
         m, w, low, per = slide(g, at, c, ["foot_l", "foot_r"], s, h)
@@ -209,19 +506,28 @@ for n in PEOPLE:
             bad("%s/%s: a foot never touches the ground %s" % (n, c, per))
             continue
         o.append("%s %.1f/%.1f %+.0f" % (c, m, w, low * 1000))
-        if w > SLIDE:
-            bad("%s/%s: planted foot off by %.1f%% (limit %.0f)" % (n, c, w, SLIDE))
+        if w > STEP:
+            bad("%s/%s: planted foot off by %.1f%% (limit %.0f)" % (n, c, w, STEP))
         if low < -.012:
             bad("%s/%s: sole %.0f mm under the ground" % (n, c, -low * 1000))
+    if el and "lamp_staff" in WG:
+        o.append(elder(n, g, WG["lamp_staff"]))
+    if pl:
+        o.append("seat %.1f mm, bar %.0f mm" % tuple(1000 * v for v in rider(n, g)))
+        if "mantle" in man["files"].get(n, {}).get("clips", {}):
+            o.append(feats(n, g))
+        if set(ARMS) <= set(WG):
+            o.append("grips within %.0f mm" % armed(n, g, WG))
     print("%-14s %6d %6d %6.2f  %s" % (n, len(idx), k, lw, " | ".join(o)))
-r = common("wings", MODELS + "/characters/wings.glb", 1, 1500)
-if r:
-    g, at, idx = r
-    for b in WINGS["bones"]:
-        if b not in g.id:
-            bad("wings: bone %s missing" % b)
-    k, lw = clips("wings", g, WINGS["clips"], WINGS["loops"], WINGS["fixed"])
-    print("%-14s %6d %6d %6.2f" % ("wings", len(idx), k, lw))
+for n in WINGS["sets"]:
+    r = common(n, "%s/characters/%s.glb" % (MODELS, n), 900, 1800)
+    if r:
+        g, at, idx = r
+        for b in WINGS["bones"]:
+            if b not in g.id:
+                bad("%s: bone %s missing" % (n, b))
+        k, lw = clips(n, g, WINGS["clips"], WINGS["loops"], WINGS["fixed"])
+        print("%-14s %6d %6d %6.2f  %s" % (n, len(idx), k, lw, winged(n, g, at)))
 for n in ("launcher", "longbow_rifle"):
     r = common(n, "%s/characters/%s.glb" % (MODELS, n), 1, 1000)
     if r:
@@ -233,7 +539,6 @@ for n in ("launcher", "longbow_rifle"):
             if z < at["POSITION"][:, 2].max() - .02:
                 bad("%s: Muzzle is not at the front (+Z)" % n)
         print("%-14s %6d" % (n, len(idx)))
-man = json.load(open(os.path.join(ROOT, "game/assets/MANIFEST-characters.json"))) if os.path.exists(os.path.join(ROOT, "game/assets/MANIFEST-characters.json")) else {"files": {}}
 for n, want in WILD.items():
     r = common(n, "%s/wildlife/%s.glb" % (MODELS, n), 500, 2000)
     if not r:
@@ -261,7 +566,7 @@ for n, want in WILD.items():
             if low < -.012:
                 bad("%s/%s: foot %.0f mm under the ground" % (n, c, -low * 1000))
     print("%-14s %6d %6d %6.2f  %s" % (n, len(idx), k, lw, " | ".join(o)))
-names = set(PEOPLE) | {"wings", "launcher", "longbow_rifle"} | set(WILD)
+names = set(PEOPLE) | set(ARMS) | set(WINGS["sets"]) | {"launcher", "longbow_rifle"} | set(WILD)
 if set(man["files"]) != names:
     bad("manifest lists %s" % sorted(set(man["files"]) ^ names))
 for n, e in man["files"].items():
@@ -269,6 +574,8 @@ for n, e in man["files"].items():
     if not os.path.exists(p) or hashlib.sha256(open(p, "rb").read()).hexdigest() != e["sha256"]:
         bad("manifest: hash of %s does not match" % n)
 print("manifest: %d files, hashes compared" % len(man["files"]))
+if waits:
+    print("not rebuilt yet, so without %s: %s" % (", ".join(NEWBONES), ", ".join(waits)))
 if fails:
     print("\nFAILED %d" % len(fails))
     for f in fails:

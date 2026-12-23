@@ -11,12 +11,13 @@ const INPUT_EVERY := 2  # ticks: 30 frames per second, two commands each
 const INTERP_TICKS := 7.0  # remote avatars render ~117 ms behind the newest snapshot
 const MAX_REWIND_TICKS := 15  # 250 ms
 
-const MAX_PLAYERS := 4
-const MAX_HP := 100
+const MAX_PLAYERS := 4  # the first sessions; everything is written for up to 6
+const MAX_HP := 100  # of nobody in particular: see Kit
 
 const LAYER_WORLD := 1
 const LAYER_PLAYERS := 2
 const LAYER_NPCS := 4
+const LAYER_LOOSE := 8
 
 # Buttons
 const B_JUMP := 1
@@ -30,7 +31,10 @@ const B_LEFT_SHOULDER := 128
 const B_DASH := 256
 const B_WINGS := 512
 const B_SWAP := 1024
-const B_MASK := 2047
+const B_SPELL_A := 2048  # which spells these are depends on who you are: Kit.PEOPLE
+const B_SPELL_B := 4096
+const B_LANTERN := 8192  # lights it or puts it out
+const B_MASK := 16383
 
 # Player capsule
 const CAPSULE_RADIUS := 0.32
@@ -41,3 +45,4 @@ const PIVOT_HEIGHT := 1.5
 const SHOULDER := 0.45
 const PITCH_MIN := -1.2
 const PITCH_MAX := 1.0
+const THREAD_RANGE := 14.0  # metres an Aurora Thread reaches

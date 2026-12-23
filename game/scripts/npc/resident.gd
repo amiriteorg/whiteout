@@ -1,0 +1,133 @@
+class_name Resident
+extends RefCounted
+## One of the four suspects, living out the night near their post: working, pacing, warming their hands, keeping an eye on you.
+## Everybody grows uneasy when questioned or when shots fall, the guilty no more than the rest: a mannerism must never be evidence.
+
+enum Act { WORK, STROLL, WATCH, TALK, FLINCH, STARE, SIT }
+
+const SPEED := 1.5
+const TETHER := 4.0
+
+var key := ""  # spot key, npc_*
+var post := Vector3.ZERO
+var post_yaw := 0.0
+var pos := Vector3.ZERO
+var yaw := 0.0
+var act := Act.WORK
+var timer := 0.0
+var goal := Vector3.ZERO
+var nerves := 0.0
+var talk_with := -1
+var speed := 0.0
+var _rng: RandomNumberGenerator
+
+
+func _init(spot: String, at: Array, rng: RandomNumberGenerator) -> void:
+	key = spot
+	post = Vector3(at[0], at[1], at[2])
+	post_yaw = at[3]
+	pos = post
+	yaw = post_yaw
+	_rng = rng
+	timer = rng.randf_range(2.0, 9.0)
+
+
+func addressed(player: int) -> void:
+	talk_with = player
+	act = Act.TALK
+	timer = 12.0
+	nerves = minf(nerves + 0.12, 1.0)
+
+
+func think(s: Senses) -> void:
+	timer -= Senses.STEP
+	nerves = maxf(nerves - Senses.STEP * 0.004, 0.0)
+	speed = 0.0
+	var near := s.nearest_player(pos)
+	for n in s.noise:
+		if n.distance_to(pos) < 45.0 and act != Act.FLINCH:
+			act = Act.FLINCH
+			timer = 2.5 + nerves * 3.0
+			nerves = minf(nerves + 0.2, 1.0)
+	for h in s.hunters:
+		if h.pos.distance_to(pos) < 24.0 and act != Act.FLINCH:
+			act = Act.STARE
+			timer = 2.0
+			_turn(h.pos - pos, 5.0)
+			return
+	match act:
+		Act.TALK:
+			for p in s.players:
+				if p.id == talk_with:
+					_turn(p.pos - pos, 4.0)
+					if p.pos.distance_to(pos) > 6.0:
+						timer = minf(timer, 1.0)
+			if timer <= 0.0:
+				_next(near)
+		Act.STROLL:
+			# Someone is coming: go back and receive them.
+			if not near.is_empty() and near.pos.distance_to(post) < 18.0:
+				goal = post
+			if goal == Vector3.INF:
+				_choose(s)
+				return
+			var to := goal - pos
+			to.y = 0.0
+			if to.length() < 0.25:
+				_next(near)
+				return
+			_turn(to, 5.0)
+			speed = SPEED * (1.4 if goal == post else 1.0)
+			var next := s.ground(pos + to.limit_length(speed * Senses.STEP), 1.0, 3.0)
+			if next == Vector3.INF or absf(next.y - pos.y) > 0.4:
+				goal = post
+				if next == Vector3.INF:
+					pos = post
+				return
+			pos = next
+		Act.WATCH:
+			if near.is_empty() or near.pos.distance_to(pos) > 20.0:
+				_next(near)
+			else:
+				_turn(near.pos - pos, 2.5)
+		_:
+			if act == Act.WORK and pos.distance_to(post) < 0.5:
+				yaw = rotate_toward(yaw, post_yaw, 1.5 * Senses.STEP)
+			if not near.is_empty() and near.pos.distance_to(pos) < 11.0 and act != Act.FLINCH:
+				act = Act.WATCH
+			elif timer <= 0.0:
+				_next(near)
+
+
+func _next(near: Dictionary) -> void:
+	timer = _rng.randf_range(5.0, 14.0)
+	if not near.is_empty() and near.pos.distance_to(pos) < 18.0:
+		act = Act.WATCH if pos.distance_to(post) < 0.6 else Act.STROLL
+		goal = post
+		return
+	var restless := 0.35 + 0.4 * nerves
+	if pos.distance_to(post) > 0.6:
+		act = Act.STROLL
+		goal = post
+	elif _rng.randf() < restless:
+		act = Act.STROLL
+		goal = Vector3.INF  # picked by _choose, which needs to see the ground
+	else:
+		act = Act.WORK
+
+
+## A place to pace to: on the same floor, nothing in between.
+func _choose(s: Senses) -> void:
+	for i in 6:
+		var a := _rng.randf() * TAU
+		var there := s.ground(post + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(1.8, TETHER), 1.0, 2.5)
+		if there != Vector3.INF and absf(there.y - post.y) < 0.35 and not s.blocked(post + Vector3.UP * 0.8, there + Vector3.UP * 0.8):
+			goal = there
+			return
+	act = Act.WORK
+	goal = post
+
+
+func _turn(to: Vector3, rate: float) -> void:
+	if Vector2(to.x, to.z).length_squared() > 0.01:
+		yaw = rotate_toward(yaw, atan2(to.x, to.z), rate * Senses.STEP)

@@ -44,10 +44,51 @@ common/physics_jitter_fix=0.0
 
 [rendering]
 
+limits/opengl/max_lights_per_object=12
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/directional_shadow/size=2048
-lights_and_shadows/directional_shadow/size.mobile=1024
+lights_and_shadows/directional_shadow/size.mobile=2048
+lights_and_shadows/directional_shadow/size.web=1024
 anti_aliasing/quality/msaa_3d=1
 anti_aliasing/quality/msaa_3d.web=0
+
+[shader_globals]
+
+air_colour={
+"type": "vec4",
+"value": Vector4(0.8, 0.73, 0.87, 0.8)
+}
+air_sun={
+"type": "vec4",
+"value": Vector4(1, 0.8, 0.72, 0.6)
+}
+air_range={
+"type": "vec4",
+"value": Vector4(35, 1500, 0, 6)
+}
+air_wind={
+"type": "vec4",
+"value": Vector4(0, 0, 0.4, 0.2)
+}
+squall={
+"type": "vec4",
+"value": Vector4(1, 0, -99999, 0)
+}
+to_sun_dark={
+"type": "vec4",
+"value": Vector4(-0.80661, 0.40674, -0.42888, 0)
+}
+brush={
+"type": "sampler2D",
+"value": "res://assets/textures/brush.png"
+}
+hero={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 1)
+}
+snow_detail={
+"type": "sampler2D",
+"value": "res://assets/textures/snow_detail.png"
+}

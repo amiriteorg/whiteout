@@ -24,7 +24,7 @@ GLOVE = lin("#54413C")
 
 def flip(b):
     """Left bone name to right."""
-    return b[:-2] + "_r" if b.endswith("_l") else b.replace("coat_l_", "coat_r_")
+    return b[:-2] + "_r" if b.endswith("_l") else b.replace("coat_l_", "coat_r_").replace("finger_l_", "finger_r_")
 
 
 # ------------------------------------------------------------------ weights
@@ -112,7 +112,7 @@ RINGS = [(-.02, .10, .34, .02), (.045, .185, .405, -.10), (.17, .265, .415, -.20
 
 
 def head(S, rig, skin=SKIN, blush=BLUSH, brow=INK, eye=lin("#33262B"), H=.235, ear=.42, earup=14, wide=1.0, brow_t=1.0, frown=0.0, mouth=0.0, jaw=1.0,
-         old=False, white=True, freckles=False, neck_r=.047, neckcol=None, lids=0.0):
+         old=False, white=True, freckles=False, neck_r=.047, neckcol=None, lids=0.0, brow_y=0.0):
     """Builds the head around the head joint; returns (Cast of the skull, to-model function)."""
     o = rig.J["head"] + np.array([0, -.022, .012])
     h = Sculpt()
@@ -145,22 +145,24 @@ def head(S, rig, skin=SKIN, blush=BLUSH, brow=INK, eye=lin("#33262B"), H=.235, e
     h.add_f([b + 1, b + 3, b + 4], mix(skin, blush, .75))
     for s in (1, -1):
         m = lambda q: [(s * x * H, y * H) for x, y in (q if s > 0 else q[::-1])]
-        # cheek
-        patch(h, c0, m([(.17, .33), (.27, .30), (.285, .40), (.20, .42)]), mix(skin, blush, .62), lift=.0012)
-        # eye: lash wedge, white, iris
-        ey = .500 - lids * .01
-        patch(h, c0, m([(.085, ey + .000), (.110, ey - .040), (.185, ey - .046), (.232, ey - .004), (.215, ey + .046), (.120, ey + .040)]), lin("#E9DAD2") if white else dk(skin, .3), lift=.0014)
-        patch(h, c0, m([(.118, ey + .028), (.125, ey - .038), (.182, ey - .042), (.192, ey + .030)]), eye, lift=.0024)
-        patch(h, c0, m([(.140, ey + .022), (.142, ey + .004), (.158, ey + .004), (.158, ey + .022)]), lin("#D9C9C4"), lift=.0030)
-        patch(h, c0, m([(.072, ey + .012), (.118, ey + .030 - lids * .02), (.215, ey + .034 - lids * .02), (.262, ey + .022), (.220, ey + .070), (.112, ey + .062)]), dk(brow, .1), lift=.0030)
+        # cheek: a breath of colour, high enough above the skin not to sink into the next facet
+        patch(h, c0, m([(.175, .335), (.255, .315), (.265, .385), (.200, .405)]), mix(skin, blush, .24), lift=.0030)
+        # eye: a calm, half-lidded almond; the iris fills it and the upper lid lies on it
+        ey = .497 - lids * .01
+        patch(h, c0, m([(.088, ey - .004), (.112, ey - .030), (.182, ey - .034), (.228, ey - .002), (.205, ey + .030), (.122, ey + .028)]), lin("#CFBFB6") if white else dk(skin, .3), lift=.0016)
+        patch(h, c0, m([(.122, ey + .030), (.126, ey - .031), (.184, ey - .033), (.190, ey + .030)]), eye, lift=.0026)
+        patch(h, c0, m([(.140, ey + .014), (.142, ey - .001), (.156, ey - .001), (.156, ey + .014)]), lin("#B9AAA6"), lift=.0032)
+        lash = mix(dk(brow, .1), lin("#3A2C2C"), .6)
+        patch(h, c0, m([(.074, ey + .000), (.120, ey + .016 - lids * .02), (.205, ey + .018 - lids * .02), (.258, ey + .006), (.214, ey + .046), (.114, ey + .044)]), lash, lift=.0036)
         # brow
         f = frown * .03
-        patch(h, c0, m([(.060, .612 - f), (.150, .628), (.255, .602 + f), (.262, .622 + f), (.160, .628 + .034 * brow_t), (.066, .612 - f + .036 * brow_t)]), brow, lift=.0035)
+        by = .588 + brow_y
+        patch(h, c0, m([(.062, by - f), (.150, by + .012), (.255, by - .012 + f), (.262, by + .006 + f), (.160, by + .012 + .032 * brow_t), (.068, by - f + .034 * brow_t)]), brow, lift=.0040)
         if old:
             patch(h, c0, m([(.10, .30), (.115, .30), (.175, .22), (.160, .215)]), dk(skin, .28), lift=.0012)
         if freckles:
             for x, y in ((.12, .37), (.20, .385), (.155, .345)):
-                patch(h, c0, m([(x, y), (x + .012, y - .010), (x + .022, y + .002), (x + .010, y + .012)]), mix(skin, blush, 1.0) * .8, lift=.0022)
+                patch(h, c0, m([(x, y), (x + .012, y - .010), (x + .022, y + .002), (x + .010, y + .012)]), mix(skin, blush, 1.0) * .8, lift=.0040)
         # ear: a long leaf, hollow at the front
         if ear > 0:
             e = ear * H
@@ -268,11 +270,13 @@ def hand(m, rig, s=1.0, col=GLOVE, tips=None, mitt=False, cuff=None):
         m.shell([ring(-.02, -.004, .018, .016, .045, 5), ring(-.055, -.018, .020, .018, .062, 5), ring(-.085, -.028, .012, .012, .056, 5)], dk(col, .06), w, True, True)
         return
     m.shell([ring(.035, 0, .024, .028), ring(-.005, 0, .021, .028), ring(-.035, -.001, .022, .037, .001), ring(-.072, -.005, .020, .038, .001)], col, w, True, True)
-    # fingers: index apart from the other three, relaxed curl
+    # fingers: index apart from the other three, relaxed curl; two hinges close them round a haft
+    k1 = lambda t: nw(("hand_l", 1 - t), ("finger_l_1", t))
+    root_, mid_, tip_ = k1(.5), nw(("finger_l_1", .5), ("finger_l_2", .5)), {"finger_l_2": 1.0}
     for z0, hz, L in ((.0245, .0125, .070), (-.012, .0235, .066)):
         k = L / .07
-        m.shell([ring(-.064, -.005, .0165, hz, z0, 6), ring(-.064 - .030 * k, -.013, .0155, hz * .96, z0 * .97, 6)], col, w, False, tips is not None)
-        m.shell([ring(-.064 - .030 * k, -.013, .0145, hz * .92, z0 * .97, 6), ring(-.064 - .056 * k, -.030, .0125, hz * .84, z0 * .93, 6), ring(-.064 - .068 * k, -.041, .008, hz * .62, z0 * .9, 6)], t, w, False, True)
+        m.shell([ring(-.064, -.005, .0165, hz, z0, 6), ring(-.064 - .030 * k, -.013, .0155, hz * .96, z0 * .97, 6)], col, [root_, mid_], False, tips is not None)
+        m.shell([ring(-.064 - .030 * k, -.013, .0145, hz * .92, z0 * .97, 6), ring(-.064 - .056 * k, -.030, .0125, hz * .84, z0 * .93, 6), ring(-.064 - .068 * k, -.041, .008, hz * .62, z0 * .9, 6)], t, [mid_, tip_, tip_], False, True)
     m.shell([ring(-.018, -.004, .013, .012, .034, 5), ring(-.050, -.016, .012, .012, .051, 5), ring(-.078, -.027, .008, .008, .053, 5)], [col, t], w, True, True)
 
 

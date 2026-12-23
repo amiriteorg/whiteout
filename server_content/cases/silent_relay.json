@@ -109,5 +109,46 @@
     {"id": "quiet", "text": "Walk up to a wild animal without scaring it.", "stat": "befriended", "goal": 1, "title": "Quiet Hands"},
     {"id": "brave", "text": "Bring down five Still Ones.", "stat": "downs", "goal": 5, "title": "The One Who Looked"},
     {"id": "nose", "text": "Be the first to find three pieces of evidence.", "stat": "found", "goal": 3, "title": "Cold Eye"}
+  ],
+  "echoes": {
+    "lake_edge": {"text": "One set of steps goes out onto the ice. It stops. The others were already standing there.",
+      "actors": [
+        {"from": 0.0, "to": 0.62, "start": 0.0, "pace": 1.5, "look": "person"},
+        {"from": 1.0, "to": 0.72, "start": 5.0, "pace": 6.0, "look": "still"},
+        {"from": 0.9, "to": 0.66, "start": 8.0, "pace": 7.0, "look": "still"}
+      ]},
+    "woods": {"text": "A man and a dog, slowly. The dog is limping. They keep away from the lake.",
+      "actors": [
+        {"from": 0.0, "to": 1.0, "start": 0.0, "pace": 1.0, "look": "person"},
+        {"from": 0.03, "to": 1.0, "start": 0.6, "pace": 1.0, "look": "dog"}
+      ]},
+    "relay": {"text": "Someone comes out to look at the lake, and goes back in without hurrying.",
+      "actors": [
+        {"from": 0.0, "to": 0.8, "start": 0.0, "pace": 1.3, "look": "person", "back": 4.0}
+      ]},
+    "sanctuary": {"text": "Long before the station. They walked up here in a line and stood still on purpose.",
+      "actors": [
+        {"from": 0.0, "to": 0.95, "start": 0.0, "pace": 1.0, "look": "still"},
+        {"from": 0.0, "to": 0.8, "start": 2.0, "pace": 1.0, "look": "still"},
+        {"from": 0.0, "to": 0.65, "start": 4.0, "pace": 1.0, "look": "still"}
+      ]}
+  },
+  "secrets": [
+    {"title": "A chair on the ice", "text": "Somebody carried a kitchen chair out here and set it facing the water. The snow on the seat is thinner than the snow around it."},
+    {"title": "Seven knots", "text": "A cord with seven knots, tied round a root. The old people counted the Still Ones every winter. There used to be six."},
+    {"title": "The bell without a tongue", "text": "They took the clapper out themselves. Scratched inside the rim: they turn toward it."},
+    {"title": "A child's sledge", "text": "The runners are still waxed. Beside it, two mittens, laid flat, palms down, as if to keep the snow in place."},
+    {"title": "Warm stones", "text": "No snow stays on these. Put your hand on one and you can feel something very large breathe, once, and then not again while you wait."},
+    {"title": "A row of candles", "text": "Eleven stubs, burnt to the same height. The twelfth is new, and there is a match beside it."}
+  ],
+  "wilds": [
+    {"title": "The last cairn", "text": "Each traveller adds a stone. Somebody has been taking them away again, one a day, and laying them in a line toward the lake."},
+    {"title": "Supper for two", "text": "Two bowls, two spoons, a pot still hanging. One bowl has been scraped clean. The other has frozen full, with the spoon standing in it."},
+    {"title": "Tally marks", "text": "Cut into the crate: groups of five, forty nights of them. The last group has four strokes and then a long scratch down to the bottom board."},
+    {"title": "The ranger's rule", "text": "Painted on the lid in red: IF YOU COUNT THEM, COUNT OUT LOUD. IF YOU GET A DIFFERENT NUMBER, DO NOT COUNT AGAIN."},
+    {"title": "Songs for the owl", "text": "A page of music with no words, only where to breathe. In the margin: she comes for the third verse, if you mean it."},
+    {"title": "Under the stones", "text": "The ground inside the ring is bare and dry. If you stand in the middle the wind stops, and you notice how long you had been hearing it."},
+    {"title": "Unsent", "text": "The house is warm and I have everything I need. I put a light in the window every night so that they'll know which way I'm facing."},
+    {"title": "Boots by the door", "text": "Four pairs, smallest to largest, toes to the wall. The snow on the step has no prints in it at all."}
   ]
 }

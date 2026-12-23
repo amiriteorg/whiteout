@@ -154,6 +154,36 @@ func _ribbon(node: Node3D, from: Vector3, to: Vector3, width: float) -> void:
 	node.global_transform = Transform3D(Basis(side * width, axis, side.cross(axis).normalized()), (from + to) * 0.5)
 
 
+## The path of a blade: a crescent that opens and is gone in a sixth of a second.
+func slash(at: Vector3, yaw: float, which: int) -> void:
+	var node := MeshInstance3D.new()
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 14:
+		var a0 := lerpf(-1.15, 1.15, i / 14.0)
+		var a1 := lerpf(-1.15, 1.15, (i + 1) / 14.0)
+		var w0 := 0.34 * sin(i / 14.0 * PI)
+		var w1 := 0.34 * sin((i + 1) / 14.0 * PI)
+		for v: Array in [[a0, 1.7], [a1, 1.7], [a0, 1.7 - w0], [a1, 1.7], [a1, 1.7 - w1], [a0, 1.7 - w0]]:
+			tool.set_uv(Vector2(0.5, 0.5))
+			tool.add_vertex(Vector3(sin(v[0]) * v[1], 0, -cos(v[0]) * v[1]))
+	node.mesh = tool.commit()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(0.93, 0.97, 1.0, 0.75)
+	node.material_override = m
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	node.global_position = at
+	node.rotation = Vector3(-0.1, yaw, [0.45, -0.5, 1.25][which])
+	var tween := node.create_tween()
+	tween.tween_property(m, "albedo_color:a", 0.0, 0.17)
+	tween.parallel().tween_property(node, "scale", Vector3.ONE * 1.18, 0.17)
+	tween.tween_callback(node.queue_free)
+
+
 func _build_prints() -> void:
 	_prints = MultiMesh.new()
 	_prints.transform_format = MultiMesh.TRANSFORM_3D

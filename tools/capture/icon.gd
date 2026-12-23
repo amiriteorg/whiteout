@@ -42,7 +42,7 @@ func _run() -> void:
 	fill.global_position = chest - to_sun * 3.0 + Vector3(0.8, 1.6, 0)
 	for i in 40:
 		who.drive(0.016, {"vel": Vector3.ZERO, "facing": facing, "grounded": true, "sliding": false, "flying": false, "windrun": false, "dash": false,
-			"aiming": false, "downed": false, "pitch": 0.0, "slot": 9, "reload": false})
+			"aiming": false, "downed": false, "pitch": 0.0, "weapon": -1, "drawn": false, "guard": false, "turn": 0.0, "reload": false})
 		who.wings.visible = true
 		who.wings.scale = Vector3.ONE * float(o.get("wings", "0.8"))
 		who._wing_anim.play("glide")

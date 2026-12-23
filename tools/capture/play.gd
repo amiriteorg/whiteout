@@ -65,6 +65,10 @@ func _run() -> void:
 	await _scene("wolves", 0.8, func() -> void: _near_animal("wolf", 9.0))
 	await _scene("reindeer", 0.8, func() -> void: _near_animal("reindeer", 12.0))
 	await _scene("fox", 0.8, func() -> void: _near_animal("fox", 6.0))
+	await _vistas()
+	await _moods()
+	await _fights()
+	await _wilds()
 	await _scene("body", 0.8, func() -> void: _at_spot("body", 2.4))
 	await _scene("talk", 1.2, func() -> void:
 		room.case._mark("seen:body")
@@ -91,6 +95,7 @@ func _run() -> void:
 		await _wait(0.4)
 		client._on_ui(&"sight"))
 	await _scene("menu", 0.6, func() -> void: client._on_ui(&"menu"))
+	await _interface()
 	await _scene("evidence", 0.8, func() -> void:
 		client.screens.close()
 		room.case._mark("relay_on")
@@ -133,6 +138,426 @@ func _run() -> void:
 	quit()
 
 
+## The interface with other people in it. They are seats without a socket.
+func _interface() -> void:
+	await _scene("party", 1.0, func() -> void:
+		client.screens.close()
+		_friends(3)
+		_put("lake", Vector3(66, 0, 34), 1.2)
+		await _wait(0.4)
+		client._on_objective({"stage": "find_aksel", "text": room.case.data.stages[0].objective, "marker": "cabin", "weather": "clear", "open": [], "relay": false, "consoles": {"channel": 1, "bearing": 1}, "outcome": "", "hold": 0})
+		client._on_said(1, -1, "Tracks here. Fresh ones.")
+		client._on_said(2, 0, "Don't tell Kira, but I think we're being followed.")
+		room.seats[2].hp = 30
+		room.company.act(room.seats[1], "mark", "danger")
+		seat.hp = 62
+		seat.motor.breath = 48.0
+		_hold(Vector2.ZERO, Config.B_AIM))
+	await _scene("map", 0.8, func() -> void:
+		for key: String in ["refuge", "cabin", "hamlet", "woods"]:
+			client.map.see(client.world.landmarks[key], true)
+			client.map.found[key] = true
+		client._on_ui(&"map"))
+	await _scene("chat", 0.6, func() -> void:
+		client.screens.close()
+		client._on_ui(&"chat"))
+	for page: String in ["Graphics", "Audio", "Accessibility", "Help"]:
+		await _scene("menu_" + page.to_lower(), 0.4, func() -> void:
+			client.chatter.close()
+			client.screens.close()
+			client._on_ui(&"menu")
+			client.screens._root.get_child(-1).show_page(page))
+	await _scene("lobby", 2.5, func() -> void:
+		client.screens.close()
+		_friends(3)
+		room.company.lobby = true
+		room.seats[1].ready = true
+		client.hosting = true
+		client.sky.change("dusk", true)
+		client.net.room = "K7Q2-M9XD"
+		room.company.tell_lobby())
+	room.company.lobby = false
+	room.company.tell_lobby()
+	client.sky.change("clear", true)
+	for i in range(1, 4):
+		if room.seats[i] != null:
+			room.seats[i].connected = false
+			room.seats[i].held_until = 0
+
+
+func _friends(n: int) -> void:
+	for i in range(1, n + 1):
+		if room.seats[i] == null:
+			var s: Room.Seat = room.join(["", "Aren", "Lyra", "Miro"][i], "", i).seat
+			s.motor.pos = room._ground(seat.motor.pos + Vector3(4.0 + i * 5.0, 6.0, -6.0 - i * 4.0))
+			s.yaw = 1.0 * i
+
+
+func _become(who: String) -> void:
+	for i in Kit.PEOPLE.size():
+		if Kit.PEOPLE[i].name == who:
+			seat.look = i
+			seat.weapon = Weapon.WeaponState.of(i)
+			room.events.append(["gone", 0])
+			room.events.append(["join", 0, who, Kit.PEOPLE[i].model])
+
+
+## Puts a Still One in front of the player and tells it what to do.
+func _foe(kind: String, ahead: float, aside := 0.0) -> Hostile:
+	for h in room.hostiles:
+		if h.kind == kind and h.state != Hostile.State.DOWN and h.get_meta(&"used", -1) != Engine.get_process_frames():
+			h.set_meta(&"used", Engine.get_process_frames())
+			var side := Vector3(cos(client.input.yaw), 0, -sin(client.input.yaw))
+			h.global_position = room._ground(seat.motor.pos + Vector3.FORWARD.rotated(Vector3.UP, client.input.yaw) * ahead + side * aside + Vector3.UP * 4.0)
+			h.home = h.global_position
+			h.yaw = client.input.yaw
+			h.awake = true
+			h.target_id = 0
+			h.hp = h.full
+			h._called = true
+			h._enter(Hostile.State.AWAKE)
+			return h
+	return null
+
+
+## What a player sees from where players stand, with nothing drawn over it: the pictures to hold against docs/concept.
+## [name, who, where they stand, what they look at]
+const VISTAS := [
+	["shelter", "Kira", Vector3(-1.6, 14, 122), Vector3(18, 20, -60)],
+	["shore", "Silva", Vector3(58, 1, 52), Vector3(-54, 34, -140)],
+	["trestle", "Silva", Vector3(-134, 22, -34), Vector3(-97, 26, -88)],
+	["forest", "Eli", Vector3(-112, 9, 78), Vector3(-116, 10, 30)],
+	["cliffs", "Boden", Vector3(34, 1, -78), Vector3(40, 24, -122)],
+	["relay", "Kira", Vector3(-34, 40, -112), Vector3(-54, 46, -142)],
+	["sanctuary", "Eli", Vector3(-98.5, 30.6, -102.5), Vector3(-123, 33, -112.5)],
+	["hamlet", "Silva", Vector3(108, 4, 104), Vector3(134, 6, 80)],
+	["dome", "Boden", Vector3(84, 45, -116), Vector3(72, 50, -147)],
+]
+
+
+func _vistas() -> void:
+	for v: Array in VISTAS:
+		await _scene("vista_" + v[0], 0.9, func() -> void:
+			_become(v[1])
+			client.sky.change("clear", true)
+			_place(v[2], 0.0)
+			var to: Vector3 = v[3] - seat.motor.pos
+			client.input.yaw = atan2(-to.x, -to.z)
+			seat.motor.facing = client.input.yaw + PI
+			client.input.pitch = clampf(atan2(to.y - 1.7, Vector2(to.x, to.z).length()), -0.3, 0.25)
+			client.rig.snap()
+			for layer in client.find_children("*", "CanvasLayer", true, false):
+				layer.visible = false)
+	for layer in client.find_children("*", "CanvasLayer", true, false):
+		layer.visible = true
+
+
+## The same places under every sky the story can bring.
+func _moods() -> void:
+	for mood: String in Atmosphere.MOODS:
+		for view: Array in [["shore", "lake", Vector3(78, 0, 40), 0.6], ["wood", "lake", Vector3(-150, 0, 120), 2.4], ["high", "lake", Vector3(40, 46, 60), 0.5], ["sun", "hamlet", Vector3(20, 0, 20), 1.08]]:
+			await _scene("mood_%s_%s" % [mood, view[0]], 0.6, func() -> void:
+				_put(view[1], view[2], view[3])
+				client.sky.change(mood, true)
+				seat.lamp = 1 if mood in ["dusk", "night", "storm"] else 2
+				if view[0] == "high":
+					seat.motor.flying = true
+					seat.motor.vel = Vector3(0, 0, -12).rotated(Vector3.UP, view[3]))
+	for mood: String in ["clear", "night"]:
+		await _scene("up_" + mood, 0.8, func() -> void:
+			client.sky.change(mood, true)
+			seat.lamp = 0 if mood == "clear" else 1
+			_put("lake", Vector3(60, 0, -40), 1.08)
+			client.input.pitch = 0.22)
+	for k in 3:
+		await _scene("squall_%d" % k, 0.5, func() -> void:
+			client.sky.change("clear", true)
+			seat.lamp = 0
+			_put("lake", Vector3(78, 0, 40), 0.6)
+			var ahead := Vector3.FORWARD.rotated(Vector3.UP, 0.6)
+			var here := Vector2(seat.motor.pos.x, seat.motor.pos.z).dot(-Vector2(ahead.x, ahead.z))
+			client.sky.squall(-Vector2(ahead.x, ahead.z), (here - [260.0, 70.0, -90.0][k] - Atmosphere.SQUALL_START) / Atmosphere.SQUALL_SPEED))
+
+
+func _fights() -> void:
+	var stand := func(who: String, yaw := 0.6) -> void:
+		_become(who)
+		_put("lake", Vector3(78, 0, 40), yaw)
+		seat.motor.who = seat.look
+		await _wait(0.35)
+	await _scene("bow", 0.95, func() -> void:
+		await stand.call("Kira")
+		_foe("sentinel", 9.0)
+		_hold(Vector2.ZERO, Config.B_AIM | Config.B_FIRE))
+	await _scene("arrow", 0.12, func() -> void:
+		await stand.call("Kira")
+		_foe("warden", 16.0, -2.0)
+		client.input.pitch = 0.03
+		_hold(Vector2.ZERO, Config.B_AIM | Config.B_FIRE)
+		await _wait(0.8)
+		_hold(Vector2.ZERO, Config.B_AIM))
+	await _scene("frostline", 0.16, func() -> void:
+		await stand.call("Kira")
+		_foe("sentinel", 3.5, 0.6)
+		_hold(Vector2(0, -1), 0)
+		client.input.press(Config.B_SPELL_A))
+	await _scene("orb", 0.42, func() -> void:
+		await stand.call("Eli")
+		_foe("sentinel", 9.0)
+		_foe("warden", 11.0, 2.0)
+		_hold(Vector2.ZERO, Config.B_AIM | Config.B_FIRE)
+		await _wait(1.1)
+		_hold(Vector2.ZERO, Config.B_AIM))
+	await _scene("lens", 1.0, func() -> void:
+		await stand.call("Eli")
+		_foe("sentinel", 9.0, 2.0)
+		client.input.press(Config.B_SPELL_A))
+	await _scene("double", 0.9, func() -> void:
+		await stand.call("Eli")
+		client.input.press(Config.B_SPELL_B))
+	await _scene("axe", 0.24, func() -> void:
+		await stand.call("Boden")
+		_foe("sentinel", 1.8)
+		_hold(Vector2.ZERO, Config.B_FIRE))
+	await _scene("shield", 1.0, func() -> void:
+		await stand.call("Boden")
+		_foe("sentinel", 1.9)
+		_hold(Vector2.ZERO, Config.B_AIM))
+	await _scene("thunder", 0.25, func() -> void:
+		await stand.call("Boden")
+		for k in 3:
+			_foe("sentinel", 3.0, k * 2.0 - 2.0)
+		client.input.press(Config.B_SPELL_B))
+	await _scene("breaking", 0.3, func() -> void:
+		await stand.call("Silva")
+		var h := _foe("sentinel", 6.0)
+		await _wait(0.3)
+		room.arms.strike(h, 0, 999, true, Vector3(-3, 1, -4), 100.0, h.global_position + Vector3.UP * 1.4))
+	await _scene("broken", 3.5, func() -> void:
+		await stand.call("Silva")
+		var h := _foe("sentinel", 5.0)
+		await _wait(0.3)
+		room.arms.strike(h, 0, 999, true, Vector3(-2, 1, -2), 100.0, h.global_position + Vector3.UP * 1.4))
+	for part: Array in [["cut", "sentinel", Hostile.State.WINDUP, Hostile.WINDUP_TIME, 2.2], ["leap", "sentinel", Hostile.State.CROUCH, Hostile.CROUCH_TIME, 5.5], ["fan", "warden", Hostile.State.FAN, Hostile.FAN_TIME, 8.0],
+			["slam", "warden", Hostile.State.SLAM, Hostile.SLAM_TIME, 5.0], ["floored", "sentinel", Hostile.State.FLOORED, Hostile.FLOORED_TIME, 4.0], ["wake", "sentinel", Hostile.State.WAKE, Hostile.WAKE_TIME, 4.0],
+			["chase", "sentinel", Hostile.State.AWAKE, 0.0, 14.0]]:
+		for k in 4:
+			await _scene("foe_%s_%d" % [part[0], k], 0.0, func() -> void:
+				for h in room.hostiles:
+					h.global_position = h.home + Vector3(0, 0, 0) if h.home.distance_to(seat.motor.pos) > 40.0 else Vector3(-150, 60, -150)
+				await stand.call("Kira")
+				seat.hp = 90
+				var h := _foe(part[1], part[4], 1.2)
+				h._enter(part[2], part[3])
+				h.awake = part[0] != "wake"
+				await _wait(0.12 + maxf(part[3], 0.8) * [0.15, 0.45, 0.75, 1.0][k]))
+	await _scene("wolf", 1.7, func() -> void:
+		await stand.call("Silva")
+		_foe("sentinel", 11.0, 2.0)
+		client.input.press(Config.B_SPELL_A))
+	await _scene("wave", 0.5, func() -> void:
+		await stand.call("Kira")
+		var h := _foe("warden", 9.0)
+		h._enter(Hostile.State.SLAM, Hostile.SLAM_RELEASE + 0.1))
+	await _scene("wounded", 1.3, func() -> void:
+		await stand.call("Kira")
+		room._hurt(seat, 40, seat.motor.pos + Vector3(3, 0, 1), Vector3.ZERO)
+		room._hurt(seat, 22, seat.motor.pos + Vector3(-3, 0, 1), Vector3.ZERO)
+		_hold(Vector2(0, -1), 0))
+	await _scene("trail", 3.4, func() -> void:
+		await stand.call("Kira")
+		_hold(Vector2(0, -1), 0)
+		room._hurt(seat, 72, seat.motor.pos + Vector3(3, 0, 1), Vector3.ZERO)
+		await _wait(3.0)
+		_hold(Vector2.ZERO, 0)
+		client.input.yaw += PI
+		seat.hurt_at = room.tick + 6000)
+	await _scene("barrels", 0.5, func() -> void:
+		_become("Boden")
+		var body: RigidBody3D = room.loose.bodies[room.loose.bodies.size() - 1]
+		_look_at(body.global_position, 3.5, 0.4)
+		await _wait(0.4)
+		client.input.press(Config.B_SPELL_B))
+	await _scene("glide_turn", 1.1, func() -> void:
+		await stand.call("Silva")
+		_put("lake", Vector3(40, 34, 60), 0.5)
+		seat.motor.who = seat.look
+		seat.motor.flying = true
+		seat.motor.vel = Vector3(-6, 0, -12)
+		client.input.pitch = -0.1
+		_hold(Vector2(-1, -0.1), 0))
+
+
+## The ancient wilds. Spirits the layout doesn't place yet are put in by hand.
+func _wilds() -> void:
+	for on: bool in [false, true]:
+		for who: String in ["person", "beast"]:
+			await _scene("feet_%s_%s" % [who, "ik" if on else "clip"], 1.2, func() -> void:
+				_slope_spot()
+				if who == "beast":
+					_ride("elk")
+				await _wait(0.4)
+				for f: Footing in client.find_children("*", "Footing", true, false) + client.find_children("*", "SkeletonModifier3D", true, false).filter(func(n: Node) -> bool: return n is Footing):
+					f.weight = 1.0
+					f.set_meta("off", not on)
+					f._legs = f._legs if on else ([] as Array[Array])
+				client.input.pitch = -0.02)
+	# Every creature in the valley's own light, posed on the client so none of them has to be waited for.
+	for pose: Array in [["elk", "idle", 5.5, 0.9], ["ribbon_fox", "walk", 4.0, 1.2], ["lynx", "prowl", 4.5, 1.1], ["spirit_wolf", "howl", 5.0, 0.8], ["guardian", "stand", 9.0, 0.3],
+			["guardian_sleeping", "rubble", 7.0, 0.3], ["branchwalker", "stand", 13.0, 0.4], ["serpent", "breach", 16.0, 1.2], ["manta", "glide", 16.0, 0.6], ["wisp", "drift", 3.0, 0.0], ["owl", "perch", 5.0, 0.5]]:
+		await _scene("beast_" + pose[0], 1.1, func() -> void:
+			_put("lake", Vector3(66, 0, 34), 0.8)
+			await _wait(0.2)
+			var kind: String = pose[0].trim_suffix("_sleeping")
+			client.creatures._add_animal(4000, kind)
+			var beast: Dictionary = client.creatures.animals[4000]
+			var ahead := Vector3.FORWARD.rotated(Vector3.UP, client.input.yaw - 0.12) * float(pose[2])
+			var at := room._ground(seat.motor.pos + ahead + Vector3.UP * 6.0)
+			beast.rider = 99  # nobody moves it but this
+			beast.node.position = at + Vector3.UP * (5.0 if kind == "manta" else (1.2 if kind == "wisp" else 0.0))
+			beast.node.rotation.y = client.input.yaw + pose[3]
+			beast.node.visible = true
+			beast.anim.active = true
+			if beast.footing != null:
+				beast.footing.active = kind != "guardian"
+			beast.anim.play(pose[1]))
+	for look in 4:
+		await _scene("cast_%d" % look, 1.0, func() -> void:
+			_put("lake", Vector3(66, 0, 34), 0.8)
+			var other := Avatar.create(Kit.PEOPLE[look].model, true)
+			client.add_child(other)
+			var ahead := Vector3.FORWARD.rotated(Vector3.UP, client.input.yaw - 0.25) * 2.2
+			other.position = room._ground(seat.motor.pos + ahead + Vector3.UP * 3.0)
+			other.rotation.y = client.input.yaw + 0.35
+			create_timer(1.2).timeout.connect(other.queue_free))
+	for k in 3:
+		await _scene("wilds_%d" % k, 1.6, func() -> void:
+			var a := k * 2.1 + 0.4
+			_place(Vector3(sin(a) * 420.0, 150.0, cos(a) * 420.0), a + PI + k * 1.2)
+			seat.motor.flying = true
+			seat.motor.vel = Vector3.FORWARD.rotated(Vector3.UP, client.input.yaw) * 15.0
+			client.input.pitch = -0.22
+			_hold(Vector2(0, -1), 0))
+	for kind: String in ["camp", "stones", "procession", "arch", "house"]:
+		await _scene("site_" + kind, 1.4, func() -> void:
+			for s in room.world.wilds.sites:
+				if s.kind == kind:
+					_look_at(s.pos, 14.0 if kind != "arch" else 24.0, s.yaw + 0.5)
+					if kind == "procession":
+						_look_at(s.pos, 16.0, s.yaw + 0.9)
+					break)
+	await _scene("elk_bow", 1.6, func() -> void:
+		_put("lake", Vector3(60, 0, 34), 0.0)
+		_spirit("elk", 5.5, 0.35).trust[0] = 0.9)
+	await _scene("elk_ride", 1.4, func() -> void:
+		_put("lake", Vector3(60, 0, 34), 0.3)
+		_ride("elk")
+		_hold(Vector2(0, -1), Config.B_SPRINT))
+	await _scene("elk_stand", 1.0, func() -> void:
+		_put("hamlet", Vector3(-6, 0, 10), 0.8)
+		_ride("elk")
+		await _wait(0.3)
+		client.input.yaw = 2.6)
+	await _scene("owl_perch", 1.2, func() -> void:
+		_put("lake", Vector3(66, 0, 20), 0.6)
+		_spirit("owl", 7.0, 0.0).awake = true)
+	await _scene("owl_fly", 2.2, func() -> void:
+		_put("lake", Vector3(40, 40, 70), 0.4)
+		_ride("owl")
+		seat.motor.flying = true
+		seat.motor.vel = Vector3(-6, 0, -16)
+		client.input.pitch = -0.16
+		_hold(Vector2(0, -1), 0))
+	await _scene("owl_side", 1.4, func() -> void:
+		_put("lake", Vector3(20, 30, 60), 0.4)
+		_ride("owl")
+		seat.motor.flying = true
+		seat.motor.vel = Vector3(-6, 0, -16)
+		_hold(Vector2(1, -0.4), Config.B_JUMP))
+	await _scene("bloom", 0.9, func() -> void:
+		_put("lake", Vector3(70, 0, 30), 0.9)
+		await _wait(0.2)
+		client.input.press(Config.B_SPELL_A))
+	await _scene("veil_in", 1.4, func() -> void:
+		_put("lake", Vector3(78, 0, 40), 0.6)
+		await _wait(0.2)
+		client.input.press(Config.B_SPELL_B))
+	await _scene("veil_out", 1.4, func() -> void:
+		_put("lake", Vector3(60, 0, 44), 0.6)
+		await _wait(0.2)
+		room.veils.append({"pos": Vector3.ZERO, "until": 0})
+		client.magic.veil(room._ground(seat.motor.pos + Vector3(-8, 4, -12)), 8.0))
+	await _scene("thread", 1.4, func() -> void:
+		var key: String = room.world.seals.keys()[0] if not room.world.seals.is_empty() else ""
+		if key == "":
+			return
+		var seal: Dictionary = room.world.seals[key]
+		_place(seal.pos + Vector3(sin(seal.yaw), 0.3, cos(seal.yaw)).rotated(Vector3.UP, 0.4) * 8.0, 0.0)
+		var to: Vector3 = seal.pos - seat.motor.pos
+		client.input.yaw = atan2(-to.x, -to.z)
+		await _wait(0.3)
+		client._on_ui(&"interact"))
+	await _scene("echo", 3.6, func() -> void:
+		_put("lake", Vector3(66, 0, 34), 0.8)
+		var at := seat.motor.pos
+		var line := [[at.x - 10.0, at.y, at.z - 14.0], [at.x + 4.0, at.y, at.z - 7.0]]
+		client.world.memories["woods"] = line
+		client._on_event(["echo", "woods", room.case.data.echoes.woods.actors, room.case.data.echoes.woods.text]))
+	await _scene("updraft", 1.0, func() -> void:
+		var u: Array = PlayerMotor.updrafts[0]
+		_place(u[0] + Vector3(0, 42, 44), 0.0)
+		seat.motor.flying = true
+		seat.motor.vel = Vector3(0, 0, -9)
+		client.input.pitch = -0.2)
+
+
+func _clear_spirits() -> void:
+	room._unseat(seat)
+	for a in room.animals.duplicate():
+		if a.id >= 3000:
+			room.animals.erase(a)
+	for id: int in client.creatures.animals.keys():
+		if id >= 3000:
+			client.creatures.animals[id].node.queue_free()
+			client.creatures.animals.erase(id)
+
+
+func _spirit(kind: String, ahead: float, turn: float) -> Spirit:
+	var at := room._ground(seat.motor.pos + Vector3.FORWARD.rotated(Vector3.UP, client.input.yaw) * ahead + Vector3.UP * 4.0)
+	if at == Vector3.INF:
+		at = seat.motor.pos
+	var spirit := Spirit.new(3000 + room.animals.size(), kind, [at.x, at.y, at.z, 0.0, client.input.yaw + turn], room.rng)
+	spirit.pos = at
+	spirit.home = at
+	spirit.yaw = client.input.yaw + turn
+	room.animals.append(spirit)
+	client.creatures._add_animal(spirit.id, kind)
+	return spirit
+
+
+## Somewhere steep, looked at from the side.
+func _slope_spot() -> void:
+	var centre: Vector3 = room.world.landmarks.cabin
+	for k in 400:
+		var at := centre + Vector3.FORWARD.rotated(Vector3.UP, k * 0.7) * (14.0 + k * 0.12)
+		var hit := room.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 40.0, at + Vector3.DOWN * 40.0, Config.LAYER_WORLD))
+		if not hit.is_empty() and hit.normal.y < 0.90 and hit.normal.y > 0.82 and not String(hit.collider.name).begins_with("Scatter"):
+			var downhill := Vector3(hit.normal.x, 0, hit.normal.z).normalized()
+			_place(hit.position, atan2(-downhill.z, downhill.x))
+			seat.motor.facing = client.input.yaw + PI * 0.5
+			return
+
+
+func _ride(kind: String) -> void:
+	var spirit := _spirit(kind, 1.0, 0.0)
+	spirit.awake = true
+	spirit.mount_by(0)
+	seat.steed = spirit
+	seat.motor.mount = spirit.spec.mount
+	seat.motor.facing = client.input.yaw + PI
+	room.events.append(["ride", 0, spirit.id])
+
+
 func _wants(label: String) -> bool:
 	return only.is_empty() or label in only
 
@@ -141,6 +566,7 @@ func _scene(label: String, settle: float, stage: Callable) -> void:
 	if not _wants(label):
 		return
 	client.input.bot = null
+	_clear_spirits()
 	await stage.call()
 	await _wait(settle)
 	await _shot(label)

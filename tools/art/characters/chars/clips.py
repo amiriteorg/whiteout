@@ -1,8 +1,10 @@
 """Every human clip. Gaits are computed from speed; everything else is keyed poses with overlap.
 Shorthand in key dicts: aL aR aB = arm left/right/both, lL.. = leg, fL.. = foot, hL.. = hand target, h = hips."""
 import numpy as np
-from . import xf
+from . import xf, combat, feats, elder
 from .pose import Curves, evaluate
+
+RIDE_H = .80          # metres: the hips bone in every riding clip, straight above the root, whoever rides
 
 FPS = 30.0
 BREEZE = {"wind.x": 1.7, "wind.y": 0.35, "wind.z": -1.5}
@@ -184,6 +186,8 @@ def make(rig, st):
     B = dict({"h.y": -.012, "fL.x": .05, "fR.x": .05, "fL.yaw": 14, "fR.yaw": 16, "lB.out": 4,
               "aB.swing": -2, "aB.abd": 9, "aB.elbow": 20, "aB.hflex": 14, "aB.twist": 12, "head.pitch": -1}, **st.get("stance", {}))
     B.update(BREEZE)
+    if st.get("glider"):                # whoever carries a weapon has a fist round it; the left hand hangs half closed
+        B.update({"fing_r.curl": .88, "fing_l.curl": .5})
     st = dict(st)
     st["base"] = dict(B)
     q = st.get("tempo", 1.0)            # >1 slower and heavier
@@ -379,6 +383,8 @@ def make(rig, st):
     sl = {"h.pitch": -30, "h.y": hh(.17 + br * .35), "h.z": -.10, "h.yaw": -16, "h.roll": -7, "spine.pitch": 14, "chest.pitch": 14, "chest.yaw": 10, "lL.swing": 58, "lL.knee": 10, "lL.ankle": 6,
           "lL.abd": 6, "lR.swing": 92, "lR.knee": 112, "lR.abd": 16, "lR.ankle": -20, "aR.swing": -44, "aR.abd": 34, "aR.elbow": 14, "aL.swing": 38, "aL.abd": 46, "aL.elbow": 52,
           "aB.hflex": -10}
+    if d.get("coat_open"):       # an open coat is swept back and spreads on the snow behind instead of standing on the raised knee
+        sl.update({"coat.set": 1, "coat.side": 34, "coat.fwd": -34, "coat.side2": 6, "coat.fwd2": -16, "coat.back": 66, "coat.back2": 14})
     add("slide", keyed(.6, [
         (0, sl), (.15, {"h.y": hh(.185 + br * .35), "h.roll": -5, "aL.abd": 52, "spine.pitch": 16, "lL.swing": 60}),
         (.3, {"h.y": hh(.165 + br * .35), "h.roll": -8, "aL.abd": 44, "spine.pitch": 13, "lL.swing": 57, "lL.knee": 14}),
@@ -446,15 +452,23 @@ def make(rig, st):
         (2.05, {"hR.x": .12, "hR.y": -.26, "hR.z": .74, "hR.pitch": 100, "head.pitch": -2, "head.roll": 4}),
         (2.7, {"hR.x": -.38, "hR.y": -.58, "hR.z": .36 + ox * .5, "hR.pitch": 60, "hR.yaw": 80, "head.pitch": 3, "head.yaw": 4, "chest.yaw": 4, "h.x": -.09, "head.roll": 0}),
         (3.6, {})], tb, True, 1.5))
+    # seated: the pelvis is settled into the seat and tipped back, the back rounds over it, forearms rest on the thighs
     seat = .42
-    sy = hh(seat + .095 + .05 * L)
-    ank = d["ankle"]
-    sit = {"h.y": sy, "h.pitch": -6, "h.z": -.28, "spine.pitch": 10, "chest.pitch": 8, "fL.z": .42, "fR.z": .30, "fL.x": .14, "fR.x": .10, "fL.yaw": 16, "fR.yaw": 10, "aL.swing": 30, "aR.swing": 34, "aB.elbow": 62, "aB.abd": 9, "aL.pron": 60, "aR.pron": 50,
-           "aB.hflex": 10, "head.pitch": -2, "head.yaw": 4, "coat.lift": 0}
+    pr = st.get("sit_r", .072 + .4 * st.get("leg_r", 0))           # half a thigh
+    sy = hh(seat + pr + .05 * L)
+    hz = -.30 * L
+    kx, kz = d["hipx"] + .10, hz + d["thigh"] * .97
+    ky_ = min(seat + pr, d["ankle"] + d["shin"] * .985)
+    hand_ = lambda sd, dx, dz: {"h%s.x" % sd: kx - .025 + dx, "h%s.y" % sd: ky_ + pr + .045, "h%s.z" % sd: kz - .17 + dz}
+    sit = {"h.y": sy, "h.pitch": -15, "h.z": hz / L, "spine.pitch": 17, "chest.pitch": 13, "neck.pitch": 2, "fL.z": (kz + .02) / L, "fR.z": (kz - .05) / L, "fL.x": .15, "fR.x": .11, "fL.yaw": 16, "fR.yaw": 10, "lB.out": 10,
+           "aB.ik": 1, "aB.world": 1, "hB.pitch": 78, "hB.turn": 78, "hB.yaw": -14, "aB.pout": .9, "aB.pdown": .7, "aB.pback": .5, "aB.shup": 0, "head.pitch": -4, "head.yaw": 4, "coat.lift": 0}
+    sit.update(hand_("L", 0, .02)), sit.update(hand_("R", .0, -.04))
+    if d.get("coat_open"):       # the coat falls open over the knees and hangs down beside the seat
+        sit.update(dict({"coat.set": 1, "coat.side": 30, "coat.fwd": 12, "coat.side2": -16, "coat.fwd2": -6, "coat.back": 34, "coat.back2": -14}, **d.get("sit_coat", {})))
     add("sit", keyed(4.0, [
-        (0, sit), (1.0, {"chest.pitch": 5.4, "spine.pitch": 9, "aB.shup": 4, "head.yaw": -4, "head.pitch": 0}),
-        (2.0, {"chest.pitch": 9, "spine.pitch": 10.5, "aB.shup": 0, "head.yaw": -10, "head.pitch": -4, "head.roll": 3}),
-        (3.0, {"chest.pitch": 6, "spine.pitch": 9.4, "aB.shup": 3.5, "head.yaw": 2, "head.pitch": 1, "head.roll": 0}), (4.0, sit)], B, True, 2, ), False)
+        (0, sit), (1.0, {"chest.pitch": 10.6, "spine.pitch": 16, "aB.shup": 3.5, "head.yaw": -4, "head.pitch": -2}),
+        (2.0, {"chest.pitch": 14, "spine.pitch": 17.5, "aB.shup": 0, "head.yaw": -10, "head.pitch": -6, "head.roll": 3}),
+        (3.0, {"chest.pitch": 11.2, "spine.pitch": 16.4, "aB.shup": 3, "head.yaw": 2, "head.pitch": -1, "head.roll": 0}), (4.0, sit)], B, True, 2, ), False)
     add("hit", keyed(.3, [
         (0, {"h.y": -.02}),
         (.05, {"h.y": -.07, "h.z": -.09, "h.pitch": -8, "spine.pitch": -9, "chest.pitch": -14, "chest.yaw": -18, "chest.roll": 6, "head.pitch": 16, "neck.pitch": 8, "aB.abd": 34, "aL.swing": 24, "aR.swing": 34, "aB.elbow": 54,
@@ -494,7 +508,14 @@ def make(rig, st):
     dd = {"lB.ik": 0, "h.pitch": 88, "h.y": hh(br * .85 + .02), "h.roll": 6, "h.yaw": 0, "spine.pitch": -3, "chest.pitch": -3, "chest.roll": -5, "lL.swing": 2, "lL.knee": 6, "lL.abd": 12, "lR.swing": 20, "lR.knee": 48, "lR.abd": 34, "lR.twist": -30,
           "lB.ankle": -66, "aL.swing": 0, "aL.abd": 128, "aL.elbow": 46, "aL.twist": 70, "aR.swing": -4, "aR.abd": 30, "aR.elbow": 16, "aR.twist": -60, "neck.pitch": -10, "head.yaw": 62, "neck.yaw": 18, "head.pitch": -6, "aB.shup": 8,
           "wind.x": .5, "wind.y": 0, "wind.z": -.6}
+    if d.get("coat_open"):       # face down: the tail lies on the legs, the skirts flat on the snow to either side
+        dd.update({"coat.set": 1, "coat.side": 10, "coat.fwd": 13, "coat.side2": 4, "coat.fwd2": 4, "coat.back": d.get("dead_back", -9), "coat.back2": d.get("dead_back2", -5)}, **d.get("dead_coat", {}))
     add("dead", keyed(2.0, [(0, dd), (2.0, dd)], B, True))
+
+    if st.get("glider"):
+        extras(rig, st, B, air, rise, add)
+        combat.upper(rig, st, B, add, keyed)
+        feats.moves(rig, st, B, air, add, keyed)
 
     # ---- hostiles use these three; everyone has them
     WU = {"h.yaw": -34, "spine.yaw": -14, "chest.yaw": -22, "h.z": -.12, "h.y": -.10, "h.pitch": -6, "spine.pitch": -6, "chest.pitch": -10, "aR.swing": 150, "aR.abd": 26, "aR.elbow": 74, "aR.shup": 16, "aL.swing": 62, "aL.abd": 12, "aL.elbow": 34,
@@ -533,6 +554,7 @@ def make(rig, st):
             if lp:
                 tw = .5 * tw + .5 * np.roll(tw[:-1], 1)[np.arange(P.F) % (P.F - 1)]
             z = np.zeros(P.F)
+            pa = dict(st["port"], **(st["port"].get("fast", {}) if name in ("run", "sprint") else {}))
             P["gun.w"] = z + 1
             a_ = np.radians(.8 * tw)
             gx, gz_ = pa["x"], pa["z"]
@@ -551,6 +573,8 @@ def make(rig, st):
         P, t = C["land_hard"][:2]
         P["muzzle.w"] = xf.sm(.0, .06, t) * (1 - xf.sm(.60 * t[-1], .95 * t[-1], t))
         P["muzzle.pitch"], P["muzzle.yaw"] = np.full(P.F, 6.0), np.full(P.F, -52.0)
+    if st.get("staff"):
+        elder.clips(rig, st, C, B, add, keyed)
     # style overrides, e.g. the warden always carries the lance upright
     ov = st.get("override")
     if ov:
@@ -561,6 +585,127 @@ def make(rig, st):
                     for k, v in ex(dct).items():
                         P[k] = np.full(P.F, float(v)) if not callable(v) else v(P, t)
     return C
+
+
+def astride(rig, st, hpitch, half=.35, fwd=0.0):
+    """Leg angles that put the thighs over a back `half` wide to each side and let the shins hang down its flanks."""
+    d = rig.d
+    th, k = d["thigh"], .5 * st.get("leg_r", 0)
+    tx = min(half + .012 + k - d["hipx"], .80 * th) / th
+    ty = -(.27 - fwd * .10)
+    t = np.array([tx, ty, np.sqrt(max(1 - tx * tx - ty * ty, .05))])
+    u = xf.unit(np.array([.10, -1.0, -.30 - fwd * .35]))
+    Ri = xf.rx(-hpitch)                       # both directions are wanted upright, the hips are pitched
+    t, u = Ri @ t, Ri @ u
+    abd = np.degrees(np.arcsin(t[0]))
+    sw = np.degrees(np.arctan2(t[2], -t[1]))
+    Q = xf.rx(-sw) @ xf.rz(abd)
+    v = Q.T @ u
+    tw = np.degrees(np.arctan2(-v[0], -v[2]))
+    kn = np.degrees(np.arctan2(np.hypot(v[0], v[2]), -v[1]))
+    F_ = (xf.rx(hpitch) @ Q @ xf.ry(tw) @ xf.rx(kn))
+    best = min(range(-60, 61), key=lambda a: abs((F_ @ xf.rx(-a))[1, 2] - np.sin(np.radians(12 - 10 * fwd))))
+    return {"lB.ik": 0, "lB.abd": abd, "lB.swing": sw, "lB.twist": tw, "lB.knee": kn, "lB.ankle": best}
+
+
+def extras(rig, st, B, air, rise, add):
+    """What only the four playable people can do: hang from the glider, ride, and work the winter magic."""
+    L, d = rig.L, rig.d
+    port = bool(st.get("port"))
+    hh = lambda m: (m - rig.J["hips"][1]) / L
+    # ---- the glider. It is fixed to the chest, so chest pitch is the pitch of the sail: 20 degrees is level flight.
+    hg = {"bar.w": 1, "h.pitch": 31, "spine.pitch": -5, "chest.pitch": -6, "h.y": .06, "aB.shup": 20, "aB.pout": 1.0, "aB.pdown": .35, "aB.pback": .25, "neck.pitch": -4,
+          "lL.swing": -10, "lL.knee": 20, "lR.swing": 2, "lR.knee": 42, "lB.ankle": -46, "lB.abd": 4, "h.roll": 0, "h.yaw": 0, "spine.roll": 0, "chest.roll": 0}
+    hb = dict(air, **{"bar.w": 1, "head.stab": .85, "gaze.pitch": 6, "wind.z": -7.5, "wind.y": 1.6, "wind.x": .3})
+    add("hang", keyed(3.0, [
+        (0, hg),
+        (.75, {"h.roll": 5, "spine.roll": -3, "chest.roll": -1, "h.pitch": 33, "chest.pitch": -8, "lL.swing": -5, "lL.knee": 28, "lR.swing": -4, "lR.knee": 32, "h.yaw": 3, "gaze.roll": 2}),
+        (1.5, {"h.roll": 0, "spine.roll": 0, "chest.roll": 1, "h.pitch": 30, "chest.pitch": -5, "lL.swing": 1, "lL.knee": 38, "lR.swing": -9, "lR.knee": 20, "h.yaw": 0, "gaze.roll": 0}),
+        (2.25, {"h.roll": -5, "spine.roll": 3, "chest.roll": 0, "h.pitch": 33, "chest.pitch": -7, "lL.swing": -6, "lR.swing": -3, "h.yaw": -3, "gaze.roll": -2}),
+        (3.0, hg)], hb, True, 1.6))
+    # the same grip at speed: laid out flatter, one knee drawn up now and then to steer
+    gl = dict(hg, **{"h.pitch": 47, "spine.pitch": -9, "chest.pitch": -12, "lL.swing": -8, "lL.knee": 10, "lR.swing": -2, "lR.knee": 24, "lB.ankle": -52})
+    gb = dict(hb, **{"gaze.pitch": 10, "wind.z": -9.5, "wind.y": 2.0})
+    add("glide", keyed(2.4, [
+        (0, gl),
+        (.6, {"h.roll": 5, "spine.roll": -3, "h.pitch": 45, "lL.knee": 18, "lR.knee": 14, "chest.yaw": 2, "gaze.roll": 2}),
+        (1.2, {"h.roll": 0, "spine.roll": 0, "h.pitch": 48, "lL.swing": -2, "lR.swing": -8, "lL.knee": 26, "lR.knee": 9, "chest.yaw": 0, "gaze.roll": 0}),
+        (1.8, {"h.roll": -5, "spine.roll": 3, "h.pitch": 46, "chest.yaw": -2, "gaze.roll": -2}),
+        (2.4, gl)], gb, True, 1.4))
+    add("flap", keyed(.5, [          # hauls the nose up, then kicks through
+        (0, gl),
+        (.13, {"h.pitch": 22, "spine.pitch": 2, "chest.pitch": -14, "h.y": .02, "aB.shup": 30, "lL.swing": 34, "lL.knee": 62, "lR.swing": 26, "lR.knee": 66, "lB.ankle": -20}),
+        (.29, {"h.pitch": 50, "spine.pitch": -12, "chest.pitch": -14, "h.y": .13, "aB.shup": 12, "lL.swing": -20, "lL.knee": 6, "lR.swing": -16, "lR.knee": 10, "lB.ankle": -56}),
+        (.5, gl)], gb))
+
+    feats.flight(rig, st, hg, hb, add, keyed)
+
+    # ---- riding. The hips bone never leaves (0, RIDE_H, 0); the mount's seat bone brings the bounce, the body gives with it.
+    def rider(hp, fwd, **k):
+        r = dict({"h.x": 0, "h.y": hh(RIDE_H), "h.z": 0, "h.yaw": 0, "h.roll": 0, "h.pitch": hp, "coat.set": 1, "coat.lap": 1}, **astride(rig, st, hp, fwd=fwd))
+        r.update({a.replace("__", "."): b for a, b in k.items()})
+        return r
+    rb = dict(B, **{"fB.x": 0, "bar.w": 0, "head.stab": .85, "gaze.pitch": 4, "wind.x": .6, "wind.y": .3, "wind.z": -3.2, "aB.pout": .7, "aB.pdown": 1.0, "aB.pback": .5})
+    chest_y = RIDE_H + rig.J["chest"][1] - rig.J["hips"][1]
+    reins = lambda y, z, x=.075: {"aB.ik": 1, "aB.world": 1, "hB.x": x, "hB.y": y, "hB.z": z, "hB.pitch": 66, "hB.turn": 38, "hB.yaw": 14}
+    ra = min(.40, .74 * rig.arm)
+    rd = rider(-3, 0, spine__pitch=5, chest__pitch=4, neck__pitch=1, coat__back=38, coat__back2=20, **{"aB.shup": 0})
+    rd.update(reins(chest_y - .10, ra))
+    add("ride", keyed(1.2, [
+        (0, rd),
+        (.3, {"h.roll": 2.5, "spine.roll": -2, "chest.roll": -1.5, "h.pitch": -1, "spine.pitch": 7, "chest.pitch": 6, "hB.y": chest_y - .115, "hB.z": ra + .015, "aB.shup": 1, "h.yaw": 2, "head.pitch": 1}),
+        (.6, {"h.roll": 0, "spine.roll": 0, "chest.roll": 0, "h.pitch": -4, "spine.pitch": 3.5, "chest.pitch": 2.5, "hB.y": chest_y - .09, "hB.z": ra - .012, "aB.shup": 3, "h.yaw": 0, "head.pitch": -1}),
+        (.9, {"h.roll": -2.5, "spine.roll": 2, "chest.roll": 1.5, "h.pitch": -1, "spine.pitch": 7, "chest.pitch": 6, "hB.y": chest_y - .115, "hB.z": ra + .015, "aB.shup": 1, "h.yaw": -2, "head.pitch": 1}),
+        (1.2, rd)], rb, True, .8), False)
+    fa = min(.56, .60 + .5 * (rig.arm - .47))
+    rf = rider(22, 1, spine__pitch=12, chest__pitch=9, neck__pitch=-6, coat__back=50, coat__back2=10, **{"aB.shup": 4})
+    rf.update(reins(chest_y - .16, fa, .085))
+    add("ride_fast", keyed(.5, [       # one gallop bound: folds as the back rises, reaches as it stretches
+        (0, rf),
+        (.14, dict({"h.pitch": 17, "spine.pitch": 17, "chest.pitch": 14, "hB.z": fa - .035, "hB.y": chest_y - .13, "aB.shup": 8, "head.pitch": 2, "coat.back": 58, "coat.back2": 0})),
+        (.34, dict({"h.pitch": 26, "spine.pitch": 8, "chest.pitch": 6, "hB.z": fa + .035, "hB.y": chest_y - .19, "aB.shup": 1, "head.pitch": -2, "coat.back": 44, "coat.back2": 20})),
+        (.5, rf)], dict(rb, **{"wind.z": -11, "wind.y": 1.0, "gaze.pitch": 5, "head.stab": .9}), True, .5), False)
+    # up from the left side: hands on the withers, the right leg over, settle
+    st0 = {"h.y": -.012, "h.pitch": 0, "h.z": 0, "spine.pitch": 0, "chest.pitch": 0, "lL.swing": 3, "lL.knee": 4, "lL.abd": 4, "lL.ankle": 2, "lL.twist": 0, "lR.swing": 0, "lR.knee": 2, "lR.abd": 4, "lR.ankle": 2, "lR.twist": 0, "aB.ik": 0,
+           "hB.x": .12, "hB.y": rig.J["hips"][1], "hB.z": .25, "h.roll": 0, "h.yaw": 0, "coat.set": 0}
+    A_ = astride(rig, st, -3)
+    add("mount", keyed(.6, [
+        (0, st0),
+        (.11, {"h.y": -.17, "h.pitch": 26, "spine.pitch": 10, "chest.pitch": 6, "lL.swing": 62, "lL.knee": 80, "lL.ankle": 16, "lR.swing": 54, "lR.knee": 78, "lR.ankle": 18, "aB.ik": .6, "hB.y": rig.J["chest"][1] - .02, "hB.z": .40, "aB.shup": 4}),
+        (.27, {"h.y": .06, "h.pitch": 30, "h.roll": 20, "h.yaw": 14, "spine.pitch": 8, "chest.pitch": 4, "lL.swing": 14, "lL.knee": 20, "lL.ankle": -40, "lL.abd": 8, "lR.swing": -18, "lR.abd": 62, "lR.knee": 34, "lR.ankle": -40, "aB.ik": 1,
+               "hB.y": rig.J["chest"][1] - .16, "hB.z": .36, "aB.shup": 12, "coat.set": .5}),
+        (.42, {"h.y": hh(RIDE_H + .07), "h.pitch": 10, "h.roll": 5, "h.yaw": 4, "spine.pitch": 8, "chest.pitch": 6, "lR.abd": A_["lB.abd"] + 8, "lR.swing": A_["lB.swing"] - 26, "lR.knee": A_["lB.knee"] - 20, "lL.swing": A_["lB.swing"] - 12, "lL.abd": A_["lB.abd"] - 6,
+               "lL.knee": A_["lB.knee"] - 14, "aB.shup": 6, "coat.set": .9}),
+        (.51, {"h.y": hh(RIDE_H - .018), "h.pitch": 1, "spine.pitch": 9, "chest.pitch": 8, "h.roll": 0, "h.yaw": 0}),
+        (.6, rd)], dict(rb, **{"lB.ik": 0, "coat.lap": 1, "coat.back": 38, "coat.back2": 20, "aB.world": 1, "wind.z": -1.5, "head.stab": .6, "cloth.calm": .8}), lag=.3), False)
+
+    # ---- magic. The right hand speaks, the left keeps the balance.
+    push = {"aR.ik": 1, "hR.pitch": 172, "hR.yaw": -84, "hR.turn": 0, "aR.pout": 1.0, "aR.pdown": .8, "aR.pback": .2}
+    base = {"h.y": -.012, "h.z": 0, "h.yaw": 0, "h.pitch": 0, "spine.yaw": 0, "chest.yaw": 0, "chest.pitch": 0, "spine.pitch": 0, "aR.ik": 0, "hR.x": .05, "hR.y": -.55, "hR.z": .35, "aL.swing": -2, "aL.abd": 9, "aL.elbow": 20, "aR.shfwd": 0, "aL.hflex": 14,
+            "fL.z": 0, "fR.z": 0, "fR.pitch": 0, "head.pitch": -1}
+    cb = dict(B, **{"head.stab": .8, "gaze.pitch": 2, "cloth.calm": .7})
+    out = dict(push, **{"h.z": .11, "h.y": -.085, "h.yaw": 8, "h.pitch": 5, "spine.yaw": 6, "spine.pitch": 3, "chest.yaw": 17, "chest.pitch": 4, "hR.x": -.02, "hR.y": .02, "hR.z": .90, "aR.shfwd": 14, "aR.shup": 4,
+                        "aL.swing": -34, "aL.abd": 30, "aL.elbow": 34, "aL.hflex": -24, "fL.z": .24, "fR.z": -.16, "fR.pitch": -16, "head.pitch": 1})
+    add("cast", keyed(.6, [
+        (0, base),
+        (.12, dict(push, **{"h.z": -.07, "h.y": -.06, "h.yaw": -14, "spine.yaw": -6, "chest.yaw": -18, "chest.pitch": -5, "hR.x": .20, "hR.y": -.16, "hR.z": .26, "aR.shfwd": -12, "aL.swing": 40, "aL.abd": 14, "aL.elbow": 40, "fL.z": .12, "fR.z": -.12})),
+        (.25, out),
+        (.36, {"hR.z": .84, "hR.y": .06, "chest.yaw": 14, "h.z": .10, "aL.swing": -30, "aR.ik": 1}),
+        (.6, base)], cb, lag=.25))
+    hold = dict(out, **{"h.z": .07, "h.y": -.11, "h.pitch": 7, "chest.yaw": 13, "hR.z": .84, "hR.y": .05, "fL.z": .27, "fL.x": .06, "fR.z": -.24, "fR.x": .09, "fR.yaw": 34, "fR.pitch": 0, "aL.swing": -26, "aL.abd": 34, "aL.elbow": 40})
+    add("cast_hold", keyed(1.6, [       # leans into a pull that comes and goes
+        (0, hold),
+        (.4, {"h.z": .095, "h.y": -.122, "hR.z": .87, "hR.y": .035, "hR.x": .0, "chest.yaw": 15, "chest.pitch": 6, "aL.abd": 38, "aL.elbow": 34, "aR.shup": 7}),
+        (.8, {"h.z": .065, "h.y": -.104, "hR.z": .82, "hR.y": .065, "hR.x": -.04, "chest.yaw": 11, "chest.pitch": 3, "aL.abd": 33, "aR.shup": 3}),
+        (1.2, {"h.z": .085, "h.y": -.117, "hR.z": .855, "hR.y": .045, "hR.x": -.01, "chest.yaw": 14, "chest.pitch": 5, "aL.abd": 36, "aL.elbow": 44, "aR.shup": 6}),
+        (1.6, hold)], cb, True, .8))
+    add("veil", keyed(.7, [            # gathers low on the right, sweeps both arms round and up, and lets go
+        (0, {"h.y": -.012, "aB.swing": -2, "aB.abd": 9, "aB.elbow": 20}),
+        (.15, {"h.y": -.17, "h.yaw": -30, "h.pitch": 12, "spine.yaw": -12, "chest.yaw": -22, "spine.pitch": 8, "chest.pitch": 8, "aR.swing": 6, "aR.abd": 40, "aR.elbow": 28, "aL.swing": 46, "aL.abd": -26, "aL.elbow": 30, "aB.hflex": 20, "fL.x": .10, "fR.x": .12,
+               "fL.pitch": 0, "head.pitch": 6}),
+        (.30, {"h.y": -.08, "h.yaw": 8, "chest.yaw": 8, "spine.yaw": 4, "h.pitch": 2, "chest.pitch": -6, "spine.pitch": -2, "aR.swing": 62, "aR.abd": 52, "aR.elbow": 14, "aL.swing": 50, "aL.abd": 62, "aL.elbow": 16, "aB.shup": 10, "aB.hflex": -16}),
+        (.44, {"h.y": -.02, "h.yaw": 30, "chest.yaw": 24, "spine.yaw": 12, "chest.pitch": -12, "aR.swing": 116, "aR.abd": 34, "aR.elbow": 24, "aL.swing": 40, "aL.abd": 104, "aL.elbow": 14, "aB.shup": 14, "head.pitch": -8}),
+        (.7, {"h.y": -.012, "h.yaw": 0, "h.pitch": 0, "spine.yaw": 0, "chest.yaw": 0, "spine.pitch": 0, "chest.pitch": 0, "aB.swing": -2, "aB.abd": 9, "aB.elbow": 20, "aB.shup": 0, "aB.hflex": 14, "fB.x": .05, "head.pitch": -1})], cb, lag=.45))
 
 
 GROUND_SPEED = {"walk": 2.8, "run": 4.7, "sprint": 6.5, "walk_back": 2.6, "strafe_l": 2.6, "strafe_r": 2.6}
@@ -576,7 +721,7 @@ def bake(rig, st, only=None):
     return out
 
 
-BODY = ("hips", "spine", "chest", "neck", "head", "shoulder", "upper", "lower", "hand", "foot")
+BODY = ("hips", "spine", "chest", "neck", "head", "shoulder", "upper", "lower", "hand", "foot", "finger")
 
 
 def settle(rig, S, cl, names=("roll", "slide", "downed", "revive", "dead")):

@@ -31,13 +31,13 @@ func setup(apply: Callable) -> void:
 	set_level(level)
 
 
-## A phone's native resolution is far beyond what this art needs: aim for about 820 lines of 3D in a browser
-## and 1100 in the app. The short side counts,
+## A phone's native resolution is more than this art needs: aim for at most 820 lines of 3D in a browser
+## and 1400 in the app, and start a step below that. The short side counts,
 ## because a page can load while the phone is still upright.
 func _measure() -> void:
 	var size := DisplayServer.window_get_size()
 	var lines := maxf(minf(size.x, size.y), 1.0)
-	var want := 820.0 if OS.has_feature("web") else (1100.0 if OS.has_feature("mobile") else 1500.0)
+	var want := 820.0 if OS.has_feature("web") else (1400.0 if OS.has_feature("mobile") else 1500.0)
 	_base = clampf(want / lines, 0.3, 1.0)
 
 

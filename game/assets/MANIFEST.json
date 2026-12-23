@@ -50,9 +50,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "1d8aa19a47ff88b59e023b8df39c258b30e4c77e8b54bc51c8f1ab8078a11df1",
-   "bytes": 399928,
-   "triangles": 8000,
+   "sha256": "5d49235a08c534b9dac5dd8314195cb3ad08c362f3e2762e18847de94d18c47e",
+   "bytes": 383728,
+   "triangles": 7820,
    "materials": 1,
    "material_override": "res://assets/materials/snow_terrain.tres"
   },
@@ -131,6 +131,32 @@
    "sha256": "ec574371d8ea35b91fab0c8272f859bc1c213a785d0b032681b7ca9ad6ba4a6c",
    "bytes": 212096,
    "triangles": 2398,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "tent",
+   "path": "game/assets/models/tent.glb",
+   "generator": "tools/art/camp.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "5d02cb5c103b7e552e409b866c02e036c5c914e93cc7527f24e991449b339a38",
+   "bytes": 30708,
+   "triangles": 497,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "firepit",
+   "path": "game/assets/models/firepit.glb",
+   "generator": "tools/art/camp.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "ee2b534e67a1081eb0c6f6848289dcb201f1f3591ece4ff8fd6a0dac3ae39ab3",
+   "bytes": 16728,
+   "triangles": 257,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
   },
@@ -1181,8 +1207,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "53c731f8bc17a959f90290151919bd9f04e8a92f1e32cdfad6686d492babacca",
-   "bytes": 3522
+   "sha256": "ad754a977ed3d11128f7604ed00aaaca5250de46b4d793adf6b95bea0fa59bfa",
+   "bytes": 4864
   },
   {
    "id": "ice_gdshader",
@@ -1191,8 +1217,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "e6a0b1dea5f27869067b373193bbaf74e2d74f5704bc6516c85b737ee7338bcb",
-   "bytes": 2347
+   "sha256": "4cb561e08923dcea5ce9fc68df904749f97d4f02baf219c5f3ec2c623bf74eb8",
+   "bytes": 4545
   },
   {
    "id": "backdrop_gdshader",
@@ -1231,8 +1257,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "5c851a4926142e6ff1e77215a2604f9074e82ecac2c655ca808cf8d33cdcb5f6",
-   "bytes": 345
+   "sha256": "74162242ddc408b159a5767a099b4fd082d464386366edffbdb6a3e80806e84f",
+   "bytes": 371
   },
   {
    "id": "character_tres",
@@ -1241,8 +1267,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "13e0a7329ea4127b3bb8895814cd18ffcbda85d05f595edfc9045e77eb9ffdd7",
-   "bytes": 274
+   "sha256": "8d475f89575cf1c81d29f59096c20157c943d11dd8c41b798b6ad653158cd11b",
+   "bytes": 301
   },
   {
    "id": "spruce_tres",

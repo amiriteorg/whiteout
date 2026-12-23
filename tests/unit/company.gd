@@ -1,0 +1,121 @@
+extends SceneTree
+## The lobby, written lines, marks, waypoints and languages, as rules of the host.
+##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/company.gd
+
+var failures := 0
+var checks := 0
+var room: Room
+var inbox := {}  # seat -> [messages]
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+	print("  ok   " if ok else " FAIL  ", what)
+
+
+func _ticks(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _last(id: int, type: String) -> Dictionary:
+	var all: Array = inbox.get(id, []).filter(func(m: Dictionary) -> bool: return m.t == type)
+	return all[-1] if not all.is_empty() else {}
+
+
+func _event(id: int, kind: String) -> Array:
+	for m: Dictionary in inbox.get(id, []):
+		if m.t == "ev":
+			for e: Array in m.e:
+				if e[0] == kind:
+					return e
+	return []
+
+
+func _run() -> void:
+	room = Room.new()
+	room.valley_seed = 77
+	room.case_path = ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json")
+	room.company.lobby = true
+	room.send.connect(func(s: Room.Seat, text: String) -> void: inbox.get_or_add(s.id, []).append(JSON.parse_string(text)))
+	root.add_child(room)
+	var a: Room.Seat = room.join("Ada", "", 0).seat
+	var b: Room.Seat = room.join("Bo", "", 1, "da").seat
+	var c: Room.Seat = room.join("Cy", "", 2).seat
+	await _ticks(3)
+
+	print("the lobby")
+	var l := _last(0, "lobby")
+	check(l.open and l.people.size() == 3 and int(l.lead) == 0, "tells everybody who is here and who leads")
+	check(l.people[1] == [1.0, "Bo", 1.0, 0.0] and l.keys().all(func(k: String) -> bool: return k in ["v", "t", "open", "lead", "seats", "people"]), "a name, a character and ready or not: nothing else")
+	var before := a.motor.pos
+	room.commands(a, [[1, Vector2(0, -1), 0.0, 0.0, Config.B_SPRINT]], 0.0)
+	await _ticks(20)
+	check(a.motor.pos.distance_to(before) < 0.01 and _last(0, "s").is_empty(), "nothing moves while people get dressed")
+	check(room._act(a, "self", "look", "1") == "taken" and a.look == 0, "a character somebody has is taken")
+	room.act(a, 1, "self", "look", "3")
+	check(a.look == 3 and a.weapon.ids == Weapon.WeaponState.of(3).ids and a.hp == a.full(), "a free one can be chosen, with everything that goes with it")
+	check(room._act(b, "self", "begin", "") == "not_yours", "only the one who leads sets out")
+	check(room._act(a, "self", "begin", "") == "not_ready", "and not before the others are ready")
+	check(room._act(a, "body", "examine", "") == "too_early", "the case doesn't start in the lobby")
+	room._act(b, "self", "ready", "1")
+	room._act(c, "self", "ready", "1")
+	room.drop(c)
+	await _ticks(2)
+	check(room.seats[2] == null and _last(0, "lobby").people.size() == 2, "whoever leaves the lobby leaves no empty body behind")
+	check(room._act(a, "self", "begin", "") == "" and not room.company.lobby, "then they go")
+	await _ticks(8)
+	check(not _last(0, "lobby").open and not _last(0, "s").is_empty(), "and everybody is told, and the valley moves")
+	c = room.join("Cy", "", 2).seat
+	check(JSON.parse_string(room.welcome(c)).lobby.open == false, "somebody late walks straight in")
+
+	print("written lines")
+	inbox.clear()
+	check(room.company.say(a, 1, "just us") == "" and _last(1, "said").text == "just us" and _last(0, "said").text == "just us" and _last(2, "said").is_empty(), "a private line goes to two people")
+	check(room.company.say(a, 0, "me") == "unknown" and room.company.say(a, 3, "nobody") == "unknown", "not to oneself, nor to an empty seat")
+	check(room.company.say(a, -1, "  \u200b\u202e ") == "bad_msg", "nothing isn't a message")
+	check(Company.clean("x".repeat(500)).length() == Company.LINE, "long ones are cut")
+	var through := 0
+	for i in 20:
+		through += int(room.company.say(b, -1, "again %d" % i) == "")
+	check(through == int(Company.BURST), "five at once, then wait (%d)" % through)
+	await _ticks(100)
+	check(room.company.say(b, -1, "later") == "", "and later there is room again")
+
+	print("pointing")
+	inbox.clear()
+	a.yaw = 0.0
+	a.pitch = -0.3
+	check(room._act(a, "self", "mark", "danger") == "" and room._act(a, "self", "mark", "danger") == "cooldown", "one mark at a time")
+	await _ticks(2)
+	var m := _event(1, "mark")
+	var at := Vector3(m[3], m[4], m[5])
+	var from := a.motor.pos + Vector3.UP * Config.PIVOT_HEIGHT
+	check(at.distance_to(from) < Company.MARK_REACH and Aim.direction(a.yaw, a.pitch).angle_to(at - from) < 0.02, "it lies where they look, %.0f m away" % at.distance_to(from))
+	check(room._act(a, "self", "mark", "murderer") == "unknown", "only the three that exist")
+	check(room._act(a, "self", "way", "nan,0") != "" and room._act(a, "self", "way", "5000,0") == "range" and room._act(a, "self", "way", "30,-40") == "", "a waypoint is a place in the valley")
+	check(room.company.ways().size() == 1 and JSON.parse_string(room.welcome(c)).ways.size() == 1, "and whoever joins later sees it")
+	room._act(a, "self", "way", "")
+	check(room.company.ways().is_empty(), "it can be taken away")
+
+	print("languages")
+	inbox.clear()
+	room.case._mark("seen:body")
+	room.case.public.emit("obj", room.case.objective())
+	check(_last(0, "obj").text.begins_with("Aksel is dead") and _last(1, "obj").text.begins_with("Aksel er død"), "each reads the same thing in their own words")
+	room.case.talk(1, "ivar")
+	check(_last(1, "dlg").name == "Ivar, vejviser" and _last(1, "dlg").topics[0][1] == "Hvor var du den 14.?", "people answer in it too")
+	room.events.append(["echo", "woods", [], room.case.data.echoes.woods.text])
+	await _ticks(2)
+	check(_event(1, "echo")[3].begins_with("En mand") and _event(0, "echo")[3].begins_with("A man"), "and the echoes")
+	room._act(b, "self", "lang", "en")
+	check(b.lang == "en" and _last(1, "obj").text.begins_with("Aksel is dead"), "changing it says everything known again")
+	check(room._act(b, "self", "lang", "xx") == "unknown", "an unknown one is refused")
+	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
+	quit(1 if failures else 0)

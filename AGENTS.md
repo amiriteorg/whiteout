@@ -5,7 +5,8 @@ Build one small, exceptionally polished 3–4-player third-person winter action 
 
 ## Read first
 - `README.md`, `docs/01-game-design.md`, `docs/02-architecture.md`, `docs/05-roadmap.md`.
-- Art, UI and anything visible: `docs/04a-art-direction.md`, then `docs/04b-ancient-wilds.md` (the owner's briefs; they override 04).
+- Interface: `docs/04d-interface.md`.
+- Art and anything visible: `docs/04a-art-direction.md`, then `docs/04b-ancient-wilds.md` and `docs/04c-dark-side.md` (the owner's briefs; they override 04, the later ones the earlier).
 - Read the relevant domain document and agent's owned paths before writing.
 - The current milestone and its acceptance gates are the scope. Do not silently enlarge it.
 
@@ -15,7 +16,7 @@ Build one small, exceptionally polished 3–4-player third-person winter action 
 - A headless server decides outcomes. Clients send intent; never trust client damage, role, inventory, clue ownership, or objective completion.
 - Private roles and case truth must never reach uninvolved clients or public downloadable content. Keep authored server truth separate from public scene assets.
 - Fully authored evidence and puzzle solutions. NPCs use bounded state machines; no invented clues via LLM.
-- Game damage is stylized, non-graphic. Family co-op is default; betrayal only with explicit lobby opt-in. No eliminated player waiting for the remainder of a session.
+- Violence is stylized and low-poly: crimson chips, stains and breaking figures as `docs/04c-dark-side.md` describes, never realistic gore or anatomy, and it can be turned off. Family co-op is default; betrayal only with explicit lobby opt-in. No eliminated player waiting for the remainder of a session.
 - Use original models, designs, textures, sounds and scenes. References are mood inspiration, not source meshes or copied levels. Track asset provenance.
 - Movement and camera quality outrank features. No giant UI panels over the world; clear touch controls and accessibility.
 - Keep the worktree clean; avoid overwriting unrelated edits. Respect task write boundaries.
