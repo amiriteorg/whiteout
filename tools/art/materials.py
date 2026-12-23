@@ -25,9 +25,7 @@ MATERIALS = {
     "grass": ("foliage", {"bounce": 0.3, "sway": 0.16, "sway_speed": 1.7, "flutter": 0.03, "sheer": 0.6, "ramp_lo": -0.6, "ramp_hi": 0.2}),
     "ice": ("ice", {}),
     "backdrop": ("backdrop", {}),
-    "ink": ("ink", {}),
 }
-NEXT = {"character": "ink"}  # drawn once more, in this
 
 
 def _f(x):
@@ -47,11 +45,8 @@ def build(out):
         open(os.path.join(out, fn), "w").write(t)
         files.append(fn)
     for name, (sh, uni) in MATERIALS.items():
-        after = NEXT.get(name)
-        t = '[gd_resource type="ShaderMaterial" load_steps=%d format=3]\n\n' % (3 if after else 2)
-        t += '[ext_resource type="Shader" path="res://assets/materials/%s.gdshader" id="1"]\n' % sh
-        t += '[ext_resource type="Material" path="res://assets/materials/%s.tres" id="2"]\n' % after if after else ""
-        t += '\n[resource]\nshader = ExtResource("1")\n' + ('next_pass = ExtResource("2")\n' if after else "")
+        t = '[gd_resource type="ShaderMaterial" load_steps=2 format=3]\n\n'
+        t += '[ext_resource type="Shader" path="res://assets/materials/%s.gdshader" id="1"]\n\n[resource]\nshader = ExtResource("1")\n' % sh
         for k, v in uni.items():
             t += "shader_parameter/%s = %s\n" % (k, _f(v))
         open(os.path.join(out, name + ".tres"), "w").write(t)

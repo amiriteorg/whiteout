@@ -51,8 +51,6 @@ const FLIGHT_POSES := {"glide": Vector2.ZERO, "glide_l": Vector2(1, 0), "glide_r
 const RIG := "res://assets/models/characters/%s.glb"
 
 static var _material: Material
-static var _lines := {}  # paint -> the line it is drawn round with, see `outline`
-static var _outlined := true
 static var _painted := {}  # texture -> the same material with that picture on it
 static var _rigs := {}  # character -> its scene
 static var _expected := {}
@@ -149,27 +147,10 @@ static func expect(people: Array) -> void:
 			ResourceLoader.load_threaded_request(RIG % who)
 
 
-## Whether people and beasts have a line drawn round them. It is a second drawing of each, so the lightest levels go without.
-static func outline(on: bool) -> void:
-	_outlined = on
-	line(load("res://assets/materials/character.tres"))
-	for one: ShaderMaterial in _lines:
-		one.next_pass = _lines[one] if on else null
-
-
-## `of`, heeding `outline` from now on.
-static func line(of: ShaderMaterial) -> ShaderMaterial:
-	if not _lines.has(of):
-		_lines[of] = of.next_pass
-		if not _outlined:
-			of.next_pass = null
-	return of
-
-
 ## The one material of people, with the model's own picture on it where it has one.
 static func paint(mesh: MeshInstance3D) -> Material:
 	if _material == null:
-		_material = line(load("res://assets/materials/character.tres"))
+		_material = load("res://assets/materials/character.tres")
 	var own := mesh.mesh.surface_get_material(0) as BaseMaterial3D
 	if own == null or own.albedo_texture == null:
 		return _material
@@ -177,9 +158,7 @@ static func paint(mesh: MeshInstance3D) -> Material:
 		var m: ShaderMaterial = _material.duplicate()
 		m.set_shader_parameter("painted", own.albedo_texture)
 		m.set_shader_parameter("grain", 0.0)
-		m.next_pass = (_lines[_material] as Material).duplicate()  # its line is drawn in the picture's colours
-		(m.next_pass as ShaderMaterial).set_shader_parameter("painted", own.albedo_texture)
-		_painted[own.albedo_texture] = line(m)
+		_painted[own.albedo_texture] = m
 	return _painted[own.albedo_texture]
 
 

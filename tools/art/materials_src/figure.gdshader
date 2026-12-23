@@ -15,6 +15,7 @@ uniform float rim = 0.40;
 uniform float turn = 0.10;                            // where the light ends on a form
 uniform float bite = 0.035;                           // and how sharply
 uniform float dark : hint_range(0.0, 1.0) = 0.06;     // what is left of the sun beyond that
+uniform float half_ = 0.26;                           // how much less the planes get that only graze it
 uniform float top = 0.14;                             // how much more the planes get that face it
 uniform float emission_strength = 1.0;
 uniform float drained : hint_range(0.0, 1.0) = 0.0;   // 1 = what is painted in blood is dark ice instead
@@ -107,8 +108,8 @@ void light() {
 	} else {
 		vec3 sun = mix(LIGHT_COLOR, vec3(dot(LIGHT_COLOR, vec3(0.30, 0.55, 0.15))), own);
 		float open = mix(1.0 - shade, 1.0, tone(ATTENUATION, 0.5, 0.24)) * cloud;
-		// Three tones: turned away, in the light, and the plane that looks straight into it.
-		float r = mix(dark, 1.0, tone(n, turn, bite)) + top * tone(n, 0.80, bite);
+		// Turned away, half in the light, in it, and the plane that looks straight into it.
+		float r = mix(dark, 1.0 - half_, tone(n, turn, bite)) + half_ * tone(n, 0.52, bite) + top * tone(n, 0.86, bite);
 		float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 		vec3 lit = sun * (r * open / PI);
 		lit += LIGHT_COLOR * (rim * open / PI) * tone(edge, 0.72, 0.06) * tone(n, 0.0, 0.10);

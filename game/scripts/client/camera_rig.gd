@@ -5,6 +5,7 @@ extends Node3D
 const FOV := 54.0
 
 var camera := Camera3D.new()
+var contour := Contour.new()
 var blade := false  # what is in the hand is swung, not aimed: the eye stays back, or the hero hides whoever they fight
 var steady := false  # reduced motion: no roll, no field-of-view kicks
 var shake := 1.0
@@ -24,6 +25,7 @@ var _placed := false
 
 func _init() -> void:
 	add_child(camera)
+	camera.add_child(contour)
 	camera.near = 0.08
 	camera.far = 2600.0
 	camera.fov = FOV

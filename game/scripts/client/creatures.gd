@@ -54,8 +54,6 @@ static var _hide: ShaderMaterial
 static func hide_of() -> ShaderMaterial:
 	if _hide == null:
 		_hide = (load("res://assets/materials/character.tres") as ShaderMaterial).duplicate()
-		_hide.next_pass = load("res://assets/materials/ink.tres")
-		Avatar.line(_hide)
 	return _hide
 
 
@@ -190,7 +188,6 @@ static func thinned(paint: ShaderMaterial) -> ShaderMaterial:
 			_thin_shaders[paint.shader] = shader
 		var thin: ShaderMaterial = paint.duplicate()
 		thin.shader = _thin_shaders[paint.shader]
-		thin.next_pass = null  # the line would fill the dots again
 		_thin_paints[paint] = thin
 	return _thin_paints[paint]
 
