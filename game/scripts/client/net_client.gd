@@ -22,6 +22,8 @@ var bytes_out := 0
 var unreadable := 0
 var lag := 0.0  # seconds of artificial one-way delay, for testing
 var _ws: WebSocketPeer
+var _leaving: WebSocketPeer
+var _leave_until := 0.0
 var _retry_in := 0.0
 var _tries := 0
 var _joined_sent := false
@@ -45,6 +47,10 @@ func leave() -> void:
 	token = ""
 	if _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		_ws.close(Protocol.LEFT)
+		# Discarding the socket during a host write can reset the connection
+		# before the host reads LEFT. Finish the handshake off the play path.
+		_leaving = _ws
+		_leave_until = _now() + SILENCE
 		_ws = null
 	_close()
 	_set_state(State.OFFLINE)
@@ -77,6 +83,10 @@ func _close() -> void:
 
 
 func _process(delta: float) -> void:
+	if _leaving != null:
+		_leaving.poll()
+		if _leaving.get_ready_state() == WebSocketPeer.STATE_CLOSED or _now() >= _leave_until:
+			_leaving = null
 	if state == State.OFFLINE or state == State.FAILED:
 		return
 	if _ws == null:
