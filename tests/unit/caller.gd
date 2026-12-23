@@ -249,6 +249,7 @@ func _ways_out(c: Caller) -> void:
 func _alone(c: Caller) -> void:
 	room.drop(two)
 	await _ticks(2)
+	await _ticks(maxi(one.grace_until - room.tick, 0))  # they woke at the shelter only just now
 	_put(one, spot)
 	one.hp = one.full()
 	c.leave("")
