@@ -49,6 +49,7 @@ step("falls", lambda: importlib.import_module("falls").build_falls(mp("falls"), 
 step("ice_arch", lambda: importlib.import_module("falls").build_arch(mp("ice_arch"), mp("terrain")))
 step("viaduct", lambda: importlib.import_module("viaduct").build(mp("viaduct"), mp("terrain")))
 step("floes", lambda: importlib.import_module("floes").build(mp("floes")))
+step("shore", lambda: importlib.import_module("shore").build(mp("shore"), mp("terrain")))
 step("outer", lambda: importlib.import_module("outer").build(mp("outer")))
 step("backdrop", lambda: importlib.import_module("backdrop").build(mp("backdrop")))
 step("layout", lambda: importlib.import_module("layout").build(MODELS, os.path.join(META, "valley_layout.json")))
