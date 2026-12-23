@@ -30,6 +30,8 @@ This overrides 01, 04, 04c and 09 where they differ. What it changes:
 10. **Light has a price.** Built (`npc/drifter.gd`): Drifters come out of the dark for whoever carries a burning lantern under the open sky. One circles, cries for a
     second and falls; it takes the light for a while and throws its bearer away from their friends. Put the light out in time, step aside, shoot it, or stand
     under a roof, by a hearth or at the lodge. One for a party of two, two for three or four, three for five.
+11. **Wounds.** Built (`server/wounds.gd`): a blow that leaves less than 35 % opens a wound. It mends only halfway and leaves drops in the snow, and a Still One with
+    nobody in sight goes from drop to drop. Standing still for five seconds binds it, less than two with a friend beside, and warmth closes it.
 
 ## What comes first (owner, the same night)
 

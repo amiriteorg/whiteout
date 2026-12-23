@@ -58,6 +58,8 @@ Added since, for what hunts the party and for the chests. Who is told is part of
 | `welcome.first` | everybody | `{state, struck, bound, left}`; state 0 listening, 1 up, 2 on its knees, 3 over |
 | `ev` `first` | everybody | `wake id`, `ring stone id`, `hold stone 0..1`, `bound stone count`, `loose stone count`, `kneel seconds`, `hush 0..1`, `hand id 0..1` (-1: nobody), `rise`, `quiet`, `end how id` |
 | `ev` `snuffed` | everybody | `[id, seconds]`: a Drifter has taken this player's light |
+| `ev` `bleed` | everybody | `[id, open, by]`: a deep wound has opened (1) or is no longer open (0). `by`: the friend who helped, -1 nobody, -2 there was nothing left to bind |
+| `ev` `bind` | everybody | `[id, fifths]`: how far the wound has been bound |
 | `end` with `outcome` `sleep`, `listen`, `broken` | everybody | the First's three endings: also `after` (what became of the case) and `who` (the name for the `%s` in `text`) |
 | `act` `sign_0..5` `touch` | from a client | refused with `range` from inside the ring |
 | `ev` `chest_at` / `chest_open` | everybody | state of a chest being worked on / `[id, quiet]` |

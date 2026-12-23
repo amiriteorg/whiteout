@@ -506,6 +506,10 @@ func _on_welcome(m: Dictionary) -> void:
 	if ritual.body() != null:
 		ritual.body().stepped.connect(_on_giant_step)
 	hud.flames = flames.lit
+	_bleeds.clear()
+	for id: float in m.get("bleeding", []):
+		_bleeds[int(id)] = true
+	hud.bound = 0 if _bleeds.has(me) else -1
 	hud._flame_left = 0.0
 	_carry(m.get("relics", []))
 	for b: Array in m.get("blooms", []):
@@ -645,6 +649,12 @@ func _on_event(e: Array) -> void:
 			if int(e[2]) == me:
 				Hud.remember("help")
 			hud.toast(tr("%s is back up") % _name_of(int(e[1])))
+		"bleed":
+			_bleed(int(e[1]), int(e[2]) == 1, int(e[3]))
+		"bind":
+			if int(e[1]) == me:
+				hud.bound = int(e[2])
+			_bind_sound(int(e[1]))
 		"respawn":
 			if int(e[1]) == me:
 				rig.snap()
@@ -1346,10 +1356,38 @@ var _drawing := false
 var _drip := {}
 
 
+var _bleeds := {}
+
+
+## A deep wound has opened, or been bound; `by` is the friend who helped, or -1.
+func _bleed(id: int, on: bool, by: int) -> void:
+	if on:
+		_bleeds[id] = true
+		if id == me:
+			hud.bound = 0
+			hud.toast(tr("You are bleeding, and they follow it. Stand still to bind it"), 7.0)
+			sound.play("hurt", player.motor.pos, 0.0, 0.7)
+			_buzz(90)
+		else:
+			hud.toast(tr("%s is bleeding. Stand beside them") % _name_of(id), 5.0)
+	elif _bleeds.erase(id):
+		if id == me:
+			hud.bound = -1
+			if by > -2:
+				hud.toast(tr("%s has bound your wound") % _name_of(by) if by >= 0 else tr("The wound is bound"))
+		elif by == me:
+			hud.toast(tr("You have bound the wound"))
+
+
+func _bind_sound(id: int) -> void:
+	if id == me or _where(id).distance_to(player.motor.pos) < 6.0:
+		sound.play("draw", _where(id), -8.0, 0.7)
+
+
 ## Someone badly hurt leaves a trail as they go, and it is theirs to be followed by.
 func _bleeding(id: int, at: Vector3, hp: float, who: int) -> void:
 	avatars[id].wounded = clampf(1.0 - hp / (float(Kit.of(who, "hp")) * 0.45), 0.0, 1.0) if hp > 0.0 else 0.0
-	if hp <= 0.0 or hp > float(Kit.of(who, "hp")) * 0.4:
+	if hp <= 0.0 or not _bleeds.has(id):
 		return
 	var last: Vector3 = _drip.get(id, Vector3.INF)
 	if last == Vector3.INF or last.distance_to(at) > 1.1 + hp * 0.03:
@@ -1562,7 +1600,7 @@ func _update_hud() -> void:
 		if not avatars.has(id) or not states.has(id):
 			continue
 		var down: bool = int(states[id][9]) & 16 != 0
-		hud.mates.append({"id": id, "name": _name_of(id), "at": avatars[id].position + Vector3.UP * 2.1, "down": down, "face": avatars[id].character, "talking": false,
+		hud.mates.append({"id": id, "name": _name_of(id), "at": avatars[id].position + Vector3.UP * 2.1, "down": down, "face": avatars[id].character, "talking": false, "bleeds": _bleeds.has(id),
 			"hp": float(states[id][10]) / float(Kit.of(Kit.by_model(avatars[id].character), "hp"))})
 		if down and avatars[id].position.distance_to(player.motor.pos) < 2.8:
 			_friend_down = id

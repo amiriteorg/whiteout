@@ -140,6 +140,7 @@ var hoard := Hoard.new(self)
 var caller := Caller.new(self)
 var seven := Seven.new(self)
 var first := First.new(self)
+var wounds := Wounds.new(self)
 var loose: Loose
 var rings: Array[Dictionary] = []  # frost running over the ground: {pos, r, hit}
 
@@ -302,7 +303,7 @@ func welcome(seat: Seat) -> String:
 		"wilds": tonight,
 		"wind": spells.wind_events(),
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
-		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "first": first.welcome(), "relics": seat.relics,
+		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "first": first.welcome(), "bleeding": wounds.open.keys(), "relics": seat.relics,
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
 			func(h: Hostile) -> Array: return [h.id, h.kind]),
@@ -376,6 +377,7 @@ func _physics_process(_delta: float) -> void:
 	caller.step()
 	seven.step()
 	first.step()
+	wounds.step()
 	if tick % ANIMAL_EVERY == 0:
 		_step_animals()
 		_step_squall()
@@ -392,7 +394,7 @@ func _step_seat(seat: Seat) -> void:
 		_spawn(seat)
 		events.append(["respawn", seat.id])
 	var warm := seat.relics.has("ember_heart") and lit(seat)
-	if seat.alive() and seat.hp < seat.full() and tick - seat.hurt_at > (REGEN_DELAY / 2 if warm else REGEN_DELAY) and tick % (3 if warm else 6) == 0:
+	if seat.alive() and seat.hp < wounds.ceiling(seat) and tick - seat.hurt_at > (REGEN_DELAY / 2 if warm else REGEN_DELAY) and tick % (3 if warm else 6) == 0:
 		seat.hp = mini(seat.hp + 1, seat.full())
 	_step_revive(seat)
 	var fx := 0
@@ -706,6 +708,7 @@ func _populate_spirits(n: int) -> void:
 	hoard.reset()
 	caller.reset()
 	seven.reset()
+	wounds.reset()
 	threads.clear()
 	remembered.clear()
 	secrets.clear()
@@ -1045,6 +1048,7 @@ func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO) -
 	if push != Vector3.ZERO and seat.motor.mount == PlayerMotor.NO_MOUNT:
 		PlayerMotor.push(seat.motor, push)
 	events.append(["hit", seat.id, seat.hp, amount, _r(from.x) if from != Vector3.INF else 0.0, _r(from.z) if from != Vector3.INF else 0.0])
+	wounds.struck(seat)
 	if seat.hp == 0:
 		seat.stats.falls += 1
 		# Alone, nobody can help you up, so don't make a solo player wait for it.

@@ -9,6 +9,7 @@ const PORTRAIT := 23.0
 const PINGS := {&"danger": ["warning", "Danger"], &"look": ["sight", "Look here"], &"gather": ["flag", "Gather here"]}
 
 var hp := 100
+var bound := -1  # while a wound is open: how far it has been bound, in fifths
 var full := 100
 var breath := 100.0
 var weapon := Weapon.WeaponState.new()
@@ -378,7 +379,7 @@ func _strip() -> void:
 		marks.append({"at": Compass.bearing(eye, needle), "kind": &"clue", "colour": Color(Look.AMBER.lerp(Look.IVORY, 0.4), 0.9), "icon": &"needle"})
 	if marker != Vector3.INF:
 		marks.append({"at": Compass.bearing(eye, marker), "kind": &"goal", "colour": Look.AMBER})
-	var width := clampf(size.x - 2.0 * maxf(260.0 + inset.x, 300.0 + inset.z), 220.0, 560.0)
+	var width := clampf(size.x - 2.0 * maxf(260.0 + inset.x, 300.0 + inset.z), 220.0, 480.0)
 	Compass.draw(self, Vector2(size.x * 0.5, 34 + inset.y), width, -rad_to_deg(yaw), marks, 0.95)
 	if _flight > 0.0:
 		var at := Vector2(size.x * 0.5, 90 + inset.y)
@@ -416,6 +417,8 @@ func _party() -> void:
 			_text(Vector2(x + 26, c.y + 16), distance + "  " + tr("needs help"), Look.sans_bold, 14, Look.IVORY)
 		else:
 			_segments(Vector2(x, c.y + 7), 92, 4, 4.0, m.hp, Look.BLOOD if m.hp < 0.35 else Look.IVORY, 1.0)
+			if m.get("bleeds", false):
+				_text(Vector2(x + 100, c.y + 13), tr("bleeding"), Look.sans_bold, 13, Look.BLOOD.lightened(0.35))
 		at.y += PORTRAIT * 2.0 + 10
 	# The objective: full strength when it changes, then it steps back.
 	var a := clampf(10.0 - _objective_age, 0.0, 1.0)
@@ -480,11 +483,15 @@ func _vitals() -> void:
 	if life > 0.0:
 		Icons.heart(self, Vector2(x + 9, y), 9, Color(Look.BLOOD, life))
 		_segments(Vector2(x + 26, y - 4), heart_w, 5, 9.0, float(hp) / full, Color(Look.BLOOD.lightened(0.12) if weak else Look.BLOOD, 1), life)
-		if weak:
+		if bound >= 0:
+			_text(Vector2(x + 26, y - 12), tr("Bleeding. Stand still"), Look.sans_bold, 13, Color(Look.IVORY, life))
+			for i in 5:
+				draw_rect(Rect2(x + 26 + i * 12, y - 34, 9, 4), Look.AMBER if i < bound else Color(Look.IVORY, 0.3))
+		elif weak:
 			_text(Vector2(x + 26, y - 12), tr("Badly hurt"), Look.sans_bold, 13, Color(Look.IVORY, life))
 	var kept := clampf(maxf(relics_seen, _fight), 0.0, 1.0)
 	for i in relics.size() if kept > 0.0 else 0:
-		var c := Vector2(x + 14 + i * 36, y - (46 if weak else 30))
+		var c := Vector2(x + 14 + i * 36, y - (58 if bound >= 0 else 46 if weak else 30))
 		draw_circle(c, 16, Color(Look.INK, 0.55 * kept))
 		draw_arc(c, 16, 0, TAU, 40, Color(Look.AMBER, 0.55 * kept), 1.5, true)
 		draw_texture_rect(Look.relic(relics[i]), Rect2(c - Vector2.ONE * 14, Vector2.ONE * 28), false, Color(1, 1, 1, kept))
