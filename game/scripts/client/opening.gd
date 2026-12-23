@@ -96,11 +96,24 @@ func _signal_flare(time: float, ice: Vector3, rig: CameraRig, fx: Fx, sound: Sou
 		sound.ui("shot_burst", -9.0, 0.65)
 		_flare = MeshInstance3D.new()
 		_flare.mesh = fx._quad
-		_flare.material_override = fx._glow(FIRE, 0, 5.0)
+		_flare.material_override = fx._glow(FIRE, 0, 1.7)
 		_flare.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		fx.add_child(_flare)
+		var core := MeshInstance3D.new()
+		core.mesh = fx._quad
+		core.material_override = fx._glow(Color(1.0, 0.72, 0.62), 0, 1.6)
+		core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		core.scale = Vector3.ONE * 0.22
+		_flare.add_child(core)
+		var glare := OmniLight3D.new()  # the whole shore goes red under it
+		glare.light_color = FIRE
+		glare.omni_range = 75.0
+		glare.omni_attenuation = 0.7
+		glare.light_energy = 2.6
+		glare.light_specular = 0.0
+		_flare.add_child(glare)
 	_flare.position = ice + Vector3(59 - 4 * age, 2 + age * (13 - 1.55 * age), -16 + age)
-	_flare.global_basis = rig.camera.global_basis.scaled(Vector3.ONE * (5.0 + 0.25 * sin(age * 19.0)))
+	_flare.global_basis = rig.camera.global_basis.scaled(Vector3.ONE * (11.0 + 0.8 * sin(age * 19.0)))
 	if age >= _spark:
 		_spark = age + 0.09
 		fx.puff(_flare.position, 6, 1.5, 0.42, FIRE, 0.0, 0.2, 1.1)

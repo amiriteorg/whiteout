@@ -313,6 +313,11 @@ func _five() -> void:
 	client.screens.close()
 	room.company.act(room.seats[4], "ready", "1")
 	room.company.act(seat, "begin", "")
+	await _keep("five_opening", 3.6)
+	client.opening.cancel()
+	client.opening.finished.emit()
+	for i in range(1, 5):
+		room.seats[i].watching_until = 0
 	await _wait(1.3)
 	_put("lake", Vector3(66, 0, 34), 1.2)
 	for i in range(1, 5):
