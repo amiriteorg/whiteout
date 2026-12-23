@@ -1201,6 +1201,9 @@ func _keep(called: String, after: float) -> void:
 	await _wait(after)
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out.path_join("play_%s.png" % called))
+	if Args.parse().has("cost") and called in ["five_party", "five_lobby"]:
+		print("fps= whole ", await _count())
+		await _cost()
 	print(called)
 
 
@@ -1311,24 +1314,50 @@ func _shot(label: String) -> void:
 
 ## Where the triangles go: hides one part at a time and counts what is missing.
 func _cost() -> void:
-	var parts := {"trees near": Array(client.world.near_nodes), "trees far": Array(client.world.far_nodes), "grass": Array(client.world.grass_nodes),
-		"people": client.avatars.values(), "creatures": client.creatures.get_children(), "shadows": [client.sky.sun]}
+	var bodies := []
+	for a: Avatar in client.avatars.values():
+		bodies.append_array(a.find_children("*", "MeshInstance3D", true, false))
+	var beasts: Array = client.creatures.find_children("*", "MeshInstance3D", true, false)
+	var parts := {"shadow of people": bodies, "layer people": bodies.duplicate(), "layer beasts": beasts, "trees near": Array(client.world.near_nodes), "trees far": Array(client.world.far_nodes), "grass": Array(client.world.grass_nodes),
+		"shadows": [client.sky.sun]}
 	var counted: Array = parts["trees near"] + parts["trees far"] + parts["grass"]
 	for node in client.world.root.get_children():
 		if node is Node3D and not counted.has(node) and not node is OmniLight3D:
 			parts["world " + String(node.name).rstrip("0123456789")] = parts.get("world " + String(node.name).rstrip("0123456789"), []) + [node]
+	print("   cost threshold is ", root.mesh_lod_threshold)
+	for t: float in [1.0, 2.0, 3.0, 4.0, 6.0]:
+		root.mesh_lod_threshold = t
+		print("   cost at a mesh threshold of %.0f: " % t, await _count())
+		root.get_texture().get_image().save_png(out.path_join("lod_%d.png" % t))
+	root.mesh_lod_threshold = 2.0
+	for t: float in [1.0, 0.5, 0.25, 0.12, 0.06, 0.03, 1.0]:
+		for m: MeshInstance3D in bodies:
+			m.lod_bias = t
+		print("   cost with people at a bias of %.2f: " % t, await _count())
 	var whole := await _count()
 	var rows := []
+	for node in client.world.root.find_children("*", "GeometryInstance3D", true, false):
+		if node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			parts.get_or_add("shadow of " + String(node.get_parent().name if node is MeshInstance3D else node.name).rstrip("0123456789"), []).append(node)
 	for part: String in parts:
 		var hidden := []
 		for node: Node in parts[part]:
 			if node is DirectionalLight3D:
 				node.shadow_enabled = false
+			elif part.begins_with("layer"):
+				node.layers = 0
+			elif part.begins_with("shadow of"):
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			elif node is Node3D and node.visible:
 				node.visible = false
 				hidden.append(node)
 		var now := await _count()
 		rows.append([whole[0] - now[0], whole[1] - now[1], part])
+		for node: Node in parts[part]:
+			if part.begins_with("layer"):
+				node.layers = 1
+			elif part.begins_with("shadow of"):
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		for node: Node3D in hidden:
 			node.visible = true
 		client.sky.sun.shadow_enabled = true

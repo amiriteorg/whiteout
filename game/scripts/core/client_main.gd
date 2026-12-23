@@ -2071,6 +2071,7 @@ func _on_quality(level: int) -> void:
 	fx.detail = [1.0, 0.8, 0.6, 0.5, 0.4, 0.3][level]
 	Footing.reach = [34.0, 26.0, 18.0, 12.0, 8.0, 5.0][level]
 	WorldBuilder.set_detail(world, [1.0, 0.85, 0.72, 0.62, 0.55, 0.5][level])
+	get_viewport().mesh_lod_threshold = [2.0, 3.0, 4.0, 5.0, 6.0, 8.0][level]
 	sky.lamps_lit = [7, 6, 5, 4, 3, 2][level]
 	sky.sun.directional_shadow_max_distance = [90.0, 60.0, 45.0, 36.0, 28.0, 22.0][level]
 
