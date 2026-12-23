@@ -50,9 +50,10 @@ MARKS = [(0, .922, 30, 17, 0), (.019, .886, 4.5, 11, 0), (.041, .894, 4.5, 9, 8)
 BACK = [(270, 310, 54, 48, 0), (270, 485, 50, 46, 0), (270, 612, 55, 48, 0), (270, 203, 52, 26, 0), (172, 390, 23, 43, 0), (190, 137, 24, 22, 35)]
 
 
-def inlay(S, at, look, a, b, tilt, col, seed=0, corners=6, shape=None):
+def inlay(S, at, look, a, b, tilt, col, seed=0, corners=6, shape=None, base=None):
     """A patch of another colour cut into the skin itself: the facets under a polygon are divided along its edges, so the pattern lies in the coat and bends with it.
-    at: a place in front of the skin, look: the way to it; a, b: half its length and height, or shape: its corners (u, v), metres."""
+    at: a place in front of the skin, look: the way to it; a, b: half its length and height, or shape: its corners (u, v), metres. base: the coat's own tone, against which its light and dark carry over."""
+    base = FUR if base is None else base
     look = xf.unit(Q(look, float))
     n = -look
     u = np.cross([0, 1.0, 0], n) if abs(n[1]) < .9 else Q([1.0, 0, 0])
@@ -162,7 +163,7 @@ def inlay(S, at, look, a, b, tilt, col, seed=0, corners=6, shape=None):
             if abs(ar) < 1e-10:
                 continue
             g = g if (ar > 0) == up else g[::-1]
-            k = np.clip(c.mean() / FUR.mean(), .55, 1.2) ** .8
+            k = np.clip(c.mean() / base.mean(), .55, 1.2) ** .8
             new.append(([ids[x] for x in g], [np.clip(col * k, 0, 1) if inside(np.mean(q, 0)) else c] * 3, em, sg))
     S.f = [f for i, f in enumerate(S.f) if i not in seen] + new
     return True
