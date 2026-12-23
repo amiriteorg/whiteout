@@ -15,6 +15,16 @@ The supplied sheet gives each figure its own frame. These are working design dim
 
 The standalone field coats in patterns.py adapt WHITEOUT’s own player patterns from revision 249a889. The fit in people.py moves each joint and refits the garment, hair and equipment before the motion solver runs. Keep instance scale at one to preserve the height differences and designed ground speeds.
 
+## Reviewing the cast
+
+The package includes a shared-scale lineup and four views of each model. Study, Profile and Rear show the previous model, the supplied art and the revision at equal display height. Use those sheets to compare shapes within one character. Use Lineup to judge relative size across the party. Reference crops are confined to the review sheets.
+
+Silva wears her braid over one shoulder in every view. The drawing places it over her shoulder in front and down the centre of her back in profile. The rig uses one continuous braid. Eli’s cross-body strap runs towards the hip carrying his map case.
+
+Inspect the coats at rest and at full extension. The standing clips damp the hem movement so the pouches hang level. The running clips retain knee clearance and secondary motion. The export check also rejects leg weights pulling a trouser fold across the centre line in the bind pose.
+
+The JSON vertex count measures the mesh before UV projection. The GLB duplicates corners shared by faces with different projection axes. Use the GLB position count when budgeting GPU memory. The editable Blender meshes weld coincident vertices with matching weights.
+
 ## In Godot
 
 Import each GLB at 60 fps. The files are in metres, with +Y up, +Z forward and a stationary root at the origin. Use the vertex colours and the projected bind-pose UVs. The JSON alongside each model lists the playback speed in metres per second, duration and loop flag for each clip. Set the animation loop mode to linear for the listed loops. glTF does not encode the player’s loop setting.

@@ -3,7 +3,7 @@
 import math
 
 import numpy as np
-from chars import cloth, hair, heads, xf
+from chars import cloth, hair, heads, soft, xf
 from chars.cloth import OLDBRASS, PEWTER, cool, warm
 from chars.kit import (
     BACK,
@@ -12,7 +12,6 @@ from chars.kit import (
     CREAM,
     CREAM_D,
     GOLD,
-    GOLD_D,
     HIDE,
     HIDE_D,
     MITT,
@@ -24,17 +23,15 @@ from chars.kit import (
     ROLL,
     RUSTC,
     SCARF,
-    SCARF_D,
     SILVER,
     SLATEC,
     SLATEC_D,
     STRAP,
-    STRAP_D,
     TEALC,
     map_tube,
     spanner,
 )
-from chars.parts import arm_part, arm_w, cape_w, garment_w, polar, skirt, torso_w
+from chars.parts import arm_part, arm_w, cape_w, garment_w, leg_w, polar, skirt, torso_w
 from chars.players import dims, eli_coat, line, tail
 from chars.rig import Human
 from chars.sculpt import (
@@ -43,23 +40,206 @@ from chars.sculpt import (
     dk,
     lin,
     lt,
-    mountain,
     nw,
     oval,
-    rnd,
     strap,
-    stroke,
 )
+
+
+def coat_weights(rig, belt, hem):
+    """Let the full side panel share the pull of the rear hem during a stride."""
+    fit = garment_w(rig, belt, hem, split=True)
+
+    def weight(p):
+        x, y, z = p
+        if y >= belt:
+            return fit(p)
+        # Remap the 82–136 degree transition in the shared three-chain skirt
+        # pattern. Ease the weight change across the whole side, preserving
+        # the independently swinging leading edges and the centre back.
+        angle = math.degrees(math.atan2(abs(x), z + 0.001))
+        if not 48 < angle < 168:
+            return fit(p)
+        phi = math.radians(82 + (angle - 48) * 54 / 120)
+        return fit((math.copysign(math.sin(phi), x), y, math.cos(phi) - 0.001))
+
+    return weight
+
+
+def turned_coat(mesh, weight, top, waist, length, radius, colour, lining, opening, trim=None):
+    """Two front edges separate progressively down from the belt, with a folded return inside."""
+    angles = np.linspace(0, 360, 21)
+    panel = skirt(top, waist, length, radius, angles, 6, 0.003, 4)
+    panel[-2] = panel[-1] * 0.72 + panel[-3] * 0.28
+    for row in panel:
+        t = (top - row[0, 1]) / (top - length(0))
+        row[0, 0], row[-1, 0] = opening * t**1.6, -opening * t**1.6
+        row[[0, -1], 2] += 0.005
+
+    def paint(i, j):
+        if i == 4 and trim is not None and j <= 4:
+            return trim
+        return colour * (1.06, 1, 0.98, 0.95, 0.89)[i]
+
+    mesh.sheet(panel, paint, 0.012, inner=lining, edge=dk(colour, 0.12), w=weight)
+    # Back the opening with the shadow of the undercoat above the trouser line.
+    flap = panel[:3, [19, 20, 0, 1]].copy()
+    flap[:, :, 2] -= 0.024
+    flap[:, 1, 0] = -0.007
+    flap[:, 2, 0] = 0.007
+    # The undercoat stays on the pelvis as the two outer panels swing apart.
+    mesh.sheet(flap, dk(colour, 0.35), 0.006, w={"hips": 1.0})
+
+
+def collar(mesh, y, radius, depth, colour, edge, wool, weight):
+    """A wrapped gaiter between the lapels and the chin. Both folds follow the collar."""
+    rings = []
+    for dy, rw, drop, tilt in (
+        (-0.136, 0.81, 0.032, 0),
+        (-0.064, 1.01, 0.058, 0.06),
+        (-0.035, 0.96, 0.053, 0.08),
+        (-0.032, 0.975, 0.050, -0.04),
+        (0.002, 0.79, 0.037, -0.07),
+        (0.005, 0.52, 0.025, -0.09),
+    ):
+        ring = oval(y + dy, radius * rw, depth * rw, radius * 0.85 * rw, 12, pw=2.1)
+        ring[:, 1] += ring[:, 0] * tilt - np.maximum(0, ring[:, 2] / depth) ** 3 * drop
+        rings.append(ring)
+    mesh.shell(rings, [dk(wool, 0.12), wool, dk(wool, 0.20), lt(wool, 0.04), dk(wool, 0.25)], weight)
+    # Fold the pale facing to a point, over the outer jacket.
+    for sign in (-1, 1):
+        grid = []
+        for x, dy, z, w, fall in (
+            (0.72, 0.006, -0.046, 0.49, 0.024),
+            (0.83, -0.032, 0.56, 0.37, 0.032),
+            (0.62, -0.069, 0.88, 0.29, 0.038),
+            (0.025, -0.155, 1.07, 0.08, 0.008),
+        ):
+            grid.append(
+                [
+                    [sign * (x + w * u) * radius, y + dy - fall * u, depth * (z - 0.115 * u + 0.032 * (u == 0.5))]
+                    for u in (0, 0.5, 1)
+                ]
+            )
+        grid = np.array(grid)
+        if sign < 0:
+            grid = grid[:, ::-1]
+        m = Sculpt()
+        m.sheet(grid, edge, 0.012, inner=colour, ref=(0, y - 0.2, 0), w=weight, top=True, edge=lt(colour, 0.07))
+        mesh.add(soft.grade(soft.bevel(m, 0.002, 52), 0.92, 1.06))
+
+
+def harness(mesh, cast, path, width, size, end):
+    y = path[0][1]
+    across = [(139, end), (123, y - 0.01), (95, y + 0.005), (76, y + 0.004)]
+    for sign in (-1, 1):
+        m = Sculpt()
+        strap(m, cast, [(sign * a, y) for a, y in across + path], width, 0.010, STRAP, 0.008, edge=lt(STRAP, 0.12))
+        mesh.add(soft.bevel(m, 0.002, 55))
+        angle, height = path[1]
+        soft.buckle(mesh, cast, angle * sign, height, size, 0.86, PEWTER, 0.023)
+
+
+def field_pack(mesh, center, size, lid, clasp, weight):
+    soft.knapsack(mesh, center, size, OLIVE_D, lid, clasp, weight, STRAP, pockets=False)
+    # The tabs extend below the floating lid. Back them with leather down to the bag.
+    width, height, depth = size
+    for side in (-1, 1):
+        p = np.array(center) + [side * width * 0.27, -0.12 * height, -0.51 * depth]
+        mesh.block(p, (0.024, 0.24 * height, 0.28 * depth + 0.016), STRAP, None, 0.003, w=weight)
+
+
+def gathered_trousers(mesh, rig, rows, colour, pelvis, coat):
+    """Bind the baggy folds after the tailor has tucked them inside each leg."""
+    start = mesh.mark()
+    soft.trousers(mesh, rig, rows, colour, pelvis, coat)
+    weight = leg_w(rig)
+    for i in range(start, mesh.mark()):
+        if any("_leg_" in bone for bone in mesh.w[i]):
+            mesh.w[i] = weight(mesh.v[i])
+
+
+def field_boot(mesh, rig, top, width, height, band, cuff, sole, rows=3):
+    soft.boots(
+        mesh,
+        rig,
+        top,
+        width * 0.91,
+        BOOTC,
+        width,
+        height,
+        sole,
+        rows=rows,
+        lace=lin("#CBAB8C"),
+        cuffcol=band,
+        cuff_h=cuff,
+        cuff_r=width * 1.22,
+        bev=0.004,
+    )
+
+
+def cowl(mesh, colour, rows, weight):
+    """Continuous backing under crossed folds, turned inward at the neck."""
+    rings = [oval(y, rx, rz, rz, 14, ph=0.5, pw=2.35) for y, rx, rz in rows]
+    mesh.shell(rings, dk(colour, 0.16), weight, True, True)
+
+
+def wrap(mesh, colour, y, rx, rz, h, slope, weight, drop=0.018):
+    """Bias-cut wool, broad across the front, rising diagonally over the last fold."""
+    rings = []
+    for t, k in (
+        (0, 0.84),
+        (0.04, 0.97),
+        (0.14, 1),
+        (0.72, 0.975),
+        (0.96, 0.935),
+        (1, 0.85),
+        (0.90, 0.73),
+        (0.65, 0.31),
+    ):
+        ring = oval(
+            y + h * t, rx * k * (1 - 0.15 * t), rz * k * (1 - 0.05 * t), rz * k * (1 - 0.06 * t), 14, ph=0.5, pw=2.35
+        )
+        ring[:, 1] += slope * ring[:, 0] - drop * np.maximum(0, ring[:, 2] / rz) ** 2
+        rings.append(ring)
+    mesh.shell(
+        rings,
+        [
+            dk(colour, 0.28),
+            dk(colour, 0.11),
+            colour,
+            lt(colour, 0.08),
+            lt(colour, 0.13),
+            dk(colour, 0.25),
+            dk(colour, 0.33),
+        ],
+        weight,
+    )
+
+
+def hip_bag(mesh, cast, angle, y, size, belt):
+    weight = {"hips": 0.82, "coat_r_1": 0.18}
+    strap(
+        mesh,
+        cast,
+        [(angle * 0.55, belt), (angle * 0.70, belt - 0.026), (angle, y + size[1] * 0.32)],
+        0.029,
+        0.008,
+        STRAP,
+        0.012,
+        edge=lt(STRAP, 0.1),
+    )
+    soft.belt_bag(mesh, cast, angle, y, size, HIDE, PEWTER, weight, -10, -0.009)
 
 
 def scout():
     # the loose end of her neck cloth lies over the left shoulder, beside the pack
     sc = [
-        (0.085, 1.215, -0.085),
-        (0.118, 1.150, -0.150),
-        (0.138, 1.065, -0.180),
-        (0.150, 0.975, -0.196),
-        (0.158, 0.885, -0.205),
+        (0.063, 1.186, -0.104),
+        (0.068, 1.161, -0.132),
+        (0.075, 1.137, -0.141),
+        (0.083, 1.108, -0.159),
+        (0.084, 1.078, -0.165),
     ]
     d = dims(
         0.085,
@@ -75,7 +255,7 @@ def scout():
         0.205,
         0.190,
         15,
-        (-0.060, 0.076, 0.142, 0.020),
+        (-0.060, 0.076, 0.150, 0.010),
         (0.0, 0.900, -0.115),
         sc,
         0.955,
@@ -94,7 +274,7 @@ def scout():
     rig = Human(d)
     S = Sculpt()
     S.people = True
-    gw = garment_w(rig, 0.925, 0.665)
+    gw = coat_weights(rig, 0.925, 0.665)
     T = Sculpt()
     cloth.body(
         T,
@@ -115,24 +295,21 @@ def scout():
         0.0035,
     )
     # jacket skirt: broad planes with narrow returns, the front edge overlapped, hem and front edge turned
-    ph = cloth.pleats(9, 0.30, 6, 360, 4)
     K = Sculpt()
-    hemy = polar([(0, 0.668), (60, 0.660), (90, 0.655), (180, 0.648), (270, 0.655), (310, 0.664)])
-    # Sew the facing into the coat so both edges deform with the same weights.
-    panel = skirt(
+    turned_coat(
+        K,
+        gw,
         0.965,
         polar([(0, 0.106), (90, 0.120), (180, 0.104), (270, 0.120)]),
-        hemy,
-        polar([(0, 0.188), (60, 0.222), (90, 0.234), (140, 0.218), (180, 0.200), (270, 0.234)]),
-        ph,
-        6,
-        0.005,
-        4,
+        polar([(0, 0.668), (90, 0.655), (180, 0.648), (270, 0.655)]),
+        polar([(0, 0.17), (90, 0.216), (180, 0.181), (270, 0.216)]),
+        RUSTC,
+        dk(CREAM_D, 0.32),
+        0.008,
+        CREAM,
     )
-    panel[-2] = panel[-1] * 0.74 + panel[-3] * 0.26
-    K.sheet(panel, lambda i, j: CREAM if i == 4 else RUSTC, 0.013, inner=dk(CREAM_D, 0.30), closed=True, w=gw)
     KC, TC = Cast(K), Cast(T)
-    strap(S, KC, line((2, 0.940), (3, 0.672), 7), 0.012, 0.005, warm(RUSTC, 0.05), 0.002, edge=lt(RUSTC, 0.22))
+    cloth.pocket(S, KC, 45, 0.806, (0.077, 0.086), dk(RUSTC, 0.035), 0.12, gw, button=RUSTC)
     for a in (0, 1):
         p, _n, w = TC.ring(3, 1.055 - 0.052 * a, 0.010)
         S.block(p, (0.015, 0.015, 0.007), OLDBRASS, None, 0.004, w=w)
@@ -140,60 +317,32 @@ def scout():
     for s in (1, -1):  # yoke seams over the chest and the shoulder blades
         cloth.seam(S, TC, [(s * 24, 1.118), (s * 44, 1.112), (s * 66, 1.118)], RUSTC, 0.007)
         cloth.seam(S, TC, [(s * 112, 1.120), (s * 140, 1.108), (s * 172, 1.102)], RUSTC, 0.007)
-    # belt with a loose tongue
-    strap(S, TC, [(a, 0.955) for a in range(0, 360, 24)], 0.036, 0.010, STRAP, 0.006, closed=True, edge=lt(STRAP, 0.20))
-    cloth.buckle(S, TC, 4, 0.955, 0.063, PEWTER, {"hips": 0.5, "spine": 0.5}, 0.020)
-    strap(S, KC, [(-9, 0.945), (-12, 0.915), (-14, 0.880)], 0.024, 0.006, STRAP, 0.012, edge=lt(STRAP, 0.2))
-    cloth.lapels(
-        S,
-        TC,
-        [
-            (140, 1.232, 0.076, 128, 1.196, 0.020),
-            (92, 1.232, 0.078, 84, 1.176, 0.020),
-            (56, 1.212, 0.080, 56, 1.142, 0.018),
-            (30, 1.168, None, 40, 1.098, 0.016),
-            (9, 1.092, None, 15, 1.050, 0.014),
-        ],
-        RUSTC,
-        CREAM,
-        lambda p: nw(("chest", 0.85), ("neck", 0.15)),
-        0.011,
-    )
-    cloth.braces(S, TC, (53, 1.150), (52, 0.985), 0.035, STRAP, PEWTER, 1.115)
-    # bag at the right hip on a strap from the belt
-    cloth.satchel(S, KC, -42, 0.838, (0.126, 0.124, 0.056), HIDE, {"hips": 0.82, "coat_r_1": 0.18}, 0.006, 4)
-    strap(S, KC, [(-20, 0.945), (-26, 0.915), (-32, 0.885)], 0.016, 0.005, STRAP, 0.010)
+    soft.girdle(S, TC, 0.955, 0.064, STRAP, PEWTER, 0.072, 6)
+    harness(S, TC, [(59, 1.160), (50, 1.122), (46, 1.045), (46, 0.984)], 0.036, 0.044, 1.105)
+    hip_bag(S, KC, -35, 0.810, (0.130, 0.149, 0.055), 0.932)
     S.add(T)
     S.add(K)
     # pack with the bedroll slung under it
-    cloth.pack(S, (0, 1.028, -0.190), (0.210, 0.190, 0.120), OLIVE, lt(OLIVE, 0.05), STRAP, fl=0.46)
-    cloth.roll(S, (0, 0.890, -0.182), 0.056, 0.158, ROLL, STRAP, w={"spine": 0.8, "chest": 0.2})
-    # trousers that bunch at the knee and balloon over laced boots
-    cloth.trousers(
+    bw = {"spine": 0.46, "chest": 0.54}
+    field_pack(S, (0, 1.032, -0.171), (0.228, 0.196, 0.120), OLIVE, CREAM, bw)
+    soft.bedroll(S, (0, 0.867, -0.178), 0.067, 0.135, ROLL, STRAP, bw)
+    gathered_trousers(
         S,
         rig,
         [
-            (0.74, 0.096, 0.099),
-            (0.645, 0.091, 0.096),
-            (0.545, 0.090, 0.099),
-            (0.500, 0.101, 0.111),
-            (0.455, 0.089, 0.099),
-            (0.405, 0.106, 0.117),
-            (0.360, 0.091, 0.099),
-            (0.336, 0.062, 0.068),
-            (0.320, 0.050, 0.055),
+            (0.75, 0.081, 0.090),
+            (0.625, 0.088, 0.097),
+            (0.528, 0.067, 0.077),
+            (0.468, 0.079, 0.086),
+            (0.423, 0.087, 0.096, 0, 0.5),
+            (0.352, 0.060, 0.072),
+            (0.299, 0.051, 0.056),
         ],
-        [],
         SLATEC,
-        (0.60, 0.90, 0.118, 0.096, 0.098),
+        (0.658, 0.90, 0.118, 0.096, 0.098),
         KC,
-        RUSTC,
-        8,
-        6,
-        0.005,
-        outseam=(0.66, 0.40),
     )
-    cloth.boots(S, rig, 0.312, 0.056, BOOTC, 0.057, rows=4, cuffcol=CREAM, cuff_h=0.074, cuff_r=0.064, cuff_th=0.018)
+    field_boot(S, rig, 0.283, 0.061, 0.113, CREAM, 0.075, 0.030)
     for k in "lr":
 
         def arm(m):
@@ -207,8 +356,8 @@ def scout():
                     (0.135, 0.066, 0.073),
                     (0.168, 0.074, 0.082),
                     (0.200, 0.064, 0.072),
-                    (0.255, 0.086, 0.092),
-                    (0.298, 0.077, 0.083),
+                    (0.255, 0.072, 0.078),
+                    (0.298, 0.060, 0.065),
                     (0.312, 0.056, 0.062),
                 ],
                 [],
@@ -217,58 +366,74 @@ def scout():
                 6,
                 0.0045,
             )
-            cloth.cuff(m, arm_w(rig), 0.286, 0.355, 0.074, CREAM, 0.016, 8, jit=0.0015)
+            soft.cuff(m, arm_w(rig), 0.296, 0.360, 0.070, 0.074, CREAM)
             cloth.glove(m, rig, 1.06, SLATEC_D, flare=0.043, long=0.070)
 
         S.add(arm_part(rig, k, arm))
-    # neck cloth, hood on the shoulders
-    nk = lambda p: nw(("chest", 0.5), ("neck", 0.5))
-    S.torus(
-        (0, 1.222, 0.000),
-        0.066,
-        0.064,
-        lambda j: 0.024 + 0.005 * (j % 2),
-        lambda j, k: (warm if (j + k) % 2 else cool)(SLATEC, 0.07),
-        10,
-        5,
-        xf.rx(8),
-        nk,
-        1.35,
-        3,
-        0.003,
+    cw = {"chest": 0.84, "neck": 0.16}
+    collar(S, 1.235, 0.092, 0.121, RUSTC, CREAM, SLATEC, cw)
+    soft.hood(
+        S,
+        [
+            (0.078, 1.232, 0.027, 1.252, -0.063),
+            (0.121, 1.218, 0.035, 1.264, -0.115),
+            (0.140, 1.180, 0.012, 1.226, -0.167),
+            (0.114, 1.161, -0.055, 1.168, -0.181),
+            (0.069, 1.148, -0.075, 1.126, -0.166),
+            (0.015, 1.121, -0.090, 1.086, -0.142),
+        ],
+        RUSTC,
+        cw,
     )
-    S.torus(
-        (0, 1.262, 0.004),
-        0.056,
-        0.054,
-        lambda j: 0.018 + 0.004 * ((j + 1) % 2),
-        lambda j, k: (warm if (j + k) % 2 else cool)(SLATEC, 0.07),
-        10,
-        4,
-        xf.rx(-4),
-        nk,
-        1.25,
-        5,
-        0.003,
+    hd, o, H = heads.player_head(S, rig, "scout", neck=0.045)
+    mark = S.mark()
+    hair.kira3(S, hd, o, H, (), lin("#914634"))
+    bob = hair.Hair(S, hd, o, H, hair.tips(o, H, 0.30, 0.02, 0.56))
+    for sign in (-1, 1):
+        bob.lock(
+            [
+                hair.X(sign * x, y, z)
+                for x, y, z in [
+                    (0.28, 0.65, 0.16),
+                    (0.38, 0.44, 0.087),
+                    (0.41, 0.29, 0.036),
+                    (0.47, 0.165, -0.026),
+                    (0.54, 0.137, -0.072),
+                ]
+            ],
+            [0.16, 0.17, 0.18, 0.135, 0],
+            0.046,
+            lin("#9E5137"),
+            side=sign * 0.28,
+        )
+    for v in S.v[mark:]:
+        x, y, z = (v - o) / H
+        if y < 0.57:
+            v[0] *= 1 - 0.27 * xf.sm(0.54, 0.09, y)
+            v[1] += H * (0.08 * max(0, 0.39 - y) + 0.065 * xf.sm(0.34, 0.12, y) * xf.sm(0.27, 0.58, abs(x)))
+            v[2] += H * 0.04 * xf.sm(0.54, 0.09, y)
+        else:
+            v[1] += H * (0.055 * xf.sm(0.64, 0.99, y) + 0.136 * z - 0.245 * x * x)
+    # A running stitch binds the hood cord to the left side of the pack.
+    cord = [np.array(q) for q in sc]
+    S.pole(
+        cord,
+        [0.010, 0.010, 0.009, 0.009, 0.007],
+        SLATEC,
+        6,
+        lambda v: {"scarf_" + str(min(4, 1 + np.argmin([np.linalg.norm(v - q) for q in cord]))): 1.0},
     )
-    cloth.hood(S, 1.186, 0.070, 0.154, 0.205, 0.100, RUSTC, CREAM_D, zf=0.092, vee=0.100, puff=1.15, point=0.045)
-    tail(S, d, (0.050, 0.072, 0.066), SLATEC, 0.009, fringe=0, side=(1, 0.0, 0.35), fold=0.012, rows=8, col2=SLATEC_D)
-    cloth.dust(S, [((0, 0.945, -0.19), (0.17, 0.03, 0.09))], 3, keep=0.7)
-    hd, o, H = heads.player_head(S, rig, "scout")
-    hair.kira(S, hd, o, H)
-    top = hair.ribbed_hat(S, o, H, CREAM, tilt=0.32, slouch=(-0.05, 0.02))
-    hair.yarn(S, top + np.array([0, 0.018, -0.006]), 0.059, CREAM, {"crown_1": 1.0})
     st = {"glider": 1, "stance": {"h.y": -0.016}, "gait": {"run": {"arm": (2, 48)}, "sprint": {"lean": 18}}, "gaze": 2}
     return rig, S, st
 
 
 def tracker():
     sc = [
-        (-0.070, 1.475, -0.085),
-        (-0.098, 1.375, -0.165),
-        (-0.108, 1.255, -0.190),
-        (-0.112, 1.130, -0.205),
-        (-0.114, 1.000, -0.215),
+        (-0.08, 1.431, -0.095),
+        (-0.091, 1.382, -0.138),
+        (-0.098, 1.319, -0.149),
+        (-0.104, 1.238, -0.152),
+        (-0.107, 1.154, -0.148),
     ]
     d = dims(
         0.085,
@@ -284,7 +449,7 @@ def tracker():
         0.252,
         0.232,
         12,
-        (-0.062, 0.080, 0.152, 0.021),
+        (-0.062, 0.080, 0.166, 0.011),
         (0, 1.185, -0.115),
         sc,
         1.075,
@@ -302,7 +467,7 @@ def tracker():
     rig = Human(d)
     S = Sculpt()
     S.people = True
-    gw = garment_w(rig, 1.045, 0.375, split=True)
+    gw = coat_weights(rig, 1.045, 0.375)
     T = Sculpt()
     cloth.body(
         T,
@@ -324,17 +489,17 @@ def tracker():
     )
     hem = polar(
         [
-            (12, 0.558),
-            (40, 0.465),
-            (90, 0.366),
+            (12, 0.586),
+            (40, 0.466),
+            (90, 0.373),
             (140, 0.362),
             (172, 0.365),
             (180, 0.400),
             (188, 0.365),
             (220, 0.362),
-            (270, 0.366),
-            (320, 0.465),
-            (348, 0.558),
+            (270, 0.373),
+            (320, 0.466),
+            (348, 0.586),
         ]
     )
     K = eli_coat(
@@ -347,17 +512,17 @@ def tracker():
             [
                 (12, 0.195),
                 (50, 0.262),
-                (90, 0.290),
+                (90, 0.274),
                 (140, 0.288),
                 (180, 0.268),
                 (220, 0.288),
-                (270, 0.290),
+                (270, 0.274),
                 (310, 0.262),
                 (348, 0.195),
             ]
         ),
-        polar([(0, 0.096), (90, 0.118), (180, 0.096), (270, 0.118)]),
-        [13, 36, 46, 72, 82, 108, 118, 146, 156, 180, 204, 214, 242, 252, 278, 288, 314, 324, 347],
+        polar([(0, 0.098), (90, 0.118), (180, 0.096), (270, 0.118)]),
+        [15, 36, 46, 72, 82, 108, 118, 146, 156, 180, 204, 214, 242, 252, 278, 288, 314, 324, 345],
         TEALC,
         CREAM,
         band=0.032,
@@ -367,7 +532,7 @@ def tracker():
     KC, TC = Cast(K), Cast(T)
     # brown tunic under the coat, seen down the whole front
     S.sheet(
-        skirt(1.075, 0.090, 0.60, 0.150, range(-66, 67, 22), 4, 0.009, 6),
+        skirt(1.075, 0.090, 0.694, 0.143, range(-66, 67, 22), 4, 0.009, 6),
         lambda i, j: (warm if (i + j) % 2 else cool)(BARK, 0.05),
         0.009,
         w=garment_w(rig, 1.045, 0.60),
@@ -388,8 +553,8 @@ def tracker():
         S,
         TC,
         [
-            (120, 1.430, 0.072, 112, 1.392, 0.020),
-            (74, 1.424, 0.076, 72, 1.366, 0.020),
+            (120, 1.430, 0.072, 112, 1.392, 0.008),
+            (74, 1.412, 0.070, 72, 1.363, 0.006),
             (40, 1.385, None, 52, 1.325, 0.017),
             (22, 1.290, None, 37, 1.225, 0.015),
             (15, 1.155, None, 22, 1.125, 0.011),
@@ -403,20 +568,16 @@ def tracker():
     cloth.seam(S, TC, line((180, 1.34), (180, 1.10), 5), TEALC, 0.008)
     for s in (1, -1):
         cloth.seam(S, KC, line((s * 94, 1.03), (s * 98, 0.42), 9), TEALC, 0.007)
-    strap(
-        S, TC, [(a, 1.075) for a in range(0, 360, 24)], 0.038, 0.010, HIDE_D, 0.007, closed=True, edge=lt(HIDE_D, 0.2)
-    )
-    cloth.buckle(S, TC, 3, 1.075, 0.060, PEWTER, {"hips": 0.5, "spine": 0.5}, 0.024)
-    strap(S, KC, [(14, 1.065), (19, 1.02), (21, 0.975)], 0.026, 0.006, HIDE_D, 0.012, edge=lt(HIDE_D, 0.2))
+    soft.girdle(S, TC, 1.075, 0.061, STRAP, PEWTER, 0.070, 7)
     # strap from the left shoulder down to the map bag on the right hip, both sides
     strap(
         S,
         TC,
         [(46, 1.355), (32, 1.30), (12, 1.235), (-14, 1.17), (-42, 1.115), (-66, 1.085)],
-        0.030,
-        0.009,
+        0.041,
+        0.010,
         HIDE,
-        0.016,
+        0.025,
         edge=lt(HIDE, 0.22),
     )
     strap(
@@ -431,24 +592,25 @@ def tracker():
     )
     cloth.buckle(S, TC, 24, 1.272, 0.036, OLDBRASS, None, 0.028)
     hw = {"hips": 0.74, "coat_r_1": 0.14, "coat_b_1": 0.12}
-    cloth.satchel(S, KC, -152, 0.940, (0.230, 0.180, 0.074), HIDE, hw, 0.012, 3, flap=0.60, straps=2)
+    cloth.satchel(S, KC, -152, 0.940, (0.270, 0.207, 0.086), OLIVE, hw, 0.009, -10, flap=0.60, straps=2)
     c, _n, _ = KC.ring(-142, 0.985)
     for i, (dx, dz, l, a) in enumerate(
-        ((-0.060, -0.030, 0.200, 26), (-0.028, -0.040, 0.245, 12), (-0.088, -0.010, 0.165, 38))
+        ((-0.060, -0.030, 0.200, 26), (-0.028, -0.040, 0.221, 12), (-0.088, -0.010, 0.165, 38))
     ):
         t = np.array([-math.sin(math.radians(a)), math.cos(math.radians(a)), -0.12])
         b = c + [dx, -0.03, dz]
         map_tube(S, b, b + t * l, 0.0175, hw, n=7)
-    cloth.satchel(S, KC, -40, 0.955, (0.124, 0.165, 0.058), HIDE_D, {"hips": 0.8, "coat_r_1": 0.2}, 0.012, 3)
-    c, _n, _ = KC.ring(-40, 1.0)
+    hip_bag(S, KC, -38, 0.854, (0.135, 0.19, 0.064), 1.054)
+    c, _n, _ = KC.ring(-37, 0.958)
     for dx, a in ((0.0, 16), (0.034, 3)):
         t = xf.unit(np.array([-math.sin(math.radians(a)), math.cos(math.radians(a)), 0.18]))
         map_tube(
             S,
             c + [-0.012 + dx, -0.02, 0.024],
-            c + [-0.012 + dx, -0.02, 0.024] + t * 0.156,
-            0.019,
+            c + [-0.012 + dx, -0.02, 0.024] + t * 0.148,
+            0.026,
             {"hips": 0.8, "coat_r_1": 0.2},
+            col=lin("#FFEACA"),
             n=7,
         )
     S.add(T)
@@ -476,7 +638,7 @@ def tracker():
         6,
         0.0045,
     )
-    cloth.boots(S, rig, 0.298, 0.054, BOOTC, 0.055, rows=4, cuffcol=CREAM_D, cuff_h=0.072, cuff_r=0.060, cuff_th=0.017)
+    field_boot(S, rig, 0.272, 0.063, 0.123, CREAM_D, 0.062, 0.032, 4)
     for k in "lr":
 
         def arm(m):
@@ -484,14 +646,14 @@ def tracker():
                 m,
                 rig,
                 [
-                    (-0.034, 0.034, 0.044),
-                    (0.006, 0.056, 0.064),
-                    (0.09, 0.067, 0.074),
+                    (-0.049, 0.036, 0.041),
+                    (0.006, 0.064, 0.068),
+                    (0.09, 0.070, 0.076),
                     (0.175, 0.060, 0.066),
                     (0.22, 0.069, 0.076),
                     (0.258, 0.060, 0.067),
-                    (0.325, 0.080, 0.086),
-                    (0.380, 0.072, 0.078),
+                    (0.325, 0.066, 0.071),
+                    (0.380, 0.059, 0.065),
                     (0.398, 0.050, 0.056),
                 ],
                 [],
@@ -504,56 +666,43 @@ def tracker():
             rg = [
                 oval(-y, a, a * 1.12, a * 1.12, 8, ph=0.5)
                 for y, a in (
-                    (-0.052, 0.034),
-                    (-0.014, 0.069),
-                    (0.050, 0.090),
-                    (0.108, 0.104),
-                    (0.112, 0.100),
-                    (0.104, 0.076),
+                    (-0.023, 0.046),
+                    (-0.003, 0.065),
+                    (0.047, 0.079),
+                    (0.089, 0.080),
+                    (0.094, 0.079),
+                    (0.084, 0.038),
                 )
             ]
             for q in (3, 4, 5):
-                rg[q][:, 1] += np.array([0, 0.014, 0, -0.020, -0.020, 0, 0.014, 0])
+                rg[q][:, 1] += rg[q][:, 0] * 0.27 - 0.008
             m.shell(
                 rg,
                 [lt(TEALC, 0.06), warm(TEALC, 0.05), cool(TEALC, 0.03), lt(TEALC, 0.22), dk(TEALC, 0.5)],
                 lambda p: nw(("shoulder_l", 0.45), ("upper_arm_l", 0.55)),
+                cap1=True,
+                capcol=dk(TEALC, 0.3),
             )
-            cloth.cuff(m, arm_w(rig), 0.363, 0.442, 0.073, CREAM_D, 0.015, 8, jit=0.0015)
+            soft.cuff(m, arm_w(rig), 0.364, 0.458, 0.075, 0.078, CREAM)
             cloth.glove(m, rig, 1.06, MITT, cuffcol=lt(MITT, 0.06), flare=0.041, long=0.080)
 
         S.add(arm_part(rig, k, arm))
-    nk = lambda p: nw(("chest", 0.55), ("neck", 0.45))
-    fold2 = lambda c: lambda j, k: (warm if (j + k) % 2 else cool)(c, 0.09)
-    S.torus(
-        (0, 1.405, -0.004),
-        0.102,
-        0.098,
-        lambda j: 0.038 + 0.011 * (j % 2),
-        fold2(SCARF),
-        9,
-        5,
-        xf.rx(9) @ xf.rz(-6),
+    nk = {"chest": 0.70, "neck": 0.30}
+    cowl(
+        S,
+        SCARF,
+        [
+            (1.312, 0.086, 0.102),
+            (1.369, 0.128, 0.130),
+            (1.427, 0.110, 0.117),
+            (1.45, 0.095, 0.102),
+            (1.44, 0.044, 0.051),
+        ],
         nk,
-        1.10,
-        3,
-        0.006,
     )
-    S.torus(
-        (0, 1.458, 0.000),
-        0.080,
-        0.078,
-        lambda j: 0.030 + 0.008 * ((j + 1) % 2),
-        fold2(lt(SCARF, 0.05)),
-        9,
-        5,
-        xf.rx(-4) @ xf.rz(8),
-        nk,
-        1.15,
-        5,
-        0.005,
-    )
-    # short end in front, a pair of ridges on it, tassels
+    wrap(S, SCARF, 1.359, 0.146, 0.146, 0.082, 0.13, nk, 0.030)
+    wrap(S, lt(SCARF, 0.08), 1.405, 0.127, 0.124, 0.064, -0.12, nk, 0.026)
+    # Short end tucked under the outer fold
     fg = np.array(
         [
             [TC.ring(p, y, l + (0.010 if q_ == 1 else 0) * (1 if i % 2 else -0.6))[0] for q_, p in enumerate(q)]
@@ -570,7 +719,7 @@ def tracker():
     )
     fwt = lambda p: nw(("chest", float(xf.sm(1.08, 1.22, p[1]))), ("spine", 1 - float(xf.sm(1.08, 1.22, p[1]))))
     FE = Sculpt()
-    fg = fg[:, ::-1] * [-1, 1, 1]
+    fg = fg[:, ::-1] * [-1.12, 1, 1] + [-0.025, 0, 0]
     FE.sheet(
         fg,
         lambda i, j: (warm if (i + j) % 2 else cool)(SCARF, 0.08),
@@ -580,32 +729,19 @@ def tracker():
         top=True,
         edge=lt(SCARF, 0.22),
     )
-    FC = Cast(FE)
-    mx = float(fg[-1, 1, 0])
-    for dy in (0, 0.020):
-        stroke(
-            FE,
-            FC,
-            [(-0.030, dy), (-0.015, 0.016 + dy), (0, dy), (0.015, 0.016 + dy), (0.030, dy)],
-            0.005,
-            CREAM_D,
-            mx,
-            1.173,
-            lift=0.003,
-            front=1,
-        )
-    cloth.fringe(FE, fg[-1, 0], fg[-1, -1], (0, -1, 0.05), 6, 0.017, 0.008, SCARF, fwt)
     S.add(FE)
-    A = Sculpt()
-    tail(
-        A, d, (0.090, 0.130, 0.140), SCARF, 0.013, fringe=6, flen=0.060, side=(1, 0.06, -0.10), fold=0.019, col2=SCARF_D
-    )
-    AC = Cast(A)
-    mountain(A, AC, -0.113, 1.050, 0.084, CREAM_D, 0.007, front=-1)  # his mark
-    stroke(A, AC, [(-0.050, -0.016), (0.050, -0.016)], 0.006, CREAM_D, -0.113, 1.050, lift=0.004, front=-1)
-    S.add(A)
+    tail(S, d, (0.078, 0.094, 0.102), SCARF, 0.013, fringe=0, fold=0.005, col2=dk(SCARF, 0.08))
     hd, o, H = heads.player_head(S, rig, "tracker")
-    hair.eli(S, hd, o, H)
+    mark = S.mark()
+    hair.eli(S, hd, o, H, col=lin("#413238"))
+    for v in S.v[mark:]:
+        _x, y, z = (v - o) / H
+        if z < 0.12 and y > 0.71:
+            v[1] -= H * 0.04 * xf.sm(0.91, 1.20, y)
+        if z < 0.15:
+            v[1] += H * max(0, 0.52 - y) * 0.25
+            v[0] *= 1 + 0.10 * max(0, 1 - abs(y - 0.58) * 3) - 0.13 * xf.sm(0.8, 1.05, y)
+            v[2] += H * max(0, -z - 0.4) * 0.12
     st = {
         "glider": 1,
         "stance": {"h.y": -0.006, "aB.abd": 8, "head.pitch": 0},
@@ -635,13 +771,7 @@ def wrench(mesh, *args):
 
 def courier():
     # the spanner on the pack swings from the scarf chain
-    sc = [
-        (0.085, 0.985, -0.385),
-        (0.088, 0.930, -0.388),
-        (0.090, 0.875, -0.390),
-        (0.091, 0.820, -0.392),
-        (0.092, 0.765, -0.394),
-    ]
+    sc = [(0, 0.970 - 0.045 * i, -0.342 - 0.002 * i) for i in range(5)]
     d = dims(
         0.095,
         0.390,
@@ -656,7 +786,7 @@ def courier():
         0.262,
         0.242,
         16,
-        (-0.074, 0.096, 0.176, 0.023),
+        (-0.074, 0.096, 0.183, 0.012),
         (0, 1.235, -0.115),
         sc,
         1.045,
@@ -671,7 +801,7 @@ def courier():
     rig = Human(d)
     S = Sculpt()
     S.people = True
-    gw = garment_w(rig, 1.010, 0.66)
+    gw = coat_weights(rig, 1.01, 0.66)
     T = Sculpt()
     cloth.body(
         T,
@@ -691,136 +821,63 @@ def courier():
         4,
         0.005,
     )
-    ph = cloth.pleats(9, 0.30, 5, 360, 9)
     K = Sculpt()
-    hemy = polar([(0, 0.664), (60, 0.658), (90, 0.652), (180, 0.646), (270, 0.652), (310, 0.660)])
-    K.sheet(
-        skirt(
-            1.055,
-            polar([(0, 0.150), (90, 0.182), (180, 0.150), (270, 0.182)]),
-            hemy,
-            polar([(0, 0.226), (60, 0.266), (90, 0.282), (140, 0.274), (180, 0.250), (270, 0.282)]),
-            ph,
-            5,
-            0.013,
-            9,
-        ),
+    turned_coat(
+        K,
+        gw,
+        1.055,
+        polar([(0, 0.150), (90, 0.182), (180, 0.150), (270, 0.182)]),
+        polar([(0, 0.680), (90, 0.670), (180, 0.658), (270, 0.670)]),
+        polar([(0, 0.214), (90, 0.283), (180, 0.231), (270, 0.283)]),
         GOLD,
-        0.015,
-        inner=dk(GOLD, 0.5),
-        closed=True,
-        w=gw,
+        dk(GOLD, 0.44),
+        0.022,
     )
     KC, TC = Cast(K), Cast(T)
-    cloth.hem_band(S, KC, hemy, range(0, 360, 15), cool(GOLD, 0.07), 0.028, True)
-    strap(S, KC, line((4, 1.03), (7, 0.668), 8), 0.024, 0.007, warm(GOLD, 0.05), 0.002, edge=lt(GOLD, 0.2))
-    strap(S, TC, line((4, 1.33), (4, 1.07), 6), 0.022, 0.006, warm(GOLD, 0.05), 0.002, edge=lt(GOLD, 0.2))
-    for y in (1.285, 1.205, 1.125):
-        p, n, w = TC.ring(4, y, 0.010)
-        S.block(p, (0.017, 0.017, 0.008), HIDE_D, None, 0.004, w=w)
+    strap(S, TC, line((2, 1.265), (2, 1.07), 6), 0.022, 0.006, warm(GOLD, 0.05), 0.002, edge=lt(GOLD, 0.2))
     for s in (1, -1):
         cloth.seam(S, TC, [(s * 104, 1.330), (s * 135, 1.312), (s * 172, 1.305)], GOLD, 0.008)
         cloth.seam(S, KC, line((s * 96, 1.02), (s * 98, 0.69), 6), GOLD, 0.008)
-    strap(S, TC, [(a, 1.045) for a in range(0, 360, 24)], 0.052, 0.012, STRAP, 0.009, closed=True, edge=lt(STRAP, 0.2))
-    for a in (48, 128, -128, -56):
-        strap(S, TC, [(a, 1.080), (a, 1.045), (a, 1.010)], 0.020, 0.005, HIDE_D, 0.022, edge=lt(HIDE_D, 0.2))
-    cloth.buckle(S, TC, 3, 1.045, 0.080, PEWTER, {"hips": 0.5, "spine": 0.5}, 0.028)
-    cloth.lapels(
-        S,
-        TC,
-        [
-            (120, 1.446, 0.104, 112, 1.400, 0.024),
-            (74, 1.440, 0.110, 70, 1.366, 0.024),
-            (39, 1.392, None, 38, 1.312, 0.030),
-            (15, 1.322, None, 22, 1.268, 0.018),
-        ],
-        GOLD,
-        lt(GOLD, 0.06),
-        lambda p: nw(("chest", 0.88), ("neck", 0.12)),
-        0.014,
-    )
-    cloth.braces(S, TC, (47, 1.340), (50, 1.075), 0.046, STRAP, PEWTER, 1.282, 0.011, bs=1.28)
-    # tool pouch and a spanner at the right hip, a spare pouch at the back
-    cloth.satchel(S, KC, -40, 0.880, (0.156, 0.144, 0.068), HIDE, {"hips": 0.82, "coat_r_1": 0.18}, 0.012, 3)
-    p, n, w = KC.ring(-37, 1.03)
-    wrench(S, p + n * 0.034 + [0, 0.045, 0], 0.20, {"hips": 0.82, "spine": 0.18}, PEWTER, xf.ry(-37) @ xf.rz(6))
+    soft.girdle(S, TC, 1.045, 0.079, STRAP, PEWTER, 0.082, 6, 0.010)
+    harness(S, TC, [(58, 1.36), (47, 1.289), (43, 1.18), (49, 1.082)], 0.052, 0.067, 1.229)
+    hip_bag(S, KC, -37, 0.863, (0.177, 0.179, 0.067), 1.017)
+    p, n, _w = KC.ring(-37, 1.03)
+    wrench(S, p + n * 0.045 + [0, 0.081, 0], 0.24, {"hips": 0.82, "spine": 0.18}, PEWTER, xf.ry(-37) @ xf.rz(6))
     cloth.satchel(
         S, KC, 128, 0.940, (0.118, 0.100, 0.056), HIDE_D, {"hips": 0.82, "coat_l_1": 0.10, "coat_b_1": 0.08}, 0.008, -3
     )
     S.add(T)
     S.add(K)
     # the pack: grey roll on top, olive bag, a big spanner hung from it
-    cloth.roll(S, (0, 1.330, -0.278), 0.086, 0.212, ROLL, STRAP, straps=(-0.48, 0.48), n=11)
-    cloth.pack(S, (0, 1.130, -0.262), (0.340, 0.280, 0.170), OLIVE_D, OLIVE, STRAP, fl=0.52, xs=0.28)
-    cw = lambda p: (
-        nw(
-            *[
-                (f"scarf_{i + 1}", v)
-                for i, v in enumerate(
-                    np.clip(
-                        [
-                            1 - (0.985 - p[1]) / 0.055,
-                            1 - abs(0.930 - p[1]) / 0.055,
-                            1 - abs(0.875 - p[1]) / 0.055,
-                            (0.875 - p[1]) / 0.055,
-                        ],
-                        0,
-                        1,
-                    )
-                )
-            ]
-        )
-        if p[1] < 0.984
-        else {"scarf_1": 1.0}
-    )
+    field_pack(S, (0, 1.116, -0.226), (0.355, 0.313, 0.162), OLIVE_D, CREAM_D, BACK)
+    soft.bedroll(S, (0, 1.274, -0.303), 0.082, 0.182, ROLL, STRAP, BACK)
     S.pole(
-        [(0.085, 1.03, -0.360), (0.085, 1.005, -0.378), (0.085, 0.965, -0.390)],
-        [0.008, 0.008, 0.008],
+        [(0, 1.051, -0.288), (0, 1.007, -0.318), (0, 0.982, -0.329), (0, 0.933, -0.345)],
+        [0.015] * 4,
         STRAP,
-        5,
+        6,
         lambda p: BACK if p[1] > 0.99 else {"scarf_1": 1.0},
     )
-    wrench(S, (0.086, 0.985, -0.392), 0.235, cw, lt(PEWTER, 0.10))
+    wrench(S, (0, 0.965, -0.343), 0.210, {"scarf_1": 1.0}, lt(PEWTER, 0.10))
     # Work trousers with a full knee
-    cloth.trousers(
+    gathered_trousers(
         S,
         rig,
         [
-            (0.92, 0.128, 0.133),
-            (0.80, 0.130, 0.138),
-            (0.66, 0.119, 0.132),
-            (0.58, 0.130, 0.142),
-            (0.505, 0.115, 0.128),
-            (0.435, 0.132, 0.142),
-            (0.385, 0.112, 0.120),
-            (0.345, 0.078, 0.084),
-            (0.320, 0.066, 0.072),
+            (0.92, 0.109, 0.123),
+            (0.79, 0.12, 0.128),
+            (0.673, 0.111, 0.117),
+            (0.565, 0.122, 0.129),
+            (0.496, 0.101, 0.110),
+            (0.438, 0.126, 0.134, 0, 0.5),
+            (0.345, 0.103, 0.112),
+            (0.296, 0.078, 0.082),
         ],
-        [],
         NIGHT,
         (0.74, 1.02, 0.184, 0.138, 0.142),
         KC,
-        cool(GOLD, 0.12),
-        8,
-        6,
-        0.007,
-        outseam=(0.60, 0.42),
     )
-    cloth.boots(
-        S,
-        rig,
-        0.322,
-        0.078,
-        BOOTC,
-        0.080,
-        hi=0.112,
-        rows=4,
-        cuffcol=CREAM_D,
-        cuff_h=0.090,
-        cuff_r=0.086,
-        cuff_th=0.024,
-        sth=0.030,
-    )
+    field_boot(S, rig, 0.286, 0.089, 0.129, CREAM_D, 0.093, 0.037)
     for k in "lr":
 
         def arm(m):
@@ -833,8 +890,8 @@ def courier():
                     (0.060, 0.098, 0.108),
                     (0.125, 0.092, 0.101),
                     (0.175, 0.102, 0.111),
-                    (0.225, 0.094, 0.102),
-                    (0.265, 0.092, 0.098),
+                    (0.225, 0.091, 0.097),
+                    (0.265, 0.084, 0.089),
                     (0.290, 0.070, 0.076),
                 ],
                 [],
@@ -843,7 +900,7 @@ def courier():
                 8,
                 0.006,
             )
-            cloth.cuff(m, arm_w(rig), 0.234, 0.324, 0.093, lt(GOLD, 0.05), 0.022, 9, jit=0.002)
+            soft.cuff(m, arm_w(rig), 0.233, 0.336, 0.101, 0.105, lt(GOLD, 0.06), 0.022, 9)
             # dark knitted sleeve with ribs, a strapped gauntlet, huge work gloves
             m.shell(
                 [
@@ -855,66 +912,38 @@ def courier():
                 lambda i, j: (warm if (i + j) % 2 else cool)(NIGHT_D, 0.06),
                 arm_w(rig),
             )
-            cloth.cuff(m, arm_w(rig), 0.398, 0.470, 0.061, cool(SLATEC, 0.15), 0.012, 9, seed=8)
-            for y in (0.434,):
-                m.shell(
-                    [
-                        oval(-y + e, r, r * 1.06, r * 1.06, 9, ph=0.5)
-                        for e, r in ((0.008, 0.074), (0.008, 0.083), (-0.008, 0.083), (-0.008, 0.074))
-                    ],
-                    STRAP_D,
-                    arm_w(rig),
-                )
+            soft.cuff(m, arm_w(rig), 0.389, 0.464, 0.072, 0.076, SLATEC, 0.012, 9)
+            # Sleeve patch, carried by the upper arm
+            m.block((0.094, -0.104, 0), (0.020, 0.107, 0.091), dk(GOLD, 0.08), None, 0.005, w={"upper_arm_l": 1.0})
+            m.block((0.104, -0.070, 0), (0.014, 0.032, 0.094), lt(GOLD, 0.075), None, 0.003, w={"upper_arm_l": 1.0})
             cloth.glove(m, rig, 1.49, MITT, cuffcol=lt(MITT, 0.05), flare=0.040, long=0.040)
 
         S.add(arm_part(rig, k, arm))
-    nk = lambda p: nw(("chest", 0.5), ("neck", 0.5))
-    fold2 = lambda c: lambda j, k: (warm if (j + k) % 2 else cool)(c, 0.09)
-    S.torus(
-        (0, 1.440, 0.002),
-        0.098,
-        0.096,
-        lambda j: 0.036 + 0.009 * (j % 2),
-        fold2(NIGHT),
-        9,
-        5,
-        xf.rx(10),
-        nk,
-        1.20,
-        3,
-        0.006,
+    cw = {"chest": 0.84, "neck": 0.16}
+    collar(S, 1.445, 0.154, 0.191, GOLD, lt(GOLD, 0.12), SLATEC, cw)
+    soft.hood(
+        S,
+        [
+            (0.122, 1.455, 0.03, 1.47, -0.09),
+            (0.190, 1.464, 0.043, 1.486, -0.132),
+            (0.225, 1.427, 0.016, 1.448, -0.202),
+            (0.205, 1.383, -0.027, 1.404, -0.235),
+            (0.164, 1.357, -0.105, 1.37, -0.225),
+            (0.03, 1.320, -0.151, 1.337, -0.212),
+        ],
+        GOLD,
+        cw,
     )
-    S.torus(
-        (0, 1.488, 0.006),
-        0.084,
-        0.082,
-        lambda j: 0.024 + 0.006 * ((j + 1) % 2),
-        fold2(lt(NIGHT, 0.06)),
-        9,
-        4,
-        xf.rx(-4),
-        nk,
-        1.25,
-        5,
-        0.005,
-    )
-    S.sheet(
-        np.array(
-            [
-                [TC.ring(p, y, l + (0.012 if p == 0 else 0))[0] for p in q]
-                for y, q, l in ((1.43, (-26, 0, 26), 0.032), (1.37, (-22, 0, 22), 0.036), (1.29, (-6, 0, 6), 0.026))
-            ]
-        ),
-        lambda i, j: (warm if (i + j) % 2 else cool)(NIGHT, 0.07),
-        0.012,
-        ref=(0, 1.3, 0),
-        w={"chest": 1.0},
-        top=True,
-    )
-    cloth.hood(S, 1.408, 0.104, 0.236, 0.232, 0.060, GOLD, GOLD_D, zf=0.140, vee=0.10, puff=1.35, point=0.0, jit=0.008)
-    cloth.dust(S, [((0, 1.42, -0.28), (0.23, 0.04, 0.10))], 3, keep=0.8)
     hd, o, H = heads.player_head(S, rig, "courier", neck=0.076)
-    hair.boden(S, hd, o, H)
+    mark = S.mark()
+    hair.boden(S, hd, o, H, col=lin("#4F3A31"), grey=lin("#6D5950"))
+    for v in S.v[mark:]:
+        x, y, z = (v - o) / H
+        if z < 0:
+            v[2] += H * 0.10 * z * xf.sm(0.21, 0.72, y)
+        if y < 0.12 and z > 0:
+            v[0] *= 1 + 0.17 * xf.sm(0.12, -0.115, y)
+            v[1] -= H * 0.045 * xf.sm(0.12, -0.02, y) * xf.sm(0.032, 0.21, abs(x))
     st = {
         "glider": 1,
         "heavy": 1.0,
@@ -952,11 +981,11 @@ def courier():
 def ranger():
     # one end of the shawl is thrown back over the left shoulder
     sc = [
-        (0.098, 1.470, -0.080),
-        (0.142, 1.370, -0.165),
-        (0.158, 1.245, -0.192),
-        (0.166, 1.115, -0.206),
-        (0.172, 0.985, -0.215),
+        (0.068, 1.470, -0.080),
+        (0.085, 1.415, -0.128),
+        (0.10, 1.363, -0.141),
+        (0.126, 1.321, -0.148),
+        (0.139, 1.276, -0.153),
     ]
     d = dims(
         0.085,
@@ -972,7 +1001,7 @@ def ranger():
         0.250,
         0.232,
         12,
-        (-0.060, 0.078, 0.148, 0.021),
+        (-0.060, 0.078, 0.160, 0.010),
         (0, 1.215, -0.115),
         sc,
         1.115,
@@ -984,9 +1013,9 @@ def ranger():
         scarf_sim={"k": 9.0, "k2": 6.0, "damp": 2.6, "grav": 9.8, "drag": 0.9, "quad": 0.26, "flut": 1.0},
         hair_1=(-0.030, 1.545, -0.118),
         hair_2=(-0.122, 1.505, -0.020),
-        hair_3=(-0.112, 1.405, 0.153),
-        hair_4=(-0.092, 1.265, 0.190),
-        hair_tip=(-0.086, 1.115, 0.192),
+        hair_3=(-0.125, 1.405, 0.173),
+        hair_4=(-0.107, 1.287, 0.203),
+        hair_tip=(-0.099, 1.142, 0.211),
         hair_sim={
             "k": 260.0,
             "k2": 120.0,
@@ -1003,7 +1032,7 @@ def ranger():
     S = Sculpt()
     S.people = True
     COAT = lin("#AD9C84")
-    gw = garment_w(rig, 1.085, 0.385, split=True)
+    gw = coat_weights(rig, 1.085, 0.385)
     T = Sculpt()
     cloth.body(
         T,
@@ -1026,7 +1055,7 @@ def ranger():
     # wraps over to one side: the front opens only below the hip, and hangs longer at the sides
     hem = polar(
         [
-            (6, 0.500),
+            (6, 0.522),
             (30, 0.430),
             (60, 0.385),
             (90, 0.370),
@@ -1036,7 +1065,7 @@ def ranger():
             (270, 0.370),
             (300, 0.385),
             (330, 0.430),
-            (354, 0.500),
+            (354, 0.466),
         ]
     )
     K = eli_coat(
@@ -1047,8 +1076,8 @@ def ranger():
         hem,
         polar(
             [
-                (6, 0.180),
-                (40, 0.236),
+                (6, 0.207),
+                (40, 0.264),
                 (70, 0.268),
                 (90, 0.280),
                 (140, 0.270),
@@ -1056,12 +1085,12 @@ def ranger():
                 (220, 0.270),
                 (270, 0.280),
                 (290, 0.268),
-                (320, 0.236),
-                (354, 0.180),
+                (320, 0.264),
+                (354, 0.207),
             ]
         ),
-        polar([(0, 0.092), (90, 0.110), (180, 0.094), (270, 0.110)]),
-        [8, 30, 40, 66, 76, 102, 112, 138, 148, 172, 188, 212, 222, 248, 258, 284, 294, 320, 330, 352],
+        polar([(0, 0.102), (90, 0.114), (180, 0.094), (270, 0.110)]),
+        [10, 30, 40, 66, 76, 102, 112, 138, 148, 172, 188, 212, 222, 248, 258, 284, 294, 320, 330, 350],
         COAT,
         COAT,
         band=0.034,
@@ -1070,7 +1099,10 @@ def ranger():
     )
     KC, TC = Cast(K), Cast(T)
     S.sheet(
-        skirt(1.112, 0.088, 0.58, 0.152, range(-60, 61, 20), 4, 0.008, 6), BARK, 0.008, w=garment_w(rig, 1.085, 0.58)
+        skirt(1.112, 0.088, 0.621, 0.152, range(-60, 61, 20), 4, 0.008, 6),
+        lin("#927668"),
+        0.008,
+        w=garment_w(rig, 1.085, 0.58),
     )
     cloth.seam(S, KC, line((180, 1.06), (180, 0.43), 9), COAT, 0.008)
     for s in (1, -1):
@@ -1086,8 +1118,8 @@ def ranger():
     )
     strap(S, TC, [(a, 1.098) for a in range(0, 360, 24)], 0.030, 0.012, STRAP, 0.007, closed=True, edge=lt(STRAP, 0.2))
     cloth.buckle(S, TC, 9, 1.113, 0.046, OLDBRASS, {"hips": 0.5, "spine": 0.5}, 0.024, 1.15)
-    strap(S, KC, line((-22, 1.085), (-19, 0.80), 7), 0.022, 0.006, STRAP, 0.014, edge=lt(STRAP, 0.2))
-    cloth.satchel(S, KC, -46, 0.985, (0.112, 0.150, 0.056), HIDE, {"hips": 0.82, "coat_r_1": 0.18}, 0.008, 4)
+    strap(S, KC, line((-22, 1.085), (-42, 0.696), 7), 0.028, 0.006, STRAP, 0.014, edge=lt(STRAP, 0.2))
+    hip_bag(S, KC, -40, 0.957, (0.153, 0.179, 0.059), 1.083)
     strap(
         S,
         TC,
@@ -1103,7 +1135,7 @@ def ranger():
         KC,
         -146,
         0.950,
-        (0.185, 0.185, 0.074),
+        (0.218, 0.216, 0.080),
         OLIVE,
         {"hips": 0.76, "coat_r_1": 0.10, "coat_b_1": 0.14},
         0.012,
@@ -1119,15 +1151,15 @@ def ranger():
     # cream shoulder cape, plum shawl wound over it
     ph = [i * 360 / 14 for i in range(14)]
     cy = polar(
-        [(0, 1.275), (40, 1.245), (90, 1.205), (140, 1.235), (180, 1.262), (220, 1.235), (270, 1.205), (320, 1.245)]
+        [(0, 1.275), (40, 1.245), (90, 1.225), (140, 1.231), (180, 1.262), (220, 1.235), (270, 1.225), (320, 1.245)]
     )
     cg = np.zeros((4, 14, 3))
     for j, a in enumerate(ph):
         r = math.radians(a)
         for i, (y, rx, rz) in enumerate(
-            ((1.400, 0.100, 0.080), (1.360, 0.146, 0.102), (1.310, 0.181, 0.125), (None, 0.248, 0.180))
+            ((1.400, 0.100, 0.080), (1.360, 0.146, 0.102), (1.310, 0.181, 0.125), (None, 0.260, 0.176))
         ):
-            f = 0.004 * (1 if j % 2 else -1) * i
+            f = 0.002 * (1 if j % 2 else -1) * i
             cg[i, j] = [
                 math.sin(r) * (rx + f),
                 cy(a) + 0.006 * (j % 2) if y is None else y,
@@ -1145,69 +1177,31 @@ def ranger():
     CC = Cast(C)
     cloth.stitches(S, CC, [(a, cy(a) + 0.020) for a in range(100, 262, 12)], cool(COAT, 0.30), lift=0.003)
     S.add(C)
-    rg = rnd(9)
-    ph = [i * 360 / 13 for i in range(13)]
-    sy = polar(
-        [(0, 1.290), (45, 1.320), (90, 1.312), (135, 1.300), (180, 1.318), (225, 1.300), (270, 1.312), (315, 1.325)]
+    sw = cape_w(rig, 1.40, 0.56)
+    cowl(
+        S,
+        PLUMC,
+        [
+            (1.252, 0.199, 0.138),
+            (1.298, 0.236, 0.161),
+            (1.35, 0.214, 0.158),
+            (1.407, 0.156, 0.135),
+            (1.452, 0.116, 0.111),
+            (1.453, 0.047, 0.046),
+        ],
+        sw,
     )
-    sh = np.zeros((4, 13, 3))
-    for j, a in enumerate(ph):
-        r = math.radians(a)
-        for i, (y, rx, rz) in enumerate(
-            ((1.480, 0.078, 0.076), (1.450, 0.160, 0.128), (1.392, 0.212, 0.164), (None, 0.251, 0.188))
-        ):
-            f = 0.004 * (1 if (j + i) % 2 else -1) * min(i, 2)
-            sh[i, j] = [
-                math.sin(r) * (rx + f),
-                (sy(a) if y is None else y + 0.5 * f) + (rg.uniform(-0.007, 0.007) if i else 0),
-                math.cos(r) * (rz + f) - 0.012,
-            ]
-    S.sheet(
-        sh,
-        lambda i, j: (warm if (i * 2 + j) % 3 else cool)(PLUMC, 0.10),
-        0.017,
-        closed=True,
-        inner=dk(PLUMC, 0.4),
-        w=cape_w(rig, 1.40, 0.55),
-        edge=lt(PLUMC, 0.24),
-    )
-    nk = lambda p: nw(("chest", 0.5), ("neck", 0.5))
-    S.torus(
-        (0, 1.455, 0.002),
-        0.092,
-        0.090,
-        lambda j: 0.036 + 0.010 * (j % 2),
-        lambda j, k: (warm if (j + k) % 2 else cool)(PLUMC, 0.10),
-        9,
-        5,
-        xf.rx(10) @ xf.rz(5),
-        nk,
-        1.05,
-        3,
-        0.006,
-    )
-    S.torus(
-        (0, 1.497, 0.004),
-        0.072,
-        0.070,
-        lambda j: 0.024 + 0.006 * ((j + 1) % 2),
-        lambda j, k: (warm if (j + k) % 2 else cool)(lt(PLUMC, 0.05), 0.10),
-        9,
-        4,
-        xf.rx(-3) @ xf.rz(-7),
-        nk,
-        1.15,
-        5,
-        0.004,
-    )
-    # the short end in front, embroidered and fringed
+    wrap(S, PLUMC, 1.267, 0.264, 0.184, 0.109, -0.095, sw, 0.003)
+    wrap(S, lt(PLUMC, 0.07), 1.329, 0.236, 0.177, 0.105, 0.115, sw, 0.023)
+    wrap(S, PLUMC, 1.392, 0.177, 0.151, 0.078, -0.12, sw, 0.017)
+    # Asymmetric silk facing, folded diagonally under the shawl
     fp = [
-        (0.050, 1.40, 0.152),
-        (0.062, 1.31, 0.180),
-        (0.070, 1.20, 0.170),
-        (0.078, 1.09, 0.164),
-        (0.086, 0.99, 0.184),
-        (0.092, 0.915, 0.198),
+        (0.050, 1.40, 0.139),
+        (0.062, 1.31, 0.145),
+        (0.070, 1.20, 0.141),
+        (0.078, 1.09, 0.136),
+        (0.086, 0.99, 0.150),
+        (0.092, 0.915, 0.159),
     ]
     fw = [0.080, 0.092, 0.088, 0.092, 0.096, 0.100]
     fg = np.array(
@@ -1225,6 +1219,7 @@ def ranger():
         ("spine", (1 - float(xf.sm(1.16, 1.30, p[1]))) * float(xf.sm(1.02, 1.12, p[1]))),
         ("hips", 1 - float(xf.sm(1.02, 1.12, p[1]))),
     )
+    fg[-1, :, 1] += [0.035, 0.004, -0.023]
     FE = Sculpt()
     FE.sheet(
         fg,
@@ -1235,28 +1230,8 @@ def ranger():
         w=fwt,
         edge=lt(PLUMC, 0.22),
     )
-    FC = Cast(FE)
-    mark = lin("#A08078")
-    for dy in (0, 0.020):
-        stroke(
-            FE,
-            FC,
-            [(-0.036, dy), (-0.018, 0.018 + dy), (0, dy), (0.018, 0.018 + dy), (0.036, dy)],
-            0.005,
-            mark,
-            0.090,
-            0.940,
-            lift=0.003,
-            front=1,
-        )
-    cloth.fringe(FE, fg[-1, 0], fg[-1, -1], (0, -1, 0.05), 6, 0.040, 0.008, PLUMC, fwt)
     S.add(FE)
-    A = Sculpt()
-    tail(A, d, (0.090, 0.114, 0.110), PLUMC, 0.013, fringe=0, side=(1, 0.10, -0.12), fold=0.018, col2=lt(PLUMC, 0.10))
-    AC = Cast(A)
-    mountain(A, AC, 0.169, 1.030, 0.070, mark, 0.006, front=-1)
-    stroke(A, AC, [(-0.040, -0.014), (0.040, -0.014)], 0.005, mark, 0.169, 1.030, lift=0.004, front=-1)
-    S.add(A)
+    tail(S, d, (0.060, 0.095, 0.094), PLUMC, 0.012, fringe=0, fold=0.008, col2=lt(PLUMC, 0.10))
     cloth.trousers(
         S,
         rig,
@@ -1280,9 +1255,7 @@ def ranger():
         6,
         0.0045,
     )
-    cloth.boots(
-        S, rig, 0.298, 0.052, BOOTC, 0.053, rows=4, cuffcol=lin("#4C3B33"), cuff_h=0.066, cuff_r=0.056, cuff_th=0.015
-    )
+    field_boot(S, rig, 0.266, 0.065, 0.120, lin("#634B40"), 0.071, 0.032, 4)
     for k in "lr":
 
         def arm(m):
@@ -1296,8 +1269,8 @@ def ranger():
                     (0.17, 0.055, 0.062),
                     (0.215, 0.063, 0.072),
                     (0.25, 0.056, 0.064),
-                    (0.315, 0.075, 0.081),
-                    (0.360, 0.068, 0.074),
+                    (0.315, 0.068, 0.075),
+                    (0.360, 0.062, 0.067),
                     (0.378, 0.048, 0.054),
                 ],
                 [],
@@ -1306,13 +1279,18 @@ def ranger():
                 7,
                 0.004,
             )
-            cloth.cuff(m, arm_w(rig), 0.338, 0.414, 0.064, lt(COAT, 0.06), 0.016, 8, jit=0.0015)
+            soft.cuff(m, arm_w(rig), 0.343, 0.428, 0.071, 0.077, lt(COAT, 0.05), 0.015)
             cloth.glove(m, rig, 1.02, MITT, cuffcol=lt(MITT, 0.06), flare=0.040, long=0.085)
 
         S.add(arm_part(rig, k, arm))
     hd, o, H = heads.player_head(S, rig, "ranger", neck=0.044)
     knot = hair.silva(S, hd, o, H, SILVER)
+    start = S.mark()
     hair.silva_plait(S, d, knot, SILVER)
+    for v in S.v[start:]:
+        if v[2] > 0.06:
+            v[0] = -0.106 + (v[0] + 0.106) * 1.24
+            v[2] += 0.016
     st = {
         "glider": 1,
         "stance": {"h.y": -0.006, "aB.abd": 9, "fB.x": 0.05},

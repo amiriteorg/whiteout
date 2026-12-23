@@ -54,6 +54,11 @@ func test(base: String) -> void:
 	check(weights.size() == vertices.size() * 4, file + " influences")
 	var feet := [sk.find_bone("foot_l"), sk.find_bone("foot_r")]
 	var skin: Skin = state.get_skins()[0].godot_skin
+	var leg_side := {}
+	for side in ["l", "r"]:
+		for part in ["upper_leg_", "lower_leg_", "foot_"]:
+			leg_side[sk.find_bone(part + side)] = 1 if side == "l" else -1
+	var crossed := 0
 	var soles := [[], []]
 	var top := -INF
 	var bottom := INF
@@ -64,10 +69,14 @@ func test(base: String) -> void:
 		for j in range(4*i, 4*i+4):
 			total += weights[j]
 			check(joints[j] >= 0 and joints[j] < sk.get_bone_count(), file + " bad joint")
-			var side := feet.find(skin.get_bind_bone(joints[j]))
+			var bone := skin.get_bind_bone(joints[j])
+			if weights[j] > 0.01 and vertices[i].x * leg_side.get(bone, 0) < -0.001:
+				crossed += 1
+			var side := feet.find(bone)
 			if side >= 0 and weights[j] > 0.99 and vertices[i].y < 0.03:
 				soles[side].append(skin.get_bind_pose(joints[j]) * vertices[i])
 		check(vertices[i].is_finite() and absf(total - 1) < 0.001, file + " skin")
+	check(crossed == 0, file + " opposite leg influences %d" % crossed)
 	var span := sk.get_bone_global_rest(sk.find_bone("upper_arm_l")).origin.distance_to(
 		sk.get_bone_global_rest(sk.find_bone("upper_arm_r")).origin)
 	var expected: Vector2 = FIT[info.id]
