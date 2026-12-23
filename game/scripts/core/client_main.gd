@@ -479,7 +479,7 @@ func _on_lobby(m: Dictionary) -> void:
 		hud.visible = false
 		touch.visible = false
 		_release_for_ui()
-		if not screens.current in ["menu"]:
+		if not screens.current in ["menu", "ending"]:
 			screens.lobby(m, net.room if hosting or _host == null else "", hosting)
 		else:
 			screens.company = m
@@ -572,7 +572,9 @@ func _on_welcome(m: Dictionary) -> void:
 	for w: Array in m.get("ways", []):
 		_ways[int(w[0])] = Vector3(w[1], w[2], w[3])
 	map.forget()
-	screens.close()
+	# Somebody else began again: whoever is still on the last page may finish it.
+	if screens.current != "ending" or not _company.open:
+		screens.close()
 	if _company.open:
 		screens.history.clear()
 		_on_lobby(_company)
@@ -1088,7 +1090,7 @@ func _on_vote(m: Dictionary) -> void:
 			hud.toast("The party isn't convinced")
 		"wrong":
 			_release_for_ui()
-			screens.read("It doesn't hold", m.text + ("\n\nYou can try once more." if m.left == 1 else ""))
+			screens.read("It doesn't hold", m.text + ("\n\n" + tr("You can try once more.") if m.left == 1 else ""))
 		_:
 			_release_for_ui()
 			screens.read(m.title, m.text)
@@ -1885,6 +1887,9 @@ func _carry(relics: Array) -> void:
 
 
 func _act(target: String, action: String, arg: String) -> void:
+	if action == "again" and _company.get("open", false):  # the others are in the lobby already
+		_on_lobby(_company)
+		return
 	_req += 1
 	hud.tried(_req, action)
 	_last_act = action

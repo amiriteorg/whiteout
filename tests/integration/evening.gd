@@ -133,6 +133,18 @@ func _last_page(room: Room) -> void:
 	await _until(func() -> bool: return client.net.state == NetClient.State.RETRYING)
 	await _until(func() -> bool: return client.net.state == NetClient.State.JOINED)
 	_check(await _until(func() -> bool: return client.screens.current == "ending", 3000), "whoever drops out on the last page gets it back")
+	# Somebody else is quicker with Play again. The page stays until its reader has finished with it.
+	var other: Room.Seat = room.seats.filter(func(s: Room.Seat) -> bool: return s != null and s.id != client.me)[0]
+	room._act(other, "self", "again", "lobby")
+	await _until(func() -> bool: return client._company.get("open", false), 3000)
+	await _until(func() -> bool: return false, 300)
+	_check(client.screens.current == "ending", "someone else's Play again doesn't take the page away (%s)" % client.screens.current)
+	for b: Button in client.screens._root.find_children("*", "Button", true, false):
+		if b.text == "Play again":
+			b.pressed.emit()
+			break
+	_check(client.screens.current == "lobby", "and then the reader joins the others in the lobby (%s)" % client.screens.current)
+	room.company.lobby = false
 	client.screens.close()
 	room._restart()
 	await _until(func() -> bool: return client.case_state.stage == "find_aksel", 3000)

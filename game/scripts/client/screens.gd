@@ -1333,8 +1333,8 @@ func ending(e: Dictionary, mine: int) -> void:
 	var actions := Look.row()
 	right.add_child(actions)
 	var again := Look.button("Play again", func() -> void:
-		act.emit("self", "again", "lobby")
-		close(), true)
+		close()
+		act.emit("self", "again", "lobby"), true)
 	again.size_flags_horizontal = SIZE_EXPAND_FILL
 	again.custom_minimum_size.y = 62 if touch else 52
 	actions.add_child(again)
