@@ -190,6 +190,15 @@ func _defend(seat: Room.Seat) -> void:
 
 
 ## Shoots the nearest moving enemy in view while backing away from it.
+## One may see somebody past a corner that the shot over the shoulder would strike. Nobody stands there shooting the wall.
+func _can_hit(seat: Room.Seat, h: Hostile) -> bool:
+	var chest := h.global_position + Vector3.UP * 1.2
+	var flat := chest - seat.motor.pos
+	var space := room.get_world_3d().direct_space_state
+	var from := Aim.shoulder_point(space, seat.motor.pos, atan2(-flat.x, -flat.z), seat.buttons & Config.B_LEFT_SHOULDER != 0)
+	return space.intersect_ray(PhysicsRayQueryParameters3D.create(from, chest, Config.LAYER_WORLD)).is_empty()
+
+
 func _fight(seat: Room.Seat, reach: float) -> bool:
 	var best: Hostile = null
 	for h in room.hostiles:
@@ -198,6 +207,8 @@ func _fight(seat: Room.Seat, reach: float) -> bool:
 		if ticks < int(_duels.get([seat.id, h], [0, 0, 0])[2]):
 			continue
 		var d := h.global_position.distance_to(seat.motor.pos)
+		if d < reach and seat.weapon.kind().how != "melee" and not _can_hit(seat, h):
+			continue
 		if d < reach:
 			reach = d
 			best = h
