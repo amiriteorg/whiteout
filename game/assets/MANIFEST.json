@@ -1224,6 +1224,16 @@
    "bytes": 5446
   },
   {
+   "id": "foliage_gdshader",
+   "path": "game/assets/materials/foliage.gdshader",
+   "generator": "tools/art/materials.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "d48cc1bffab999a9d06d2fd3d466a0545180eff01d3aacd7a1f20891c396b3c2",
+   "bytes": 5461
+  },
+  {
    "id": "ice_gdshader",
    "path": "game/assets/materials/ice.gdshader",
    "generator": "tools/art/materials.py",
@@ -1264,6 +1274,16 @@
    "bytes": 182
   },
   {
+   "id": "far_tres",
+   "path": "game/assets/materials/far.tres",
+   "generator": "tools/art/materials.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "e793595ac3109827db4976f56c93a3bafa891393f409803301283de95bcd30f5",
+   "bytes": 180
+  },
+  {
    "id": "snow_terrain_tres",
    "path": "game/assets/materials/snow_terrain.tres",
    "generator": "tools/art/materials.py",
@@ -1300,8 +1320,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "2e43574c300b7d29d486dd139c7aa4479024d3ad5f024ff026fd2aaa68135e23",
-   "bytes": 246
+   "sha256": "e834786f5232ba9557a0ef97a5854c5d71123ae2d2512c46c3b4dbfebf1e9d49",
+   "bytes": 244
   },
   {
    "id": "grass_tres",
@@ -1310,8 +1330,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "094493482a0ee7ccddb79cfe8ab370db1456da05b8198f90d621d616ce6d8284",
-   "bytes": 370
+   "sha256": "7bc9b662ef18cb75e02776a64926f6933fc1f7ed8f7bd0a139ce1852422e761b",
+   "bytes": 368
   },
   {
    "id": "ice_tres",

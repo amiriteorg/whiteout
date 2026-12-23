@@ -89,12 +89,12 @@ func _run() -> void:
 		_at_spot("npc_runa", 2.0)
 		await _wait(0.4)
 		client._on_ui(&"interact"))
-	# A chest: shut, the die above it, and what was in it.
+	# A chest: shut, being forced, and what was in it.
 	await _scene("chest", 1.0, func() -> void:
 		client.screens.close()
 		client.sky.change("clear", true)
 		_chest(0))
-	await _scene("chest_roll", 2.1, func() -> void:
+	await _scene("chest_forced", 1.6, func() -> void:
 		_chest(1)
 		await _wait(0.6)
 		client._on_ui(&"interact"))
@@ -102,7 +102,7 @@ func _run() -> void:
 		_chest(2)
 		await _wait(0.6)
 		room.hoard.chests[2].offer = ["owl_feather", "stone_eye", "moth_lantern"]
-		room.hoard.chests[2].merge({"state": Hoard.TURNING, "until": room.tick + 2, "by": 0, "good": true}, true))
+		room.hoard._open(room.hoard.chests[2], seat, true))
 	await _scene("chest_after", 1.0, func() -> void:
 		client.screens.close()
 		_chest(2)
@@ -248,6 +248,7 @@ func _become(who: String) -> void:
 		if Kit.PEOPLE[i].name == who:
 			seat.look = i
 			seat.weapon = Weapon.WeaponState.of(i)
+			seat.motor.who = i
 			room.events.append(["gone", 0])
 			room.events.append(["join", 0, who, Kit.PEOPLE[i].model])
 
@@ -368,6 +369,10 @@ func _vistas() -> void:
 		await _foes()
 	if _wants("faces"):
 		await _faces()
+	if _wants("still"):
+		await _still(String(Args.parse().get("glb", "")), float(Args.parse().get("tall", "1.68")), float(Args.parse().get("turn", "0")))
+	if _wants("freya"):
+		await _freya()
 	if _wants("bodies"):
 		await _bodies()
 	# Walk on, then look back at what was left in the snow.
@@ -918,6 +923,78 @@ func _foes() -> void:
 		a.queue_free()
 	sheet.save_png(out.path_join("play_foes.png"))
 	lens.queue_free()
+
+
+## A model from anywhere on the disk, under the game's own light, before it has bones: whole and face. --glb=PATH --tall=METRES --turn=DEGREES
+func _still(path: String, tall_: float, turned: float) -> void:
+	_become("Kira")
+	client.sky.change(String(Args.parse().get("sky", "clear")), true)
+	var spot := room._ground(room.world.landmarks["lake"] + Vector3(40, 6, 30))
+	_place(spot + Vector3(40, 12, 40), 0.0)
+	for layer in client.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+	var sun: Vector3 = (client.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).global_basis.z
+	var front := Vector3(sun.x, 0, sun.z).normalized().rotated(Vector3.UP, -0.75)
+	var document := GLTFDocument.new()
+	var state := GLTFState.new()
+	if document.append_from_file(path, state) != OK:
+		print("FAIL no model at ", path)
+		return
+	var model: Node3D = document.generate_scene(state)
+	var stand := Node3D.new()
+	client.add_child(stand)
+	stand.add_child(model)
+	var box := AABB()
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = Avatar.paint(mesh)
+		var b := mesh.global_transform * mesh.get_aabb()
+		box = b if box.size == Vector3.ZERO else box.merge(b)
+	var k := tall_ / box.size.y
+	model.scale *= k
+	model.position -= Vector3(box.get_center().x, box.position.y, box.get_center().z) * k
+	stand.global_position = spot
+	var lens := Camera3D.new()
+	client.add_child(lens)
+	lens.make_current()
+	var sheet: Image
+	var n := 0
+	for close: bool in [false, true]:
+		for turn: float in [0.0, 0.55, PI / 2, PI]:
+			stand.rotation.y = atan2(front.x, front.z) + turn + deg_to_rad(turned)
+			lens.fov = 5.2 if close else 11.0
+			var at := spot + Vector3.UP * (tall_ * (0.86 if close else 0.5))
+			lens.global_position = at + front * (6.0 if close else 11.0) + Vector3.UP * 0.1
+			lens.look_at(at)
+			for i in 6:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			var taken := root.get_texture().get_image()
+			var tall := taken.get_height()
+			if sheet == null:
+				sheet = Image.create(tall * 4, tall * 2, false, taken.get_format())
+			sheet.blit_rect(taken, Rect2i((taken.get_width() - tall) / 2, 0, tall, tall), Vector2i(tall * (n % 4), tall * (n / 4)))
+			n += 1
+	sheet.save_png(out.path_join("play_still.png"))
+	stand.queue_free()
+	lens.queue_free()
+
+
+## The fire that mends and the bell that stops them.
+func _freya() -> void:
+	_become("Freya")
+	client.sky.change("dusk", true)
+	_place(room.world.landmarks["lake"] + Vector3(40, 6, 30), 0.0)
+	for k in 2:
+		seat.motor.breath = PlayerMotor.BREATH_MAX
+		seat.motor.cast = 0
+		seat.hp = 50
+		_hold(Vector2.ZERO, [Config.B_SPELL_A, Config.B_SPELL_B][k])
+		await _wait(0.12)
+		client.input.release_all()
+		await _wait(1.6 if k == 0 else 0.35)
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(out.path_join("play_freya_%d.png" % k))
+		await _wait(1.5)
 
 
 ## From behind: what hangs on the catch, how it is drawn, and how it goes back. One row a person.

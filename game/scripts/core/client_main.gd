@@ -119,7 +119,6 @@ func _ready() -> void:
 	magic.setup(world, fx, sound)
 	cavern.setup(world, fx, sound)
 	trove.setup(fx, sound)
-	hud.rolls = trove.rolls
 	battle.setup(world, fx, sound, creatures)
 	battle.look_of = func(id: int) -> String: return roster[id][1] if roster.has(id) else "scout"
 	creatures.frosted.connect(func(at: Vector3) -> void: fx.puff(at, 3, 0.5, 0.09, Color(0.78, 0.94, 1.0), 0.6, 0.05, 0.8))
@@ -443,6 +442,7 @@ func _on_welcome(m: Dictionary) -> void:
 	for key: String in m.get("seals", []):
 		magic.open_seal(key, true)
 	cavern.reset(m.get("deep", {}), "sanctuary" in m.get("seals", []))
+	trove.me = me
 	trove.reset(m.get("chests", []))
 	_carry(m.get("relics", []))
 	for b: Array in m.get("blooms", []):
@@ -600,7 +600,7 @@ func _on_event(e: Array) -> void:
 				h.avatar.shot("hit")
 		"swing":
 			if int(e[1]) != me and avatars.has(int(e[1])):
-				avatars[int(e[1])].attack(5, int(e[2]))
+				avatars[int(e[1])].swing(int(e[2]))
 				sound.play("swing", _where(int(e[1])), -2.0)
 		"chip":
 			battle.break_up(Vector3(e[1], e[2], e[3]), [Battle.STONE, Battle.SNOW], 5, 3.0, 0.06)
@@ -639,6 +639,12 @@ func _on_event(e: Array) -> void:
 			if Vector3(e[2], e[3], e[4]).distance_to(player.view_position) < 18.0:
 				rig.kick(0.6)
 				_buzz(60)
+		"hearth":
+			battle.hearth(Vector3(e[2], e[3], e[4]), e[5], e[6])
+		"bell":
+			battle.bell(Vector3(e[2], e[3], e[4]), e[5])
+			if Vector3(e[2], e[3], e[4]).distance_to(player.view_position) < e[5]:
+				_buzz(40)
 		"wolf":
 			fx.puff(_where(int(e[1])) + Vector3.UP, 40, 5.0, 0.5, Color(0.9, 0.97, 1.0), 0.5, 1.2, 1.4)
 		"air":
@@ -659,10 +665,10 @@ func _on_event(e: Array) -> void:
 					hud.clue_marks.append([trove.chests[id].pos, 14.0])
 		"chests":
 			trove.reset(e[1])
-		"roll":
-			trove.roll(e[2], int(e[3]), int(e[4]), int(e[5]), int(e[6]) == 1, int(e[1]) == me)
+		"chest_at":
+			trove.at(e[1], int(e[2]), e[3], e[4], int(e[5]))
 		"chest_open":
-			trove.opened(e[1])
+			trove.opened(e[1], int(e[2]) == 1)
 		"relic":
 			trove.emptied(e[4], int(e[5]) == 1)
 			if avatars.has(int(e[1])) and trove.chests.has(e[4]):
@@ -1098,6 +1104,7 @@ func _process(delta: float) -> void:
 	_go_under()
 	cavern.update(delta, player.view_position if _started else rig.camera.global_position)
 	trove.update(delta, rig.camera)
+	hud.busy = trove.busy()
 	hud.needle = trove.closest_shut(player.view_position) if hud.relics.has("compass") else Vector3.INF
 	magic.update(delta, _hand_of, _started and player.motor.flying)
 	_update_suspects(delta)
@@ -1415,7 +1422,7 @@ func _update_hud() -> void:
 		hud.prompt = cavern.prompt_for(_deep_near)
 		hud.prompt_at = Grotto.spots(world)[_deep_near] + Vector3.UP * 0.8
 	elif _chest_near != "":
-		hud.prompt = trove.prompt_for(_chest_near)
+		hud.prompt = trove.prompt_for(_chest_near, int(Kit.of(player.motor.who, "opens")))
 		hud.prompt_at = trove.chests[_chest_near].pos + Vector3.UP * 0.9
 	elif near != "":
 		hud.prompt = _prompt_for(near)

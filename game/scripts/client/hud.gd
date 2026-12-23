@@ -46,7 +46,7 @@ var wheel := &"closed"  # the choice of marks, and which one the hand is on
 var threats: Array[Vector3] = []  # what is about to strike and can't be seen from here
 var relics: Array = []  # carried
 var relics_seen := 0.0  # seconds they are still shown after one was found
-var rolls: Array[Dictionary] = []  # Trove's own list: dice in the air and just landed
+var busy: Array = []  # what is being opened: [where, words, 0..1]
 var needle := Vector3.INF  # what an Old Compass points at
 var _banner := ""
 var _banner_age := 9.0
@@ -210,7 +210,7 @@ func _draw() -> void:
 		_reticle(middle)
 		_directions(middle)
 	_places(middle)
-	_dice()
+	_working()
 	if wheel != &"closed":
 		for c: Array in [[&"danger", Vector2(-96, 10)], [&"look", Vector2(0, -84)], [&"gather", Vector2(96, 10)]]:
 			var at: Vector2 = middle + c[1]
@@ -376,7 +376,7 @@ func _vitals() -> void:
 	if arms > 0.0:
 		var box := Rect2(x, y - 17, ammo_w, 34)
 		draw_style_box(Look.plate(Color(Look.INK, 0.62 * arms), 17, Color(Look.IVORY, 0.3 * arms)), box)
-		var icon: StringName = [&"bullets", &"bullets", &"arrow", &"arrow", &"orb", &"axe"][weapon.id()]
+		var icon: StringName = [&"bullets", &"bullets", &"arrow", &"arrow", &"orb", &"axe", &"mace"][weapon.id()]
 		Icons.draw(self, icon, Vector2(x + 22, y), 9, Color(Look.IVORY, arms))
 		if weapon.reload > 0:
 			draw_arc(Vector2(x + 66, y), 9, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - float(weapon.reload) / maxf(kind.reload, 1.0)), 32, Color(Look.AMBER, arms), 3.0, true)
@@ -541,27 +541,22 @@ func _down(middle: Vector2) -> void:
 		_centred(middle + Vector2(0, 16), (tr("Watching %s. ") % watching if watching != "" else "") + tr("Tap to look at someone else" if touch else "Fire to look at someone else"), Look.sans, 14, Color(Look.IVORY, 0.85))
 
 
-## The die is in the world; what it came to is written beside it, so everybody standing there reads the same thing.
-func _dice() -> void:
-	for r in rolls:
-		var at := _see(r.node.position)
-		if at == Vector2.INF or eye.distance_to(r.node.position) > 25.0:
+## Over whatever is being opened: what is going on, and how far along it is, the same for everybody standing there.
+func _working() -> void:
+	for b: Array in busy:
+		var far := eye.distance_to(b[0])
+		var at := _see(b[0])
+		if at == Vector2.INF or far > 25.0:
 			continue
-		at += Vector2(74, -8)
-		var down: bool = r.age >= Trove.TURN
-		var a: float = clampf((Trove.TURN + 2.4 - r.age) * 2.0, 0.0, 1.0)
-		var face: int = r.die if down else 1 + int(r.age * 21.0 + 7.0 * sin(r.age * 9.0)) % 20
-		var tint: Color = Look.IVORY if not down else (Look.AMBER if r.good else Look.BLOOD.lightened(0.45))
-		_band_from(at + Vector2(-60, 6), 330, 74, a * 0.8)
-		var n := str(face)
-		_text(at + Vector2(0, 14), n, Look.serif, 68, Color(tint, a))
-		var x := at.x + Look.serif.get_string_size(n, 0, -1, 68).x + 14
-		var trait_: String = tr(Trove.TRAIT[int(r.how)])
-		_text(Vector2(x, at.y - 10), ("%s %+d" % [trait_, r.bonus]), Look.sans_bold, 16, Color(Look.IVORY, a))
-		_text(Vector2(x, at.y + 12), tr("Needs %d") % r.dc, Look.sans, 15, Color(Look.IVORY, a * 0.85))
-		if down:
-			var said := "The best there is" if r.die == 20 else ("Something heard that" if r.die == 1 else ("It opens" if r.good else "It gives, slowly and loudly"))
-			_text(at + Vector2(0, 42), tr(said), Look.serif_italic, 22, Color(tint, a))
+		var a := clampf((25.0 - far) / 6.0, 0.0, 1.0)
+		var said := tr(b[1])
+		var w := maxf(Look.serif_italic.get_string_size(said, 0, -1, 20).x, 150.0)
+		at.y -= 46.0  # clear of the prompt
+		_band(at + Vector2(0, -4), w + 90, 44, a * 0.75)
+		_centred(at, said, Look.serif_italic, 20, Color(Look.IVORY, a))
+		draw_line(at + Vector2(-75, 13), at + Vector2(75, 13), Color(Look.IVORY, a * 0.28), 2.0, true)
+		if b[2] > 0.005:
+			draw_line(at + Vector2(-75, 13), at + Vector2(-75 + 150.0 * b[2], 13), Color(Look.AMBER, a), 2.5, true)
 
 
 func _words() -> void:

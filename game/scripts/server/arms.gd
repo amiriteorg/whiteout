@@ -40,7 +40,7 @@ func fire(seat: Room.Seat) -> void:
 	var kind := seat.weapon.kind()
 	seat.stats.shots += 1
 	if kind.how == "melee":
-		swings.append([seat, room.tick + SWING_DELAY, seat.weapon.power])
+		swings.append([seat, room.tick + SWING_DELAY, seat.weapon.power, kind])
 		room.events.append(["swing", seat.id, 2 if seat.weapon.power > 0.5 else (seat.weapon.chain + 2) % 3])
 		_heard(seat.motor.pos, 14.0)
 		return
@@ -71,6 +71,8 @@ func fire(seat: Room.Seat) -> void:
 		strike(found.h, seat.id, roundi(kind.damage * (HEAD if hit == 3 else 1.0)), hit == 3, dir * kind.push, kind.poise, end)
 	elif hit == 1 and wall.collider is RigidBody3D:
 		(wall.collider as RigidBody3D).apply_impulse(dir * kind.push * 5.0, end - wall.collider.global_position)
+	elif hit == 1:
+		room.hoard.struck(room.hoard.of_body(wall.collider), kind.damage, seat.id)
 
 
 func _loose(seat: Room.Seat, kind: Dictionary, from: Vector3, dir: Vector3) -> void:
@@ -100,7 +102,7 @@ func step() -> void:
 		if room.tick >= s[1]:
 			swings.erase(s)
 			if s[0].alive():
-				_swing(s[0], s[2])
+				_swing(s[0], s[2], s[3])
 	var space := room.get_world_3d().direct_space_state
 	for b: Bolt in bolts.duplicate():
 		b.vel.y -= b.kind.drop * Config.DT
@@ -142,6 +144,10 @@ func step() -> void:
 			burst(b.pos, b.kind.blast, b.amount, b.kind.push * 2.5, 60.0, b.owner, b.kind.get("slow", 0))
 		elif end == 1 and wall.collider is RigidBody3D:
 			(wall.collider as RigidBody3D).apply_impulse(dir * b.kind.push * 6.0, b.pos - wall.collider.global_position)
+		elif end == 1:
+			room.hoard.struck(room.hoard.of_body(wall.collider), b.amount, b.owner)
+			if b.kind.has("slow"):
+				room.hoard.chilled(b.pos, 0.5, b.owner)
 		room.events.append(["bolt_end", b.id, end, Room._r(b.pos.x), Room._r(b.pos.y), Room._r(b.pos.z), victim if end == 2 else -1])
 
 
@@ -156,6 +162,9 @@ func burst(at: Vector3, radius: float, amount: int, push: float, poise: float, b
 			var share := 1.0 - 0.6 * d / radius
 			strike(h, by, roundi(amount * share), false, Hostile._flat(middle - at).normalized() * push * share, poise * share, middle)
 			h.chill = maxi(h.chill, cold(by, slow))
+	room.hoard.blast(at, radius, amount, by)
+	if slow > 0:
+		room.hoard.chilled(at, radius, by)
 	if room.loose != null:
 		room.loose.blow(at, radius * 1.3, push * 7.0)
 
@@ -190,8 +199,7 @@ func cold(by: int, ticks: int) -> int:
 	return roundi(ticks * 1.5) if seat != null and seat.relics.has("rime_ring") else ticks
 
 
-func _swing(seat: Room.Seat, power: float) -> void:
-	var kind: Dictionary = Weapon.KINDS[5]
+func _swing(seat: Room.Seat, power: float, kind: Dictionary) -> void:
 	var ahead := Vector3.FORWARD.rotated(Vector3.UP, seat.yaw)
 	var hit := false
 	for h in room.hostiles:
@@ -209,6 +217,10 @@ func _swing(seat: Room.Seat, power: float) -> void:
 		hit = true
 	if room.loose != null:
 		room.loose.blow(seat.motor.pos + ahead * 1.3 + Vector3.UP * 0.5, 1.5, 32.0)
+	for c in room.hoard.chests:
+		var to: Vector3 = c.pos - seat.motor.pos
+		if to.length() < kind.range and Hostile._flat(to).normalized().dot(ahead) > SWING_ARC:
+			room.hoard.struck(c, Weapon.damage(kind, power), seat.id)
 	if not hit:
 		var from := seat.motor.pos + Vector3.UP * 1.1
 		var wall := room.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Aim.direction(seat.yaw, seat.pitch) * 1.9, Config.LAYER_WORLD))

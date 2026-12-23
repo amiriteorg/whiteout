@@ -17,11 +17,12 @@ FOG = (0.800, 0.730, 0.870)
 MATERIALS = {
     # name: (shader, uniforms)
     "paint": ("painterly", {}),
+    "far": ("foliage", {}),  # trees in the distance, leaves and all
     "snow_terrain": ("painterly", {"ramp_lo": 0.20, "ramp_hi": 0.37, "baked_sun": 1.0, "bounce": 0.10, "drift_tone": 0.55, "dab": 0.12}),
     "character": ("figure", {}),  # needs the rounded normals of soften.py
     "spruce": ("painterly", {"sway": 0.0012, "sway_speed": 0.9}),
-    "birch": ("painterly", {"sway": 0.0020, "sway_speed": 1.0}),
-    "grass": ("painterly", {"bounce": 0.3, "sway": 0.16, "sway_speed": 1.7, "flutter": 0.03, "ramp_lo": -0.6, "ramp_hi": 0.2}),
+    "birch": ("foliage", {"sway": 0.0020, "sway_speed": 1.0}),
+    "grass": ("foliage", {"bounce": 0.3, "sway": 0.16, "sway_speed": 1.7, "flutter": 0.03, "ramp_lo": -0.6, "ramp_hi": 0.2}),
     "ice": ("ice", {}),
     "backdrop": ("backdrop", {}),
 }
@@ -43,6 +44,9 @@ def build(out):
         t = re.sub(r"(uniform vec3 to_sun = )vec3\([^)]*\);", lambda m: m.group(1) + vec + ";", t)
         open(os.path.join(out, fn), "w").write(t)
         files.append(fn)
+        if fn == "painterly.gdshader":  # blades and leaves are single planes, and must be there from behind as well
+            open(os.path.join(out, "foliage.gdshader"), "w").write(t.replace("render_mode specular_disabled;", "render_mode specular_disabled, cull_disabled;", 1))
+            files.append("foliage.gdshader")
     for name, (sh, uni) in MATERIALS.items():
         t = '[gd_resource type="ShaderMaterial" load_steps=2 format=3]\n\n'
         t += '[ext_resource type="Shader" path="res://assets/materials/%s.gdshader" id="1"]\n\n[resource]\nshader = ExtResource("1")\n' % sh
