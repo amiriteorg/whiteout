@@ -5,9 +5,9 @@ uniform float radius = 12.0;
 uniform float height = 60.0;
 uniform float speed = 6.0;      // metres a second, upward
 uniform float spin = 0.35;      // radians a second
-uniform float stroke = 1.1;     // how far round one stroke reaches, radians
+uniform float stroke = 0.9;     // how far round one stroke reaches, radians
 uniform float climb = 9.0;      // how much it rises on the way, metres
-uniform float width = 0.5;
+uniform float width = 1.7;
 uniform float strength = 1.0;
 uniform float near_fade = 6.0;
 uniform vec4 tint : source_color = vec4(1.0, 0.99, 1.0, 1.0);
@@ -18,7 +18,7 @@ vec3 path(vec4 r, float rise, float t) {
 	float turn = r.y * TAU + TIME * spin * (0.8 + 0.5 * r.w) + t * stroke;
 	float h = rise * height + t * climb;
 	float out_ = radius * (0.35 + 0.65 * sqrt(r.z)) * (0.8 + 0.3 * h / height);
-	return vec3(cos(turn) * out_, h + 0.6 * sin(t * 5.0 + r.x * 20.0), sin(turn) * out_);
+	return vec3(cos(turn) * out_, h + 0.35 * sin(t * 3.0 + r.x * 20.0), sin(turn) * out_);
 }
 
 void vertex() {
@@ -38,5 +38,5 @@ void vertex() {
 void fragment() {
 	float across = 1.0 - abs(UV.x - 0.5) * 2.0;
 	ALBEDO = mix(under.rgb, tint.rgb, smoothstep(0.1, 0.7, across));
-	ALPHA = fade * strength * 0.7 * smoothstep(0.0, 0.6, across) * smoothstep(0.0, 0.25, UV.y) * smoothstep(1.0, 0.6, UV.y);
+	ALPHA = fade * strength * 0.52 * across * across * smoothstep(0.0, 0.25, UV.y) * smoothstep(1.0, 0.6, UV.y);
 }
