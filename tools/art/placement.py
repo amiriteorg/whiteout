@@ -43,6 +43,7 @@ PERCHES = [(9, 137.5, 3.14), (122, 75, -1.9), (95, -38, -2.4), (-44, -114.5, .25
 WALKER = [(-60, 90), (-58, 76), (-60, 64), (-55, 54), (-57, 42), (-51, 34), (-44, 42), (-41, 56), (-44, 72), (-52, 86)]      # along the edge of the west woods and back over the snow
 LEDGE = (-191.0, -65.0)
 STANDS = [
+    ((-43.1, -157.6), (-51.7, -176.0), [("verge_d", 6.0, 4.6, .3, 1.25), ("verge_a", 7.5, -5.2, -.4, 1.2), ("verge_c", 5.0, -1.8, .2, .9), ("grass", 5.6, 2.9, 0, 1.2), ("grass", 6.4, -3.4, 0, 1.2)]),
     ((.5, 126.5), (6, 60), [("verge_c", 4.6, 3.6, .2, .72), ("verge_a", 7.8, 5.4, .3, 1.05), ("verge_c", 3.4, -3.4, -.2, .62), ("verge_b", 8.2, -3.6, .5, .9), ("grass", 5.4, 1.9, 0, 1.2), ("grass", 6.2, -2.0, 0, 1.15), ("grass", 2.6, 2.7, 0, 1.0),
                             ("verge_c", 12.5, 1.5, 0, .9), ("verge_c", 13.5, -7.0, .3, 1.1)]),
     ((-134.3, -31.5), (-100, -84), [("verge_a", .8, 4.9, .4, 1.1), ("verge_c", -.6, 3.0, .1, .55), ("verge_c", .4, -3.9, -.2, .75), ("grass", 1.0, 2.7, 0, 1.2), ("grass", .6, -2.6, 0, 1.1), ("grass", 2.2, 5.6, 0, 1.3), ("verge_c", 2.0, -6.2, .3, 1.0)]),
@@ -129,6 +130,16 @@ def view_open(x, z, half=24.0):
     dx, dz = x - 0.0, 132.0 - z
     a = np.degrees(np.arctan2(dx, np.maximum(dz, .01)))
     return ~((dz > 0) & (dz < 92) & (a > -half) & (a < half + 13))
+
+
+GLADE = ((-41.0, -153.0), -25.0, 23.0)          # behind the relay: from here the river valley lies open to the north-west
+
+
+def glade(x, z):
+    """True where a tree would stand in the view from the relay down the river valley."""
+    (gx, gz), b, half = GLADE
+    a = np.degrees(np.arctan2(x - gx, gz - z)) - b
+    return (z < gz + 3) & (np.abs(a) < half) | (np.hypot(x - gx, z - gz) < 9)
 
 
 def forest_density(x, z):
@@ -261,7 +272,7 @@ def scatter():
     keep &= (np.abs(X) < 209) & (np.abs(Z) < 209)
     X, Z, d, b, dr, rim = (q[keep] for q in (X, Z, d, b, dr, rim))
     s = slope(X, Z)
-    ok = (s < .95) & _clear(X, Z, 1.6, sp) & view_open(X, Z)
+    ok = (s < .95) & _clear(X, Z, 1.6, sp) & view_open(X, Z) & ~glade(X, Z)
     rv, _, _ = W.dist_poly(X, Z, W.RAVINE)
     ok &= rv > 11
     cn, _, _ = W.dist_poly(X, Z, np.array([(150, -153, 0), (162, -158, 0), (196, -176, 0), (238, -186, 0)], float))
@@ -299,7 +310,7 @@ def scatter():
     for k, x, z, s_ in (("spruce_b", 15.5, 115, 1.20), ("spruce_a", 21.5, 119.5, 1.05), ("spruce_b", 21.5, 109, .92),
                         ("spruce_b", -25, 104, 1.05), ("spruce_a", -20.5, 100, .85),
                         ("spruce_a", 66, 84, 1.25), ("sapling_a", 69.5, 86.5, 1.2), ("spruce_b", 104, -24.5, 1.0), ("spruce_b", 107, -14, 1.1), ("spruce_a", 105.5, -1.5, .85),
-                        ("birch_a", 78, 6, 1.0), ("spruce_b", -41, -151, 1.1), ("spruce_a", 60, -128, .7),
+                        ("birch_a", 78, 6, 1.0), ("spruce_b", -56, -159, 1.1), ("spruce_a", 60, -128, .7),
                         ("spruce_b", 150, 60, 1.15), ("spruce_a", 154, 64, .95), ("spruce_b", 142, 100, 1.1), ("spruce_a", 147, 104, .9), ("birch_b", 115, 103, 1.0)):
         lone(k, x, z, LEE + rnd.uniform(-.5, .5) if k == "spruce_a" else rnd.random() * 6.28, s_)
     # pines lean out from the lips of the cliffs, dead trunks stand where nothing else does
@@ -364,7 +375,7 @@ def scatter():
     at("storage_office", "crate", -3.2, 3.7, .2); at("storage_office", "crate", -2.0, 4.0, -.4, .8); at("storage_office", "barrel", 3.6, 3.5); at("storage_office", "barrel", 4.3, 3.2, 1)
     at("hamlet_house_a", "woodpile", -3.6, 0, PI / 2); at("hamlet_house_a", "barrel", 2.6, 3.9); at("hamlet_house_b", "barrel", 2.4, 3.2); at("hamlet_house_b", "crate", 3.6, 3.3, .7, .8)
     at("relay_station", "crate", -5.2, 4.9, .1); at("relay_station", "crate", -4.1, 5.0, -.3, .8); at("relay_station", "barrel", 3.6, 4.9); at("relay_station", "barrel", 4.4, 4.7, 2)
-    at("observatory", "lantern", 2.2, 6.0, 2.2); at("observatory", "barrel", -3.6, 4.9); at("pass_gate", "lantern", 2.4, 3.4, 2.4); at("pass_gate", "crate", -5.4, 3.9, .3); at("pass_gate", "barrel", 6.6, 2.6)
+    at("observatory", "lantern", 3.4, 7.6, 2.2); at("observatory", "barrel", -3.6, 4.9); at("pass_gate", "lantern", 2.4, 3.4, 2.4); at("pass_gate", "crate", -5.4, 3.9, .3); at("pass_gate", "barrel", 6.6, 2.6)
     # trail lanterns and ember banners mark the way, sparse
     for rn, t, side in (("refuge_woods", .30, 1), ("refuge_woods", .72, -1), ("woods_bridge", .45, 1), ("arch_relay", .55, 1), ("relay_notch", .5, -1), ("notch_archive", .55, 1),
                         ("archive_pass", .5, 1), ("pass_cabin", .45, -1), ("cabin_hamlet", .55, 1), ("hamlet_refuge", .35, -1), ("hamlet_refuge", .75, 1), ("refuge_lake", .55, 1)):

@@ -7,72 +7,78 @@ from wo.glb import Glb
 from wo.noise import fbm, value, sstep
 import terrain as T
 
-LIT = P.lin("#FBDDD3")
-LIT_ROSE = P.lin("#F0B6B6")
-SHADE = P.lin("#949DD0")
-SHADE_DEEP = P.lin("#7B87C0")
-ROCK_LIT = P.lin("#BD9BA6")
-ROCK_SHADE = P.lin("#6F7AAE")
-HAZE = P.lin("#C9C2E3")
+LIT = P.lin("#FFE0D0")
+LIT_GOLD = P.lin("#F9BFA6")
+SHADE = P.lin("#939BCF")
+SHADE_DEEP = P.lin("#6D7AB9")
+ROCK_LIT = P.lin("#C08F92")
+ROCK_SHADE = P.lin("#48538A")
+ROCK_DEEP = P.lin("#36406E")
+HAZE = P.lin("#B9B8E0")
 HAZE_WARM = P.lin("#E8C3D0")
-WOODS = P.lin("#6F86AC")
+WOODS = P.lin("#5A6C97")
+WOODS_FAR = P.lin("#8590BD")
+SUN = -light.AZIMUTH_LEFT_OF_NORTH
 
 
-def ridge_field(S, D, ridges, slope, seed, crag):
-    """Height = max over ridge lines of (line height - slope * distance); planes meet in sharp arretes and couloirs."""
+def jag(line, rnd, step=62, amp=.050):
+    """A ridge line broken into teeth: every step a notch or a tower, never a smooth curve."""
+    out = [line[0]]
+    for a, b in zip(line, line[1:]):
+        a, b = np.array(a, float), np.array(b, float)
+        n = max(1, int(np.hypot(*(b - a)[:2]) / step))
+        for i in range(1, n + 1):
+            p = a + (b - a) * i / n
+            if i < n:
+                p = p + [rnd.uniform(-14, 14), rnd.uniform(-14, 14), (rnd.uniform(.3, 1) if i % 2 else -rnd.uniform(.5, 1)) * amp * p[2]]
+            out.append(tuple(p))
+    return out
+
+
+def field(S, D, ribs, steep, gentle, wall):
+    """Height = max over ribs of a rock wall that eases into a snow slope; the planes meet in sharp aretes and couloirs."""
     h = np.full(S.shape, -80.0)
-    wx = 30 * value(S, D, 170, seed)
-    wz = 30 * value(S, D, 170, seed + 1)
-    for line, k in ridges:
+    for line, k in ribs:
         for a, b in zip(line, line[1:]):
             a, b = np.array(a, float), np.array(b, float)
             e = (b - a)[:2]
-            t = np.clip(((S + wx - a[0]) * e[0] + (D + wz - a[1]) * e[1]) / (e @ e), 0, 1)
-            d = np.hypot(S + wx - a[0] - t * e[0], D + wz - a[1] - t * e[1])
+            t = np.clip(((S - a[0]) * e[0] + (D - a[1]) * e[1]) / (e @ e + 1e-9), 0, 1)
+            d = np.hypot(S - a[0] - t * e[0], D - a[1] - t * e[1])
             y = a[2] + (b[2] - a[2]) * t
-            h = np.maximum(h, y - slope * k * d ** .97)
-    return h + crag * (1 - np.abs(value(S, D, 70, seed + 2))) * sstep(-20, 120, h) + crag * .6 * value(S, D, 34, seed + 3)
+            w = wall * (.55 + .45 * np.clip(y / 500, 0, 1))
+            h = np.maximum(h, y - k * (steep * np.minimum(d, w) + gentle * np.maximum(d - w, 0)))
+    return h
 
 
-def colour(pos, nrm, haze0, haze_h, to_cam, seed, wood=0.0):
-    """Per-face paint, per-corner haze."""
-    s = light.to_sun(60, 26)
+def colour(pos, nrm, bear, top, seed):
+    """Per face: snow or rock, sun or shade. The valley is in shadow already, only the upper third still has the sun."""
+    # the mountain nearest the sun would be a black silhouette: light it from the side it leans to
+    off = (bear - SUN + 180) % 360 - 180
+    az = SUN if abs(off) > 74 else bear - 74 * (1 if off >= 0 else -1)
+    s = light.to_sun(-az, 20)
     c = pos.mean(1)
     l = nrm @ s
     up = nrm[:, 1]
-    k = sstep(.10, .34, l)[:, None]
-    rose = sstep(.62, .20, l)[:, None]
-    lit = LIT * (1 - .55 * rose) + LIT_ROSE * .55 * rose
-    deep = np.clip(.5 - l, 0, 1)[:, None]
-    shd = SHADE * (1 - deep) + SHADE_DEEP * deep
-    snow = shd * (1 - k) + lit * k
-    n = value(c[:, 0] * .9 + c[:, 1] * .5, c[:, 2] * .9 - c[:, 1] * .7, 60, seed)
-    rk = sstep(.66, .60, up + .13 * n)[:, None] * (.35 + .65 * sstep(.95, .35, c[:, 1] / max(c[:, 1].max(), 1)))[:, None]
-    rock = ROCK_SHADE * (1 - k) + ROCK_LIT * k
-    col = snow * (1 - rk) + rock * rk
-    out = np.repeat(col[:, None, :], 3, 1)
-    y = pos[:, :, 1]
-    if wood > 0:
-        w = (wood * (1 - sstep(30, 85, y + 26 * value(pos[:, :, 0], pos[:, :, 2], 60, seed + 5))))[..., None]
-        out = out * (1 - w) + WOODS * w
-    hz = (haze0 + (1 - haze0) * np.exp(-np.maximum(y, 0) / haze_h) * .92)[..., None]
+    y = c[:, 1] / top
+    n = value(c[:, 0] * .8 + c[:, 1] * .6, c[:, 2] * .8 - c[:, 1] * .6, 95, seed)
+    k = (sstep(.06, .26, l) * sstep(.30, .56, y + .10 * n))[:, None]
+    gold = sstep(.95, .45, y)[:, None]
+    lit = LIT * (1 - .6 * gold) + LIT_GOLD * .6 * gold
+    deep = np.clip(.45 - .9 * l, 0, 1)[:, None]
+    snow = (SHADE * (1 - deep) + SHADE_DEEP * deep) * (1 - k) + lit * k
+    rock = (ROCK_SHADE * (1 - deep) + ROCK_DEEP * deep) * (1 - k) + ROCK_LIT * k
+    # snow lies on everything that the wind lets it; the shaded walls are bare
+    rk = (sstep(.655, .60, up + .20 * n + .10 * k[:, 0]) * (1 - .35 * k[:, 0]))[:, None]
+    out = np.repeat((snow * (1 - rk) + rock * rk)[:, None, :], 3, 1)
+    yy = pos[:, :, 1]
+    hz = (.03 + .55 * np.exp(-np.maximum(yy, 0) / (top * .20)))[..., None]
     b = np.arctan2(pos[:, :, 0], -pos[:, :, 2])
-    sunward = (.5 + .5 * np.cos(b + math.radians(light.AZIMUTH_LEFT_OF_NORTH)))[..., None] ** 2
-    H = HAZE * (1 - .7 * sunward) + HAZE_WARM * .7 * sunward
+    sunward = (.5 + .5 * np.cos(b - math.radians(SUN)))[..., None] ** 3
+    H = HAZE * (1 - .6 * sunward) + HAZE_WARM * .6 * sunward
     return out * (1 - hz) + H * hz
 
 
-def strip(bear, R, width, depth, ridges, slope, seed, crag, tris, haze0, haze_h, res, wood=0.0):
-    """Build in arc coordinates (s along the horizon, d toward the viewer), wrap to the ring, decimate, paint."""
-    ax = np.arange(-width / 2, width / 2 + res, res)
-    top = max(p[2] for line, _ in ridges for p in line)
-    ad = np.arange(-depth, top / slope * 1.15 + 160, res)
-
-    def hf(S, D):
-        h = ridge_field(S, D, ridges, slope, seed, crag)
-        return np.maximum(h, -40)
-    V, F = T.grid(ax, ad, hf, .34, lambda S, D: hf(S, D) <= -39)
-    V, F = T.decimate(V, F, tris)
+def wrap(bear, R, V, F, paint):
     a = math.radians(bear) + V[:, 0] / R
     r = R - V[:, 2]
     W_ = np.stack([np.sin(a) * r, V[:, 1], -np.cos(a) * r], 1)
@@ -80,36 +86,70 @@ def strip(bear, R, width, depth, ridges, slope, seed, crag, tris, haze0, haze_h,
     if fn[:, 1].mean() < 0:
         F, fn = F[:, ::-1], -fn
     nn = fn / (np.linalg.norm(fn, axis=1, keepdims=True) + 1e-9)
-    # drop faces turned away from the valley
+    # drop faces turned away from everywhere a player can be
     c = W_[F].mean(1)
-    away = (nn * (np.array([0, 60, 0]) - c)).sum(1) < -.06 * np.linalg.norm(c, axis=1)
+    away = (nn * (np.array([0, 60, 0]) - c)).sum(1) < -.30 * np.linalg.norm(c, axis=1)
     F, nn = F[~away], nn[~away]
     pos = W_[F]
-    return pos.reshape(-1, 3), np.repeat(nn, 3, 0), colour(pos, nn, haze0, haze_h, None, seed, wood).reshape(-1, 3)
+    return pos.reshape(-1, 3), np.repeat(nn, 3, 0), paint(pos, nn).reshape(-1, 3)
 
 
-def hero():
-    p = [(-1010, 120, 90), (-760, 60, 205), (-520, 20, 300), (-330, -20, 415), (-190, 30, 365), (0, 0, 560), (150, 40, 470), (300, 10, 505), (450, 60, 370), (640, 40, 300), (860, 110, 170), (1080, 140, 70)]
-    R = [(p, 1.0)]
-    for x, d, h, dx, w in ((-760, 60, 205, -60, 1.0), (-520, 20, 300, 60, 1.05), (-330, -20, 415, -110, .95), (0, 0, 560, -90, .9), (0, 0, 560, 130, 1.1), (300, 10, 505, 60, .95), (450, 60, 370, 150, 1.05), (640, 40, 300, -30, 1.0), (860, 110, 170, 60, 1.0)):
-        R.append(([(x, d, h), (x + dx * .45, d + 130, h * .66), (x + dx * .7, d + 235, h * .42), (x + dx * 1.35, d + 400, h * .10)], w))
-    return strip(11.5, 2050, 2500, 200, R, .92, 11, 8, 2000, .10, 85, 24)
-
-
-def range_(bear, R0, width, hmin, hmax, seed, tris, haze0, haze_h, depth=170, res=36, wood=0.0):
+def massif(bear, R, H, spine, seed, tris, res=24, steep=2.0, gentle=1.22, wall=60):
+    """spine: (offset along the horizon, depth, height), all as fractions of H. Every summit throws two or three ribs toward the valley."""
     rnd = random.Random(seed)
-    n = max(4, int(width / 260))
-    p = []
-    for i in range(n + 1):
+    p = [(x * H, d * H, h * H) for x, d, h in spine]
+    ribs = [(jag(p, rnd), 1.0)]
+    for i, (x, d, h) in enumerate(p[1:-1], 1):
+        peak = h > p[i - 1][2] and h > p[i + 1][2]
+        for dx in ((-.86, -.22, .34, .92) if peak else (rnd.uniform(-.5, .5),)):
+            dx += rnd.uniform(-.1, .1)
+            L = h * (1.30 if peak else 1.05)
+            line = [(x, d, h), (x + dx * L * .26, d + L * .20, h * .72), (x + dx * L * .55, d + L * .48, h * .43), (x + dx * L * 1.0, d + L * .95, h * .12)]
+            ribs.append((jag(line, rnd, 78, .06), 1.0))
+            if peak:
+                a = line[1]                      # a rib splits once more
+                q = (1 if dx > 0 else -1) * rnd.choice((-1, 1, 1)) * L
+                ribs.append((jag([a, (a[0] + q * .17, a[1] + L * .17, a[2] * .70), (a[0] + q * .40, a[1] + L * .44, a[2] * .26)], rnd, 78, .05), 1.05))
+    xs = [q[0] for r in ribs for q in r[0]]
+    ax = np.arange(min(xs) - 260, max(xs) + 260 + res, res)
+    ad = np.arange(-150, max(q[1] for r in ribs for q in r[0]) + 160, res)
+
+    def hf(S, D):
+        return np.maximum(field(S, D, ribs, steep, gentle, wall), -30)
+    V, F = T.grid(ax, ad, hf, .30, lambda S, D: hf(S, D) <= -29)
+    V, F = T.decimate(V, F, tris)
+    return wrap(bear, R, V, F, lambda pos, nn: colour(pos, nn, bear, H, seed))
+
+
+def woods(bear, R, width, h0, h1, seed, far):
+    """A forested ridge that steps down toward the river: a dark plane whose upper edge is tree tops. h0, h1: height at its left and right end."""
+    rnd = random.Random(seed)
+    n = int(width / 17)
+    pos, nrm, col = [], [], []
+    base = P.mix(WOODS, WOODS_FAR, far)
+    foot = P.mix(base, HAZE, .55)
+    X = [(-.5 + i / n) * width for i in range(n + 1)]
+    roll = [rnd.uniform(-1, 1) for _ in range(n // 6 + 3)]
+
+    def crest(i):
         u = i / n
-        env = min(1, 5 * min(u, 1 - u) + .15)
-        h = (hmin + (hmax - hmin) * rnd.random()) * env * (1.0 if i % 2 else .72)
-        p.append((-width / 2 + width * u + rnd.uniform(-60, 60), rnd.uniform(-60, 60), h))
-    R = [(p, 1.0)]
-    for x, d, h in p[1:-1]:
-        dx = rnd.uniform(-130, 130)
-        R.append(([(x, d, h), (x + dx * .5, d + 150, h * .55), (x + dx, d + 330, h * .06)], 1.0))
-    return strip(bear, R0, width, depth, R, .85, seed, 9, tris, haze0, haze_h, res, wood)
+        q = i / 6
+        k = int(q)
+        return (h0 + (h1 - h0) * (u ** 1.25 if h1 < h0 else 1 - (1 - u) ** 1.25)) * (1 + .13 * (roll[k] + (roll[k + 1] - roll[k]) * (q - k)))
+
+    def at(x, y, d=0.0):
+        a = math.radians(bear) + x / R
+        return [math.sin(a) * (R - d), y, -math.cos(a) * (R - d)]
+    N = [-math.sin(math.radians(bear)), 0, math.cos(math.radians(bear))]
+    for i in range(n):
+        a, b = crest(i), crest(i + 1)
+        t = 17 + rnd.uniform(-5, 13)
+        tone = P.mix(base, P.SNOW_DEEP, rnd.uniform(0, .10) + (.16 if rnd.random() < .2 else 0))
+        A, B, C, D = at(X[i], -20, 90), at(X[i + 1], -20, 90), at(X[i + 1], b), at(X[i], a)
+        pos += [A, B, C, A, C, D, at(X[i] - 3, a - 4), at(X[i + 1] + 3, b - 4), at(X[i] + 8.5, (a + b) / 2 + t)]
+        nrm += [N] * 9
+        col += [foot, foot, tone, foot, tone, tone, tone, tone, tone]
+    return np.array(pos), np.array(nrm, float), np.array(col)
 
 
 def lights():
@@ -142,22 +182,19 @@ def lights():
 
 def build(path):
     parts = [
-        # farthest, palest
-        range_(-22, 2850, 1500, 230, 420, 61, 300, .50, 170),
-        range_(52, 2850, 1900, 220, 430, 67, 340, .50, 170),
-        range_(108, 2800, 1900, 200, 380, 71, 300, .50, 170),
-        range_(172, 2800, 2300, 200, 400, 73, 320, .50, 170),
-        range_(-118, 2800, 2100, 240, 460, 79, 320, .46, 170),
-        range_(-68, 2750, 1500, 220, 420, 83, 260, .48, 170),
-        hero(),
-        # nearer shoulders
-        range_(-34, 1950, 1150, 130, 250, 21, 360, .26, 105, wood=.25),
-        range_(-78, 1850, 1300, 150, 290, 27, 340, .26, 105, wood=.2),
-        range_(42, 1900, 1000, 110, 230, 33, 300, .27, 105, wood=.25),
-        range_(80, 1850, 1300, 140, 270, 39, 320, .28, 105, wood=.2),
-        range_(135, 1850, 1500, 130, 270, 45, 330, .28, 105, wood=.2),
-        range_(190, 1850, 1500, 150, 300, 51, 330, .28, 105, wood=.2),
-        range_(-128, 1850, 1300, 160, 310, 57, 330, .27, 105, wood=.2),
+        # the mountain: 25 degrees above the horizon from the lake, seen from everywhere
+        massif(9, 2060, 960, [(-1.02, .10, .20), (-.74, .02, .43), (-.56, -.02, .36), (-.36, 0, .66), (-.24, .02, .57), (0, 0, 1.0), (.13, .02, .77), (.25, 0, .85), (.42, .05, .55), (.58, .02, .63), (.82, .08, .33), (1.05, .10, .16)], 5, 2700),
+        # its brother beyond the river, beside the sun
+        massif(-60, 2000, 650, [(-1.0, .1, .22), (-.66, 0, .58), (-.45, .02, .47), (-.12, 0, .86), (.06, .02, .74), (.20, 0, 1.0), (.42, .04, .56), (.62, .02, .64), (.95, .1, .15)], 12, 900),
+        massif(62, 2050, 560, [(-1.1, .1, .20), (-.70, 0, .66), (-.42, .03, .50), (0, 0, 1.0), (.22, .03, .66), (.50, 0, .78), (1.0, .1, .18)], 23, 560),
+        massif(-112, 2000, 590, [(-1.0, .1, .20), (-.60, 0, .80), (-.35, .03, .58), (.05, 0, 1.0), (.36, .03, .55), (.62, 0, .66), (1.1, .1, .18)], 31, 520),
+        massif(112, 2050, 480, [(-1.2, .1, .20), (-.70, 0, .72), (-.35, .03, .50), (.10, 0, 1.0), (.50, .03, .52), (1.1, .1, .2)], 37, 380),
+        massif(166, 2050, 580, [(-1.1, .1, .20), (-.60, 0, .62), (-.30, .03, .52), (.02, 0, 1.0), (.30, .03, .62), (.60, 0, .74), (1.1, .1, .18)], 43, 480),
+        massif(-154, 2050, 440, [(-1.2, .1, .22), (-.60, 0, .84), (-.25, .03, .56), (.15, 0, 1.0), (.60, .03, .5), (1.1, .1, .2)], 47, 360),
+        # pale teeth at the head of the river valley
+        massif(-27, 2260, 330, [(-1.3, 0, .35), (-.80, 0, .78), (-.45, .03, .50), (-.05, 0, 1.0), (.30, .03, .60), (.75, 0, .84), (1.3, 0, .35)], 53, 640, res=22, wall=40),
+        # stepped forest ridges, left bank and right bank by turns, down to the river
+        woods(-40, 1560, 620, 190, 40, 1, .15), woods(-15, 1640, 560, 40, 175, 2, .28), woods(-37, 1760, 560, 215, 60, 3, .45), woods(-19, 1860, 460, 60, 190, 4, .62),
         lights(),
     ]
     pos = np.concatenate([p[0] for p in parts])

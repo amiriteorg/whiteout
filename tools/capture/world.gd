@@ -49,6 +49,8 @@ const WALKS := {
 	"uplift_forest": [Vector2(-116.2, 59.5), Vector2(-124, 50)],
 	"uplift_cliff": [Vector2(-37, -86), Vector2(-49, -112)],
 	"uplift_relay": [Vector2(-74, -124), Vector2(-56, -141)],
+	"valley_relay": [Vector2(-43.1, -157.6), Vector2(-51.7, -176.0)],
+	"valley_lake": [Vector2(58, 30), Vector2(48, -40)],
 	"uplift_sanctuary": [Vector2(-104.5, -103.3), Vector2(-121, -112)],
 }
 
