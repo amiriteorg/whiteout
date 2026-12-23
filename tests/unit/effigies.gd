@@ -23,9 +23,8 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	var places: Array = world.effigies
-	var here: Vector3 = world.landmarks.refuge + Vector3(-25, 0, -30)
-	figures.rebuild([[here.x, here.z, 2.0, "crate"]] if places.is_empty() else places)
-	check(figures._figures.size() == maxi(places.size(), 1), "every figure in the layout stands (%d)" % figures._figures.size())
+	figures.rebuild(places)
+	check(figures._figures.size() == places.size() and places.size() > 5, "every figure in the layout stands (%d)" % places.size())
 	var node: Node3D = figures._figures[0].node
 	var at := node.position
 	var facing := node.rotation.y
@@ -42,10 +41,10 @@ func _run() -> void:
 		figures.update(1.0 / 60, camera, me)
 	check(absf(angle_difference(node.rotation.y, 0.0)) < 0.01, "look away for longer and it faces you")
 	check(node.position == at, "it never leaves its pole")
-	for p: Array in places:
+	for p: Dictionary in places:
 		for key: String in world.spots:
 			var spot: Array = world.spots[key]
-			if Vector2(p[0], p[1]).distance_to(Vector2(spot[0], spot[2])) < 5.0:
-				check(false, "%s stands on top of %s" % [p[3], key])
+			if Vector2(p.pos[0], p.pos[2]).distance_to(Vector2(spot[0], spot[2])) < 5.0:
+				check(false, "%s stands on top of %s" % [p.model, key])
 	print("%s effigies: %d failures" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(mini(failures, 1))

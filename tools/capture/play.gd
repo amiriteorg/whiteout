@@ -62,6 +62,20 @@ func _run() -> void:
 				await _wait(0.12)
 				await _shot("spray_%s%d" % ["elk" if on_elk else "", k])
 		client.sky.change("clear", true)
+	# The two children in the birch wood: as you come, and again after you have looked the other way.
+	var straw: Node3D = null if client.effigies._figures.is_empty() else client.effigies._figures[2].node
+	var past := func(turn: float) -> void:
+		var side := straw.position - Vector3(sin(straw.rotation.y), 0, cos(straw.rotation.y)) * 4.0
+		if not straw.has_meta(&"from"):
+			straw.set_meta(&"from", side)
+		side = straw.get_meta(&"from")
+		var to := straw.position - side
+		_place(side, atan2(-to.x, -to.z) + turn)
+	await _scene("effigy_back", 1.0, func() -> void: past.call(0.12))
+	await _scene("effigy_turned", 0.6, func() -> void:
+		past.call(PI)
+		await _wait(2.0)
+		past.call(0.12))
 	await _scene("windrun", 0.9, func() -> void:
 		_put("lake", Vector3(66, 0, 34), 1.2)
 		client.input.press(Config.B_DASH)

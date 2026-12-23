@@ -12,23 +12,20 @@ var turned := 0  # for tests
 var _figures: Array[Dictionary] = []  # {node, unseen}
 
 
-## `places`: [x, z, yaw, model] each, from the layout.
+## `places` as in the layout: {model, pos, yaw} each.
 func rebuild(places: Array) -> void:
 	for f in _figures:
 		f.node.queue_free()
 	_figures.clear()
 	turned = 0
-	for p: Array in places:
-		var at := _ground(Vector3(p[0], 0.0, p[1]))
-		var model := "res://assets/models/%s.glb" % p[3]
-		if at == Vector3.INF or not ResourceLoader.exists(model):
-			continue
-		var node: Node3D = (load(model) as PackedScene).instantiate()
+	for p: Dictionary in places:
+		var node: Node3D = (load("res://assets/models/%s.glb" % p.model) as PackedScene).instantiate()
+		WorldBuilder.paint(node, p.model)
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			mesh.visibility_range_end = VIEW
 		add_child(node)
-		node.position = at
-		node.rotation.y = p[2]
+		node.position = Vector3(p.pos[0], p.pos[1], p.pos[2])
+		node.rotation.y = p.yaw
 		_figures.append({"node": node, "unseen": 0.0})
 
 
@@ -48,8 +45,3 @@ func update(delta: float, camera: Camera3D, watcher: Vector3) -> void:
 			if absf(angle_difference(node.rotation.y, yaw)) > 0.05:
 				node.rotation.y = yaw
 				turned += 1
-
-
-func _ground(at: Vector3) -> Vector3:
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 90.0, at + Vector3.DOWN * 20.0, Config.LAYER_WORLD))
-	return hit.position if not hit.is_empty() else Vector3.INF

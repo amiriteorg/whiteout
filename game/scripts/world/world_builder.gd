@@ -39,7 +39,7 @@ class World:
 	var lead := PackedVector2Array()  # the edge of the open water on the lake
 	var rooms: Array[Array] = []  # see Lamps.indoors
 	var lamps: Array[OmniLight3D] = []  # what glows, once it is dark enough to matter
-	var effigies: Array = []  # [x, z, yaw, model], see Effigies
+	var effigies: Array = []  # {model, pos, yaw}, see Effigies
 	var bell_stones: Array[Node3D] = []  # round the First, on the lake
 
 
