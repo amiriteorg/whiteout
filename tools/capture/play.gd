@@ -41,6 +41,9 @@ func _run() -> void:
 	room = client._host.room
 	seat = room.seats[0]
 	await _wait(1.0)
+	if Args.parse().has("danish"):
+		Prefs.choose("language", "da")
+		room.company.act(seat, "lang", "da")
 	if "five" in only:
 		await _five()
 		quit()
