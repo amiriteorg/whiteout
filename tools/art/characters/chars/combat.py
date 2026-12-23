@@ -61,19 +61,23 @@ def upper(rig, st, B, add, keyed):
     U = dict(B, **{"head.stab": .95, "gaze.pitch": 2, "gaze.yaw": 0, "gaze.roll": 0, "cloth.calm": .8, "neck.yaw": 0, "head.yaw": 0, "head.roll": 0})
 
     # ---- short bow. Left fist on the grip, three fingers on the string; the draw is linear, so the game can hold it anywhere
-    side = -.098 - .022 * big
-    full = m(side, .190 + .030 * big, .500 + .095 * big)
-    bh, be = xf.unit([-.10, .99, .04]), a_([0, 0, 1.0])
+    # The string at full draw is a straight line from each limb's tip to the fingers, and it has to pass the face and the chest. Where a hero's own build is in
+    # its way, bow says how: x to the left, z ahead (metres; less than nothing is to the right), up more upright (degrees), turn the chest further side-on, that shoulder with it
+    bw = dict(dict(x=0, z=0, up=0, turn=0), **st.get("bow", {}))
+    turn = -58 - bw["turn"]
+    side = -.098 - .022 * big + bw["x"]
+    full = m(side, .190 + .030 * big, .500 + .095 * big + bw["z"])
+    bh, be = xf.unit([-.99 * np.tan(np.radians(5.8 - bw["up"])), .99, .04]), a_([0, 0, 1.0])
     low = m(.010, .030, .335 + .05 * big)
     string = dict(cx=.014, cy=0, cz=.026)
     bow = dict(U, **at("l", full, bh, be, w=1), **at("r", h=(.05, 1, 0), e=(-.10, 0, 1), o=(0, W.NOCK_Y, -W.bow_nock(9)), w=1, on=1, auto=.45, **string),
-               **{"fing_l.curl": 1, "fing_r.curl": .62, **pole("r", -58, .75, .30, 1), **pole("l", -58, .5, .8, 0),
-                  "arm_r.shfwd": -20, "arm_l.shfwd": 12, "arm_r.shup": 6, "arm_l.shup": 0, "gaze.roll": 5, "neck.pitch": 3}, **twist(-58, 1))
+               **{"fing_l.curl": 1, "fing_r.curl": .62, **pole("r", turn, .75, .30, 1), **pole("l", turn, .5, .8, 0),
+                  "arm_r.shfwd": -20, "arm_l.shfwd": 12 + bw["turn"], "arm_r.shup": 6, "arm_l.shup": 0, "gaze.roll": 5, "neck.pitch": 3}, **twist(turn, 1))
     ready = dict(at("l", low, xf.unit([-.42, .90, -.05]), xf.unit([-.12, -.42, .90])), **twist(-14, 7), **{"arm_r.shfwd": 6, "arm_l.shfwd": 6, "arm_r.shup": 1, "arm_l.shup": 1, "gaze.roll": 0, "gaze.pitch": 5,
                  "arm_r.pout": .9, "arm_r.pdown": .8, "arm_r.pback": .5, "grip_r.auto": .75})
     aim = {k: bow[k] for k in ready}
-    r = keyed(W.BOW_T, [(0, ready), (.24, dict(at("l", low * .35 + full * .65 + m(0, .035, .015), xf.unit([-.24, .97, -.02]), xf.unit([-.03, .02, 1])), **twist(-36, 1), **{"arm_r.pdown": .5, "gaze.pitch": 2})),
-                        (.46, dict(at("l", full + m(0, .012, .004), bh, be), **twist(-54, -1), **{"arm_r.shup": 9})), (W.BOW_T, aim)], bow, lag=.5)
+    r = keyed(W.BOW_T, [(0, ready), (.24, dict(at("l", low * .35 + full * .65 + m(0, .035, .015), xf.unit([-.24, .97, -.02]), xf.unit([-.03, .02, 1])), **twist(-36 - .6 * bw["turn"], 1), **{"arm_r.pdown": .5, "gaze.pitch": 2})),
+                        (.46, dict(at("l", full + m(0, .012, .004), bh, be), **twist(turn + 4, -1), **{"arm_r.shup": 9})), (W.BOW_T, aim)], bow, lag=.5)
     r[0]["grip_r.oz"] = -W.bow_nock(r[1])
     add("bow_draw", r)
     s_ = lambda dx, dy: at("l", full + m(dx, dy, 0))
@@ -83,8 +87,8 @@ def upper(rig, st, B, add, keyed):
     nock = lambda z, x=0.0, y=0.0: {"grip_r.ox": x, "grip_r.oy": W.NOCK_Y + y, "grip_r.oz": -z}
     add("bow_loose", keyed(.35, [      # the hand goes straight back past the ear as the bow jumps forward and tips; then both come down to the next arrow
         (0, dict(aim, **nock(D), **{"fing_r.curl": .55})),
-        (.05, dict(at("l", full + m(.004, .004, .030), xf.unit([-.12, .97, .22]), be), **nock(D + .080, -.045, -.030), **twist(-64, -2), **{"fing_r.curl": .05, "arm_r.shfwd": -24, "gaze.roll": 4})),
-        (.12, dict(at("l", full + m(.004, -.010, .018), xf.unit([-.16, .86, .46]), xf.unit([0, -.22, 1])), **nock(D + .065, -.085, -.055), **twist(-62, -1), **{"fing_r.curl": .15})),
+        (.05, dict(at("l", full + m(.004, .004, .030), xf.unit([-.12, .97, .22]), be), **nock(D + .080, -.045, -.030), **twist(turn - 6, -2), **{"fing_r.curl": .05, "arm_r.shfwd": -24, "gaze.roll": 4})),
+        (.12, dict(at("l", full + m(.004, -.010, .018), xf.unit([-.16, .86, .46 - .30 * short]), xf.unit([0, -.22 + .10 * short, 1])), **nock(D + .065, -.085, -.055), **twist(turn - 4, -1), **{"fing_r.curl": .15})),
         (.22, dict(at("l", (full + low) / 2 + m(0, 0, .02), xf.unit([-.30, .92, .18]), xf.unit([-.05, -.34, .93])), **nock(.33, -.055, -.015), **twist(-34, 3), **{"fing_r.curl": .4, "arm_r.pdown": .3})),
         (.35, dict(ready, **nock(W.BRACE), **{"fing_r.curl": .62}))], bow, lag=.25))
 

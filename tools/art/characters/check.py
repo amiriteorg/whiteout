@@ -235,6 +235,46 @@ def lower(g, tr, t):
     return np.concatenate([np.concatenate([f(g.id[b])[:3, 3] * 100, np.degrees(f(g.id[b])[:3, :3].ravel())]) for b in ("hips", "upper_leg_l", "lower_leg_l", "foot_l", "upper_leg_r", "lower_leg_r", "foot_r")])
 
 
+def body(g, f, but=("arm_", "hand_", "finger_")):
+    """Every triangle of the figure as it stands in pose f, those of the arms left out."""
+    pr, at, ix = g.mesh()
+    sk = g.j["skins"][0]
+    ib = g.acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
+    J, w = at["JOINTS_0"].astype(int), at["WEIGHTS_0"]
+    v = np.einsum("nk,nkij,nj->ni", w, np.array([f(j) @ b for j, b in zip(sk["joints"], ib)])[J], np.c_[at["POSITION"], np.ones(len(J))])[:, :3]
+    arm = np.array([any(b in g.nodes[j]["name"] for b in but) for j in sk["joints"]])[J[np.arange(len(J)), w.argmax(1)]]
+    return v[ix[~arm[ix].any(1)]]
+
+
+def clear(tri, a, b, n=60, far=.05):
+    """How far the straight line from a to b stays from the triangles, at most far; 0 if it goes through one."""
+    P = a + (b - a) * np.linspace(0, 1, n)[:, None]
+    T = tri[((tri.max(1) > P.min(0) - far) & (tri.min(1) < P.max(0) + far)).all(1)]
+    if not len(T):
+        return far
+    A, u, v = T[:, 0], T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+    # through one of them?
+    d = b - a
+    h, q = np.cross(d, v), np.cross(a - A, u)
+    det = (u * h).sum(1)
+    det = np.where(np.abs(det) < 1e-12, 1e-12, det)
+    x, y, z = ((a - A) * h).sum(1) / det, q @ d / det, (v * q).sum(1) / det
+    if ((x >= 0) & (y >= 0) & (x + y <= 1) & (z >= 0) & (z <= 1)).any():
+        return 0.0
+    # else the nearest: over the middle of a triangle, or to one of its sides
+    m = np.cross(u, v)
+    mm = np.maximum((m * m).sum(1), 1e-18)
+    p = P[:, None] - A
+    s, t = (np.cross(p, v) * m).sum(-1) / mm, (np.cross(u, p) * m).sum(-1) / mm
+    D = np.where((s >= 0) & (t >= 0) & (s + t <= 1), np.abs((p * m).sum(-1)) / np.sqrt(mm), far)
+    for i in range(3):
+        e = T[:, (i + 1) % 3] - T[:, i]
+        p = P[:, None] - T[:, i]
+        k = np.clip((p * e).sum(-1) / np.maximum((e * e).sum(-1), 1e-18), 0, 1)
+        D = np.minimum(D, np.linalg.norm(p - e * k[..., None], axis=-1))
+    return float(D.min())
+
+
 def armed(name, g, W):
     """The weapon clips against the weapons themselves: stance, grip, aim and the moment of the blow. Returns the worst grip in mm."""
     base = lower(g, g.clip("bow_aim")[1], 0)           # the plain stance, the same in every one of them and in the older clips
@@ -266,6 +306,17 @@ def armed(name, g, W):
     string = (.014, 0, .026)
     grip("bow_draw", np.arange(20) / 30, "l", "short_bow", "draw", lambda t: t, "string", (0, 0, 0), string, 12, "r")
     grip("bow_aim", np.linspace(0, 2.4, 9), "l", "short_bow", "draw", lambda t: .65, "string", (0, 0, 0), string, 12, "r")
+    # the string at full draw, from both limbs to the fingers: past the face, the hair, the scarf and the chest, not through them. The arrow too
+    b_, wt = W["short_bow"], W["short_bow"].clip("draw")[1]
+    for c, t in [("bow_draw", .60), ("bow_draw", .65), ("bow_loose", 0)] + [("bow_aim", t) for t in np.linspace(0, 2.4, 9)]:
+        f = pose(g, g.clip(c)[1], t)
+        w = pose(b_, wt, t if c == "bow_draw" else .65)
+        H, tri = f(g.id["hand_socket_l"]), body(g, f)
+        nock = (H @ w(b_.id["string"]))[:3, 3]
+        ends = [(H @ w(b_.id[l]) @ np.array([*(np.array([0, s * .535, -.150]) - b_.nodes[b_.id[l]]["translation"]), 1.0]))[:3] for s, l in ((1, "limb_u"), (-1, "limb_l"))]
+        d = min(clear(tri, nock, e) for e in ends + [nock + H[:3, 2] * .75]) * 1000
+        if d < 5:
+            bad("%s/%s: the string passes %.0f mm from face or chest at %.2f s (want 5)" % (name, c, d, t))
     grip("crossbow_aim", np.linspace(0, 2.4, 9), "r", "crossbow", None, None, None, (0, .012, .235), (-.012, 0, -.012), 12, "l")
     grip("crossbow_reload", np.arange(16, 27) / 30, "r", "crossbow", "reload", lambda t: t, "string", (0, .004, 0), (-.014, 0, .024), 18, "l")
     grip("staff_charge", np.linspace(0, 1.2, 9), "r", "frost_staff", None, None, None, (.012, -.34, -.012), (-.012, 0, -.012), 30, "l")

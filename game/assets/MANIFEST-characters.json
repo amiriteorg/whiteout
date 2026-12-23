@@ -810,7 +810,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/courier.provenance.json",
-   "sha256": "2a36b34b89b9e56ff7253996bf29067fd3036ea7fc5a4a31852714623eae0ff8",
+   "sha256": "e9c71dd1b1f625ca5009d7b46e505eee73a1edc0b91efaaa89663a9132edd777",
    "shapes": [
     "blink",
     "talk"
@@ -1389,7 +1389,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "76c0eef1ed14920738dbccf610506d1915407aa134464245563527b6bdfe7768",
+   "sha256": "3b1b736ad6a24a8a188e0600de4bd5eede51f121ec25efa02d7b32d0a53d9aa0",
    "triangles": 5980,
    "vertices": 14052
   },
@@ -1961,7 +1961,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/freya.provenance.json",
-   "sha256": "eb300c45db4d21a00a818cf22211abe7789156200f16b7e3fca600c2a3baf7e9",
+   "sha256": "98e24970ae71231ebfaa17269f965c87584cda4d31675d648a494507b8938c3b",
    "shapes": [
     "blink",
     "talk"
@@ -3193,7 +3193,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/ranger.provenance.json",
-   "sha256": "e2224da8315cc4f1c41481241c655273ef9c0865d4f7165480e7d659e70a350a",
+   "sha256": "045a0b9b0a9e853037fd484a3ce6f7c2b40a90914d357976e73f9f2c1d375eb6",
    "shapes": [
     "blink",
     "talk"
@@ -4030,7 +4030,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/scout.provenance.json",
-   "sha256": "786eb6023be963985060a061925ce68191815d9bfd20e7810569e271367a1ff5",
+   "sha256": "cadd3161a7e662cb07bb22ef90d42549625bfb959adec84517f904bd0ac7a92e",
    "shapes": [
     "blink",
     "talk"
@@ -4994,7 +4994,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "3e40683d45dae4f4f33d28258237184dd6e126ecafba89daa6f711f647ea995f",
+   "sha256": "ad5085391c40398f590d2599205bc3fb86159d89e4b40ad42a1e599e4cbfc813",
    "triangles": 5628,
    "vertices": 12647
   },
@@ -5512,7 +5512,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/tracker.provenance.json",
-   "sha256": "9edc75a4522caf72124e1eae824ed7bb19a1061ec7a7629db9d6f5e347c69cdf",
+   "sha256": "8df819a30827578f01e73328eeaa09eb0e5a1dfb6947cf7424ee0b3b8042eed6",
    "shapes": [
     "blink",
     "talk"
