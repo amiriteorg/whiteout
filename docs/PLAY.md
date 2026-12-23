@@ -13,16 +13,17 @@ One to five players, two stories in the same valley. No spoilers here.
 4. The host picks the story. Everybody taps **Ready**, then the host taps **Set out**. A tap skips the opening for you alone.
 
 ### Friends without the app
-The Mac that hosts can hand the game to any browser on the same Wi-Fi (Safari, Chrome, iPhone, iPad, Mac):
+Friends on the same Wi-Fi can use Safari or Chrome to join a Mac host.
 
-1. On the Mac, double-click **Play together.command** in this folder. It opens the game.
-2. Tap **Host for friends**. The window that opened now shows an address and a QR code; the lobby shows the address too.
-3. The friends scan it, write a name and join. Hold the phone sideways. Leave that window open while you play.
+1. On the Mac, double-click **Play together.command** at the top of the project. It opens the game.
+2. Tap **Host for friends**. Leave Terminal open while you play. Preparing and checking the web game can take a few minutes.
+3. Share the link in Terminal or the lobby. Friends can also scan the QR code if one appears.
+4. Hold the phone sideways, enter a name, choose a hero and join. Tap **Ready**. The host can now tap **Set out**.
 
-`tools/play_together.sh --room` starts a room without the app, for a party that plays entirely in browsers.
-It only listens on your own network. The app runs faster than the browser, so give the app to the slowest device.
+Ctrl-C in Terminal stops sharing and leaves the Mac game running.
+For a party entirely in browsers, `tools/play_together.sh --room` starts both the room and sharing. Ctrl-C then stops both.
 
-A lost connection isn't the end: the seat is kept for 90 seconds, and the app walks back in by itself.
+After setting out, the game holds a disconnected player's seat for 90 seconds. Return in the same tab to reconnect.
 
 ## Heroes
 | | Good at | Carries | Magic |
