@@ -34,6 +34,7 @@ func _run() -> void:
 	await physics_frame
 	_skim()
 	_flare()
+	_low_and_slow()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
 
@@ -86,3 +87,18 @@ func _flare() -> void:
 	for i in 20:
 		PlayerMotor.step(body, falling, Vector2.UP, 0, -0.55, 0)
 	check(falling.grounded and falling.sliding, "leaving the nose down still runs out into a slide")
+
+
+## A wing too slow to fly comes down, wherever its rider looks: near the ground it used to hang there for as long as they liked.
+func _low_and_slow() -> void:
+	for pitch: float in [-0.12, 0.0, 0.3, 0.7]:
+		for circling: bool in [false, true]:
+			var s := _start(1.5, 5)
+			var worst := 0.0
+			var ticks := 0
+			while s.flying and ticks < 900:
+				worst = maxf(worst, -s.vel.y)
+				PlayerMotor.step(body, s, Vector2.UP, ticks * 0.022 if circling else 0.0, pitch, Config.B_SPRINT)
+				ticks += 1
+			print("Looking %.2f at 5 m/s, %s: down after %d ticks, at most %.2f m/s" % [pitch, "circling" if circling else "straight", ticks, worst])
+			check(ticks < 420 and worst < 5.0, "a slow wing settles (looking %.2f, circling %s)" % [pitch, circling])

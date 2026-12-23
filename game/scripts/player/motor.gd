@@ -672,7 +672,9 @@ static func _fly(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float
 		if height < CUSHION and heading.y > -0.45:
 			# Leave a little sink even at ground level so the wing settles instead of hovering.
 			var cushion := (0.75 - 0.55 * flare) * (1.0 - height / CUSHION)
-			target = maxf(target, sink * lerpf(cushion, 0.95, skim * (1.0 - flare)))
+			# A stalled wing gets no climb out of a raised nose either, or it would hang over the snow for good.
+			var stall := slow * (1.0 - flare) * (1.2 + maxf(heading.y, 0.0) * speed)
+			target = maxf(target, sink * lerpf(cushion, 0.95, skim * (1.0 - flare)) - stall)
 		s.lift = _ease(s.lift, target, 5.5 if target > s.lift else 1.9)
 	if s.pos.y > CEILING:
 		s.lift = minf(s.lift, _ease(s.lift, -2.0, 2.0))
