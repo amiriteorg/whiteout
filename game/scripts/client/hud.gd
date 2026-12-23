@@ -38,7 +38,8 @@ var air: Array[Vector3] = []  # where the wind goes up
 var connection := ""
 var mates: Array[Dictionary] = []  # {"id", "name", "at", "hp" 0..1, "down", "face", "talking"}
 var touch := false
-var inset := Vector4.ZERO
+var inset := Vector4.ZERO:
+	get: return inset / scale.x
 var on_target := false
 var unshared := 0
 var unread := 0
@@ -158,30 +159,31 @@ func flame(now: int, words: String) -> void:
 
 
 func corner(i: int) -> Vector2:
-	return Vector2(size.x - 46 - i * 62 - inset.z, 44 + inset.y)
+	return Vector2(size.x - 46 - i * 66 - inset.z, 44 + inset.y)
 
 
 func _gui_action(at: Vector2) -> StringName:
-	for i in 4:
-		if at.distance_to(corner(i)) < 30.0:
+	for i in (4 if Prefs.on("chat") and not mates.is_empty() else 3):
+		if at.distance_to(corner(i)) < 31.0:
 			return [&"menu", &"map", &"notebook", &"chat"][i]
-	if prompt != "" and _prompt_box.grow(8.0).has_point(at):
+	if downed_for < 0 and prompt != "" and _prompt_box.has_point(at):
 		return &"interact"
 	return &""
 
 
 func _input(event: InputEvent) -> void:
-	if touch and visible and event is InputEventScreenTouch and event.pressed:
+	if touch and visible and connection == "" and event is InputEventScreenTouch and event.pressed and not event.canceled:
 		var action := _gui_action(get_global_transform_with_canvas().affine_inverse() * event.position)
 		if action != &"":
 			get_viewport().set_input_as_handled()
 			ui_action.emit(action)
 		elif downed_for >= 0.0:
+			get_viewport().set_input_as_handled()
 			watch.emit()
 
 
 func _process(delta: float) -> void:
-	Look.fit(self, Prefs.num("hud_scale"))
+	Look.fit(self, Look.touch_scale(get_viewport_rect().size) if touch else Prefs.num("hud_scale"))
 	modulate.a = Prefs.num("hud_opacity")
 	_hit = maxf(_hit - delta, 0.0)
 	_hurt = maxf(_hurt - delta * 0.9, 0.0)
@@ -337,7 +339,7 @@ func _corner_buttons() -> void:
 			Icons.draw(self, &"chat", corner(0), 11, Look.GLACIER)
 			_text(corner(0) + Vector2(-54, 5), tr("Enter"), Look.sans, 13, Look.IVORY)
 		return
-	for i in 4:
+	for i in (4 if Prefs.on("chat") and not mates.is_empty() else 3):
 		var c := corner(i)
 		draw_circle(c, 24, Color(Look.INK, Look.solid(0.52)))
 		draw_arc(c, 24, 0, TAU, 40, Color(Look.IVORY, 0.45), 1.5, true)
@@ -350,7 +352,10 @@ func _corner_buttons() -> void:
 
 ## Middle of the free space along the bottom edge: between the stick and the buttons on glass, the centre otherwise.
 func _base() -> Vector2:
-	return Vector2(lerpf(240 + inset.x, size.x - 424 - inset.z, 0.5) if touch else size.x * 0.5, size.y - 30 - inset.w)
+	var x := size.x * 0.5
+	if touch:
+		x += (inset.x - inset.z) * 0.5 + (76.0 if Prefs.on("left_handed") else -76.0)
+	return Vector2(x, size.y - 30 - inset.w)
 
 
 func _vitals() -> void:
@@ -444,18 +449,22 @@ func _prompt() -> void:
 		at = Vector2(size.x * 0.5, size.y * 0.66)
 	var c := at + Vector2(0, -38)
 	var low := Vector2(wide * 0.5 + 30 + inset.x, 130 + inset.y)
-	var high := Vector2(size.x - wide * 0.5 - (430 + inset.z if touch else 30.0), size.y - 110 - inset.w)
+	var high := Vector2(size.x - wide * 0.5 - 30 - inset.z, size.y - 110 - inset.w)
+	if touch:
+		low.x += 360 if Prefs.on("left_handed") else 220
+		high.x -= 220 if Prefs.on("left_handed") else 360
 	c = c.clamp(low, high.max(low))
 	# Never over the middle, where the aim is.
 	var gap := Rect2(size * 0.5 - Vector2(wide * 0.5 + 26, 58), Vector2(wide + 52, 116))
 	if gap.has_point(c):
 		c.y = gap.end.y
 	pointing = pointing and absf(at.x - c.x) < wide * 0.4 and at.y > c.y
-	var box := Rect2(c - Vector2(wide * 0.5, 23), Vector2(wide, 46))
+	var half := Vector2(wide * 0.5, 31 if touch else 23)
+	var box := Rect2(c - half, half * 2)
 	_prompt_box = box
 	draw_style_box(Look.plate(Color(Look.INK, 0.8), 23, Look.AMBER, 2), box)
 	if pointing:
-		draw_polyline(PackedVector2Array([c + Vector2(-9, 27), c + Vector2(0, 35), c + Vector2(9, 27)]), Look.AMBER, 2.5, true)
+		draw_polyline(PackedVector2Array([c + Vector2(-9, half.y + 4), c + Vector2(0, half.y + 12), c + Vector2(9, half.y + 4)]), Look.AMBER, 2.5, true)
 	var x := box.position.x + 28
 	Icons.draw(self, &"hand", Vector2(x, c.y), 12, Look.IVORY)
 	x += 22

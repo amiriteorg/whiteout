@@ -33,6 +33,12 @@ static func solid(alpha: float) -> float:
 	return maxf(alpha, 0.94) if Prefs.on("contrast") else alpha
 
 
+## The phone viewport is 600 units high (60 units are 44 pt). Keep the top row clear of the ping wheel.
+static func touch_scale(window: Vector2) -> float:
+	var phone := window.y <= 640.0
+	return clampf(Prefs.num("hud_scale"), 1.0 if phone else 0.8, 1.03 if phone else 1.1)
+
+
 ## Gives an overlay the player's interface scale: laid out smaller or larger, drawn back to the full window.
 static func fit(c: Control, k: float) -> void:
 	var window := c.get_viewport_rect().size

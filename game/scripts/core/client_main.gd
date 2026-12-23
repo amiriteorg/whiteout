@@ -1139,8 +1139,8 @@ func _process(delta: float) -> void:
 	rig.shake = Prefs.num("shake")
 	sound.music_volume = Prefs.num("music")
 	sound.ambience_volume = Prefs.num("ambience")
-	if input.touch_mode != touch.visible and _started:
-		touch.visible = input.touch_mode and input.enabled and not screens.is_open() and not chatter.writing
+	touch.visible = _started and input.touch_mode and input.enabled and not player.downed and not screens.is_open() and not chatter.writing
+	hud.set_process_input(not chatter.writing and input.enabled)
 	hud.touch = input.touch_mode
 	map.touch = input.touch_mode
 	chatter.touch = input.touch_mode
@@ -1435,7 +1435,7 @@ func _update_hud() -> void:
 		touch.set(key, hud.get(key))
 	hud.sight_wait = maxf(hud.sight_wait - get_process_delta_time(), 0.0)
 	hud.watching = _name_of(_watching) if _watching >= 0 else ""
-	if player.downed and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _clicked:
+	if player.downed and not input.touch_mode and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _clicked:
 		_watch_next()
 	_clicked = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	_seen_in -= get_process_delta_time()
@@ -1462,7 +1462,7 @@ func _update_hud() -> void:
 		if roster.has(id):
 			hud.waypoints.append({"at": _ways[id], "name": _name_of(id), "mine": id == me})
 	map.waypoints = hud.waypoints
-	touch.wings_out = player.motor.flying or (not player.motor.grounded and player.motor.air_jumps == 0)
+	touch.can_slide = m.sliding or (m.grounded and Vector2(m.vel.x, m.vel.z).length() > PlayerMotor.SLIDE_MIN_SPEED)
 	hud.threats.clear()
 	for h: Dictionary in creatures.hostiles.values():
 		var at: Vector3 = h.avatar.position + Vector3.UP * 1.3
@@ -1486,6 +1486,7 @@ func _update_hud() -> void:
 		if down and avatars[id].position.distance_to(player.motor.pos) < 2.8:
 			_friend_down = id
 	map.mates = hud.mates
+	touch.in_party = not hud.mates.is_empty()
 	var near := _nearest_spot()
 	_seal_near = _nearest_seal()
 	_deep_near = cavern.nearest(player.motor.pos) if player.motor.mount == 0 else ""
