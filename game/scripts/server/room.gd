@@ -33,6 +33,7 @@ const BLOCK_COST := 14.0  # breath
 const RING_SPEED := 9.0
 const RING_REACH := 11.0
 
+const GRACE := 4 * Config.TICK_RATE  # after waking at a checkpoint; half of it after a friend's hand
 const SNAG_REACH := 0.6  # m; somebody who has not left this circle has not got anywhere
 const HUNG_LONG := 60  # ticks
 const STRAINED_LONG := 240
@@ -79,6 +80,7 @@ class Seat:
 	var pressing := 0
 	var line: Variant = null  # whom the Frostline under way has cut already
 	var unseen_until := 0  # nobody looks for them before this tick
+	var grace_until := 0  # just back on their feet: neither found nor hurt, unless they strike first
 	var lang := "en"
 	var ready := false  # in the lobby
 	var watching_until := 0  # protected only while the opening is playing
@@ -456,6 +458,7 @@ func _step_seat(seat: Seat) -> void:
 	if not seat.alive() and tick >= seat.downed_until:
 		seven.lose("snow", seat)
 		_spawn(seat)
+		seat.grace_until = tick + GRACE
 		events.append(["respawn", seat.id])
 	var warm := seat.relics.has("ember_heart") and lit(seat)
 	if seat.alive() and seat.hp < wounds.ceiling(seat) and tick - seat.hurt_at > (REGEN_DELAY / 2 if warm else REGEN_DELAY) and tick % (3 if warm else 6) == 0:
@@ -500,6 +503,7 @@ func _step_seat(seat: Seat) -> void:
 		if seat.motor.flying:
 			seat.stats.flown += before.distance_to(seat.motor.pos)
 		if Weapon.step(seat.weapon, seat.buttons, seat.alive() and not seat.motor.sliding):
+			seat.grace_until = 0
 			arms.fire(seat)
 	_free(seat, from, wish)
 	if fx != 0:
@@ -578,6 +582,7 @@ func _step_revive(seat: Seat) -> void:
 	elif tick >= seat.revive_at:
 		seat.reviving = -1
 		other.downed_until = 0
+		other.grace_until = tick + GRACE / 2
 		other.hp = other.full() / 2
 		other.hurt_at = tick
 		events.append(["revive", other.id, seat.id])
@@ -589,7 +594,7 @@ func _step_hostiles() -> void:
 	for seat in seats:
 		if seat != null and seat.connected:
 			eyes.append(seat)
-			if seat.alive() and not seat.escaped and not seat.hidden and not seat.below and tick >= maxi(seat.unseen_until, seat.watching_until) and not caller.holds(seat):
+			if seat.alive() and not seat.escaped and not seat.hidden and not seat.below and tick >= maxi(maxi(seat.unseen_until, seat.grace_until), seat.watching_until) and not caller.holds(seat):
 				targets[seat.id] = seat.motor.pos
 	targets.merge(spells.bait())
 	var views := {}
@@ -1197,7 +1202,7 @@ func _close(fields: Dictionary) -> void:
 
 ## Returns true when a shield turned the blow at the last moment.
 func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO) -> bool:
-	if seat == null or not seat.alive() or seat.escaped or first.over() or tick < seat.watching_until:
+	if seat == null or not seat.alive() or seat.escaped or first.over() or tick < maxi(seat.watching_until, seat.grace_until):
 		return false
 	seat.hurt_at = tick
 	if from != Vector3.INF and seat.weapon.blocking():
@@ -1390,6 +1395,7 @@ func _restart() -> void:
 		s.hushed = false
 		s.darkened = 0
 		s.reviving = -1
+		s.grace_until = 0
 		s.stats = {"flown": 0.0, "befriended": 0, "downs": 0, "found": 0, "shots": 0, "hits": 0, "falls": 0}
 		s.personal = case.data.personal[(s.id + rng.randi()) % case.data.personal.size()]
 		s.weapon = Weapon.WeaponState.of(s.look)
