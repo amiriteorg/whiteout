@@ -166,6 +166,7 @@ func _ready() -> void:
 	player.acted.connect(_on_local_fx)
 	player.fired.connect(_on_local_shot)
 	creatures.hostile_state.connect(_on_hostile_state)
+	creatures.stepped.connect(_on_tread)
 	input.ui_action.connect(_on_ui)
 	touch.ui_action.connect(_on_ui)
 	hud.ui_action.connect(_on_ui)
@@ -2264,6 +2265,17 @@ func _on_footstep(at: Vector3, running: bool, a: Avatar, mine: bool) -> void:
 			fx.puff(hit.position, 4, 1.1, 0.13, Color(0.95, 0.94, 0.99), 0.6, 0.08, 0.5)
 		else:
 			fx.spray(hit.position + back * 0.12, back, 1.0, sky.darkness())
+
+
+## A Still One makes no sound. What it leaves is this.
+func _on_tread(at: Vector3, facing: float, side: float) -> void:
+	if at.distance_to(rig.camera.global_position) > 45.0:
+		return
+	var hit := get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.5, Config.LAYER_WORLD))
+	if not hit.is_empty() and not WorldBuilder.wet(world, hit.position) and not WorldBuilder.on_boards(world, hit.position):
+		Fx.foot = side
+		fx.print_at(hit.position, hit.normal, facing, (hit.collider as Node).is_in_group(&"ice"))
 
 
 func _update_sound(delta: float) -> void:

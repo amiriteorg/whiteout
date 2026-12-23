@@ -67,6 +67,7 @@ func _run() -> void:
 	await _frames(60)
 	await _hits()
 	await _warnings()
+	await _prints()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -111,9 +112,35 @@ func _warnings() -> void:
 		h.hushed_until = 0
 		ears.heard.clear()
 		h.target_id = seat.id
-		h._enter(state, 2.0)
-		await _frames(30)
+		h._enter(state, 5.0)
+		for i in 200:  # the news travels over a real socket, which doesn't keep pace with a clock that runs ahead
+			await _frames(1)
+			if not ears.heard.is_empty() and client.creatures.hostiles[h.id].state == state:
+				break
 		check("throw" in ears.heard or "stone" in ears.heard, "%s is heard" % S.keys()[state])
+
+
+## One that comes up behind somebody leaves its steps in the snow, a stride apart; one that is put back where it stood leaves none on the way.
+func _prints() -> void:
+	_place()
+	var h := _foe("sentinel", -20.0)  # behind them
+	h.target_id = seat.id
+	var from: int = client.fx._next_print
+	h._enter(S.STALK)
+	var start := h.global_position
+	for i in 400:
+		await _frames(1)
+		if h.global_position.distance_to(start) > 14.0:
+			break
+	h.hushed_until = 1 << 40
+	await _frames(40)
+	var made: int = posmod(client.fx._next_print - from, Fx.PRINTS)
+	var walked := h.global_position.distance_to(start)
+	check(made >= walked / 1.8 and made <= walked / 0.7, "what comes up behind leaves its steps: %d in %.0f m" % [made, walked])
+	from = client.fx._next_print
+	h.global_position = room._ground(open + Vector3(12, 6, 12))
+	await _frames(60)
+	check(client.fx._next_print == from, "what is put somewhere else leaves none")
 
 
 func _frames(n: int) -> void:
