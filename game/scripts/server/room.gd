@@ -1641,8 +1641,9 @@ func _tell_events() -> void:
 				case.last_return = {"how": "ice", "names": [seats[e[1]].name]}
 			elif e[0] == "flame" and e[2] == "snow" and e[1] > 0 and seats[e[3]] != null:
 				case.last_return = {"how": "snow", "names": [seats[e[3]].name]}
-		_broadcast_as("ev", {"k": tick, "e": events})
-		events.clear()
+		var told := events
+		events = []  # telling somebody can drop them, and that is news too
+		_broadcast_as("ev", {"k": tick, "e": told})
 
 
 ## Everybody is ready: the clocks start now.

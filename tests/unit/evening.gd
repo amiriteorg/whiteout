@@ -62,6 +62,8 @@ func _run() -> void:
 	await _new_room()
 	await _helped_and_gone()
 	await _new_room()
+	await _too_slow()
+	await _new_room()
 	await _left_alone()
 	await _new_room()
 	await _wakes()
@@ -137,6 +139,19 @@ func _helped_and_gone() -> void:
 	room.events.append(["fx", 0, 1])
 	await _ticks(2)
 	check(room.seats[1] == null and _last(party[2], "ev").get("e", []).has(["fx", 0.0, 1.0]) and room.events.is_empty(), "the evening goes on for the others")
+
+
+## A connection too slow to be told something is dropped in the middle of telling it. The others hear that too.
+func _too_slow() -> void:
+	var heard := []
+	room.send.connect(func(s: Room.Seat, text: String) -> void:
+		if s.id == 1 and s.connected and text.contains('"t":"ev"'):
+			room.drop(s)
+		elif s.id == 2 and text.contains('"t":"ev"'):
+			heard.append_array(Protocol.parse_server(text).e))
+	room.events.append(["fx", 0, 1])
+	await _ticks(4)
+	check(not party[1].connected and heard.has(["leave", 1.0, 0.0]), "whoever is dropped halfway is missed by the others")
 
 
 ## The last of the party has nobody to show a find to, so nothing may be waiting to be shown.
