@@ -33,7 +33,7 @@ for f in glob.glob(os.path.join(sys.argv[1], ".*.json")):
     files[name] = e
 external = sorted(e["provenance"] for e in files.values() if "provenance" in e)
 json.dump({"version": 1, "external_sources": external, "notes": {
-    "shapes": "blend shapes of the mesh Body, 0 to 1: blink (both lids shut) and talk (the jaw down; the mouth open, with orm only the jaw and beard)",
+    "shapes": "blend shapes of the mesh Body, 0 to 1: blink (both lids shut) and talk (the jaw down; the mouth open, with orm and ivar only the jaw and beard)",
     "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
     "phase": "in every human gait the left foot lands at 0.0 and the right foot at 0.5 of the clip",
     "speed": "m/s the clip was made for; play at speed/speed to keep feet planted",

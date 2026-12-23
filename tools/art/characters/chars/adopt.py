@@ -18,7 +18,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from soften import rounded
-from . import xf, form, soft, wander
+from . import xf, form, others, soft, wander
 from .form import sh
 from .parts import *
 from .players import dims
@@ -819,3 +819,29 @@ def orm():
               gait=dict(walk=dict(arm=(0, 20), roll=3, bob=.022, clean=2, lean=4), run=dict(arm=(4, 34), lean=6, clean=6), sprint=dict(lean=12)))
     return adopt("orm", st, None, thigh_r=.112, shin_r=.095, sit_coat={"coat.fwd": 38, "coat.back": 54}, dead_coat={"coat.side": 14, "coat.fwd": -5, "coat.back": -15, "coat.back2": -8},
                  hair_sim=dict(k=120.0, k2=80.0, damp=40.0, grav=4.0, drag=.8, quad=.10, flut=.3, r=.17, limit=16))
+
+
+# ================================================================== IVAR
+def ivar():
+    """1.72 m, the weather observer: old, upright, his coat open in front below the belt. The sheet shows him without his instruments; he has them from us:
+    the binoculars on the chest, the wind gauge on his back, satchels and rolled readings at the belt."""
+    LEATH, SAT, POU, PAP, IRON = sh("#5B463B"), sh("#7E6650"), sh("#6B5145"), sh("#EED4B4"), sh("#5A5A62")
+
+    def wear(S, rig, cast, k):
+        m = Sculpt()          # from under the beard over the scarf and down to the glasses
+        for s in (1, -1):
+            strap(m, cast, [(s * a, y) for a, y in ((19, 1.345), (17, 1.280), (14, 1.200), (12, 1.105))], .014, .006, LEATH, .006, edge=lt(LEATH, .12))
+        S.add(m)
+        others.binoculars(S, np.array(cast.front(0, 1.060, .040)[0]), {"chest": .55, "spine": .45}, dk(LEATH, .25))
+        others.anemometer(S, (-.135, 1.000, -.176), (-.215, 1.485, -.232), {"chest": .75, "spine": .25}, IRON)
+        S.block((-.145, 1.050, -.160), (.034, .026, .066), LEATH, w={"chest": .75, "spine": .25})          # the loop it is stuck through
+        right, left = {"hips": .84, "coat_r_1": .16}, {"hips": .84, "coat_l_1": .16}
+        soft.belt_bag(S, cast, -44, .900, (.128, .140, .050), SAT, lt(SAT, .22), right, 4, -.008)
+        c = cast.ring(-58, .930, 0)[0]
+        for x, z, h, r in ((-.004, .000, .085, .0165), (.020, .026, .062, .0130)):
+            a = c + [x - .012, -.040, z + .004]
+            soft.roll(S, a, a + [-.010, .040 + h, .008], r, right, PAP, 6)
+        soft.belt_bag(S, cast, 46, .915, (.092, .118, .042), POU, lt(POU, .22), left, -3, -.008)
+        soft.belt_bag(S, cast, 158, .885, (.176, .158, .062), SAT, lt(SAT, .22), {"hips": .80, "coat_b_1": .20}, -2, -.008)
+    st = dict(tempo=1.10, heavy=.4, leg_r=.03, stance={"aB.abd": 13, "fB.x": .05, "chest.pitch": 3, "neck.pitch": 2, "head.pitch": -4}, idle={"aL.abd": 15, "h.x": -.03, "chest.pitch": 3, "aR.ik": 0, "head.pitch": -5})
+    return adopt("ivar", st, wear, thigh_r=.112, shin_r=.095, sit_coat={"coat.fwd": 34, "coat.back": 50}, dead_coat={"coat.side": 14, "coat.fwd": -6, "coat.back": -13, "coat.back2": -8})

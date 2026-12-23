@@ -2041,8 +2041,8 @@
    "vertices": 4248
   },
   "ivar": {
-   "bones": 42,
-   "bytes": 1933328,
+   "bones": 63,
+   "bytes": 1852456,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -2198,9 +2198,13 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "bc9b40a28e68a993fd4922e7ebd524fe4e179c41ae13297fa977f50adc6495fb",
-   "triangles": 8850,
-   "vertices": 21213
+   "sha256": "3e1ec4b144973023b2f33c8bfbdc18df4ef74d4c7ddb33275d5f19340aa36eeb",
+   "shapes": [
+    "blink",
+    "talk"
+   ],
+   "triangles": 11985,
+   "vertices": 11430
   },
   "lamp_staff": {
    "bones": 2,
@@ -6035,7 +6039,7 @@
   "open": "stand with the middle of the chest lid.chest_ahead metres in front, its lock towards the person; Lid turns by -degrees * (gives[0] * smoothstep(gives[1], gives[2], t) + flies[0] * smoothstep(flies[1], flies[2], t))",
   "phase": "in every human gait the left foot lands at 0.0 and the right foot at 0.5 of the clip",
   "ride": "in ride and ride_fast the hips bone stays at (0, 0.80, 0): put the model 0.80 m under the mount's seat bone; the trousers reach 0.18 to 0.23 m below the hips bone, so the seat bone wants to be about 0.12 to 0.16 m above the back",
-  "shapes": "blend shapes of the mesh Body, 0 to 1: blink (both lids shut) and talk (the jaw down; the mouth open, with orm only the jaw and beard)",
+  "shapes": "blend shapes of the mesh Body, 0 to 1: blink (both lids shut) and talk (the jaw down; the mouth open, with orm and ivar only the jaw and beard)",
   "sockets": "hand_socket_r and hand_socket_l: Y runs along a haft through the closed fist and out at the thumb, Z the way the fingers point; X comes out of the right palm and out of the back of the left hand. Weapons attach with an identity transform",
   "speed": "m/s the clip was made for; play at speed/speed to keep feet planted",
   "staff": "lamp_staff goes on orm's hand_socket_r in every clip and is never put away: its tip stands on the snow in idle, idle_look, talk, talk_b, interact, sit, sit_fire, lean, point, laugh, downed and revive, and is set down with the left foot in walk. Bone stone: turn it to let the amber swing; Flame is where the light sits and follows it",
