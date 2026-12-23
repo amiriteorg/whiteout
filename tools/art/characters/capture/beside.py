@@ -17,7 +17,8 @@ SHEET = os.path.join(ROOT, "docs/concept/expedition-cast.jpg")
 REF = {"scout": ("390x590+20+150", .003311, 722, "150x150+62+212", 1.44), "tracker": ("400x590+410+150", .003311, 722, "150x150+440+155", 1.66),
        "courier": ("520x850+42+15", .002494, 847, "200x200+202+15", 1.86, "tripo/sheet-boden-body.jpg"), "ranger": ("420x850+92+15", .002233, 848, "190x190+205+35", 1.64, "tripo/sheet-silva-body.jpg"),
        "freya": ("400x840+118+20", .00214, 835, "190x190+222+45", 1.53, "tripo/sheet-freya-body.jpg"),
-       "orm": ("460x850+22+15", .002414, 818, "200x200+162+45", 1.70, "tripo/sheet-orm-body.jpg")}
+       "orm": ("460x850+22+15", .002414, 818, "200x200+162+45", 1.70, "tripo/sheet-orm-body.jpg"),
+       "ivar": ("480x850+36+15", .002155, 844, "190x190+181+30", 1.55, "tripo/sheet-ivar-body.jpg")}
 crop, mpp, sole, hcrop, ey = REF[WHO][:5]
 if len(REF[WHO]) > 5:          # who came later has a sheet of their own
     SHEET = os.path.join(ROOT, "docs/concept", REF[WHO][5])

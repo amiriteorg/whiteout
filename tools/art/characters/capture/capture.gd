@@ -118,6 +118,9 @@ func shot(s: Dictionary) -> void:
 		var n := model(it.model)
 		stage.add_child(n)
 		paint(n)
+		for k in it.get("shapes", {}):          # blink and talk, for those with a face that moves
+			var body: MeshInstance3D = find(n, "MeshInstance3D")
+			body.set_blend_shape_value(body.find_blend_shape_by_name(k), float(it.shapes[k]))
 		n.position = v3(it.get("pos", [0, 0, 0]))
 		n.rotation_degrees.y = float(it.get("yaw", 0))
 		if it.get("quat") != null:
