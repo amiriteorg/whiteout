@@ -204,6 +204,21 @@ func _run() -> void:
 		a._join("Bot %d" % i, i, host.code, url)
 		await _until(func() -> bool: return a.me == i and a.screens.current == "lobby", "first lobby")
 	print("CHAOS seed=%d joined five" % run_seed)
+	var stats := await _evening()
+	for a in apps:
+		a.net.leave()
+	await _wait(8)
+	physics_frame.disconnect(_watch)
+	for a in apps:
+		a.get_viewport().queue_free()
+	apps.clear()
+	host.queue_free()
+	await _wait(120)
+	print("PASS chaos seed=", run_seed, " ", stats)
+	quit()
+
+
+func _evening() -> String:
 	var start_ms := Time.get_ticks_msec()
 	for story in ["silent_relay", "borrowed_light"]:
 		weapons.clear()
@@ -222,8 +237,7 @@ func _run() -> void:
 		await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.screens.current == "ending"), "all five endings")
 		if room._last_page.outcome != "solved":
 			_fail("wrong outcome")
-		_press(apps.front(), "Play again")
-		await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.screens.current == "lobby"), "replay")
+		await _replay()
 		await _act(apps.front(), "self", "story", story)
 		await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.screens.catalogue.selected == story), "change story")
 		_check_coverage()
@@ -232,17 +246,17 @@ func _run() -> void:
 	for a in apps:
 		longest = maxi(longest, a.driver.longest)
 	var stats := "stages=%d roaming=%.2fmin elapsed=%.2fmin longest_stall=%.2fs" % [stages, walked / (60.0 * HZ), (Time.get_ticks_msec() - start_ms) / 60000.0, longest / float(HZ)]
-	for a in apps:
-		a.net.leave()
-	await _wait(8)
-	physics_frame.disconnect(_watch)
-	for a in apps:
-		a.get_viewport().queue_free()
-	apps.clear()
-	host.queue_free()
-	await _wait(120)
-	print("PASS chaos seed=", run_seed, " ", stats)
-	quit()
+	return stats
+
+
+func _replay() -> void:
+	_press(apps.front(), "Play again")
+	await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a._company.get("open", false)), "new lobby")
+	for i in range(1, apps.size()):
+		if apps[i].screens.current != "ending":
+			_fail("somebody else closed the last page")
+		_press(apps[i], "Play again")
+	await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.screens.current == "lobby"), "replay")
 
 
 func _begin(story: String) -> void:
