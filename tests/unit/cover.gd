@@ -25,12 +25,21 @@ func _run() -> void:
 	await physics_frame
 	room.set_physics_process(false)
 	var space := room.get_world_3d().direct_space_state
-	var from := Vector3(95.5, 3.15, -10.27)
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.LEFT * 6.0, Config.LAYER_WORLD))
-	var face: Vector3 = hit.position
+	# Any stretch of the cabin's west wall with room for a person on the far side: snow and frames take up some of it.
+	var face := Vector3.ZERO
+	for i in 60:
+		var from := Vector3(95.5, 3.15, -10.27 + (i + 1) / 2 * 0.1 * (1 if i % 2 else -1))
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.LEFT * 6.0, Config.LAYER_WORLD))
+		if hit.is_empty() or hit.normal.x < 0.99:
+			continue
+		face = hit.position
+		if [0.51, 0.68].all(func(off: float) -> bool: return not seat.body.test_move(
+				Transform3D(Basis.IDENTITY, face - Vector3.RIGHT * off - Vector3.UP * 0.96), Vector3.ZERO, null, 0.001, true)):
+			break
 	var warden := Hostile.create(900, "warden", face + Vector3.RIGHT * 0.5 - Vector3.UP, -PI * 0.5)
 	room.add_child(warden)
 	await physics_frame
+	print("wall at ", face)
 	seat.motor.pos = face - Vector3.RIGHT * 0.68 - Vector3.UP
 	for body in [warden, seat.body]:
 		var feet := warden.position if body == warden else seat.motor.pos
