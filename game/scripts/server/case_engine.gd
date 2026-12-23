@@ -9,6 +9,7 @@ signal forced(spot: String)
 
 const STORIES := ["silent_relay", "borrowed_light"]
 const HOLD_SECONDS := 70.0
+const BALLOT_SECONDS := 90.0
 
 var data: Dictionary
 var stage := 0
@@ -17,6 +18,7 @@ var facts := {}  # fact id -> {"holders": {player: true}, "shared": bool, "finde
 var consoles := {"channel": 1, "bearing": 1}
 var waiting_cue := ""
 var wrong := 0
+var ballot_left := 0.0
 var proposal := {}
 var _proposals := 0  # the same accusation put again is a new question
 var hold_left := 0.0
@@ -236,6 +238,7 @@ func propose(player: int, suspect: String, motive: String, evidence: Array) -> S
 		share_for_board(id)
 	_proposals += 1
 	proposal = {"n": _proposals, "by": player, "suspect": suspect, "motive": motive, "evidence": evidence.duplicate(), "yes": {player: true}, "no": {}}
+	ballot_left = BALLOT_SECONDS
 	public.emit("vote", _public_proposal())
 	_count()
 	return ""
@@ -256,6 +259,21 @@ func vote(player: int, agree: bool) -> String:
 	public.emit("vote", _public_proposal())
 	_count()
 	return ""
+
+
+## A phone left on the table can't hold up the night: when the time is out, those who answered decide.
+func tick_ballot(delta: float) -> void:
+	if proposal.is_empty():
+		return
+	ballot_left -= delta
+	if ballot_left > 0.0:
+		return
+	var p := proposal
+	proposal = {}
+	if p.yes.size() > p.no.size():
+		_resolve(p)
+	else:
+		public.emit("vote", {"open": false, "result": "rejected"})
 
 
 func party_changed(size: int, gone := -1, reserved := false) -> void:

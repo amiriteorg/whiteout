@@ -1318,6 +1318,7 @@ func vote(v: Dictionary, mine: bool, by: String) -> void:
 	col.add_child(Look.paragraph(v.motive, Look.sans, 18, Look.IVORY, 540))
 	var names: Array = v.evidence.map(func(id: String) -> String: return facts[id].title if facts.has(id) else "?")
 	col.add_child(Look.paragraph(tr("Evidence: ") + ", ".join(names), Look.sans, 16, Color(Look.IVORY, 0.9), 540))
+	col.add_child(Look.paragraph("After a minute and a half, those who have answered decide.", Look.sans, 15, Color(Look.IVORY, 0.75), 540))
 	var buttons := Look.row()
 	buttons.add_child(Look.button("Agree", func() -> void:
 		_answered = which

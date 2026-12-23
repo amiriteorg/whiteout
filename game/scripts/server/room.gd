@@ -1144,6 +1144,7 @@ func _recall(seat: Seat) -> void:
 
 func _step_case() -> void:
 	case.tick_hold(Config.DT)
+	case.tick_ballot(Config.DT)
 	if case.waiting_cue == "windows":
 		var board := _spot("board")
 		for s in seats:
