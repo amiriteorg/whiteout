@@ -17,7 +17,7 @@
     "soren": "Soren, quartermaster"
   },
   "motives": {
-    "diversion": "To hide supplies sold behind the expedition's back",
+    "diversion": "To hide supplies sold behind the expedition’s back",
     "grudge": "An old quarrel over the route",
     "debt": "Money owed to Aksel",
     "fear": "Fear of being left behind for the winter"
@@ -45,30 +45,30 @@
   ],
   "facts": {
     "ice_page": {"category": "orm", "spot": "", "title": "The long rope", "text": "We turned the rope for the little ones. Aksel at one end, me at the other. When I went home he kept it turning. I went back to see who’d taken my end. Nobody had."},
-    "e01": {"category": "identity", "group": "identity", "title": "Aksel's journal", "spot": "clue_cabin", "gives": ["code:channel"],
-      "text": "\"The 14th. Meeting Mira at the relay, nine in the evening. Alone, she insisted. If the lamp is out, call on channel 4.\"\n\nRadio drawer. Put the lot number between the two digits of the drum count."},
+    "e01": {"category": "identity", "group": "identity", "title": "Aksel’s journal", "spot": "clue_cabin", "gives": ["code:channel"],
+      "text": "“The 14th. Meeting Mira at the relay, nine in the evening. Alone, she insisted. If the lamp is out, call on channel 4.”\n\nRadio drawer. Put the lot number between the two digits of the drum count."},
     "e02": {"category": "motive", "group": "motive", "title": "Altered manifest", "spot": "clue_relay_a", "requires": ["relay_on"],
-      "text": "Forty drums of fuel and all the spare medicine, crossed out and rewritten as \"lost in transit\". The change carries Mira's authorisation stamp. A buyer's receipt is folded inside."},
+      "text": "Forty drums of fuel and all the spare medicine, crossed out and rewritten as “lost in transit”. The change carries Mira’s authorisation stamp. A buyer’s receipt is folded inside."},
     "e03": {"category": "contradiction", "group": "contradiction", "title": "Radio transcript, the 14th", "spot": "clue_relay_b", "requires": ["relay_on"],
       "text": "21:14. Operator key M. Low tone sent for eleven minutes, bearing 6, out over the ice. Mira says she had left the station by six."},
-    "e04": {"category": "cleared", "title": "Soren's correction slip", "spot": "clue_storage",
+    "e04": {"category": "cleared", "title": "Soren’s correction slip", "spot": "clue_storage",
       "text": "Soren counted the flour twice, noticed, and fixed it the same evening. Aksel countersigned. An honest mistake, and nothing to do with fuel."},
-    "e05": {"category": "cleared", "title": "Ivar's trail marker", "spot": "clue_woods", "gives": ["code:bearing"],
-      "text": "A torn scarf on a branch, and a note for the trapline: \"Dog hurt. Staying with her till morning, 14th to 15th. If anyone needs the dish, the lake lies on bearing 6. Ivar.\" There are two sets of prints: one man, one dog. They don't go near the lake."},
-    "e06": {"category": "cleared", "title": "Runa's travel note", "spot": "clue_pass",
-      "text": "\"Gone up to the pass to meet the medicine sled. It never came. I waited all night in the gatehouse.\" The gatekeeper has signed the hour she arrived: 19:30, the 14th."},
+    "e05": {"category": "cleared", "title": "Ivar’s trail marker", "spot": "clue_woods", "gives": ["code:bearing"],
+      "text": "A torn scarf on a branch, and a note for the trapline: “Dog hurt. Staying with her till morning, 14th to 15th. If anyone needs the dish, the lake lies on bearing 6. Ivar.” There are two sets of prints: one man, one dog. They don’t go near the lake."},
+    "e06": {"category": "cleared", "title": "Runa’s travel note", "spot": "clue_pass",
+      "text": "“Gone up to the pass to meet the medicine sled. It never came. I waited all night in the gatehouse.” The gatekeeper has signed the hour she arrived: 19:30, the 14th."},
     "e07": {"category": "identity", "group": "identity", "title": "Lodge radio pad", "spot": "clue_refuge", "requires": ["relay_on"], "duplicate_of": "e01",
-      "text": "The top sheet is gone, but the pencil pressed through: \"M. at relay, 14th, 21:00, alone.\" It is Aksel's hand."},
+      "text": "The top sheet is gone, but the pencil pressed through: “M. at relay, 14th, 21:00, alone.” It is Aksel’s hand."},
     "e08": {"category": "motive", "group": "motive", "title": "Archive copy of the manifest", "spot": "clue_archive_a", "requires": ["relay_on"], "duplicate_of": "e02",
-      "text": "The untouched carbon. Forty drums delivered in full, signed for by Mira. On the back, a note for the night shift. \"Recorder clock seven minutes slow. Leave it. He still calls.\""},
+      "text": "The untouched carbon. Forty drums delivered in full, signed for by Mira. On the back, a note for the night shift. “Recorder clock seven minutes slow. Leave it. He still calls.”"},
     "e09": {"category": "contradiction", "group": "contradiction", "title": "Mountain log", "spot": "clue_ridge", "requires": ["relay_on"], "duplicate_of": "e03",
-      "text": "The ridge receiver logs what the relay sends. 21:14 to 21:25, low tone, operator key M. Below it, in another hand: \"They all turned their heads at once.\""},
+      "text": "The ridge receiver logs what the relay sends. 21:14 to 21:25, low tone, operator key M. Below it, in another hand: “They all turned their heads at once.”"},
     "e10": {"category": "corroboration", "group": "corroboration", "title": "The recording", "spot": "clue_archive_b", "requires": ["relay_on"],
-      "text": "Aksel, out of breath: \"Mira, they're moving. Turn it off.\" Mira: \"Stand still. I'm sending help.\" The tone gets louder. Then Mira, quietly: \"You should have let the drums go, Aksel.\" The tone runs until he stops answering."},
-    "e11": {"category": "corroboration", "group": "corroboration", "title": "Runa's copy of the recording", "spot": "", "duplicate_of": "e10",
-      "text": "The gatehouse receiver caught it too, and Runa kept the spool. Mira's voice, over the tone: \"You should have let the drums go, Aksel.\""},
+      "text": "Aksel, out of breath: “Mira, they’re moving. Turn it off.” Mira: “Stand still. I’m sending help.” The tone gets louder. Then Mira, quietly: “You should have let the drums go, Aksel.” The tone runs until he stops answering."},
+    "e11": {"category": "corroboration", "group": "corroboration", "title": "Runa’s copy of the recording", "spot": "", "duplicate_of": "e10",
+      "text": "The gatehouse receiver caught it too, and Runa kept the spool. Mira’s voice, over the tone: “You should have let the drums go, Aksel.”"},
     "e12": {"category": "trace", "title": "Torn freight tag", "spot": "clue_satchel",
-      "text": "Caught in the buckle of Aksel’s satchel. \"LOT 7. Fuel and medicine.\" Someone tore off the buyer’s name."},
+      "text": "Caught in the buckle of Aksel’s satchel. “LOT 7. Fuel and medicine.” Someone tore off the buyer’s name."},
     "m01": {"category": "memory", "title": "By the woodpile", "spot": "clue_kindling", "text": "“Leave the small logs on top. Runa says she can split the big ones. I know she can. It’s my turn.”"},
     "m02": {"category": "memory", "title": "On the back of a boat ticket", "spot": "clue_ticket", "text": "“Milk. Thread. A tin of peaches for Ivar. Two tins. I’ll eat one on the way.”"},
     "m03": {"category": "memory", "title": "Two pencil sketches", "spot": "clue_sketch", "text": "“Drew the tall one again today. Both drawings are right. The cabin hasn’t moved.”"},
@@ -104,10 +104,10 @@
         {"requires": ["group:corroboration"], "text": "I know how my voice sounds on tape. Please put it away."},
         {"requires": ["relay_on"], "text": "You got it running. You shouldn’t be in here with it running."},
         {"requires": ["seen:body"], "text": "Did he have his gloves on? He was always losing one."},
-        {"requires": [], "text": "The relay's been silent for days. If you're looking for Aksel, try the lake."}],
+        {"requires": [], "text": "The relay’s been silent for days. If you’re looking for Aksel, try the lake."}],
       "topics": [
-        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "Down in the hamlet by six. I locked the station and left. Ask anyone. Well, ask Soren, there's nobody else left to ask.", "until": "solved"},
-        {"id": "still", "label": "The figures out there.", "requires": [], "text": "The Still Ones. They were here before the railway. They don't move while you look at them, so don't look away. That's all anybody knows."},
+        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "Down in the hamlet by six. I locked the station and left. Ask anyone. Well, ask Soren, there’s nobody else left to ask.", "until": "solved"},
+        {"id": "still", "label": "The figures out there.", "requires": [], "text": "The Still Ones. They were here before the railway. They don’t move while you look at them, so don’t look away. That’s all anybody knows."},
         {"id": "meeting", "label": "Aksel wrote that he was meeting you.", "requires": ["group:identity"], "text": "He wanted to. I told him no. He must have gone anyway. He was stubborn like that.", "until": "solved"},
         {"id": "key", "label": "Your key sent the tone at 21:14.", "requires": ["group:contradiction"], "text": "Then someone used my key. It hangs by the door. Everybody knows it hangs by the door.", "until": "solved"},
         {"id": "drums", "label": "Forty drums of fuel, Mira.", "requires": ["group:motive"], "text": "You have no idea what a winter up here costs. Put that back where you found it.", "until": "solved"},
@@ -124,9 +124,9 @@
         {"requires": ["seen:body"], "text": "Aksel taught me this valley. Ask what you want, but ask it plainly."},
         {"requires": [], "text": "Keep to the tracks. Out here, if the birds go quiet, stop and look behind you."}],
       "topics": [
-        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "In the birch wood, with a hurt dog. I left a marker there. You think I'd leave her to go and kill a friend?"},
-        {"id": "bearing", "label": "How is the dish aimed?", "requires": ["seen:body"], "sets": ["code:bearing"], "text": "By bearing, one to nine. The lake is 6. It's always the lake. That's where the ice carries sound."},
-        {"id": "quarrel", "label": "You argued with him about the route.", "requires": ["seen:body"], "text": "Every week for nine years. He was usually right. I'd give a lot to lose another one."},
+        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "In the birch wood, with a hurt dog. I left a marker there. You think I’d leave her to go and kill a friend?"},
+        {"id": "bearing", "label": "How is the dish aimed?", "requires": ["seen:body"], "sets": ["code:bearing"], "text": "By bearing, one to nine. The lake is 6. It’s always the lake. That’s where the ice carries sound."},
+        {"id": "quarrel", "label": "You argued with him about the route.", "requires": ["seen:body"], "text": "Every week for nine years. He was usually right. I’d give a lot to lose another one."},
         {"id": "tone", "label": "What does a low tone do?", "requires": ["group:contradiction"], "text": "My grandmother said never to whistle low over the ice. I thought it was a story to keep us quiet."},
         {"id": "lake", "label": "The tall one on the ice.", "requires": [], "text": "The dog will pass it on the left. She won’t walk between it and the bells."},
         {"id": "lamps", "label": "Why seven lamps?", "requires": [], "text": "I’ve carried men up those steps. You count the lights on the way."},
@@ -141,10 +141,10 @@
         {"requires": ["seen:body"], "text": "I set out a blanket for him. I’ll put it over him anyway."},
         {"requires": [], "text": "You look frozen. Stay near the fire a minute before you go out again."}],
       "topics": [
-        {"id": "alibi", "label": "You were gone on the 14th.", "requires": ["seen:body"], "text": "Up at the pass, waiting for medicine that never came. I signed in at the gatehouse. I should have told someone. I was angry, that's all."},
-        {"id": "medicine", "label": "What medicine?", "requires": ["seen:body"], "text": "The whole winter's worth. Mira said the sled was lost. Funny thing, sleds. They usually leave tracks."},
+        {"id": "alibi", "label": "You were gone on the 14th.", "requires": ["seen:body"], "text": "Up at the pass, waiting for medicine that never came. I signed in at the gatehouse. I should have told someone. I was angry, that’s all."},
+        {"id": "medicine", "label": "What medicine?", "requires": ["seen:body"], "text": "The whole winter’s worth. Mira said the sled was lost. Funny thing, sleds. They usually leave tracks."},
         {"id": "channel", "label": "Which channel did Aksel use?", "requires": ["seen:body"], "sets": ["code:channel"], "text": "Four. Always four. He said it was the only one that never crackled."},
-        {"id": "spool", "label": "Did the gatehouse record anything that night?", "requires": ["group:contradiction"], "gives": "e11", "text": "It records everything. I took the spool because I was afraid of what was on it. I still haven't listened to the end. Take it."},
+        {"id": "spool", "label": "Did the gatehouse record anything that night?", "requires": ["group:contradiction"], "gives": "e11", "text": "It records everything. I took the spool because I was afraid of what was on it. I still haven’t listened to the end. Take it."},
         {"id": "lake", "label": "The tall one on the ice.", "requires": [], "text": "When the snow sticks to its shoulders I can tell which way it’s facing."},
         {"id": "lamps", "label": "Why seven lamps?", "requires": [], "text": "Once we brought a girl out of the ice. A lamp lit by itself. She saw it too."},
         {"id": "orm", "label": "Have you seen Orm?", "requires": [], "text": "There’s a cup by the door that’s always warm. I’ve never washed it."},
@@ -156,9 +156,9 @@
         {"requires": ["group:corroboration"], "text": "You can put the tape in my safe. I’ll give you both keys."},
         {"requires": ["relay_on"], "text": "Hear the cups touching? That’s the relay. They do that before the light comes on."},
         {"requires": ["seen:body"], "text": "Terrible. He owed me nothing and I owed him everything. Mind the crates."},
-        {"requires": [], "text": "Soren, stores. If it's flour you're after, I have exactly the right amount. I checked twice."}],
+        {"requires": [], "text": "Soren, stores. If it’s flour you’re after, I have exactly the right amount. I checked twice."}],
       "topics": [
-        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "Here, recounting flour. I'd counted it twice, you see, and it came out double. Aksel signed the correction. The slip's in the office."},
+        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "Here, recounting flour. I’d counted it twice, you see, and it came out double. Aksel signed the correction. The slip’s in the office."},
         {"id": "mira", "label": "Was Mira in the hamlet that night?", "requires": ["asked:mira.alibi"], "text": "By six? No. Her window was dark all evening. I remember because I wanted company."},
         {"id": "fuel", "label": "How much fuel came in?", "requires": ["group:motive"], "text": "Lost in transit, she wrote. All forty. I thought it was odd. Who loses forty drums and keeps the sled?"},
         {"id": "lake", "label": "The tall one on the ice.", "requires": [], "text": "I’ve got a photograph of the lake before they built the lodge. It’s in that too."},
@@ -169,11 +169,11 @@
   "resolution": {
     "culprit": "mira", "motive": "diversion", "groups": ["identity", "motive", "contradiction", "corroboration"],
     "max_wrong": 2,
-    "hints": {"identity": "Who was Aksel going to meet?", "motive": "Who gained from his silence?", "contradiction": "Whose story doesn't fit the clock?", "corroboration": "Suspicion isn't proof. Something heard it happen."},
-    "wrong_suspect": "It doesn't hold. Somebody can account for the whole of that night.",
-    "wrong_motive": "The name may be right. The reason isn't.",
-    "solved": "Mira doesn't argue. She sold the fuel and the medicine, and Aksel found the manifest. She called him out onto the ice, then sent the tone and let the Still Ones walk to him.\n\nShe has left the relay running. They are all awake now, and the storm has reached the valley.",
-    "unsolved": "The four of them stare at the board, then at each other. Somebody here is lying and you can't prove who. The relay is still running, they are all awake now, and the storm has reached the valley."
+    "hints": {"identity": "Who was Aksel going to meet?", "motive": "Who gained from his silence?", "contradiction": "Whose story doesn’t fit the clock?", "corroboration": "Suspicion isn’t proof. Something heard it happen."},
+    "wrong_suspect": "It doesn’t hold. Somebody can account for the whole of that night.",
+    "wrong_motive": "The name may be right. The reason isn’t.",
+    "solved": "Mira doesn’t argue. She sold the fuel and the medicine, and Aksel found the manifest. She called him out onto the ice, then sent the tone and let the Still Ones walk to him.\n\nShe has left the relay running. They are all awake now, and the storm has reached the valley.",
+    "unsolved": "The four of them stare at the board, then at each other. Somebody here is lying and you can’t prove who. The relay is still running, they are all awake now, and the storm has reached the valley."
   },
   "night": {
     "helped": {"text": "%s pulled %s out of the snow."},
@@ -194,9 +194,9 @@
   },
   "endings": {
     "solved": {"title": "The relay falls silent", "text": "You came down the far side with the spool in your pack. Behind you the hum stopped. On the lake, one by one, they stood still again."},
-    "unsolved": {"title": "Nobody was ever charged", "text": "You got out. In spring they found Aksel's tracks preserved in the ice, and a ring of others around them. The relay keeper's post has been filled again. She came with excellent references."},
+    "unsolved": {"title": "Nobody was ever charged", "text": "You got out. In spring they found Aksel’s tracks preserved in the ice, and a ring of others around them. The relay keeper’s post has been filled again. She came with excellent references."},
     "sleep": {"title": "The valley sleeps", "text": "You stood beside it until there was nothing left to hear. First the stone went quiet, then the lake, and last of all the one who had held them both. In the morning the ice was empty. The tracks all led away from it, and none of them were in a hurry.",
-      "solved": "Mira was waiting in the lodge with her coat on. She said it was the first night in three years she hadn't heard it.",
+      "solved": "Mira was waiting in the lodge with her coat on. She said it was the first night in three years she hadn’t heard it.",
       "unsolved": "Four people sat in the lodge and praised the quiet. One of them meant it more than the others. You never found out which."},
     "listen": {"title": "Somebody has to listen", "text": "%s put both hands on the stone, and the others heard the hum stop as if a door had been shut on it. They waited for a word. It took them a while to understand that it had already been said.",
       "solved": "Mira was taken down to the valley in the spring. There is a lamp in the lodge window that faces the lake, and somebody trims it every evening. An old man, mostly.",
@@ -206,7 +206,7 @@
       "unsolved": "Nobody asked who killed Aksel any more. There were too many others to ask about."},
     "lost": {"title": "The seventh flame is out", "text": "There is no light at the lodge now. By morning the snow has closed the path to the door, and there are new figures standing on the lake. They face the relay. They are listening."}
   },
-  "chain": ["Aksel was going to the relay to meet Mira, alone, at nine.", "She had sold the winter's fuel and medicine and altered the manifest.", "She said she left at six. Her key sent the tone at 21:14.", "The recording has her voice over the tone while he begs her to stop.", "Ivar was with his dog, Runa was at the gatehouse, and Soren was counting flour."],
+  "chain": ["Aksel was going to the relay to meet Mira, alone, at nine.", "She had sold the winter’s fuel and medicine and altered the manifest.", "She said she left at six. Her key sent the tone at 21:14.", "The recording has her voice over the tone while he begs her to stop.", "Ivar was with his dog, Runa was at the gatehouse, and Soren was counting flour."],
   "personal": [
     {"id": "wind", "text": "Fly 1,500 metres on the wind.", "stat": "flown", "goal": 1500, "title": "Windborne"},
     {"id": "quiet", "text": "Walk up to a wild animal without scaring it.", "stat": "befriended", "goal": 1, "title": "Quiet Hands"},
@@ -263,13 +263,13 @@
       100,
       20
      ],
-     "text": "You're late. Everybody is, up here. There's a man across the lake who has stopped being late for anything. Go and be kind to him.",
+     "text": "You’re late. Everybody is, up here. There’s a man across the lake who has stopped being late for anything. Go and be kind to him.",
      "help": [
       {
-       "text": "Follow the smoke. Where there's a stove, there was somebody to light it."
+       "text": "Follow the smoke. Where there’s a stove, there was somebody to light it."
       },
       {
-       "text": "The red cabin on the far shore. He isn't inside."
+       "text": "The red cabin on the far shore. He isn’t inside."
       },
       {
        "text": "On the ice, a few steps out from the red cabin. Look at him properly. He took some trouble to be found."
@@ -283,7 +283,7 @@
       -12,
       -60
      ],
-     "text": "So now you know what it looks like. I can tell you what killed him. I can't tell you who. Dead men are my trade. Liars are yours.",
+     "text": "So now you know what it looks like. I can tell you what killed him. I can’t tell you who. Dead men are my trade. Liars are yours.",
      "help": [
       {
        "text": "A careful man leaves two things behind him: what he wrote down, and what he was told. Start with the first."
@@ -303,7 +303,7 @@
       -52,
       120
      ],
-     "text": "That dish has been quiet for days. I slept well. I suppose that's over.",
+     "text": "That dish has been quiet for days. I slept well. I suppose that’s over.",
      "help": [
       {
        "text": "A dish wants to know two things: what to say, and which way to face."
@@ -323,7 +323,7 @@
       -122,
       160
      ],
-     "text": "Hear that? No. You feel it, in the teeth. So do they. Don't run from the ones that stand still. Look at them. It's only manners.",
+     "text": "Hear that? No. You feel it, in the teeth. So do they. Don’t run from the ones that stand still. Look at them. It’s only manners.",
      "help": [
       {
        "text": "Try the manifest at the relay first. Somebody’s mislaid a good deal of fuel."
@@ -341,7 +341,7 @@
      "at": [
       81, -105, 200
      ],
-     "text": "It's dark, and you're climbing a mountain to listen to a dead man. I've known worse evenings. Not many.",
+     "text": "It’s dark, and you’re climbing a mountain to listen to a dead man. I’ve known worse evenings. Not many.",
      "help": [
       {
        "text": "The recorder is at the observatory. I’d be interested in the minute he stopped answering."
@@ -364,10 +364,10 @@
      "text": "You’ve gone quiet in the right way. The board is on the lodge porch. Say the name out loud. I won’t.",
      "help": [
       {
-       "text": "A name isn't enough. A name, a reason, and the papers that hold them up."
+       "text": "A name isn’t enough. A name, a reason, and the papers that hold them up."
       },
       {
-       "text": "They'll ask you four things. Who was he going to meet? Who gained from his silence? Whose story doesn't fit the clock? And what heard it happen?"
+       "text": "They’ll ask you four things. Who was he going to meet? Who gained from his silence? Whose story doesn’t fit the clock? And what heard it happen?"
       },
       {
        "text": "The journal, the manifest, the log and the recording. Who turns up in all four? You’ll need a majority at the board."
@@ -381,10 +381,10 @@
       96,
       10
      ],
-     "text": "Well. You've said it, and the weather is answering. There are two ways to end a night like this. Over the pass, and you're home. Or down on the ice, and it's over. Those aren't the same thing.",
+     "text": "Well. You’ve said it, and the weather is answering. There are two ways to end a night like this. Over the pass, and you’re home. Or down on the ice, and it’s over. Those aren’t the same thing.",
      "help": [
       {
-       "text": "At the pass there's a gate and a winch. It's slow. They aren't. On the lake there are five stones and somebody who has been listening to them."
+       "text": "At the pass there’s a gate and a winch. It’s slow. They aren’t. On the lake there are five stones and somebody who has been listening to them."
       },
       {
        "text": "On the lake, strike a stone and stay close. When the thread holds, move on to the next. Three will do. Noise draws it away."
@@ -444,7 +444,7 @@
      "id": "who",
      "label": "Who are you?",
      "requires": [],
-     "text": "Orm. I walk. It isn't much of a trade, but there's no queue for it. People see an amber light and think: somebody has been there, so it must be possible to go there. That's all I do."
+     "text": "Orm. I walk. It isn’t much of a trade, but there’s no queue for it. People see an amber light and think: somebody has been there, so it must be possible to go there. That’s all I do."
     },
     {
      "id": "lamp",
@@ -456,7 +456,7 @@
      "id": "tall",
      "label": "Something tall is following us.",
      "requires": [],
-     "text": "It follows whoever has wandered off. It has never once troubled two people standing together. When the deer all stop and look the same way, don't look too. And if a friend calls you over and won't turn round, it isn't your friend. Go and stand next to somebody who will."
+     "text": "It follows whoever has wandered off. It has never once troubled two people standing together. When the deer all stop and look the same way, don’t look too. And if a friend calls you over and won’t turn round, it isn’t your friend. Go and stand next to somebody who will."
     },
     {
      "id": "still",
@@ -465,7 +465,7 @@
      "until": [
       "relay_on"
      ],
-     "text": "They stand. They listen. Look at one and it's a statue. Look away and it's an appointment."
+     "text": "They stand. They listen. Look at one and it’s a statue. Look away and it’s an appointment."
     },
     {
      "id": "tone",
@@ -473,13 +473,13 @@
      "requires": [
       "relay_on"
      ],
-     "text": "They're older than the railway and better behaved. They stood still and listened so that the rest of us could make a noise. Then somebody found out they come when they're called. It's a wicked thing to know, and a worse one to use."
+     "text": "They’re older than the railway and better behaved. They stood still and listened so that the rest of us could make a noise. Then somebody found out they come when they’re called. It’s a wicked thing to know, and a worse one to use."
     },
     {
      "id": "doors",
      "label": "Those sealed doors.",
      "requires": [],
-     "text": "There's one in the old hall by the stone arch, and one at the owls' tower. Hold a thread of light on the seal until it tires. It tires sooner with two of you. I'm not saying you should. I'm saying it tires."
+     "text": "There’s one in the old hall by the stone arch, and one at the owls’ tower. Hold a thread of light on the seal until it tires. It tires sooner with two of you. I’m not saying you should. I’m saying it tires."
     },
     {
      "id": "serpent",
@@ -487,16 +487,16 @@
      "requires": [
       "opened:sanctuary"
      ],
-     "text": "Walk as you'd walk past a sleeping child that bites. Light the bowls. When she lifts her head, be furniture."
+     "text": "Walk as you’d walk past a sleeping child that bites. Light the bowls. When she lifts her head, be furniture."
     },
     {"id": "ice", "label": "What is it that stands on the lake?", "requires": ["stage:pass"],
      "text": "The First. Somebody had to listen to the mountain, and it said it would. That was before there were names, so nobody could thank it. The others learned it from that one. What it hears, they hear."},
     {"id": "bind", "label": "How do we stop it?", "requires": ["stage:pass"],
-     "text": "It can't see you. It goes to whoever is loudest and hits there. So one of you strikes a stone and stays with it, quietly, and another runs and shouts on the far side of the ice. When three stones hold it, it kneels. If nobody makes a sound it goes and pulls the threads out again. It's thorough."},
+     "text": "It can’t see you. It goes to whoever is loudest and hits there. So one of you strikes a stone and stays with it, quietly, and another runs and shouts on the far side of the ice. When three stones hold it, it kneels. If nobody makes a sound it goes and pulls the threads out again. It’s thorough."},
     {"id": "choose", "label": "And when it kneels?", "requires": ["stage:pass"],
-     "text": "Then you have a minute, and all of you have to mean it. Stand still beside it, every one of you, and it will sleep. Or one of you keeps a hand on its stone and does the listening from now on. Or you break it. People always want to break it. I'd ask first who has been keeping the others quiet."},
+     "text": "Then you have a minute, and all of you have to mean it. Stand still beside it, every one of you, and it will sleep. Or one of you keeps a hand on its stone and does the listening from now on. Or you break it. People always want to break it. I’d ask first who has been keeping the others quiet."},
     {"id": "stood", "label": "You know a lot about it.", "requires": ["stage:pass"],
-     "text": "I stood next to it. Eleven winters, I think. You don't count when you're listening. Then a dog came by and licked my hand until I was annoyed enough to move. That's the whole secret, if you want one. Somebody has to come and be a nuisance."}
+     "text": "I stood next to it. Eleven winters, I think. You don’t count when you’re listening. Then a dog came by and licked my hand until I was annoyed enough to move. That’s the whole secret, if you want one. Somebody has to come and be a nuisance."}
    ]
   },
   "hollow": {"title": "What the door kept", "text": "A small bronze bell, wrapped in seven scarves. On the stone beneath it, in a careful hand: We did not kill it. We sang until it slept, and then we stopped, so that it would have nothing to wake for. Whoever carries this away carries the quiet too. Keep it.\n\nYour own footsteps sound further off than they did."},
@@ -504,7 +504,7 @@
     {"title": "A chair on the ice", "text": "Somebody carried a kitchen chair out here and set it facing the water. The snow on the seat is thinner than the snow around it."},
     {"title": "Seven knots", "text": "A cord with seven knots, tied round a root. The old people counted the Still Ones every winter. There used to be six."},
     {"title": "The bell without a tongue", "text": "They took the clapper out themselves. Scratched inside the rim: they turn toward it."},
-    {"title": "A child's sledge", "text": "The runners are still waxed. Beside it, two mittens, laid flat, palms down, as if to keep the snow in place."},
+    {"title": "A child’s sledge", "text": "The runners are still waxed. Beside it, two mittens, laid flat, palms down, as if to keep the snow in place."},
     {"title": "Warm stones", "text": "No snow stays on these. Put your hand on one and you can feel something very large breathe, once, and then not again while you wait."},
     {"title": "A row of candles", "text": "Eleven stubs, burnt to the same height. The twelfth is new, and there is a match beside it."}
   ],
@@ -512,10 +512,10 @@
     {"title": "The last cairn", "text": "Each traveller adds a stone. Somebody has been taking them away again, one a day, and laying them in a line toward the lake."},
     {"title": "Supper for two", "text": "Two bowls, two spoons, a pot still hanging. One bowl has been scraped clean. The other has frozen full, with the spoon standing in it."},
     {"title": "Tally marks", "text": "Cut into the crate: groups of five, forty nights of them. The last group has four strokes and then a long scratch down to the bottom board."},
-    {"title": "The ranger's rule", "text": "Painted on the lid in red: IF YOU COUNT THEM, COUNT OUT LOUD. IF YOU GET A DIFFERENT NUMBER, DO NOT COUNT AGAIN."},
+    {"title": "The ranger’s rule", "text": "Painted on the lid in red: IF YOU COUNT THEM, COUNT OUT LOUD. IF YOU GET A DIFFERENT NUMBER, DO NOT COUNT AGAIN."},
     {"title": "Songs for the owl", "text": "A page of music with no words, only where to breathe. In the margin: she comes for the third verse, if you mean it."},
     {"title": "Under the stones", "text": "The ground inside the ring is bare and dry. If you stand in the middle the wind stops, and you notice how long you had been hearing it."},
-    {"title": "Unsent", "text": "The house is warm and I have everything I need. I put a light in the window every night so that they'll know which way I'm facing."},
+    {"title": "Unsent", "text": "The house is warm and I have everything I need. I put a light in the window every night so that they’ll know which way I’m facing."},
     {"title": "Boots by the door", "text": "Four pairs, smallest to largest, toes to the wall. The snow on the step has no prints in it at all."}
   ]
 }
