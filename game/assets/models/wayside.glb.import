@@ -40,7 +40,38 @@ import_script/path=""
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
-_subresources={}
+_subresources={
+"nodes": {
+"PATH:WaysidePrints_0": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 75.0
+},
+"PATH:WaysidePrints_1": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 75.0
+},
+"PATH:WaysidePrints_2": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 75.0
+},
+"PATH:WaysidePrints_3": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 75.0
+},
+"PATH:WaysidePrints_4": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 75.0
+},
+"PATH:WaysidePrints_5": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 75.0
+},
+"PATH:WaysidePrints_6": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 75.0
+}
+}
+}
 gltf/naming_version=2
 gltf/embedded_image_handling=1
 gltf/texture_map_mode=1

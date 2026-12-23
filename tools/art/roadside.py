@@ -59,31 +59,28 @@ def trails():
     yield [(-103.4, -104.9), (-107.5, -107.2), (-111.8, -108.9), (-116.2, -110.5), (-117.6, -111.0)], .35
 
 
-def prints(at):
+def walk(m, at, line, off):
     """Boot prints pressed into the snow: a blue sole, a heel, and the lit lip the sole pushed up. Follows the ground."""
-    m = Mesh()
-    for line, off in trails():
-        p = np.array(line, float)
-        d = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
-        for k in range(int(d[-1] / .72)):
-            s = k * .72 + .05 * math.sin(k * 1.7)
-            c = np.array([np.interp(s, d, p[:, 0]), np.interp(s, d, p[:, 1])])
-            e = np.array([np.interp(s + .5, d, p[:, 0]), np.interp(s + .5, d, p[:, 1])]) - np.array([np.interp(s - .5, d, p[:, 0]), np.interp(s - .5, d, p[:, 1])])
-            u = e / (np.hypot(*e) + 1e-9)
-            w = np.array([-u[1], u[0]])
-            c = c + w * (off + (.15 if k % 2 else -.15) + .05 * math.sin(k * 2.9)) 
+    p = np.array(line, float)
+    d = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+    for k in range(int(d[-1] / .72)):
+        s = k * .72 + .05 * math.sin(k * 1.7)
+        c = np.array([np.interp(s, d, p[:, 0]), np.interp(s, d, p[:, 1])])
+        e = np.array([np.interp(s + .5, d, p[:, 0]), np.interp(s + .5, d, p[:, 1])]) - np.array([np.interp(s - .5, d, p[:, 0]), np.interp(s - .5, d, p[:, 1])])
+        u = e / (np.hypot(*e) + 1e-9)
+        w = np.array([-u[1], u[0]])
+        c = c + w * (off + (.15 if k % 2 else -.15) + .05 * math.sin(k * 2.9)) 
 
-            def lay(pts, col, up):
-                q = [c + u * a + w * b for a, b in pts]
-                i = m.add_v([(x, at(x, z) + up, z) for x, z in q])
-                n = len(q)
-                f = [i + j for j in range(n)]
-                a, b, g = (m.v[j] for j in (f[0], f[1], f[2]))
-                m.add_f(f if np.cross(b - a, g - a)[1] > 0 else f[::-1], col, 0)
-            lay([(.24, -.06), (.24, .06), (.02, .085), (-.04, .05), (-.04, -.05), (.02, -.085)], PRINTS[0], .030)
-            lay([(-.08, .055), (-.19, .05), (-.19, -.05), (-.08, -.055)], PRINTS[0], .030)
-            lay([(.25, -.10), (.30, .02), (.25, .02), (.21, -.085)], PRINTS[1], .034)
-    return m
+        def lay(pts, col, up):
+            q = [c + u * a + w * b for a, b in pts]
+            i = m.add_v([(x, at(x, z) + up, z) for x, z in q])
+            n = len(q)
+            f = [i + j for j in range(n)]
+            a, b, g = (m.v[j] for j in (f[0], f[1], f[2]))
+            m.add_f(f if np.cross(b - a, g - a)[1] > 0 else f[::-1], col, 0)
+        lay([(.24, -.06), (.24, .06), (.02, .085), (-.04, .05), (-.04, -.05), (.02, -.085)], PRINTS[0], .030)
+        lay([(-.08, .055), (-.19, .05), (-.19, -.05), (-.08, -.055)], PRINTS[0], .030)
+        lay([(.25, -.10), (.30, .02), (.25, .02), (.21, -.085)], PRINTS[1], .034)
 
 
 def wayside(path, terrain_path):
@@ -101,9 +98,13 @@ def wayside(path, terrain_path):
             r[1].append(((x, y + sy * s / 2, z), (sx * s, sy * s, sz * s), rot("y", math.degrees(yaw))))
     g = Glb(GEN)
     mat = g.material("vertex_paint")
-    p, nn, c, t, _ = prints(at).bake(ao=False)
-    g.node("WaysidePrints", mesh=g.mesh("WaysidePrints", p, nn, c, t, mat))
-    n = len(t)
+    n = 0
+    for i, (line, off) in enumerate(trails()):          # a mesh each, so that nobody pays for prints too far off to see (visibility range in the .glb.import)
+        m = Mesh()
+        walk(m, at, line, off)
+        p, nn, c, t, _ = m.bake(ao=False)
+        g.node("WaysidePrints_%d" % i, mesh=g.mesh("WaysidePrints_%d" % i, p, nn, c, t, mat))
+        n += len(t)
     for name in sorted(regions):
         parts, boxes = regions[name]
         p, nn, c, t = join(parts)

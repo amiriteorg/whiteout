@@ -76,8 +76,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "b8bfdd9b13a5b44829c190908d5fb1ddd0657f0d179b33c622b50a3f0bfff3d4",
-   "bytes": 641396,
+   "sha256": "4afb4ea271eef8ab30f9230a1018b4743af38b5cf45e5d15bc97fff39adde0ff",
+   "bytes": 646492,
    "triangles": 9485,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
@@ -157,6 +157,19 @@
    "sha256": "e186e9ecc00fb40e59da3caa7bd2cdbef7aed3789fdb4867600bd9a0543e358f",
    "bytes": 195888,
    "triangles": 2054,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "shore",
+   "path": "game/assets/models/shore.glb",
+   "generator": "tools/art/shore.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "9fea607a55077c3395766696fb19dd29bd8e5da1eeb5f47b710f747d9004a0a4",
+   "bytes": 175936,
+   "triangles": 3085,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
   },
@@ -1393,8 +1406,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "0619a130e5397dab3cfec331d0b3b5628692b7b792473f0431dc1db74c8495e9",
-   "bytes": 233034
+   "sha256": "ddf99f501ca76aa493553992ee84c25827570ae1d37ceb8fb6f36f7cd1496a60",
+   "bytes": 233086
   }
  ]
 }
