@@ -1112,7 +1112,7 @@ func _on_refused(code: String) -> void:
 func _on_shot(who: int, end: Vector3, hit: int, id: int) -> void:
 	var from := _where(who) + Vector3.UP * 1.3
 	if avatars.has(who):
-		from = avatars[who].muzzle_position()
+		from = Aim.muzzle(get_world_3d().direct_space_state, from, avatars[who].muzzle_position())
 		if who != me:
 			avatars[who].attack(id)
 			_weapon_sound(id, from, 1.0, 0.0)
@@ -1259,6 +1259,7 @@ func _on_local_shot(from: Vector3, dir: Vector3, id: int, power: float) -> void:
 	match kind.how:
 		"hit":
 			var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * kind.range, Config.LAYER_WORLD))
+			muzzle = Aim.muzzle(get_world_3d().direct_space_state, from, muzzle)
 			fx.tracer(muzzle, hit.position if not hit.is_empty() else from + dir * kind.range, id == 1)
 			fx.puff(muzzle, 4, 1.2, 0.1, Color(1.0, 0.9, 0.78), 0.2, 0.05, 0.35)
 		"melee":
@@ -1512,7 +1513,8 @@ func _update_avatars(delta: float) -> void:
 		a.lantern(delta, states.has(me) and int(states[me][9]) >> 18 & 1 != 0, sky.darkness())
 		_breathe(a, delta, m.vel.length())
 		# Too close to a wall the camera would sit inside the player's own head.
-		a.visible = rig.camera.global_position.distance_to(a.position + Vector3.UP * 1.4) > (1.15 if a.character == "courier" else 0.75) and not _in_the_way(a.position)
+		var head := a.mouth() if m.mount else a.position + Vector3.UP * 1.4
+		a.visible = rig.camera.global_position.distance_to(head) > (1.15 if a.character == "courier" else 0.75) and not _in_the_way(a.position)
 	for id: int in tracks:
 		if not avatars.has(id):
 			continue

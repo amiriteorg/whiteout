@@ -14,7 +14,10 @@ var _fov := FOV
 var _roll := 0.0
 var _lift := 0.0
 var _shake := 0.0
-var _probe := SphereShape3D.new()
+var _probe := Aim.probe()
+var _near := Aim.probe(0.14)
+var _return := 0.0
+var _conversation := Transform3D.IDENTITY
 var _placed := false
 
 
@@ -23,7 +26,6 @@ func _init() -> void:
 	camera.near = 0.08
 	camera.far = 2600.0
 	camera.fov = FOV
-	_probe.radius = 0.2
 
 
 func kick(amount: float) -> void:
@@ -33,6 +35,7 @@ func kick(amount: float) -> void:
 
 func snap() -> void:
 	_placed = false
+	_return = 0.0
 
 
 func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorState) -> void:
@@ -73,24 +76,35 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 	var shoulder := _pivot + basis_.x * _side + Vector3.UP * _lift
 	var back := basis_.z
 	var space := get_world_3d().direct_space_state
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = _probe
-	query.collision_mask = Config.LAYER_WORLD
-	query.transform.origin = _pivot
-	query.motion = shoulder - _pivot
-	var clear: float = space.cast_motion(query)[0]
-	shoulder = _pivot + (shoulder - _pivot) * clear
-	query.transform.origin = shoulder
+	var chest := feet + Vector3.UP
+	shoulder = Aim.sweep(space, _probe, chest, shoulder)
 	# Ease both ways, including folding the wings. Only an obstruction can shorten the arm instantly.
 	var arm := lerpf(_distance, want, 1.0 - exp(-5.0 * delta))
-	query.motion = back * arm
-	_distance = space.cast_motion(query)[0] * arm
+	var eye := Aim.sweep(space, _probe, shoulder, shoulder + back * arm)
+	# A clear shoulder and arm can still wrap around a corner. Shorten along the
+	# view axis so the reticle stays on the firing line and extension stays eased.
+	if Aim.sweep(space, _near, chest, eye) != eye:
+		var low := shoulder
+		var high := eye
+		for i in 7:
+			var mid := low.lerp(high, 0.5)
+			if Aim.sweep(space, _near, chest, mid) == mid:
+				low = mid
+			else:
+				high = mid
+		eye = low
+	_distance = shoulder.distance_to(eye)
 	# The horizon tips with the wing, never with the thumb.
 	var bank := atan(m.turn * Vector2(m.vel.x, m.vel.z).length() / PlayerMotor.GRAVITY)
 	_roll = 0.0 if steady else lerpf(_roll, bank * 0.09 if m.flying else 0.0, 1.0 - exp(-4.5 * delta))
 	_shake = 0.0 if steady else maxf(_shake - delta * 1.8, 0.0)
 	var jitter := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * _shake * 0.12
-	camera.global_transform = Transform3D(basis_ * Basis(Vector3.BACK, _roll), shoulder + back * _distance + basis_ * jitter)
+	var view := Transform3D(basis_ * Basis(Vector3.BACK, _roll), eye + basis_ * jitter)
+	if _return > 0.0:
+		_return = maxf(0.0, _return - delta * 3.0)
+		view = view.interpolate_with(_conversation, smoothstep(0.0, 1.0, _return))
+		view.origin = Aim.sweep(space, _probe, chest, view.origin)
+	camera.global_transform = view
 	camera.fov = _fov
 	RenderingServer.global_shader_parameter_set("hero", Vector4(_pivot.x, _pivot.y, _pivot.z, 0.0))
 
@@ -101,7 +115,7 @@ func orbit(delta: float, centre: Vector3, from: Vector3, time: float) -> void:
 	camera.global_position = from + sway
 	camera.look_at(centre + Vector3(sin(time * 0.037) * 8.0, 0, 0))
 	camera.fov = 48.0
-	_placed = false
+	snap()
 	RenderingServer.global_shader_parameter_set("hero", Vector4(0, 0, 0, 1))
 
 
@@ -111,12 +125,14 @@ func converse(delta: float, feet: Vector3, other: Vector3) -> void:
 	var way := to.normalized() if to.length() > 0.2 else Vector3.FORWARD
 	var side := way.cross(Vector3.UP)
 	var from := feet + Vector3.UP * 1.62 - way * 0.95 + side * 0.62
-	var query := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 1.5, from, Config.LAYER_WORLD)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		from = hit.position.lerp(feet + Vector3.UP * 1.5, 0.15)
-	var goal := Transform3D(Basis.IDENTITY, from).looking_at(other + Vector3.UP * 1.06 + side * 0.12)  # the words take the lower half, so the face goes above them
-	camera.global_transform = camera.global_transform.interpolate_with(goal, 1.0 - exp(-4.5 * delta))
+	var space := get_world_3d().direct_space_state
+	var chest := feet + Vector3.UP
+	from = Aim.sweep(space, _probe, chest, from)
+	var goal := Transform3D(Basis.IDENTITY, from).looking_at(other + Vector3.UP * 1.06 + side * 0.12)
+	_conversation = camera.global_transform.interpolate_with(goal, 1.0 - exp(-4.5 * delta))
+	_conversation.origin = Aim.sweep(space, _probe, chest, _conversation.origin)
+	camera.global_transform = _conversation
+	_return = 1.0
 	_fov = lerpf(_fov, 36.0, 1.0 - exp(-4.0 * delta))
 	camera.fov = _fov
 	_placed = false
@@ -126,5 +142,5 @@ func regard(from: Vector3, at: Vector3, fov: float) -> void:
 	camera.global_position = from
 	camera.look_at(at)
 	camera.fov = fov
-	_placed = false
+	snap()
 	RenderingServer.global_shader_parameter_set("hero", Vector4(0, 0, 0, 1))
