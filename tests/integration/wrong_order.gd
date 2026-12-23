@@ -260,6 +260,11 @@ func _find(a: App, id: String) -> void:
 	for other in apps:
 		if other.screens.facts.has(id) != (other.me < 2):
 			_fail("wrong reader for simultaneous lock " + id)
+		if other.me < 2:
+			if other.map.goal != Vector3.INF or other.hud.marker != Vector3.INF or not other.hud.objective.contains("rucksack"):
+				_fail("reader sent back to an opened lock " + id)
+		elif other.map.goal == Vector3.INF or other.hud.objective.contains("rucksack"):
+			_fail("other players lost their goal before the find was shared")
 	await _act(apps[1], "fact", "share", id)
 	await _until(func() -> bool: return apps.all(func(other: App) -> bool: return other.screens.facts.get(id, {}).get("shared", false)), "two readers sharing " + id)
 
@@ -273,6 +278,9 @@ func _down_and_ice() -> void:
 	await _until(func() -> bool: return apps.all(func(a: App) -> bool: return not a.player.downed and a.hud.flames == 2), "five returns")
 	# The Gaunt has one ring. Give every player a turn inside, with a different rescuer.
 	for prisoner in apps:
+		# From the lake all eight possible ring sites are in range, whichever
+		# five sites tonight's chests took. At a remote checkpoint none may be.
+		_place(prisoner, room.world.landmarks.lake)
 		if not room.caller._shut_in(room.seats[prisoner.me]):
 			_fail("no room for ice at " + str(room.seats[prisoner.me].motor.pos))
 			return

@@ -1,6 +1,7 @@
 {
   "id": "silent_relay",
   "version": 2,
+  "sharing": {"text": "You have the evidence. Open your rucksack and show the others."},
   "title": "The Silent Relay",
   "card": {"text": "Aksel’s flare went up. The radio died."},
   "opening": [

@@ -1,6 +1,7 @@
 {
   "id": "borrowed_light",
   "version": 2,
+  "sharing": {"text": "You have the evidence. Open your rucksack and show the others."},
   "title": "The Borrowed Light",
   "card": {
     "text": "Edda’s lamp came home. She didn’t."
