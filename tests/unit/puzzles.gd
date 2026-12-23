@@ -59,7 +59,7 @@ func _run() -> void:
 	check(room.world.spots.has("clue_satchel"), "the dropped bag is in the valley")
 	if room.world.spots.has("clue_satchel"):
 		_wheels(_last(two, "lock"))
-		_chain()
+		await _chain()
 		_other_ways()
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
@@ -113,8 +113,57 @@ func _chain() -> void:
 	check(c.facts.has("e10") and _last(one, "fact").id == "e10", "rewinding to the corrected end of the tone gives the tape")
 	for id: String in ["e12", "e02", "e10"]:
 		c.share(one.id, id)
+	check(room._act(one, "board", "pin", "p1") == "unknown", "a private half cannot be pinned")
+	inbox.clear()
+	room.baseline(one)
+	check(_last(one, "conflicts").pairs.is_empty() and not JSON.stringify(inbox).contains("e08"), "no private comparison, even on reconnect")
+	c.share(two.id, "e08")
+	var pairs: Array = _last(one, "conflicts").pairs
+	check(pairs.size() == 1 and pairs[0].left == "e02" and pairs[0].right == "e08" and not pairs[0].pinned, "only the two published manifests disagree")
+	check(_last(two, "conflicts").pairs[0].text.begins_with("Ifølge stationen"), "the comparison reaches both players in their own language")
+	check(room._act(two, "board", "pin", "p1") == "" and _last(one, "conflicts").pairs[0].pinned, "either player can pin the pair for everybody")
+	inbox.clear()
+	room.baseline(one)
+	check(_last(one, "conflicts").pairs[0].pinned, "the pin is still there after rejoining")
 	c.party_changed(1, two.id)
 	check(c.stage_id() == "accuse", "the other holder can leave and the board still opens")
+	check(_last(one, "conflicts").pairs.size() == 2, "the transcript now disagrees with the tape too")
+	await _journal()
+	check(room._act(one, "board", "unpin", "p1") == "" and not _last(two, "conflicts").pairs[0].pinned, "taking a pair down leaves the underlying comparison")
+
+
+func _journal() -> void:
+	var ui := Screens.new()
+	root.add_child(ui)
+	var sent := []
+	ui.act.connect(func(target: String, action: String, arg: String) -> void: sent.append([target, action, arg]))
+	for id: String in room.case.facts:
+		ui.add_fact(room.case._fact_fields(id))
+	room.case.party_changed(2)
+	_visit(one, "clue_storage")
+	ui.add_fact(_last(one, "fact"))
+	ui.compare(_last(one, "conflicts").pairs)
+	ui.notebook()
+	var labels := ui._root.find_children("*", "Label", true, false)
+	check(ui.unshared() == 1 and labels.any(func(l: Label) -> bool: return l.text == "Not shared"), "the journal marks the one clue still in this pocket")
+	for button: Button in ui._root.find_children("*", "Button", true, false):
+		if button.text == "Pin together":
+			button.pressed.emit()
+	check(sent == [["board", "pin", "p2"]], "the journal asks to pin only the chosen pair")
+	room.case.board(one.id)
+	ui.board(_last(one, "board"))
+	for i in 4:
+		await process_frame
+	var sides := {}
+	for label: Label in ui._root.find_children("*", "Label", true, false):
+		for id: String in ["e02", "e08"]:
+			if label.text == ui.facts[id].title:
+				sides[id] = label.get_global_rect()
+	check(sides.size() == 2 and sides.e02.end.x < sides.e08.position.x and sides.e02.position.y == sides.e08.position.y, "the pinned papers sit side by side")
+	check(ui._choice.evidence.is_empty(), "pinning never votes for evidence")
+	ui.clear_evidence()
+	check(ui._pairs.is_empty() and ui.facts.is_empty(), "no pins carry into the next game")
+	ui.queue_free()
 
 
 func _other_ways() -> void:

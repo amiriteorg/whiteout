@@ -307,8 +307,7 @@ func _leave() -> void:
 	me = -1
 	_have_tick = false
 	_stop_host()
-	screens.facts.clear()
-	screens.fact_order.clear()
+	screens.clear_evidence()
 	screens.history.clear()
 	screens.said.clear()
 	chatter.close()
@@ -346,6 +345,8 @@ func _on_message(m: Dictionary) -> void:
 			_on_objective(m)
 		"fact":
 			_on_fact(m)
+		"conflicts":
+			screens.compare(m.pairs)
 		"found":
 			if int(m.player) != me:
 				hud.toast(tr("%s found something") % _name_of(int(m.player)))
@@ -488,8 +489,7 @@ func _on_welcome(m: Dictionary) -> void:
 	_residents.clear()
 	_was_mounted = 0
 	player.begin(int(m.seq))
-	screens.facts.clear()
-	screens.fact_order.clear()
+	screens.clear_evidence()
 	input.yaw = m.yaw
 	input.pitch = -0.06
 	_have_tick = false

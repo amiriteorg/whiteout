@@ -1038,6 +1038,8 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 	match action:
 		"share":
 			return case.share(seat.id, arg)
+		"pin", "unpin":
+			return case.pin(arg, action == "pin") if target == "board" else "unknown"
 		"vote":
 			return case.vote(seat.id, arg == "yes")
 		"sight":

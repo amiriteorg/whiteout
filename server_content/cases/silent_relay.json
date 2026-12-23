@@ -52,6 +52,11 @@
       "text": "Caught in the buckle of Aksel’s satchel. \"LOT 7. Fuel and medicine.\" Someone tore off the buyer’s name."}
   },
   "traces": {"clue_satchel": [80.8, -18.3, 0.8]},
+  "conflicts": [
+    {"id": "p1", "left": "e02", "right": "e08", "text": "The station says forty drums went missing. Mira signed for all forty."},
+    {"id": "p2", "left": "e03", "right": "e10", "text": "Mira says she left by six. Her voice is on the relay after nine."},
+    {"id": "p3", "left": "e03", "right": "e11", "text": "Mira says she left by six. Her voice is on the relay after nine."}
+  ],
   "scenes": {
     "body": {"title": "Aksel", "text": "Frost on his lashes. No wound. His tracks end here, inside a ring of boot prints. His satchel lies a few steps away. A slip of paper sticks out of the flap.", "sets": ["seen:body"]}
   },

@@ -109,6 +109,10 @@ func _story() -> void:
 	await _do(other, "clue_archive_b", "examine", "21%02d" % (14 + 11 - 7))
 	_share_all()
 	check(room.case.stage_id() == "accuse", "the tape is")
+	var pair: Dictionary = got[s.id].conflicts.pairs[0]
+	check(pair.left == "e02" and pair.right == "e08", "the two manifests disagree")
+	room.act(s, 1, "board", "pin", pair.id)
+	check(got[other.id].conflicts.pairs[0].pinned, "the party sees the comparison on the board")
 	for seat in seats:
 		await _go(seat, _at("board"))
 	await _do(s, "board", "board")

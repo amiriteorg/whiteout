@@ -20,6 +20,7 @@ var hold_left := 0.0
 var outcome := ""
 var party_size := 1
 var traces := {}  # floor positions of extra props, never their contents
+var pinned := {}  # shared comparisons on the lodge board
 
 
 static func from_file(path: String) -> CaseEngine:
@@ -44,6 +45,7 @@ func baseline(player: int) -> void:
 	for id: String in facts:
 		if facts[id].shared or facts[id].holders.has(player):
 			_send_fact(player, id)
+	private.emit(player, "conflicts", {"pairs": _comparisons()})
 	if not proposal.is_empty():
 		private.emit(player, "vote", _public_proposal())
 
@@ -156,6 +158,28 @@ func share(player: int, id: String) -> String:
 		facts[id].shared = true
 		_announce(id)
 	return ""
+
+
+## Never send even the name of the other half of a contradiction before both are public.
+func _comparisons() -> Array:
+	var pairs := []
+	for pair: Dictionary in data.get("conflicts", []):
+		if facts.get(pair.left, {}).get("shared", false) and facts.get(pair.right, {}).get("shared", false):
+			pairs.append({"id": pair.id, "left": pair.left, "right": pair.right, "text": pair.text, "pinned": pinned.has(pair.id)})
+	return pairs
+
+
+func pin(id: String, on: bool) -> String:
+	for pair: Dictionary in _comparisons():
+		if pair.id == id:
+			if pinned.has(id) != on:
+				if on:
+					pinned[id] = true
+				else:
+					pinned.erase(id)
+				public.emit("conflicts", {"pairs": _comparisons()})
+			return ""
+	return "unknown"
 
 
 func board(player: int) -> String:
@@ -314,6 +338,9 @@ func _grant(player: int, id: String) -> void:
 
 func _announce(id: String) -> void:
 	public.emit("fact", _fact_fields(id))
+	var pairs := _comparisons()
+	if pairs.any(func(pair: Dictionary) -> bool: return id in [pair.left, pair.right]):
+		public.emit("conflicts", {"pairs": pairs})
 	_advance()
 	public.emit("obj", objective())
 
