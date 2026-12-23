@@ -3,6 +3,7 @@
 import math
 
 import numpy as np
+import portrait
 from chars import cloth, hair, heads, soft, xf
 from chars.cloth import OLDBRASS, PEWTER, cool, warm
 from chars.kit import (
@@ -70,18 +71,34 @@ def turned_coat(mesh, weight, top, waist, length, radius, colour, lining, openin
     """Two front edges separate progressively down from the belt, with a folded return inside."""
     angles = np.linspace(0, 360, 21)
     panel = skirt(top, waist, length, radius, angles, 6, 0.003, 4)
-    panel[-2] = panel[-1] * 0.72 + panel[-3] * 0.28
+    if trim is not None:
+        panel[-2] = panel[-1] * 0.68 + panel[-3] * 0.32
+    else:
+        panel[-2] = panel[-1] * 0.72 + panel[-3] * 0.28
     for row in panel:
         t = (top - row[0, 1]) / (top - length(0))
         row[0, 0], row[-1, 0] = opening * t**1.6, -opening * t**1.6
         row[[0, -1], 2] += 0.005
+        if trim is not None:
+            row[[1, -2], 2] += 0.007 * t
+            row[[3, 7, 13, 17], 2] *= 1 - 0.085 * t
 
     def paint(i, j):
-        if i == 4 and trim is not None and j <= 4:
+        if i == 4 and trim is not None:
             return trim
         return colour * (1.06, 1, 0.98, 0.95, 0.89)[i]
 
-    mesh.sheet(panel, paint, 0.012, inner=lining, edge=dk(colour, 0.12), w=weight)
+    start = mesh.sheet(panel, paint, 0.012, inner=lining, edge=dk(colour, 0.12), w=weight)
+    if trim is not None:
+        # The two plackets are closer than the skinning falloff at the centre.
+        # Sample just inside each panel, keeping its lining on the same chain.
+        rows, cols = panel.shape[:2]
+        for side in range(2):
+            for row in range(rows):
+                first = start + (side * rows + row) * cols
+                for index, sign in ((first, 1), (first + cols - 1, -1)):
+                    _, y, z = mesh.v[index]
+                    mesh.w[index] = weight((sign * 0.015, y, z))
     # Back the opening with the shadow of the undercoat above the trouser line.
     flap = panel[:3, [19, 20, 0, 1]].copy()
     flap[:, :, 2] -= 0.024
@@ -91,7 +108,7 @@ def turned_coat(mesh, weight, top, waist, length, radius, colour, lining, openin
     mesh.sheet(flap, dk(colour, 0.35), 0.006, w={"hips": 1.0})
 
 
-def collar(mesh, y, radius, depth, colour, edge, wool, weight):
+def collar(mesh, y, radius, depth, colour, edge, wool, weight, turned=False):
     """A wrapped gaiter between the lapels and the chin. Both folds follow the collar."""
     rings = []
     for dy, rw, drop, tilt in (
@@ -106,6 +123,32 @@ def collar(mesh, y, radius, depth, colour, edge, wool, weight):
         ring[:, 1] += ring[:, 0] * tilt - np.maximum(0, ring[:, 2] / depth) ** 3 * drop
         rings.append(ring)
     mesh.shell(rings, [dk(wool, 0.12), wool, dk(wool, 0.20), lt(wool, 0.04), dk(wool, 0.25)], weight)
+    if turned:
+        # The return of Kira's hood crosses the harness at the shoulders,
+        # showing a narrow russet border around the pale lining.
+        for sign in (-1, 1):
+            grid = np.array(
+                [
+                    [[0.063, 1.220, -0.038], [0.105, 1.208, -0.044], [0.117, 1.199, -0.05]],
+                    [[0.084, 1.218, 0.041], [0.114, 1.201, 0.049], [0.129, 1.187, 0.051]],
+                    [[0.077, 1.192, 0.087], [0.106, 1.169, 0.100], [0.12, 1.155, 0.096]],
+                    [[0.057, 1.145, 0.117], [0.075, 1.125, 0.124], [0.086, 1.117, 0.121]],
+                    [[0.001, 1.102, 0.128], [0.005, 1.092, 0.129], [0.010, 1.083, 0.127]],
+                ]
+            )
+            if sign < 0:
+                grid = grid[:, ::-1] * [-1, 1, 1]
+            mesh.sheet(
+                grid,
+                lambda i, j, sign=sign: dk(edge, 0.105) if j == int(sign < 0) else dk(colour, 0.08),
+                0.009,
+                inner=colour,
+                edge=dk(colour, 0.15),
+                w=weight,
+                ref=(0, 1, 0),
+                top=True,
+            )
+        return
     # Fold the pale facing to a point, over the outer jacket.
     for sign in (-1, 1):
         grid = []
@@ -129,6 +172,21 @@ def collar(mesh, y, radius, depth, colour, edge, wool, weight):
         mesh.add(soft.grade(soft.bevel(m, 0.002, 52), 0.92, 1.06))
 
 
+def belt(mesh, cast, y, h, col, metal, size, angle, lift=0.006):
+    """Fold the keeper over one edge of the frame and expose its tongue."""
+    strap(mesh, cast, [(a, y) for a in range(0, 360, 24)], h, 0.012, col, lift, edge=lt(col, 0.16), closed=True)
+    p, _, w = cast.ring(angle, y, 0.024 + lift)
+    buckle = Sculpt()
+    for sign in (-1, 1):
+        buckle.block((0, sign * h * 0.462, 0), (size, 0.013, 0.012), metal, None, 0.002)
+    buckle.block((size * 0.443, 0, 0), (0.014, h * 0.92, 0.012), metal, None, 0.002)
+    buckle.block((0.003, 0, 0.001), (size * 0.62, 0.009, 0.009), lt(metal, 0.08), None, 0.002)
+    mesh.add(buckle, xf.ry(angle), p, w)
+    for phi in (angle - 26, angle + 44, -71):
+        q, _, weights = cast.ring(phi, y, lift + 0.021)
+        mesh.block(q, (0.017, h * 1.04, 0.011), lt(col, 0.15), xf.ry(phi), 0.003, w=weights)
+
+
 def harness(mesh, cast, path, width, size, end):
     y = path[0][1]
     across = [(139, end), (123, y - 0.01), (95, y + 0.005), (76, y + 0.004)]
@@ -149,14 +207,24 @@ def field_pack(mesh, center, size, lid, clasp, weight):
         mesh.block(p, (0.024, 0.24 * height, 0.28 * depth + 0.016), STRAP, None, 0.003, w=weight)
 
 
-def gathered_trousers(mesh, rig, rows, colour, pelvis, coat):
+def gathered_trousers(mesh, rig, rows, colour, pelvis, coat, gathered=False):
     """Bind the baggy folds after the tailor has tucked them inside each leg."""
     start = mesh.mark()
     soft.trousers(mesh, rig, rows, colour, pelvis, coat)
     weight = leg_w(rig)
     for i in range(start, mesh.mark()):
         if any("_leg_" in bone for bone in mesh.w[i]):
-            mesh.w[i] = weight(mesh.v[i])
+            v = mesh.v[i]
+            if gathered:
+                # The outside of the knee fold drops lower than the inside.
+                x, y, z = v
+                fold = np.interp(y, [0.31, 0.38, 0.43, 0.50, 0.56, 0.67], [0, 0.09, -0.19, 0.115, -0.11, 0])
+                v[1] += fold * (abs(x) - rig.d["hipx"] - 0.44 * z)
+                # Take in the upper thigh under the jacket without changing the knee.
+                taper = np.interp(y, [0.42, 0.545, 0.61, 0.67], [0, 1, 1, 0])
+                v[2] -= 0.16 * taper * max(z, 0)
+                v[0] += 0.15 * taper * math.copysign(max(0, rig.d["hipx"] - abs(x)), x)
+            mesh.w[i] = weight(v)
 
 
 def field_boot(mesh, rig, top, width, height, band, cuff, sole, rows=3):
@@ -217,8 +285,9 @@ def wrap(mesh, colour, y, rx, rz, h, slope, weight, drop=0.018):
     )
 
 
-def hip_bag(mesh, cast, angle, y, size, belt):
-    weight = {"hips": 0.82, "coat_r_1": 0.18}
+def hip_bag(mesh, cast, angle, y, size, belt, gusset=False):
+    # Keep Kira's stiff leather pouch on the same panel as the raised knee.
+    weight = {"coat_r_1": 1.0} if gusset else {"hips": 0.82, "coat_r_1": 0.18}
     strap(
         mesh,
         cast,
@@ -229,6 +298,11 @@ def hip_bag(mesh, cast, angle, y, size, belt):
         0.012,
         edge=lt(STRAP, 0.1),
     )
+    if gusset:
+        cloth.satchel(
+            mesh, cast, angle, y, size, HIDE, weight, 0.001, -12, metal=PEWTER, flap=0.44, piping=lt(HIDE, 0.18)
+        )
+        return
     soft.belt_bag(mesh, cast, angle, y, size, HIDE, PEWTER, weight, -10, -0.009)
 
 
@@ -255,7 +329,7 @@ def scout():
         0.205,
         0.190,
         15,
-        (-0.060, 0.076, 0.150, 0.010),
+        (-0.060, 0.081, 0.182, 0.010),
         (0.0, 0.900, -0.115),
         sc,
         0.955,
@@ -268,8 +342,8 @@ def scout():
         hair_2=(0, 1.30, -0.135),
         hair_tip=(0, 1.215, -0.165),
         hair_sim={"k": 70.0, "k2": 30.0, "damp": 4.0, "grav": 9.8, "drag": 2.4, "flut": 0.6},
-        crown_1=(0, 1.525, -0.035),
-        crown_tip=(0, 1.605, -0.055),
+        crown_1=(0, 1.485, -0.087),
+        crown_tip=(0, 1.537, -0.140),
     )
     rig = Human(d)
     S = Sculpt()
@@ -301,48 +375,52 @@ def scout():
         gw,
         0.965,
         polar([(0, 0.106), (90, 0.120), (180, 0.104), (270, 0.120)]),
-        polar([(0, 0.668), (90, 0.655), (180, 0.648), (270, 0.655)]),
-        polar([(0, 0.17), (90, 0.216), (180, 0.181), (270, 0.216)]),
+        polar([(0, 0.654), (90, 0.662), (180, 0.648), (270, 0.662)]),
+        polar([(0, 0.17), (90, 0.208), (180, 0.181), (270, 0.208)]),
         RUSTC,
         dk(CREAM_D, 0.32),
-        0.008,
+        0.004,
         CREAM,
     )
     KC, TC = Cast(K), Cast(T)
-    cloth.pocket(S, KC, 45, 0.806, (0.077, 0.086), dk(RUSTC, 0.035), 0.12, gw, button=RUSTC)
+    cloth.pocket(S, KC, 45, 0.806, (0.073, 0.097), dk(RUSTC, 0.027), 0.38, gw, button=RUSTC, th=0.005)
     for a in (0, 1):
-        p, _n, w = TC.ring(3, 1.055 - 0.052 * a, 0.010)
-        S.block(p, (0.015, 0.015, 0.007), OLDBRASS, None, 0.004, w=w)
-    strap(S, TC, line((10, 1.085), (8, 0.985), 6), 0.012, 0.004, warm(RUSTC, 0.05), 0.002, edge=lt(RUSTC, 0.22))
+        p, _n, w = TC.ring(1, 1.054 - 0.049 * a, 0.007)
+        S.block(p, (0.013, 0.013, 0.006), lt(RUSTC, 0.28), None, 0.004, w=w)
+    strap(S, TC, line((4, 1.085), (4, 0.985), 6), 0.012, 0.004, warm(RUSTC, 0.05), 0.003, edge=lt(RUSTC, 0.22))
     for s in (1, -1):  # yoke seams over the chest and the shoulder blades
         cloth.seam(S, TC, [(s * 24, 1.118), (s * 44, 1.112), (s * 66, 1.118)], RUSTC, 0.007)
         cloth.seam(S, TC, [(s * 112, 1.120), (s * 140, 1.108), (s * 172, 1.102)], RUSTC, 0.007)
-    soft.girdle(S, TC, 0.955, 0.064, STRAP, PEWTER, 0.072, 6)
-    harness(S, TC, [(59, 1.160), (50, 1.122), (46, 1.045), (46, 0.984)], 0.036, 0.044, 1.105)
-    hip_bag(S, KC, -35, 0.810, (0.130, 0.149, 0.055), 0.932)
+    belt(S, TC, 0.955, 0.064, STRAP, PEWTER, 0.064, 6)
+    harness(S, TC, [(59, 1.155), (49, 1.119), (45, 1.045), (49, 0.98)], 0.035, 0.041, 1.105)
+    hip_bag(S, KC, -43, 0.813, (0.121, 0.141, 0.045), 0.943, gusset=True)
+    for sign in (-1, 1):
+        cloth.seam(S, KC, line((sign * 11, 0.921), (sign * 9, 0.708), 6), RUSTC, 0.0055)
+        cloth.stitches(S, KC, [(sign * a, 0.715) for a in range(5, 90, 9)], lt(RUSTC, 0.23), gap=0.015)
     S.add(T)
     S.add(K)
     # pack with the bedroll slung under it
     bw = {"spine": 0.46, "chest": 0.54}
-    field_pack(S, (0, 1.032, -0.171), (0.228, 0.196, 0.120), OLIVE, CREAM, bw)
-    soft.bedroll(S, (0, 0.867, -0.178), 0.067, 0.135, ROLL, STRAP, bw)
+    field_pack(S, (0, 1.000, -0.151), (0.213, 0.189, 0.112), OLIVE, CREAM, bw)
+    soft.bedroll(S, (0, 0.843, -0.177), 0.064, 0.120, ROLL, STRAP, bw)
     gathered_trousers(
         S,
         rig,
         [
             (0.75, 0.081, 0.090),
-            (0.625, 0.088, 0.097),
-            (0.528, 0.067, 0.077),
+            (0.598, 0.086, 0.098),
+            (0.528, 0.076, 0.081),
             (0.468, 0.079, 0.086),
-            (0.423, 0.087, 0.096, 0, 0.5),
-            (0.352, 0.060, 0.072),
+            (0.414, 0.097, 0.098, 0, 0.5),
+            (0.352, 0.068, 0.073),
             (0.299, 0.051, 0.056),
         ],
         SLATEC,
         (0.658, 0.90, 0.118, 0.096, 0.098),
         KC,
+        gathered=True,
     )
-    field_boot(S, rig, 0.283, 0.061, 0.113, CREAM, 0.075, 0.030)
+    field_boot(S, rig, 0.276, 0.062, 0.113, CREAM, 0.073, 0.030)
     for k in "lr":
 
         def arm(m):
@@ -352,11 +430,11 @@ def scout():
                 [
                     (-0.034, 0.034, 0.044),
                     (0.004, 0.060, 0.068),
-                    (0.070, 0.075, 0.081),
-                    (0.135, 0.066, 0.073),
-                    (0.168, 0.074, 0.082),
+                    (0.070, 0.062, 0.070),
+                    (0.135, 0.062, 0.067),
+                    (0.168, 0.069, 0.079),
                     (0.200, 0.064, 0.072),
-                    (0.255, 0.072, 0.078),
+                    (0.255, 0.077, 0.080),
                     (0.298, 0.060, 0.065),
                     (0.312, 0.056, 0.062),
                 ],
@@ -366,54 +444,31 @@ def scout():
                 6,
                 0.0045,
             )
-            soft.cuff(m, arm_w(rig), 0.296, 0.360, 0.070, 0.074, CREAM)
-            cloth.glove(m, rig, 1.06, SLATEC_D, flare=0.043, long=0.070)
+            soft.cuff(m, arm_w(rig), 0.296, 0.361, 0.072, 0.076, CREAM)
+            start = m.mark()
+            cloth.glove(m, rig, 1.105, SLATEC_D, flare=0.043, long=0.070)
+            for v in m.v[start:]:
+                v[0] *= 1.18
+                v[2] *= 1.06
 
         S.add(arm_part(rig, k, arm))
     cw = {"chest": 0.84, "neck": 0.16}
-    collar(S, 1.235, 0.092, 0.121, RUSTC, CREAM, SLATEC, cw)
+    collar(S, 1.232, 0.094, 0.117, RUSTC, CREAM, dk(SLATEC, 0.165), cw, turned=True)
     soft.hood(
         S,
         [
-            (0.078, 1.232, 0.027, 1.252, -0.063),
-            (0.121, 1.218, 0.035, 1.264, -0.115),
-            (0.140, 1.180, 0.012, 1.226, -0.167),
-            (0.114, 1.161, -0.055, 1.168, -0.181),
-            (0.069, 1.148, -0.075, 1.126, -0.166),
-            (0.015, 1.121, -0.090, 1.086, -0.142),
+            (0.078, 1.211, 0.027, 1.235, -0.063),
+            (0.115, 1.199, 0.014, 1.249, -0.115),
+            (0.116, 1.170, -0.003, 1.216, -0.153),
+            (0.114, 1.143, -0.045, 1.176, -0.160),
+            (0.069, 1.125, -0.083, 1.112, -0.169),
+            (0.012, 1.106, -0.096, 1.055, -0.167),
         ],
         RUSTC,
         cw,
     )
-    hd, o, H = heads.player_head(S, rig, "scout", neck=0.045)
-    mark = S.mark()
-    hair.kira3(S, hd, o, H, (), lin("#914634"))
-    bob = hair.Hair(S, hd, o, H, hair.tips(o, H, 0.30, 0.02, 0.56))
-    for sign in (-1, 1):
-        bob.lock(
-            [
-                hair.X(sign * x, y, z)
-                for x, y, z in [
-                    (0.28, 0.65, 0.16),
-                    (0.38, 0.44, 0.087),
-                    (0.41, 0.29, 0.036),
-                    (0.47, 0.165, -0.026),
-                    (0.54, 0.137, -0.072),
-                ]
-            ],
-            [0.16, 0.17, 0.18, 0.135, 0],
-            0.046,
-            lin("#9E5137"),
-            side=sign * 0.28,
-        )
-    for v in S.v[mark:]:
-        x, y, z = (v - o) / H
-        if y < 0.57:
-            v[0] *= 1 - 0.27 * xf.sm(0.54, 0.09, y)
-            v[1] += H * (0.08 * max(0, 0.39 - y) + 0.065 * xf.sm(0.34, 0.12, y) * xf.sm(0.27, 0.58, abs(x)))
-            v[2] += H * 0.04 * xf.sm(0.54, 0.09, y)
-        else:
-            v[1] += H * (0.055 * xf.sm(0.64, 0.99, y) + 0.136 * z - 0.245 * x * x)
+    hd, o, H = portrait.head(S, rig, "scout", neck=0.045)
+    portrait.bob(S, hd, o, H)
     # A running stitch binds the hood cord to the left side of the pack.
     cord = [np.array(q) for q in sc]
     S.pole(

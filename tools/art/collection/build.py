@@ -32,11 +32,15 @@ def build(name):
         kind="people",
         creator="WHITEOUT art with Codex",
         licence="project-owned original work",
-        attribution="WHITEOUT player sculpts, garments and rig. Owner-supplied four-player turnaround 091B9B0C-763F-4640-A5BD-2C5C38868448 for visual direction.",
+        attribution=(
+            "WHITEOUT player sculpts, garments and rig. Owner-supplied four-player turnaround "
+            "091B9B0C-763F-4640-A5BD-2C5C38868448 for visual direction."
+            + (" Portrait proportions informed by the expedition cast sheet." if name == "kira" else "")
+        ),
         units="metres",
         face_axis="+Z",
         import_fps=60,
-        speeds=clips.GROUND_SPEED,
+        speeds={key: speed for key, speed in clips.GROUND_SPEED.items() if key in motions},
         clips={key: {"duration": float(c["t"][-1]), "loop": bool(c["loop"])} for key, c in motions.items()},
     )
     file.with_suffix(".json").write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")

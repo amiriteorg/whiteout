@@ -1,7 +1,7 @@
 {
-  "attribution": "WHITEOUT player sculpts, garments and rig. Owner-supplied four-player turnaround 091B9B0C-763F-4640-A5BD-2C5C38868448 for visual direction.",
+  "attribution": "WHITEOUT player sculpts, garments and rig. Owner-supplied four-player turnaround 091B9B0C-763F-4640-A5BD-2C5C38868448 for visual direction. Portrait proportions informed by the expedition cast sheet.",
   "bones": 42,
-  "bytes": 1231728,
+  "bytes": 1358220,
   "clips": {
     "cast": {
       "duration": 0.6,
@@ -76,7 +76,7 @@
   "kind": "people",
   "licence": "project-owned original work",
   "materials": 1,
-  "sha256": "3254d9793e51094b63e245bbc52c78613c9d000c9b543804e2ca1f8f24779993",
+  "sha256": "dabcebf5fdf68cec9fd42b7015dec69e6e0ff44aa367e2daacf81a19f27ba9ba",
   "source": "tools/art/collection/people.py",
   "speeds": {
     "run": 4.7,
@@ -86,7 +86,7 @@
     "walk": 2.8,
     "walk_back": 2.6
   },
-  "triangles": 8356,
+  "triangles": 9860,
   "units": "metres",
-  "vertices": 14448
+  "vertices": 16355
 }

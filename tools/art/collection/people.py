@@ -13,23 +13,33 @@ CAST = {
     "kira": (
         players.scout,
         "scout",
-        0.232,
+        0.243,
         {
-            "ear": 0.373,
-            "earup": 0,
-            "earh": 0.75,
-            "jaw": 0.261,
-            "chin": 0.103,
-            "cheek": 0.354,
-            "ew": 0.182,
-            "eh": 0.092,
-            "by": 0.548,
-            "bt": 0.038,
-            "btilt": 0.011,
-            "ny": 0.334,
-            "nl": 0.072,
-            "mup": 0.009,
-            "freckles": 6,
+            "ear": 0.407,
+            "earup": -1,
+            "earh": 0.808,
+            "earback": 0.59,
+            "cheek": 0.334,
+            "ex": 0.153,
+            "ey": 0.483,
+            "ew": 0.162,
+            "eh": 0.091,
+            "etilt": 0.093,
+            "lid": 0.036,
+            "iris": 0.841,
+            "lash": 0.881,
+            "flick": 0.87,
+            "by": 0.593,
+            "bt": 0.048,
+            "btilt": 0.009,
+            "bl": 0.177,
+            "bx": 0.058,
+            "barch": 0.011,
+            "bend": 0.35,
+            "my": 0.211,
+            "mw": 0.080,
+            "mup": -0.002,
+            "lip": 0.28,
         },
     ),
     "eli": (
@@ -130,7 +140,7 @@ def refit(name, rig, mesh):
     """Fit the field pattern before baking. Dimensions are in metres, ratios are relative to the pattern."""
     # Dressed height, hip pivot, belt, head, boot, waist, chest, arm length, sleeve width
     height, hip, belt, head, boot, waist, chest, length, sleeve = {
-        "kira": (1.48, 0.690, 0.955, 1.00, 0.955, 1.05, 0.955, 0.998, 0.86),
+        "kira": (1.48, 0.690, 0.955, 1.00, 0.983, 0.977, 0.955, 1.019, 0.81),
         "eli": (1.74, 0.89, 1.075, 1.00, 0.97, 1.01, 1.085, 1.069, 0.89),
         "boden": (2.05, 1.052, 1.045, 1.10, 1.21, 1.215, 1.205, 1.15, 1.13),
         "silva": (1.89, 1.042, 1.115, 1.005, 0.94, 0.974, 0.935, 1.165, 0.95),
@@ -154,6 +164,8 @@ def refit(name, rig, mesh):
             (0.20, 0.50, belt, rig.d["head"]),
             (1, 0.94, {"kira": 0.91, "eli": 0.92, "boden": 0.90, "silva": 0.90}[name], 0.97),
         )
+        if name == "kira":
+            depth *= 1 + np.interp(y, widths, (0, 0.121, 0.204, 0, 0)) * np.clip(z / 0.086, 0, 1)
         return np.array([x * w, np.interp(y, levels, target), z * depth]).T
 
     def skull(p):
@@ -206,7 +218,9 @@ def refit(name, rig, mesh):
 def model(name):
     factory, role, height, features = CAST[name]
     shape, _tone, flush, brow, eyes, _ = heads.PAINT[role]
-    skin = {"kira": "#E7AC89", "eli": "#E1AA87", "boden": "#DD9F79", "silva": "#E5B28D"}[name]
+    skin = {"kira": "#F3BB95", "eli": "#E1AA87", "boden": "#DD9F79", "silva": "#E5B28D"}[name]
+    if name == "kira":
+        brow, eyes = "#4F2E23", "#4A352D"
     paint = dict(shape, simple=1, **features), skin, flush, brow, eyes, height
     # Overrides are local to the standalone cast. Leave the game generators unchanged.
     with patch.dict(heads.PAINT, {role: paint}), patch.dict(vars(players), {k: lin(v) for k, v in COLORS.items()}):
@@ -221,11 +235,11 @@ def model(name):
                 height
                 * a
                 * (
-                    0.047 * max(0, q[1])
-                    + (0.28 if name == "eli" else 0.11 if name == "kira" else 0.17) * max(0, q[1] - 0.72)
+                    (0.081 if name == "kira" else 0.047) * max(0, q[1])
+                    + (0.28 if name == "eli" else 0.04 if name == "kira" else 0.17) * max(0, q[1] - 0.72)
                 )
             )
-            p[0] *= 1 + a * (0.074 if name == "boden" else 0.024)
+            p[0] *= 1 + a * (0.074 if name == "boden" else 0.042 if name == "kira" else 0.024)
         if name == "boden" and a and q[1] < 0.15 and q[2] > 0.1:
             p[1] += height * a * (0.15 - q[1]) * 0.26
         if name == "boden" and any(b.startswith("scarf_") for b in w):
@@ -233,9 +247,6 @@ def model(name):
             s.w[i] = {"scarf_1": 1.0}
         if name == "silva" and any(b.startswith("hair_") for b in w) and p[2] > 0.075:
             p[0] += (-0.092 - p[0]) * 0.17
-    if name == "kira":
-        rig.J["crown_1"] -= np.array([0, 0.027, 0])
-        rig.d["crown_1"] = tuple(rig.J["crown_1"])
     # Paint the exposed planes of the garment before smoothing the lighting.
     # Split twisted panels first so baggy knees and elbows retain their folds.
     s.split()
@@ -317,8 +328,8 @@ def bake(rig, mesh, style):
 def animate(name, rig, s, style):
     # No weapon is equipped in these clips. Both arms are free to counter the stride.
     heavy = name == "boden"
-    relaxed = {"kira": 22, "eli": 17, "boden": 20, "silva": 20}[name]
-    stance = {"kira": 0.065, "eli": 0.036, "boden": 0.044, "silva": 0.030}[name]
+    relaxed = {"kira": 21.0, "eli": 17, "boden": 20, "silva": 20}[name]
+    stance = {"kira": 0.054, "eli": 0.036, "boden": 0.044, "silva": 0.030}[name]
     style["idle"] = {
         "h.x": -0.002,
         "h.y": -0.004,
@@ -345,6 +356,22 @@ def animate(name, rig, s, style):
         "head.yaw": 0,
         "head.roll": 0,
     }
+    if name == "kira":
+        style["idle"].update(
+            {
+                "h.y": 0,
+                "h.z": 0.034,
+                "neck.pitch": 4,
+                "head.pitch": -4,
+                "fL.z": 0,
+                "fR.z": 0,
+                "fL.yaw": 1,
+                "fR.yaw": 1,
+                "lL.out": 1,
+                "aL.pron": 12,
+                "aR.pron": 12,
+            }
+        )
     style["override"] = [
         (CLIPS, {"fing_l.curl": 0.06, "fing_r.curl": 0.06}),
         (("run", "sprint"), {"fing_l.curl": 0.56, "fing_r.curl": 0.56}),
@@ -393,6 +420,24 @@ def animate(name, rig, s, style):
     )
     baked = bake(rig, s, style)
     clearance.clear(rig, s, baked)
+    if name == "kira":
+        # The hood cord is sewn to the pack. Limit the free swing of each
+        # segment, especially when Kira leans forward to sprint.
+        for clip in baked.values():
+            for bone, track in clip["rot"].items():
+                if bone.startswith("scarf_"):
+                    clip["rot"][bone] = xf.blend(
+                        np.broadcast_to(np.eye(3), track.shape), track, np.full(len(track), 0.13)
+                    )
+        # The cropped coat ends above the knee. Roll the leading edge around
+        # the lifted thigh so the cream band clears the front trouser fold.
+        for action in ("walk", "run", "sprint"):
+            clip = baked[action]
+            for side, sign in (("l", 1), ("r", -1)):
+                thigh = xf.T(clip["G"]["hips"]) @ clip["G"]["upper_leg_" + side]
+                lift = np.clip((-thigh[:, 2, 1] - 0.10) / 0.55, 0, 1)
+                bone = "coat_" + side + "_1"
+                clip["rot"][bone] = xf.ry(sign * 25 * lift) @ xf.rx(-19 * lift) @ clip["rot"][bone]
     # Keep the coats close to the hips at rest. The running knee clearance
     # otherwise lifts one hem and twists the hip pouch against the map rolls.
     for clip in ("idle", "idle_look"):
