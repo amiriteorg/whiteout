@@ -1,4 +1,13 @@
 {
+"A page of Orm’s": "Et blad fra Orms bog",
+"The ice has opened. A page of Orm’s is in your journal.": "Isen har åbnet sig. Der ligger et blad fra Orms bog i din dagbog.",
+"Follow the light to the next ring": "Følg lyset hen til den næste ring",
+"Back to the rings. Jump on the high bell.": "Tilbage i ringene. Hop på den lyse klang.",
+"Stand in the ring. Jump as the ripple reaches you.": "Stil dig i ringen. Hop, når bølgen når dig.",
+"One to a ring. Jump together as the ripple reaches you.": "Én i hver ring. Hop sammen, når bølgen når jer.",
+"Jump on the high bell   %d / 3": "Hop på den lyse klang   %d / 3",
+"Jump!": "Hop!",
+"One to a ring   %d / %d": "Én i hver ring   %d / %d",
 "Signals": "Signaler", "A personal note": "En personlig seddel",
 "Tap or press any key to skip": "Tryk på skærmen eller en tast for at springe over",
 "Stand still and hold Slide to boost a friend": "Stå stille og hold Glid nede for at give en ven et løft",

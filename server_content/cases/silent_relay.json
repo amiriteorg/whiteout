@@ -43,6 +43,7 @@
     {"id": "leave", "objective": "The gate is open. Get everyone through.", "marker": "pass", "weather": "lull", "done": {"any": ["escaped"]}}
   ],
   "facts": {
+    "ice_page": {"category": "orm", "spot": "", "title": "The long rope", "text": "We turned the rope for the little ones. Aksel at one end, me at the other. When I went home he kept it turning. I went back to see who’d taken my end. Nobody had."},
     "e01": {"category": "identity", "group": "identity", "title": "Aksel's journal", "spot": "clue_cabin", "gives": ["code:channel"],
       "text": "\"The 14th. Meeting Mira at the relay, nine in the evening. Alone, she insisted. If the lamp is out, call on channel 4.\"\n\nRadio drawer. Put the lot number between the two digits of the drum count."},
     "e02": {"category": "motive", "group": "motive", "title": "Altered manifest", "spot": "clue_relay_a", "requires": ["relay_on"],

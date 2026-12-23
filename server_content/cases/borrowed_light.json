@@ -227,6 +227,7 @@
     }
   },
   "facts": {
+    "ice_page": {"category": "orm", "spot": "", "title": "The last pair of boots", "text": "A little girl took her boots off to skip. Made me mind them. I can still feel the weight of them, one in each hand. I put them down in April."},
     "b01": {
       "category": "signal",
       "spot": "clue_flags",
