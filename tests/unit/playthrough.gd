@@ -21,6 +21,7 @@ var walked := 0.0
 var _stands := {}  # spot -> a place on foot from which it can be touched
 var _seq := {}
 var _paths := {}
+var _leap := {}  # until when they hold the jump button
 var _stuck := {}
 var _duels := {}  # [seat id, hostile] -> [its health when last hurt, since when, leave it alone until]
 var _last := {}
@@ -292,10 +293,11 @@ func _walk(seat: Room.Seat, to: Vector3) -> void:
 	_stuck[seat.id] = _stuck.get(seat.id, 0) + 1 if moved < 0.02 else 0
 	var buttons := Config.B_SPRINT
 	if _stuck[seat.id] > 40:
-		buttons |= Config.B_JUMP if _stuck[seat.id] % 20 < 10 else 0
-	if _stuck[seat.id] > 240:
-		_paths.erase(seat.id)
+		_leap[seat.id] = ticks + 24
 		_stuck[seat.id] = 0
+		_paths.erase(seat.id)
+	if ticks < _leap.get(seat.id, 0):  # held, as a person would: letting go at once makes a hop that clears nothing
+		buttons |= Config.B_JUMP
 	_send(seat, Vector2(0, -1), yaw, 0.0, buttons)
 
 
