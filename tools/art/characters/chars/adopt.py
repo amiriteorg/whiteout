@@ -904,3 +904,38 @@ def runa():
         cloth.satchel(S, cast, -34, .900, (.165, .165, .066), SAT, {"hips": .62, "spine": .28, "coat_r_1": .10}, .010, 3)
     st = dict(tempo=1.04, stance={"aB.abd": 9, "h.y": -.006}, idle={"h.x": -.045, "h.roll": -3, "fL.x": .05, "fL.z": .05, "head.roll": -3, "head.pitch": 2})
     return adopt("runa", st, wear, thigh_r=.108, shin_r=.092, scarf_sim=dict(k=9.0, k2=6.0, damp=2.8, grav=9.8, drag=.9, quad=.28, flut=.9, r=.20))
+
+
+# ================================================================== TOR
+def tor():
+    """1.83 m, the trapper: long and lean, calm, walks without a sound. The goggles stay pushed up and go with the head like a hat. The sheet shows him without his
+    gear; he has it from us, as it always was: the flat pack on the braces the sheet draws, snowshoes crossed over it, a fox's brush on bones of its own and the coil
+    of snare wire at the hip."""
+    from .kit import pack, BACK, rnd
+    from .newcomers import snowshoe, coil, FOX, FOX_D, CREAM, CREAM_D, WIRE, TWILL, HIDE, HIDE_D
+    LEATH = sh("#60463A")
+
+    def wear(S, rig, cast, k):
+        z = cast.ring(180, 1.200, 0)[0][2]
+        pack(S, (0, 1.185, z - .050), (.205, .240, .098), TWILL, lt(TWILL, .06), LEATH, WIRE, fl=.44)
+        for s in (1, -1):
+            snowshoe(S, (s * .004, 1.215, z - .132 - .012 * (s > 0)), xf.rz(25 * s) @ xf.rx(-3), .620, .228, BACK)
+        for s, c in ((1, HIDE), (-1, HIDE_D)):
+            S.pole([(-.058 * s, 1.198, z - .122), (.058 * s, 1.232, z - .160)], [.016, .016], c, 5, BACK)
+        ch = [np.array(rig.d["scarf_%d" % i]) for i in (1, 2, 3, 4)] + [np.array(rig.d["scarf_tip"])]
+        cw = _chains(["scarf_%d" % i for i in (1, 2, 3, 4)], ch[:4], ch[4])
+        S.pole([ch[0] + [.012, .055, .010], ch[0] + [0, -.015, 0]], [.007, .007], HIDE, 4, lambda p: BACK if p[1] > ch[0][1] + .02 else {"scarf_1": 1.0})
+        rings, rg = [], rnd(17)
+        for t, r in ((-.02, .012), (.35, .030), (1.1, .046), (2.0, .058), (2.9, .056), (3.6, .040), (4.15, .004)):
+            c = np.array([np.interp(t, range(5), [q[j] for q in ch]) for j in range(3)]) - [0, max(t - 4, 0) * .09 - max(-t, 0) * .05, 0]
+            rings.append(oval(c[1], r, r * .92, r * .92, 7, cx=c[0], cz=c[2]) + rg.uniform(-.004, .004, (7, 3)))
+        S.shell(rings, lambda i, j: (CREAM if i == 5 else lt(CREAM_D, .05)) if i >= 4 + (j % 2) else (FOX if (i + j) % 3 else FOX_D), cw, True, True)
+        p = cast.ring(-122, .955, .032)[0]
+        hip = S.w[int(np.argmin(np.linalg.norm(np.array(S.v[:S.nv]) - p, axis=1)))]          # with the cloth it lies on, or the skirt swings through it
+        coil(S, p + [0, -.012, 0], xf.ry(-122) @ xf.rx(-14), .098, .0085, hip)
+        q = cast.ring(-122, 1.070, .012)[0]
+        S.pole([q, p + [0, .080, 0]], [.012, .012], HIDE, 5, hip)
+    st = dict(bow=dict(x=-.03), hold="one", glider=1, shrug=30, shield=.05, cross=.4, deep=1, step=.049, press=38, tempo=1.06, stance={"h.y": -.010, "aB.abd": 14, "head.pitch": -1}, idle={"h.x": -.055, "h.roll": -4, "spine.roll": 3, "aL.swing": -4, "aL.abd": 15, "aR.abd": 19, "aL.elbow": 30, "chest.pitch": 3, "head.yaw": -6, "fL.x": .085, "fL.z": .02, "fR.yaw": 12},
+              gait=dict(walk=dict(arm=(0, 30), roll=3, bob=.022, clean=1, lean=6), run=dict(arm=(2, 46), lean=12), sprint=dict(lean=20, arm=(4, 62))))
+    return adopt("tor", st, wear, reach=.6, thigh_r=.095, shin_r=.085, sim=dict(scarf=dict(k=34.0, k2=55.0, damp=8.0, drag=.5, quad=.07, flut=.4, r=.03, limit=65, hits=("legs",))),
+                 sit_coat={"coat.fwd": 82, "coat.side": 20, "coat.back": 52}, dead_coat={"coat.side": 14, "coat.fwd": -4, "coat.back": -15, "coat.back2": -8})
