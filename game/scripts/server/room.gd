@@ -1102,6 +1102,7 @@ func lose() -> void:
 
 func _close(fields: Dictionary) -> void:
 	ended = true
+	case.proposal = {}  # neither a late answer nor a departure can decide it after the last flame
 	var party := []
 	for s in seats:
 		if s == null:
@@ -1159,7 +1160,7 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 	if target == "self" and action == "skip" and seat.watching_until > tick:
 		seat.watching_until = 0
 		return ""
-	if company.lobby or tick < seat.watching_until:
+	if ended or company.lobby or tick < seat.watching_until:
 		return "too_early"
 	if action == "vote":  # lying in the snow takes nobody's say away
 		if target.begins_with("board:") and target != "board:%d" % int(case.proposal.get("n", -1)):
