@@ -226,6 +226,9 @@ func _case_path() -> String:
 func _title(message := "") -> void:
 	opening.cancel()
 	_started = false
+	chatter.close()
+	_muted.clear()
+	hud.forget()
 	hud.visible = false
 	touch.visible = false
 	input.enabled = false
@@ -506,6 +509,8 @@ func _on_said(from: int, to: int, text: String) -> void:
 		return
 	if from != me:
 		sound.ui("ui", -6.0, 1.3)
+		if _started and screens.is_open() and screens.current != "dialogue":
+			hud.unread += 1
 
 
 func _say(to: int, text: String) -> void:
@@ -2288,4 +2293,4 @@ func _where(id: int) -> Vector3:
 
 
 func _name_of(id: int) -> String:
-	return roster[id][0] if roster.has(id) else "Someone"
+	return roster[id][0] if roster.has(id) else tr("Someone")

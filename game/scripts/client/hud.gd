@@ -202,6 +202,17 @@ func set_objective(text: String) -> void:
 		_objective_age = 0.0
 
 
+## Marks and words of a room that has been left.
+func forget() -> void:
+	for shown: Array in [pings, waypoints, clue_marks, _toasts, _blows, threats]:
+		shown.clear()
+	_caption_left = 0.0
+	caption_box = Rect2()
+	_flame_left = 0.0
+	_banner_age = 9.0
+	unread = 0
+
+
 func remind() -> void:
 	_objective_age = 0.0
 
