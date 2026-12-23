@@ -15,7 +15,9 @@ static var eye := Vector3.INF
 static var wind := Vector3.ZERO
 static var reach := 30.0
 
-const LOOSE := {"scarf": [0.55, 0.32, 0.9], "hair": [5.0, 0.55, 0.3], "coat_l": [3.0, 0.55, 0.4], "coat_r": [3.0, 0.55, 0.4], "coat_b": [2.6, 0.5, 0.4],
+const LOOSE := {"scarf": [0.55, 0.32, 0.9], "scarf_b": [0.55, 0.32, 0.9], "hair": [5.0, 0.55, 0.3], "hair_b": [3.0, 0.5, 0.4], "hair_c": [3.0, 0.5, 0.4],
+	"coat_l": [3.0, 0.55, 0.4], "coat_r": [3.0, 0.55, 0.4], "coat_b": [2.6, 0.5, 0.4], "skirt_fl": [6.0, 0.55, 0.2], "skirt_fr": [6.0, 0.55, 0.2],
+	"skirt_l": [5.0, 0.5, 0.3], "skirt_r": [5.0, 0.5, 0.3], "skirt_bl": [4.0, 0.5, 0.3], "skirt_br": [4.0, 0.5, 0.3], "skirt_lamp": [1.2, 0.18, 1.0],
 	"tail": [1.6, 0.4, 0.5], "mane": [2.6, 0.5, 0.4], "ribbon_l": [0.35, 0.25, 0.1], "ribbon_r": [0.35, 0.25, 0.1]}  # stiffness, drag, gravity
 
 var loose: SpringBoneSimulator3D
@@ -62,7 +64,9 @@ func _loosen(skeleton: Skeleton3D) -> void:
 		while skeleton.find_bone("%s_%d" % [stem, last + 1]) >= 0:
 			last += 1
 		if last > 1:
-			chains.append([stem, last])
+			chains.append(["%s_1" % stem, "%s_%d" % [stem, last], LOOSE[stem]])
+		elif skeleton.find_bone(stem) >= 0:  # a lantern on its ring
+			chains.append([stem, stem, LOOSE[stem]])
 	if chains.is_empty():
 		return
 	loose = SpringBoneSimulator3D.new()
@@ -70,9 +74,9 @@ func _loosen(skeleton: Skeleton3D) -> void:
 	skeleton.add_child(loose)
 	loose.setting_count = chains.size()
 	for i in chains.size():
-		var feel: Array = LOOSE[chains[i][0]]
-		loose.set_root_bone_name(i, "%s_1" % chains[i][0])
-		loose.set_end_bone_name(i, "%s_%d" % [chains[i][0], chains[i][1]])
+		var feel: Array = chains[i][2]
+		loose.set_root_bone_name(i, chains[i][0])
+		loose.set_end_bone_name(i, chains[i][1])
 		loose.set_extend_end_bone(i, true)
 		loose.set_end_bone_length(i, 0.2 * size)
 		loose.set_end_bone_direction(i, SkeletonModifier3D.BONE_DIRECTION_FROM_PARENT)
