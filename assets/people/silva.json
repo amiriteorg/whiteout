@@ -1,7 +1,7 @@
 {
   "attribution": "WHITEOUT player sculpts, garments and rig. Owner-supplied four-player turnaround 091B9B0C-763F-4640-A5BD-2C5C38868448 for visual direction.",
   "bones": 42,
-  "bytes": 1586732,
+  "bytes": 1222188,
   "clips": {
     "cast": {
       "duration": 0.6,
@@ -60,7 +60,7 @@
       "loop": false
     },
     "walk": {
-      "duration": 0.6666666666666666,
+      "duration": 0.7333333333333333,
       "loop": true
     },
     "walk_back": {
@@ -76,7 +76,7 @@
   "kind": "people",
   "licence": "project-owned original work",
   "materials": 1,
-  "sha256": "4d61a18041012d86146db8e88dccd5e91b5343210703b0cd8a6c4edfddbcd605",
+  "sha256": "4a6d0e82378d9a35d8c89fe96e0d5928871cb0a8b51e8b82e040e189ecef2dc3",
   "source": "tools/art/collection/people.py",
   "speeds": {
     "run": 4.7,
@@ -86,7 +86,7 @@
     "walk": 2.8,
     "walk_back": 2.6
   },
-  "triangles": 8790,
+  "triangles": 8548,
   "units": "metres",
-  "vertices": 21195
+  "vertices": 13646
 }

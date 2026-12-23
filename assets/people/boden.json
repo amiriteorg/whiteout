@@ -1,7 +1,7 @@
 {
   "attribution": "WHITEOUT player sculpts, garments and rig. Owner-supplied four-player turnaround 091B9B0C-763F-4640-A5BD-2C5C38868448 for visual direction.",
   "bones": 42,
-  "bytes": 1826264,
+  "bytes": 1302924,
   "clips": {
     "cast": {
       "duration": 0.6,
@@ -36,19 +36,19 @@
       "loop": false
     },
     "run": {
-      "duration": 0.6,
+      "duration": 0.6666666666666666,
       "loop": true
     },
     "sprint": {
-      "duration": 0.5333333333333333,
+      "duration": 0.6,
       "loop": true
     },
     "strafe_l": {
-      "duration": 0.6,
+      "duration": 0.6666666666666666,
       "loop": true
     },
     "strafe_r": {
-      "duration": 0.6,
+      "duration": 0.6666666666666666,
       "loop": true
     },
     "turn_l": {
@@ -60,11 +60,11 @@
       "loop": false
     },
     "walk": {
-      "duration": 0.6666666666666666,
+      "duration": 0.7333333333333333,
       "loop": true
     },
     "walk_back": {
-      "duration": 0.6,
+      "duration": 0.6666666666666666,
       "loop": true
     }
   },
@@ -76,7 +76,7 @@
   "kind": "people",
   "licence": "project-owned original work",
   "materials": 1,
-  "sha256": "3d5777973c485bf7c93206bf345ea5f79ae905f7ed7089122ce5521155f1633c",
+  "sha256": "3e5deb690fa089cd781f37e3aa965c84cc0a8d19d8c7770c872fe65ac5dd0954",
   "source": "tools/art/collection/people.py",
   "speeds": {
     "run": 4.7,
@@ -86,7 +86,7 @@
     "walk": 2.8,
     "walk_back": 2.6
   },
-  "triangles": 10733,
+  "triangles": 9629,
   "units": "metres",
-  "vertices": 25442
+  "vertices": 14838
 }

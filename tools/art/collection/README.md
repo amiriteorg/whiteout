@@ -2,6 +2,19 @@
 
 Standalone unarmed editions of Kira, Eli, Boden and Silva. The models use the project's original player patterns, hair, skinning, garments and motion solvers. The supplied four-player turnaround and Boden detail guided the sculpts and colours. No external model geometry or textures are included.
 
+## Proportions
+
+The supplied sheet gives each figure its own frame. These are working design dimensions for the group, measured in the straight bind pose from the soles to the highest point of hair or hat. The relaxed idle bends the legs slightly. Shoulder span measures the distance between upper arm pivots, inside the coat.
+
+| Character | Dressed height | Shoulder span | Silhouette |
+| --- | ---: | ---: | --- |
+| Kira | 1.48 m | 0.256 m | Short legs, round cheeks, large knit cap |
+| Eli | 1.74 m | 0.343 m | Athletic shoulders, tapered waist, split coat |
+| Silva | 1.89 m | 0.273 m | Long legs, fitted waist, narrow sleeves |
+| Boden | 2.05 m | 0.549 m | Broad chest, heavy arms, wide work boots |
+
+The standalone field coats in patterns.py adapt WHITEOUT’s own player patterns from revision 249a889. The fit in people.py moves each joint and refits the garment, hair and equipment before the motion solver runs. Keep instance scale at one to preserve the height differences and designed ground speeds.
+
 ## In Godot
 
 Import each GLB at 60 fps. The files are in metres, with +Y up, +Z forward and a stationary root at the origin. Use the vertex colours and the projected bind-pose UVs. The JSON alongside each model lists the playback speed in metres per second, duration and loop flag for each clip. Set the animation loop mode to linear for the listed loops. glTF does not encode the player’s loop setting.

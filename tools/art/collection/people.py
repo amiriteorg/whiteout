@@ -3,7 +3,9 @@
 from unittest.mock import patch
 
 import numpy as np
-from chars import clearance, clips, heads, players, pose, xf
+import patterns as players
+from chars import clearance, clips, heads, pose, xf
+from chars.rig import Human
 from chars.sculpt import lin, mix
 
 # Head heights in metres. Features and ears are measured relative to that height.
@@ -13,20 +15,20 @@ CAST = {
         "scout",
         0.269,
         {
-            "ear": 0.34,
+            "ear": 0.308,
             "earup": 1,
             "earh": 0.75,
             "jaw": 0.261,
             "chin": 0.103,
-            "cheek": 0.36,
-            "ew": 0.174,
-            "eh": 0.091,
+            "cheek": 0.365,
+            "ew": 0.182,
+            "eh": 0.098,
             "by": 0.561,
             "bt": 0.038,
             "btilt": 0.011,
             "ny": 0.334,
             "nl": 0.072,
-            "mup": 0.013,
+            "mup": 0.020,
             "freckles": 6,
         },
     ),
@@ -35,7 +37,7 @@ CAST = {
         "tracker",
         0.248,
         {
-            "ear": 0.365,
+            "ear": 0.34,
             "earup": 10,
             "earh": 0.86,
             "jaw": 0.261,
@@ -70,8 +72,8 @@ CAST = {
         "ranger",
         0.26,
         {
-            "ear": 0.439,
-            "earup": 4,
+            "ear": 0.390,
+            "earup": 0,
             "earh": 0.76,
             "cheek": 0.346,
             "jaw": 0.25,
@@ -112,10 +114,79 @@ COLORS = {
 }
 
 
+def refit(name, rig, mesh):
+    """Fit the field pattern before baking. Dimensions are in metres, ratios are relative to the pattern."""
+    # Dressed height, hip pivot, belt, head, boot, waist, chest, arm length, sleeve width
+    height, hip, belt, head, boot, waist, chest, length, sleeve = {
+        "kira": (1.48, 0.679, 0.955, 1.025, 0.925, 1.00, 0.955, 0.946, 0.92),
+        "eli": (1.74, 0.914, 1.075, 1.00, 0.99, 0.955, 1.085, 1.025, 0.985),
+        "boden": (2.05, 1.064, 1.045, 1.145, 1.15, 1.205, 1.205, 1.175, 1.15),
+        "silva": (1.89, 1.059, 1.115, 1.015, 0.94, 0.875, 0.935, 1.092, 0.935),
+    }[name]
+    d = rig.d.copy()
+    points = np.asarray(mesh.v)
+    old_top = points[:, 1].max()
+    pivot = height - (old_top - d["head"]) * head
+    levels = (0, d["ankle"], rig.hipy, d["head"], old_top)
+    target = (0, boot * d["ankle"], hip, pivot, height)
+    widths = (rig.hipy, belt, d["shy"] - 0.065, d["shy"], d["head"])
+
+    def body(p):
+        x, y, z = np.asarray(p).T
+        w = np.interp(y, widths, (boot, waist, chest, chest, head))
+        depth = np.interp(y, widths, (boot, waist, (chest + boot) / 2, chest, head))
+        return np.array([x * w, np.interp(y, levels, target), z * depth]).T
+
+    def skull(p):
+        return (np.asarray(p) - [0, rig.d["head"], 0]) * head + [0, pivot, 0]
+
+    for key in d:
+        if key.startswith(("hair_", "coat_", "crown_", "scarf_")) and isinstance(d[key], tuple):
+            fixed = key.startswith("crown_") or (key.startswith("hair_") and name != "silva")
+            d[key] = (skull if fixed else body)(d[key])
+    for key in ("ankle", "heel", "toe", "toe_y", "ball", "hipx"):
+        d[key] *= boot
+    for key in ("spine", "chest", "neck", "head", "shy"):
+        d[key] = float(np.interp(d[key], levels, target))
+    for key in ("thigh", "shin"):
+        d[key] *= (hip - d["ankle"]) / rig.L
+    d["shx"] *= chest
+    d["body_r"] *= chest
+    d["back"] = body(d["back"])
+    d["uarm"] *= length
+    d["farm"] *= length
+    d["grip"] = rig.grip[1] * -length
+    d["hand_s"] = d.get("hand_s", 1) * length
+    fitted = Human(d)
+    # Transform hands and sockets in each sleeve's own frame so the A-pose
+    # angle, finger pivots and elbow match the updated two-bone IK lengths.
+    scale = np.array([sleeve, length, sleeve])
+    fitted.grip = rig.grip * scale
+    result = body(points)
+    fixed = ("head", "crown") if name == "silva" else ("head", "crown", "hair_")
+    for side in "lr":
+        arm = "upper_arm_" + side
+        a = rig.A[side]
+
+        def arm_point(p, a=a, arm=arm):
+            return ((p - rig.J[arm]) @ a * scale) @ a.T + fitted.J[arm]
+
+        for joint in ("finger_" + side + "_1", "finger_" + side + "_2", "hand_socket_" + side):
+            fitted.J[joint] = arm_point(rig.J[joint])
+        bones = ("upper_arm_" + side, "lower_arm_" + side, "hand_" + side, "finger_" + side)
+        blend = np.array([sum(v for b, v in w.items() if b.startswith(bones)) for w in mesh.w])
+        result += (arm_point(points) - result) * blend[:, None]
+    blend = np.array([sum(v for b, v in w.items() if b.startswith(fixed)) for w in mesh.w])
+    result += (skull(points) - result) * blend[:, None]
+    assert abs(result[:, 1].max() - height) < 1e-5, name
+    mesh.v[:] = list(result)
+    return fitted
+
+
 def model(name):
     factory, role, height, features = CAST[name]
     shape, _tone, flush, brow, eyes, _ = heads.PAINT[role]
-    skin = {"kira": "#E3AE88", "eli": "#D9A480", "boden": "#CA9069", "silva": "#E5B28D"}[name]
+    skin = {"kira": "#EBB38D", "eli": "#D9A480", "boden": "#CA9069", "silva": "#E5B28D"}[name]
     paint = dict(shape, **features), skin, flush, brow, eyes, height
     # Overrides are local to the standalone cast. Leave the game generators unchanged.
     with patch.dict(heads.PAINT, {role: paint}), patch.dict(vars(players), {k: lin(v) for k, v in COLORS.items()}):
@@ -150,9 +221,10 @@ def model(name):
             # The spanner is rigid. Only its strap bends at the suspension point.
             s.w[i] = {"scarf_1": 1.0}
         if name == "silva" and any(b.startswith("hair_") for b in w) and p[2] > 0.075:
-            p[0] += (-0.112 - p[0]) * 0.17
+            p[0] += (-0.092 - p[0]) * 0.17
     if name == "kira":
         rig.J["crown_1"] -= np.array([0, 0.027, 0])
+        rig.d["crown_1"] = tuple(rig.J["crown_1"])
         w = {"chest": 0.82, "neck": 0.18}
         s.sheet(
             np.array(
@@ -172,17 +244,9 @@ def model(name):
             w=w,
             top=True,
         )
-    # Light wool and the turned lower edge read as a single band at game distance.
+    # Keep Silva's wool warm under the blue ambient light.
     for i, (f, cols, em, g) in enumerate(s.f):
         p = np.array([s.v[j] for j in f])
-        if (
-            name == "kira"
-            and 0.631 < p[:, 1].mean() < 0.69
-            and np.linalg.norm(p.mean(0)[[0, 2]]) > 0.15
-            and p[:, 1].max() < 0.705
-            and all(s.w[j].get("hips", 0) + sum(v for b, v in s.w[j].items() if b.startswith("coat")) > 0.8 for j in f)
-        ):
-            s.f[i] = (f, [lin("#E2C3A1")] * len(f), em, g)
         if name == "silva" and p[:, 1].mean() < 1.46:
             s.f[i] = (
                 f,
@@ -190,7 +254,10 @@ def model(name):
                 em,
                 g,
             )
-    return rig, s, style
+    style["tempo"] = {"kira": 0.91, "eli": 1.06, "boden": 1.24, "silva": 1.15}[name]
+    # Retain sharp borders on folds while blending light across adjoining cloth and face facets.
+    s.soft = True
+    return refit(name, rig, s), s, style
 
 
 CLIPS = (
@@ -252,10 +319,8 @@ def bake(rig, mesh, style):
 
 def animate(name, rig, s, style):
     # No weapon is equipped in these clips. Both arms are free to counter the stride.
-    style.pop("hold", None)
-    style.pop("port", None)
     heavy = name == "boden"
-    relaxed = 24 if heavy else 20 if name == "kira" else 17
+    relaxed = {"kira": 22, "eli": 19, "boden": 20, "silva": 18}[name]
     style["idle"] = {
         "h.x": -0.009,
         "h.y": -0.013,
@@ -264,8 +329,8 @@ def animate(name, rig, s, style):
         "spine.roll": 0.4,
         "chest.roll": 0.3,
         "chest.yaw": 0,
-        "fL.x": 0.042,
-        "fR.x": 0.042,
+        "fL.x": 0.044,
+        "fR.x": 0.044,
         "fL.z": 0.008,
         "fR.z": -0.008,
         "fL.yaw": 6,
@@ -273,6 +338,8 @@ def animate(name, rig, s, style):
         "lL.out": 4,
         "aL.abd": relaxed,
         "aR.abd": relaxed,
+        "aL.pron": 19,
+        "aR.pron": 19,
         "aL.elbow": 9,
         "aR.elbow": 9,
         "aL.swing": -5,
@@ -281,7 +348,7 @@ def animate(name, rig, s, style):
         "head.roll": 0,
     }
     style["override"] = [
-        (CLIPS, {"fing_l.curl": 0.17, "fing_r.curl": 0.17}),
+        (CLIPS, {"fing_l.curl": 0.06, "fing_r.curl": 0.06}),
         (("run", "sprint"), {"fing_l.curl": 0.56, "fing_r.curl": 0.56}),
     ]
     if heavy:
@@ -328,15 +395,16 @@ def animate(name, rig, s, style):
     )
     baked = bake(rig, s, style)
     clearance.clear(rig, s, baked)
-    if heavy:
-        # At rest the wrench pouch pulls the right panel down. The collision
-        # capsules alone lift it as far as a running knee, hiding the pouch.
+    if heavy or name == "kira":
+        # Keep the short jackets close to the hips at rest. The running
+        # knee clearance otherwise lifts the hem and twists the hip pouch.
         for clip in ("idle", "idle_look"):
             for bone, track in baked[clip]["rot"].items():
                 if bone.startswith("coat_"):
                     baked[clip]["rot"][bone] = xf.blend(
                         np.broadcast_to(np.eye(3), track.shape), track, np.full(len(track), 0.135)
                     )
+    if heavy:
         for c in baked.values():
             r = c["rot"]["scarf_1"]
             c["rot"]["scarf_1"] = xf.blend(np.broadcast_to(np.eye(3), r.shape), r, np.full(len(r), 0.46))
