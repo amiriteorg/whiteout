@@ -20,6 +20,12 @@ func _run() -> void:
 	room.add_child(body)
 	await physics_frame
 	var failures := 0
+	if not _free(body, Vector3(31.7414, 9.0753, 100.688095), 0):
+		failures += 1
+		print(" FAIL  trapped under a stone outside the refuge")
+	if not _free(body, Vector3(32.0044, 8.9506, 100.1799), 0):
+		failures += 1
+		print(" FAIL  trapped at the lower end of the refuge stone")
 	# Where a bot stood for eight minutes with every direction refused: touching the ice and the side of a floe at once.
 	if not _free(body, Vector3(68.3529, 0.0009, 9.5566), 0):
 		failures += 1
