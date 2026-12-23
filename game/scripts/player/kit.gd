@@ -35,12 +35,12 @@ const PEOPLE: Array[Dictionary] = [
 const CARRIED := 3
 const RELICS := {
 	"owl_feather": {"name": "Owl Feather", "text": "You sink more slowly when you glide.", "charm": 1},
-	"ember_heart": {"name": "Ember Heart", "text": "While your lantern burns, wounds close sooner and faster.", "charm": 2},
-	"rime_ring": {"name": "Rime Ring", "text": "Your cold lasts half as long again.", "charm": 4},
-	"wolf_tooth": {"name": "Wolf Tooth", "text": "You hit harder when they have lost their footing.", "charm": 8},
+	"ember_heart": {"name": "Ember Heart", "text": "While your lantern burns, you heal sooner and faster.", "charm": 2},
+	"rime_ring": {"name": "Rime Ring", "text": "Your frost lasts one and a half times as long.", "charm": 4},
+	"wolf_tooth": {"name": "Wolf Tooth", "text": "You hit harder when an enemy is off balance.", "charm": 8},
 	"moth_lantern": {"name": "Moth Lantern", "text": "Echo Sight reaches much further and shows you chests.", "charm": 16},
-	"railway_spike": {"name": "Railway Spike", "text": "Your first blow after a dash lands much harder.", "charm": 32},
-	"stone_eye": {"name": "Stone Eye", "text": "They stay still for a moment after you look away.", "charm": 64},
+	"railway_spike": {"name": "Railway Spike", "text": "Your first hit after a dash does much more damage.", "charm": 32},
+	"stone_eye": {"name": "Stone Eye", "text": "The Still Ones stay still for a moment after you look away.", "charm": 64},
 	"compass": {"name": "Old Compass", "text": "The needle doesn't point north. It points at the nearest chest.", "charm": 128},
 }
 

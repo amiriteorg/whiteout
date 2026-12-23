@@ -3,9 +3,9 @@ extends Node3D
 ## The chests as they are seen: the box in the snow, what is being done to it, the lid that gives way. What is in them only the host knows.
 
 ## What stands there when somebody comes near: how it is shut, and a word about what might open it.
-const HOW := ["Frozen shut: warm it, or force it", "Locked: break it, or force it", "Runes on the lid: look deeper, or force it", "It hums: touch it together, or cool it"]
-const KNOWS := ["Frozen shut: your hands know cold", "Locked: your fingers know how", "Runes on the lid: you can read them", "It hums: it trusts you"]
-const DOING := ["", "Gently", "Forcing it. Everybody hears that", "It waits for another hand", "The ice is letting go", "It is giving way"]
+const HOW := ["Frozen shut: warm it, or force it", "Locked: break it, or force it", "Runes on the lid: use Echo Sight, or force it", "It hums: open it together, or cool it"]
+const KNOWS := ["Frozen shut: you can thaw it quietly", "Locked: you can pick the lock", "Runes on the lid: you can read them", "It hums: it trusts you"]
+const DOING := ["", "Opening it quietly", "Forcing it. Everyone can hear that", "It takes two to open", "The ice is melting", "It is giving way"]
 const SEALS := ["Ice", "Lock", "Runes", "Hum"]  # what lies on the lid while it is shut, by how it is shut
 const SHOWN := 3.0  # seconds the marks of a blow stay up
 

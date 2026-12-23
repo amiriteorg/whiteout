@@ -3,7 +3,7 @@ extends Node3D
 ## What hunts the party, as it is seen: the figure far off, the lantern that isn't there, the ring of ice and the stones round it.
 ## The host decides all of it and tells each player only what they are meant to see.
 
-const CALLS := ["Over here.", "Come and look at this.", "I've found something. Come alone.", "Wait for me."]
+const CALLS := ["Over here!", "Hey, come and look at this!", "I found something! Come here a second.", "Wait for me!"]
 const PALE := Color(0.62, 0.95, 0.92)
 const RIGHT := Color(1.0, 0.72, 0.36)
 

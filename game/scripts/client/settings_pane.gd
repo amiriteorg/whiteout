@@ -74,7 +74,7 @@ func _ready() -> void:
 	nav.add_child(gap)
 	if playing:
 		nav.add_child(Look.rule())
-		var out := _tab("Leave session", &"leave", func() -> void: leave.emit())
+		var out := _tab("Leave game", &"leave", func() -> void: leave.emit())
 		out.modulate = Color("ff9a8d")
 		nav.add_child(out)
 
@@ -161,7 +161,7 @@ func show_page(which: String) -> void:
 			tips.toggled.connect(func(on: bool) -> void: Hud.remember("enabled", on))
 			_row(list, "First steps", &"book").add_child(tips)
 			_switch(list, "Invert vertical look", &"swap", "invert_y")
-			_switch(list, "Aim help for thumbs and sticks", &"fire", "aim_help")
+			_switch(list, "Aim assist for touch and controller", &"fire", "aim_help")
 			if touch:
 				_switch(list, "Left-handed layout", &"hand", "left_handed")
 			if phone and not OS.has_feature("web"):  # nothing else shakes
@@ -301,15 +301,15 @@ func _help(list: Control) -> void:
 		var r := _row(list, "Room code", &"house")
 		r.add_child(Look.label(Look.room_code(room), Look.sans_bold, 30, Look.AMBER))
 		if hosting:
-			_say(list, "Friends on the same Wi-Fi join with this code. Keep this device awake: the valley lives on it.")
-	var lines := [["Move, look", "WASD, mouse"], ["Fire, aim or guard", "Left, right button"], ["Strike out of the guard", "Fire while guarding"], ["Dive with a blade", "Fire high in the air"], ["Jump, again in the air, then wings", "Space"], ["Fly", "F"], ["Dash, hold on to wind-run", "Q"],
+			_say(list, "Friends on the same Wi-Fi join with this code. Keep this device awake: the game runs on it.")
+	var lines := [["Move, look", "WASD, mouse"], ["Fire, aim or guard", "Left, right button"], ["Counterattack", "Fire while guarding"], ["Dive with a blade", "Fire high in the air"], ["Jump, again in the air, then fly", "Space"], ["Fly", "F"], ["Dash, hold to wind-run", "Q"],
 		["Slide, get off", "C"], ["Sprint", "Shift"], ["Your two spells", "1, 2"], ["Lantern", "L"], ["Swap weapon, reload", "X, R"], ["Echo Sight", "V"], ["Examine, talk, ride, open", "E"],
 		["Evidence", "Tab"], ["Map", "M"], ["Point at something, hold to choose", "G"], ["Write to the others", "Enter"], ["Swap shoulder", "T"], ["Lie down, make a snow angel", "B"]]
 	if touch:
-		lines = [["Move", "Push the stick far to sprint"], ["Look", "Drag opposite the stick"], ["Fly", "Hold jump, then tap to flap"], ["Dash", "Hold on to wind-run"], ["Fire and track", "Hold fire and drag"], ["Strike out of the guard", "Fire while guarding"], ["Dive with a blade", "Fire high in the air"],
+		lines = [["Move", "Push the stick far to sprint"], ["Look", "Swipe on the other side"], ["Fly", "Hold jump, then tap to flap"], ["Dash", "Hold to wind-run"], ["Fire and aim", "Hold fire and drag"], ["Counterattack", "Fire while guarding"], ["Dive with a blade", "Fire high in the air"],
 			["Echo Sight", "Tap the eye"], ["Point, lantern, snow angel", "Hold the eye"], ["Get off a mount", "The slide button"], ["Map, evidence, chat", "Top left" if Prefs.on("left_handed") else "Top right"]]
 	if not Input.get_connected_joypads().is_empty():
-		lines = [["Move", "Left stick, all the way to sprint"], ["Jump, fly", "%s, hold it in the air", "A"], ["Beat the wings, fold them", "%s, hold it", "A"], ["Dash, get off a mount", "%s", "B"], ["Slide", "Press the left stick"],
+		lines = [["Move", "Left stick, all the way to sprint"], ["Jump, fly", "%s, hold it in the air", "A"], ["Flap, fold your wings", "%s, hold it", "A"], ["Dash, get off a mount", "%s", "B"], ["Slide", "Press the left stick"],
 			["Fire, aim or guard", "%s, %s", "RT", "LT"], ["Your two spells", "%s, %s", "LB", "RB"], ["Examine, talk, ride, or reload", "%s", "X"], ["Swap weapon", "%s", "Y"],
 			["Echo Sight", "D-pad up"], ["Lantern, snow angel", "D-pad down, hold it"], ["Danger, gather here", "D-pad left, right"], ["Point at something", "Press the right stick"], ["Map, evidence", "View button"]]
 		for l: Array in lines:

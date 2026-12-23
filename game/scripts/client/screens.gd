@@ -12,13 +12,13 @@ signal leave
 signal setting(key: String)
 
 const ABOUT := {
-	"Kira": "Scout. Runs lightest, jumps three times, shoots a short bow.", "Eli": "Cartographer. Long breath, a frost staff, eyes that see through walls.",
-	"Boden": "Mechanic. Hard to move. Axe, shield and a crossbow.", "Silva": "Guide. Glides far, tames what's wild, carries the long rifle.",
-	"Freya": "Keeper. Mends everyone by the fire, and rings a bell that stops them cold.",
+	"Kira": "Scout. Runs fastest, jumps three times, shoots a short bow.", "Eli": "Cartographer. Has the most stamina, a frost staff and eyes that see through walls.",
+	"Boden": "Mechanic. Can't be pushed back. Carries an axe, a shield and a crossbow.", "Silva": "Guide. Glides farthest, tames wild animals, carries the long rifle.",
+	"Freya": "Keeper. Heals everyone by the fire, and rings a bell that stops enemies.",
 }
-const CATEGORY := {"orm": "A page of Orm’s", "signal": "Signals", "keepsake": "A personal note",
+const CATEGORY := {"orm": "A page from Orm’s book", "signal": "Signals", "keepsake": "A personal note",
 	"identity": "Who he was meeting", "motive": "Why", "contradiction": "A story that doesn't fit", "corroboration": "Proof",
-	"cleared": "Explains someone's night", "trace": "On the ice", "memory": "In Aksel’s own words"}
+	"cleared": "Clears a suspect", "trace": "On the ice", "memory": "In Aksel’s own words"}
 const READING := ["read", "notebook", "console", "lock", "board", "menu", "map", "history"]  # a tap outside closes these
 const PUT_AWAY := ["read", "notebook", "console", "lock", "board", "map", "history", "dialogue", "find"]  # by somebody who falls
 
@@ -109,7 +109,7 @@ func gone(wait: Callable) -> void:
 	var sheet := Look.sheet()
 	var col := Look.column(14)
 	sheet.add_child(col)
-	col.add_child(Look.heading("The host doesn't answer", 25))
+	col.add_child(Look.heading("The host isn't answering", 25))
 	col.add_child(Look.paragraph("They may have closed the game or gone out of reach. This device is still trying, and your place is kept for a minute and a half.", Look.sans, 18, Look.IVORY, 520))
 	var buttons := Look.row()
 	buttons.add_child(Look.button("Keep waiting", func() -> void:
@@ -689,7 +689,7 @@ func _fill_cards() -> void:
 				if e is InputEventMouseButton and e.pressed:
 					_next_look())
 			card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			card.tooltip_text = "Tap to be someone else" if touch else "Click to be someone else"
+			card.tooltip_text = "Tap to change character" if touch else "Click to change character"
 			var turn := Look.icon(&"swap", 16, Look.AMBER)
 			turn.size_flags_vertical = SIZE_SHRINK_BEGIN
 			name_line.add_child(turn)
@@ -789,7 +789,7 @@ func find(d: Dictionary, chosen := "") -> void:
 	var col := Look.column(16)
 	sheet.add_child(col)
 	var swap := chosen != ""
-	col.add_child(Look.heading("You carry three. Which one stays here?" if swap else ("Take one" if d.offer.size() > 1 else "In the chest"), 25))
+	col.add_child(Look.heading("You can only carry three. Which one do you leave?" if swap else ("Take one" if d.offer.size() > 1 else "In the chest"), 25))
 	var row := Look.row(14)
 	col.add_child(row)
 	for id: String in (d.have if swap else d.offer):
@@ -1178,7 +1178,7 @@ func console(which: String, value: int) -> void:
 		b.custom_minimum_size = Vector2(maxf(56, Look.finger), 60)
 		dial.add_child(b)
 	col.add_child(dial)
-	col.add_child(Look.paragraph("Both consoles have to be right at the same time. The numbers are somewhere in the valley, and what you have found is in the book.", Look.sans, 17, Look.IVORY, 540))
+	col.add_child(Look.paragraph("Both consoles have to be set right at the same time. The numbers are somewhere in the valley. What you have found is in the book.", Look.sans, 17, Look.IVORY, 540))
 	_centre(sheet)
 	(dial.get_child(value - 1) as Button).grab_focus()
 
@@ -1290,7 +1290,7 @@ func board(b: Dictionary) -> void:
 	var foot := Look.row()
 	var missing := Look.label("", Look.sans, 16, Color("ffc3b3"))
 	missing.size_flags_vertical = SIZE_SHRINK_CENTER
-	foot.add_child(Look.button("Put a name to it" if _alone else "Put it to the others", func() -> void:
+	foot.add_child(Look.button("Make your accusation" if _alone else "Put it to the others", func() -> void:
 		if _choice.suspect == "" or _choice.motive == "" or _choice.evidence.is_empty():
 			missing.text = "Choose who, why, and at least one piece of evidence."
 			return
@@ -1353,7 +1353,7 @@ func vote(v: Dictionary, mine: bool, by: String) -> void:
 	col.add_child(Look.paragraph(v.motive, Look.sans, 18, Look.IVORY, 540))
 	var names: Array = v.evidence.map(func(id: String) -> String: return facts[id].title if facts.has(id) else "?")
 	col.add_child(Look.paragraph(tr("Evidence: ") + ", ".join(names), Look.sans, 16, Color(Look.IVORY, 0.9), 540))
-	col.add_child(Look.paragraph("After a minute and a half, those who have answered decide.", Look.sans, 15, Color(Look.IVORY, 0.75), 540))
+	col.add_child(Look.paragraph("Voting ends after a minute and a half. Only the votes cast count.", Look.sans, 15, Color(Look.IVORY, 0.75), 540))
 	var buttons := Look.row()
 	buttons.add_child(Look.button("Agree", func() -> void:
 		_answered = which
@@ -1439,10 +1439,10 @@ func ending(e: Dictionary, mine: int) -> void:
 	if e.has("after"):
 		left.add_child(Look.paragraph(e.after, Look.sans, 17, Color(Look.IVORY, 0.92), 490))
 	var lost: bool = e.outcome == "lost"
-	left.add_child(Look.label("What put the seven out" if lost else ("What happened" if e.get("solved", true) else "What you missed"), Look.serif, 25, Look.AMBER))
+	left.add_child(Look.label("How the flames went out" if lost else ("What happened" if e.get("solved", true) else "What you missed"), Look.serif, 25, Look.AMBER))
 	if e.has("accused"):
 		var named: Array = e.accused.map(func(who: String) -> String: return who.get_slice(",", 0))
-		left.add_child(Look.paragraph(tr("You put it on %s, and it didn't hold.") % (named[0] if named.size() == 1 else tr("%s and %s") % [", ".join(named.slice(0, -1)), named.back()]), Look.sans_bold, 16, Look.IVORY, 490))
+		left.add_child(Look.paragraph(tr("You accused %s, but it didn't hold up.") % (named[0] if named.size() == 1 else tr("%s and %s") % [", ".join(named.slice(0, -1)), named.back()]), Look.sans_bold, 16, Look.IVORY, 490))
 	var account := night(e.get("night", []))
 	if account != "":
 		left.add_child(Look.paragraph(account, Look.sans_bold, 16, Look.IVORY, 490))
@@ -1455,7 +1455,7 @@ func ending(e: Dictionary, mine: int) -> void:
 			cost[said] = cost.get(said, 0) + 1
 		for said: String in cost:
 			left.add_child(Look.paragraph(said + (" × %d" % cost[said] if cost[said] > 1 else ""), Look.sans, 15, Color(Look.IVORY, 0.92), 490))
-		left.add_child(Look.paragraph("Help up whoever falls, and leave nobody in the ice. A sealed chest, or a friend freed by the signs, lights a flame again.", Look.sans, 15, Color(Look.IVORY, 0.75), 490))
+		left.add_child(Look.paragraph("Help up anyone who falls, and leave nobody in the ice. Open a sealed chest or free a friend with the signs to light a flame again.", Look.sans, 15, Color(Look.IVORY, 0.75), 490))
 	var right := Look.column(12)
 	right.custom_minimum_size.x = 390
 	across.add_child(right)

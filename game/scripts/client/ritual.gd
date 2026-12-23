@@ -90,9 +90,9 @@ func body() -> Titan:
 func line() -> String:
 	match state:
 		UP:
-			return tr("Three stones have to hold it, one after another. It goes to whatever is loudest. Held by %d of 3") % held()
+			return tr("Strike the three stones, one after another, to bind it. It goes to the loudest sound. %d of 3 hold it") % held()
 		KNEELING:
-			return tr("It kneels, for %d seconds. All stand still beside it, or one keeps a hand on its stone, or you break it") % ceili(left)
+			return tr("It kneels for %d seconds. Stand still beside it together, let one of you take its place, or break it") % ceili(left)
 	return ""
 
 
@@ -124,7 +124,7 @@ func heard(e: Array, me: int, called: Callable) -> String:
 			stones[i].taken = 0.0
 			fx.ring(stones[i].pos, 9.0, Color(COLD, 0.7), 1.2)
 			sound.play("bell", top(i), 8.0, 0.62)
-			return tr("Stay beside it, and be quiet") if int(e[3]) == me else ""
+			return tr("Stay by the stone, and be quiet") if int(e[3]) == me else ""
 		"wake":
 			state = UP
 			var it := body()
@@ -132,7 +132,7 @@ func heard(e: Array, me: int, called: Callable) -> String:
 				sound.play("ice_creak", it.position + Vector3.UP * 3.0, 16.0, 0.42)
 				sound.play("wake", it.position + Vector3.UP * 3.0, 14.0, 0.5)
 				fx.puff(it.position + Vector3.UP * 2.0, 60, 4.0, 0.5, Color(0.92, 0.96, 1.0), 0.5, 0.4, 2.0)
-			return tr("The First has heard that")
+			return tr("The First heard that")
 		"hold":
 			turn = int(e[2])
 			stones[turn].struck = true
@@ -149,7 +149,7 @@ func heard(e: Array, me: int, called: Callable) -> String:
 			stones[i].struck = false
 			stones[i].taken = 0.0
 			sound.play("snap", top(i), 8.0, 0.7)
-			return tr("It has pulled a thread out") if was else ""
+			return tr("It has torn a thread loose") if was else ""
 		"kneel":
 			state = KNEELING
 			left = float(e[2])
@@ -169,10 +169,10 @@ func heard(e: Array, me: int, called: Callable) -> String:
 			holder = int(e[2])
 			hand = e[3]
 			if holder >= 0 and before != holder:
-				return tr("You have a hand on its stone. Let go, or stay for good") if holder == me else tr("%s has a hand on its stone") % called.call(holder)
+				return tr("You're taking its place. Let go now, or stay forever") if holder == me else tr("%s is taking its place") % called.call(holder)
 		"quiet":
 			reset({})
-			return tr("It has gone back to listening")
+			return tr("It is listening again")
 		"end":
 			state = OVER
 			var it := body()

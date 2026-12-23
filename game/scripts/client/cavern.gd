@@ -302,7 +302,7 @@ func action_for(key: String) -> String:
 
 
 func prompt_for(key: String) -> String:
-	return {"way_down": "Go down into the dark", "way_up": "Climb back up", "hollow": "See what it kept"}.get(key, "Light the bowl")
+	return {"way_down": "Go down into the dark", "way_up": "Climb back up", "hollow": "See what it was guarding"}.get(key, "Light the bowl")
 
 
 func update(delta: float, eye: Vector3) -> void:

@@ -176,7 +176,7 @@ func tip() -> String:
 		return pressing("Press %s to help, then stay close", "X") if pad else "Tap Help, then stay close" if touch else "Press E to help, then stay close"
 	var blade: bool = weapon.kind().how == "melee"
 	if blade and weapon.blocking() and not _guide.has_section_key("tips", "counter"):
-		return pressing("Press %s to strike out of the guard", "RT") if pad else "Tap fire to strike out of the guard" if touch else "Click to strike out of the guard"
+		return pressing("Press %s to counterattack", "RT") if pad else "Tap fire to counterattack" if touch else "Click to counterattack"
 	if in_danger or aiming:
 		return ""
 	if prompt != "" and not _guide.has_section_key("tips", "interact"):
@@ -895,14 +895,14 @@ func _down(middle: Vector2) -> void:
 	for m in mates:
 		if not m.down and (near.is_empty() or eye.distance_to(m.at) < eye.distance_to(near.at)):
 			near = m
-	var words := tr("In %d the cold takes you, and a flame goes out.") % ceili(downed_for)
+	var words := tr("The cold takes you in %d s, and a flame goes out.") % ceili(downed_for)
 	if not near.is_empty():
-		words = tr("%s is %d m away. Without help the cold takes you in %d, and a flame goes out.") % [near.name, int(eye.distance_to(near.at)), ceili(downed_for)]
+		words = tr("%s is %d m away. Without help the cold takes you in %d s, and a flame goes out.") % [near.name, int(eye.distance_to(near.at)), ceili(downed_for)]
 	if helper != "":
 		words = tr("%s is helping you up") % helper
 	_centred(middle + Vector2(0, -12), words, Look.sans, 17, Look.IVORY)
 	if not near.is_empty():
-		_centred(middle + Vector2(0, 16), (tr("Watching %s. ") % watching if watching != "" else "") + (tr("Tap to look at someone else" if touch else "Fire to look at someone else") if watchable > 1 else ""), Look.sans, 14, Color(Look.IVORY, 0.85))
+		_centred(middle + Vector2(0, 16), (tr("Watching %s. ") % watching if watching != "" else "") + (tr("Tap to watch someone else" if touch else "Fire to watch someone else") if watchable > 1 else ""), Look.sans, 14, Color(Look.IVORY, 0.85))
 
 
 ## All seven in a row, the burning ones first. One that has just changed swells and settles.

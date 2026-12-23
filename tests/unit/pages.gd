@@ -238,7 +238,7 @@ func _run() -> void:
 	root.add_child(hud)
 	await process_frame
 	hud.arrive("Observatory")
-	hud.prompt = "Thread the seal"
+	hud.prompt = "Break the seal"
 	hud.prompt_at = Vector3(0, 9, -20)
 	for i in 80:
 		await process_frame

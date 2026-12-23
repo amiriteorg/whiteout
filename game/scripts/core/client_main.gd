@@ -308,7 +308,7 @@ func _start_host(who: String, look: int, bind: String) -> void:
 	add_child(_host)
 	if _host.failed:
 		_stop_host()
-		_title("Couldn't open a room on this device. Is another game already hosting?")
+		_title("Couldn't open a room on this device. Is another game already running?")
 		return
 	hosting = bind == "*"
 	_join(who, look, _host.code, "ws://127.0.0.1:%d" % port)
@@ -598,7 +598,7 @@ func _on_flame(now: int, why: String, who: int) -> void:
 		"ice":
 			words = tr("You were left in the ice. A flame goes out") if mine else tr("%s was left in the ice. A flame goes out") % _name_of(who)
 		"chest":
-			words = tr("A chest stands open. A flame is lit again")
+			words = tr("A chest is open. A flame is lit again")
 		"signs":
 			words = tr("The signs are read. A flame is lit again")
 	hud.flame(now, "%s\n%s" % [words, tr("%d of 7 lives left") % now])
@@ -818,7 +818,7 @@ func _on_event(e: Array) -> void:
 			if int(e[1]) != me:
 				hud.toast(tr("%s is here") % e[2])
 		"leave":
-			hud.toast(tr("%s has left") % _name_of(int(e[1])) if e.size() > 2 and int(e[2]) == 1 else tr("%s lost the way. Holding their place.") % _name_of(int(e[1])))
+			hud.toast(tr("%s has left") % _name_of(int(e[1])) if e.size() > 2 and int(e[2]) == 1 else tr("%s lost connection. Keeping their place.") % _name_of(int(e[1])))
 		"gone":
 			var id := int(e[1])
 			if avatars.has(id):
@@ -959,7 +959,7 @@ func _on_event(e: Array) -> void:
 			var hand := _where(int(e[1]))
 			fx.puff(hand + Vector3.UP, 26, 2.0, 0.3, Color(0.30, 0.30, 0.42), 0.6, 1.2, 1.5)
 			sound.play("veil", hand, 4.0, 0.6)
-			hud.toast(tr("It has taken your light") if int(e[1]) == me else tr("%s has lost their light") % _name_of(int(e[1])))
+			hud.toast(tr("It has put out your light") if int(e[1]) == me else tr("%s's light has gone out") % _name_of(int(e[1])))
 			if int(e[1]) == me:
 				rig.kick(0.7)
 				_buzz(140)
@@ -1027,7 +1027,7 @@ func _on_event(e: Array) -> void:
 				hud.pings.append({"who": int(e[1]), "at": _where(int(e[1])), "kind": &"danger", "name": _name_of(int(e[1])), "left": 9.0})
 		"stirs":
 			if stalker.stirs(Vector3(e[1], e[2], e[3]), player.view_position):
-				hud.toast("Something blind is near. Stand still. It goes by sound", 7.0)
+				hud.toast("Something blind is near. Stand still. It hunts by sound", 7.0)
 				_buzz(40)
 		"hears":
 			var where := Vector3(e[1], e[2], e[3])
@@ -1053,14 +1053,14 @@ func _on_event(e: Array) -> void:
 				rig.snap()
 				veil.color = Color(Look.INK, 1.0)
 				create_tween().tween_property(veil, "color:a", 0.0, 1.4)
-				hud.toast(tr("You are shut in. Read the signs to the others"), 9.0)
+				hud.toast(tr("You're trapped. Read the signs to the others"), 9.0)
 			else:
-				hud.toast(tr("%s is gone. A ring of ice has closed somewhere") % _name_of(int(e[1])), 8.0)
+				hud.toast(tr("%s is trapped in a ring of ice. Find it") % _name_of(int(e[1])), 8.0)
 				_buzz(60)
 		"sign":
 			stalker.sign(int(e[1]), int(e[2]), int(e[3]) == 1)
 			if int(e[3]) == 0:
-				hud.toast(tr("The wrong stone. It begins again"), 4.0)
+				hud.toast(tr("Wrong stone. Start again"), 4.0)
 		"cracks":
 			stalker.cracks(e[1])
 		"freed":
@@ -1083,7 +1083,7 @@ func _on_event(e: Array) -> void:
 				hud.toast("%s. %s" % [found, tr(Kit.RELICS[e[2]].text)], 6.0)
 				sound.ui("seal", -8.0, 1.3)
 			else:
-				hud.toast(tr("%s carries the %s now") % [_name_of(int(e[1])), found])
+				hud.toast(tr("%s now has the %s") % [_name_of(int(e[1])), found])
 		"bloom":
 			magic.bloom(int(e[2]), Vector3(e[3], e[4], e[5]), e[6], true)
 		"bloom_end":
@@ -1123,11 +1123,11 @@ func _on_event(e: Array) -> void:
 		"hollow":
 			cavern.hollow()
 			if cavern.here:
-				hud.toast("The door is opening. It sleeps on")
+				hud.toast("The door is opening. It's still asleep")
 				rig.kick(0.25)
 		"hushed":
 			if int(e[1]) == me:
-				hud.toast("The Still Ones will notice you later from now on", 7.0)
+				hud.toast("From now on, the Still Ones take longer to notice you", 7.0)
 		"ride":
 			var a: Variant = creatures.animals.get(int(e[2]))
 			if a != null:
@@ -1139,7 +1139,7 @@ func _on_event(e: Array) -> void:
 					if input.pad_mode:
 						hud.toast(tr("%s to take off, %s to get off") % [PadNames.word("A"), PadNames.word("B")] if a.kind == "owl" else tr("%s to get off") % PadNames.word("B"))
 					else:
-						hud.toast(("Space to take off, C to get off" if a.kind == "owl" else "C to get off") if not input.touch_mode else ("Jump to take off" if a.kind == "owl" else "Slide button to get off"))
+						hud.toast(("Space to take off, C to get off" if a.kind == "owl" else "C to get off") if not input.touch_mode else ("Jump to take off" if a.kind == "owl" else "Press Slide to get off"))
 		"unride":
 			creatures.release(int(e[1]))
 		"echo":
@@ -1280,7 +1280,7 @@ func _on_fact(m: Dictionary) -> void:
 		hud.toast(tr("%s showed you: %s") % [_name_of(int(m.finder)), m.title])
 		sound.ui("clue", -8.0)
 	elif known and m.shared:
-		hud.toast(tr("Everyone knows about: %s") % m.title)
+		hud.toast(tr("Shared with everyone: %s") % m.title)
 
 
 func _on_vote(m: Dictionary) -> void:
@@ -1297,7 +1297,7 @@ func _on_vote(m: Dictionary) -> void:
 			hud.toast("The party isn't convinced")
 		"wrong":
 			_release_for_ui()
-			screens.read("It doesn't hold", m.text + ("\n\n" + tr("You can try once more.") if m.left == 1 else ""))
+			screens.read("That doesn't hold up", m.text + ("\n\n" + tr("You can try once more.") if m.left == 1 else ""))
 		_:
 			_release_for_ui()
 			screens.read(m.title, m.text)
@@ -1308,12 +1308,12 @@ var _asked := ["", ""]  # the last thing tried: on what, and what
 
 
 func _on_refused(code: String) -> void:
-	var text: String = {"locked": "It's dead without the relay running", "range": "Too far away", "too_early": "Not yet", "cooldown": "Your eyes need a moment", "resting": "It is still ringing. Try another", "taken": "Somebody else has a hand on it",
-		"not_yours": "You don't have that", "wary": "It doesn't trust you yet. Come slowly", "mounted": "Get off first", "lamp": "Light your lantern first"}.get(code, "")
+	var text: String = {"locked": "It won't work until the relay is running", "range": "Too far away", "too_early": "Not yet", "cooldown": "Wait a moment", "resting": "It is still ringing. Try another", "taken": "Somebody else got there first",
+		"not_yours": "You don't have that", "wary": "It doesn't trust you yet. Come closer slowly", "mounted": "Get off first", "lamp": "Light your lantern first"}.get(code, "")
 	if code == "locked" and _asked[0] in Grotto.spots(world):
 		text = "It won't open"
 	elif code == "taken" and _asked[1] == "propose":
-		text = "Somebody has already put a name to it"
+		text = "There is already an accusation to vote on"
 	if text != "":
 		hud.toast(text, 2.0)
 
@@ -1405,7 +1405,7 @@ func _on_hostile_state(_id: int, kind: String, state: int, at: Vector3) -> void:
 			sound.play("gasp", at, 10.0, 0.45)
 			if near < 40.0 and not _drifter_met:
 				_drifter_met = true
-				hud.toast("Something wants the light you carry. Put it out, or shoot", 6.0)
+				hud.toast("Something is after your light. Put it out, or shoot", 6.0)
 		elif state == Hostile.State.CROUCH:
 			sound.play("howl", at, 12.0, 1.7)
 		elif state == Hostile.State.LEAP:
@@ -1755,18 +1755,18 @@ func _bleed(id: int, on: bool, by: int) -> void:
 		_bleeds[id] = true
 		if id == me:
 			hud.bound = 0
-			hud.toast(tr("You are bleeding, and they follow it. Stand still to bind it"), 7.0)
+			hud.toast(tr("You're bleeding, and they can follow the trail. Stand still to bandage it"), 7.0)
 			sound.play("hurt", player.motor.pos, 0.0, 0.7)
 			_buzz(90)
 		else:
-			hud.toast(tr("%s is bleeding. Stand beside them") % _name_of(id), 5.0)
+			hud.toast(tr("%s is bleeding. Stand beside them to help") % _name_of(id), 5.0)
 	elif _bleeds.erase(id):
 		if id == me:
 			hud.bound = -1
 			if by > -2:
-				hud.toast(tr("%s has bound your wound") % _name_of(by) if by >= 0 else tr("The wound is bound"))
+				hud.toast(tr("%s bandaged your wound") % _name_of(by) if by >= 0 else tr("Your wound is bandaged"))
 		elif by == me:
-			hud.toast(tr("You have bound the wound"))
+			hud.toast(tr("You bandaged the wound"))
 
 
 func _bind_sound(id: int) -> void:
@@ -2170,7 +2170,7 @@ func _update_hud() -> void:
 		var who := near.trim_prefix("npc_")
 		hud.prompt_at = suspects[who].position + Vector3.UP * 1.45 if near.begins_with("npc_") and suspects.has(who) else _spot(near) + Vector3.UP * 0.6
 	elif _seal_near != "":
-		hud.prompt = "Let go of the seal" if magic.threading(me) != "" else "Thread the seal"
+		hud.prompt = "Let go of the seal" if magic.threading(me) != "" else "Break the seal"
 		hud.prompt_at = world.seals[_seal_near].pos + Vector3.UP * 1.8
 	elif not _steed_near.is_empty():
 		hud.prompt = "Climb on the owl" if _steed_near.kind == "owl" else ("Ride the elk" if _steed_near.state == Animal.State.BOW else "")
