@@ -9,7 +9,8 @@ One to five players, two stories in the same valley. No spoilers here.
 1. Everybody on the **same Wi-Fi**. On iPhone and iPad, say yes when the game asks for Local Network access.
 2. One person opens the app, writes a name, picks a hero and taps **Host for friends**. A room code appears at the top.
    The host's device runs the game: keep it awake and plugged in. A Mac is the best host.
-3. The others open the app, write a name, type the code and tap **Join**. They can also come in later.
+   Everybody needs the same version. If the game says "different versions", update both.
+3. The others open the app, write a name (or go by their hero's), type the code and tap **Join**. They can also come in later.
 4. The host picks the story. Everybody taps **Ready**, then the host taps **Set out**. A tap skips the opening for you alone.
 
 ### Friends without the app
@@ -24,6 +25,7 @@ Ctrl-C in Terminal stops sharing and leaves the Mac game running.
 For a party entirely in browsers, `tools/play_together.sh --room` starts both the room and sharing. Ctrl-C then stops both.
 
 After setting out, the game holds a disconnected player's seat for 90 seconds. Return in the same tab to reconnect.
+In the lobby, a phone that falls asleep gets its place and hero back for a minute.
 
 ## Heroes
 | | Good at | Carries | Magic |
@@ -54,7 +56,7 @@ After setting out, the game holds a disconnected player's seat for 90 seconds. R
 - **Skim the lake.** Dive to gather speed, then level out just above the ice. When snow sprays from the wings, you lose less height. Pull the stick back or hold S to flare and land.
 - **Use the ice.** You run a quarter faster on it, slide much further and dash further for less breath, but you stop and turn slowly.
 - **Fly in formation.** Stay close behind a friend to keep your speed. The leader can tap Dash or press Q to give everyone in their slipstream a burst of speed. Pull back or turn away to drop out.
-- **Talk to each other.** What you find is yours until you share it, and no single person has the whole answer.
+- **Talk to each other.** What you find is yours until you share it, and no single person has the whole answer. An accusation stays open for a minute and a half; then those who have answered decide.
 - **Look at the ones that stand still.** They move when nobody does.
 - **Don't wander off alone after dark.** If you must, watch what the animals do.
 - If you bleed, stand still and bind it, or let a friend do it faster.

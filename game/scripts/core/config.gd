@@ -51,9 +51,9 @@ const PITCH_MAX := 1.0
 const THREAD_RANGE := 14.0  # metres an Aurora Thread reaches
 
 
-## What two installs have to agree on. The movement code is in both, so anything built from another commit is another game.
+## What two installs have to agree on. The movement code is in both, so anything built from another game folder is another game.
 static func build() -> String:
 	if _build == "":
 		var stamp: Variant = JSON.parse_string(FileAccess.get_file_as_string(STAMP)) if FileAccess.file_exists(STAMP) else null
-		_build = BUILD + ("+" + String(stamp.commit).left(20) if stamp is Dictionary and stamp.get("commit") is String else "")
+		_build = BUILD + ("+" + String(stamp.game).left(20) if stamp is Dictionary and stamp.get("game") is String else "")
 	return _build

@@ -7,10 +7,10 @@ target=${1:?usage: tools/build.sh web|macos|ios}
 game=${GAME:-game}
 out=build/$target; mkdir -p "$out"; touch build/.gdignore
 tools/godot.sh --headless --path "$game" --import >/dev/null 2>&1
-# Two installs play together only if they were built from the same commit: the movement code is in both.
+# Two installs play together only if they were built from the same game folder: the movement code is in both.
 stamp="$game/public_content/build.json"
 trap 'rm -rf "$game/hosting" "$stamp"' EXIT
-printf '{"commit":"%s"}\n' "$(git rev-parse --short=10 HEAD)$(git diff --quiet HEAD -- game server_content || echo -dirty)" > "$stamp"
+printf '{"game":"%s"}\n' "$(git rev-parse --short=10 HEAD:game)$(git diff --quiet HEAD -- game || echo -dirty)" > "$stamp"
 hosting() {
 	mkdir -p "$game/hosting"
 	cp server_content/cases/*.json "$game/hosting/"
@@ -52,3 +52,4 @@ ios)
 	;;
 *) echo "unknown target $target"; exit 2 ;;
 esac
+cp "$stamp" "$out/build.json"
