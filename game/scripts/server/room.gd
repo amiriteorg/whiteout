@@ -33,6 +33,10 @@ const BLOCK_COST := 14.0  # breath
 const RING_SPEED := 9.0
 const RING_REACH := 11.0
 
+const SNAG_REACH := 0.6  # m; somebody who has not left this circle has not got anywhere
+const HUNG_LONG := 60  # ticks
+const STRAINED_LONG := 240
+
 
 class Seat:
 	var id := 0
@@ -81,6 +85,11 @@ class Seat:
 	var lines := Company.BURST
 	var marked_at := -1000
 	var way := Vector3.INF
+	var trail: Array[Vector3] = []  # where they last walked freely, oldest first
+	var snag := Vector3.INF  # where they have been since they last got anywhere
+	var hung := 0  # ticks of falling there without coming down
+	var strained := 0  # ticks of pushing there without moving
+	var tried := 0  # the directions they pushed in, one bit for each eighth of a turn
 	var stats := {"flown": 0.0, "befriended": 0, "downs": 0, "found": 0, "shots": 0, "hits": 0, "falls": 0}
 
 	func alive() -> bool:
@@ -469,6 +478,8 @@ func _step_seat(seat: Seat) -> void:
 		seat.steed.pos = seat.motor.pos
 		seat.steed.yaw = seat.motor.facing
 	# Everything queued runs now; the token bucket is what stops a fast sender from moving faster.
+	var from := seat.motor.pos
+	var wish := Vector2.ZERO
 	while not seat.queue.is_empty() and seat.budget >= 1.0:
 		seat.budget -= 1.0
 		var c: Array = seat.queue.pop_front()
@@ -479,6 +490,7 @@ func _step_seat(seat: Seat) -> void:
 		if seat.buttons & ~seat.pressing & Config.B_LANTERN and tick >= seat.darkened:
 			seat.lamp = 2 if lit(seat) else 1
 		seat.pressing = seat.buttons
+		wish = c[1]
 		var before := seat.motor.pos
 		seat.motor.aid = spells.assist(seat)
 		var step_fx := PlayerMotor.step(seat.body, seat.motor, c[1] if seat.alive() else Vector2.ZERO, seat.yaw, seat.pitch, seat.buttons)
@@ -489,6 +501,7 @@ func _step_seat(seat: Seat) -> void:
 			seat.stats.flown += before.distance_to(seat.motor.pos)
 		if Weapon.step(seat.weapon, seat.buttons, seat.alive() and not seat.motor.sliding):
 			arms.fire(seat)
+	_free(seat, from, wish)
 	if fx != 0:
 		events.append(["fx", seat.id, fx])
 		if fx & (PlayerMotor.FX_DASH | PlayerMotor.FX_LAND_HARD | PlayerMotor.FX_SPELL_A | PlayerMotor.FX_SPELL_B):
@@ -512,6 +525,48 @@ func _step_seat(seat: Seat) -> void:
 		for key: String in world.landmarks:
 			if seat.motor.pos.distance_to(world.landmarks[key]) < 16.0:
 				seat.checkpoint = key
+
+
+## Nobody's evening ends in a crevice. Whoever hangs in one, or has pushed every way without getting
+## anywhere, is put back where they last walked freely. Leaning on a wall is only one way.
+func _free(seat: Seat, from: Vector3, wish: Vector2) -> void:
+	var m := seat.motor
+	if m.pos.distance_to(seat.snag) > SNAG_REACH:
+		seat.snag = m.pos
+		seat.hung = 0
+		seat.strained = 0
+		seat.tried = 0
+		if m.grounded and (seat.trail.is_empty() or seat.trail[-1].distance_to(m.pos) > 2.0):
+			seat.trail.append(m.pos)
+			if seat.trail.size() > 8:
+				seat.trail.pop_front()
+		return
+	if not seat.alive() or not m.pos.is_finite() or caller.holds(seat):
+		return
+	if not m.grounded and not m.flying and m.mount == PlayerMotor.NO_MOUNT and m.vel.y < -5.0:
+		seat.hung += 1
+	if wish.length() > 0.5 and from.distance_to(m.pos) < 0.02:
+		seat.strained += 1
+		seat.tried |= 1 << posmod(roundi((seat.yaw + wish.angle()) / (TAU / 8.0)), 8)
+	var ways := 0
+	for i in 8:
+		ways += seat.tried >> i & 1
+	if seat.hung < HUNG_LONG and (seat.strained < STRAINED_LONG or ways < 5):
+		return
+	var out := Vector3.INF
+	for i in range(seat.trail.size() - 1, -1, -1):
+		var at := seat.trail[i]
+		if at.distance_to(m.pos) > 2.5 and not seat.body.test_move(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.25), Vector3.ZERO, null, 0.001, true):
+			out = at
+			seat.trail.resize(i)  # if it happens again at once, go back further
+			break
+	if out == Vector3.INF:
+		var near := _ground(world.landmarks[seat.checkpoint] + Vector3(seat.id * 1.2 - 1.8, 2.0, 0)) if not seat.below else Grotto.arrival(seat.id)
+		out = near if near != Vector3.INF else world.spawns[seat.id % world.spawns.size()].origin
+	print("freed seat=%d from %s to %s" % [seat.id, m.pos, out])
+	m.pos = out + Vector3.UP * 0.05
+	m.vel = Vector3.ZERO
+	seat.snag = Vector3.INF
 
 
 func _step_revive(seat: Seat) -> void:
@@ -1372,6 +1427,8 @@ func _spawn(seat: Seat) -> void:
 	seat.motor.charms = Kit.charms(seat.relics)
 	seat.motor.air_jumps = Kit.of(seat.look, "air_jumps")
 	seat.line = null
+	seat.trail.clear()
+	seat.snag = Vector3.INF
 	var carried := seat.weapon.ids
 	seat.weapon = Weapon.WeaponState.new()
 	seat.weapon.carry(carried)
