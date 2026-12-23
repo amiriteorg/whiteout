@@ -45,6 +45,13 @@ func _run() -> void:
 	# Thin faces that the owl crossed in a single tick at full speed.
 	_drive(Vector3(44.49168, 30.73252, -156.7811), Vector3(-0.552472, -0.606142, 0.572159), "owl", "ice_arch")
 	_drive(Vector3(-72.28828, 40.91579, -154.8378), Vector3(0.661209, -0.260182, 0.703639), "owl", "relay_mast")
+	# After slowing under an overhang, the owl passed through a cliff face in just seven centimetres.
+	var edge := Vector3(193.8904, 24.997, 45.2636)
+	var glide := PlayerMotor.MotorState.new()
+	glide.pos = edge
+	glide.vel = Vector3(0.018, -0.0658, -0.017) / Config.DT
+	PlayerMotor._move(seat.body, glide, false)
+	_safe(edge, glide.pos, "short step against cliff")
 	var runs := int(args.get("runs", 100))
 	for label: String in TARGETS:
 		var shapes := room.world.root.get_node(label).find_children("*", "CollisionShape3D", true, false)

@@ -843,14 +843,15 @@ static func _guard(body: CharacterBody3D, start: Vector3) -> Vector3:
 	query.shape = _inner
 	var up := Vector3.UP * (Config.CAPSULE_HEIGHT * 0.5)
 	var centre := start + up
+	var face := Vector3.ZERO
 	query.transform.origin = body.global_position.snappedf(0.0001) + up
 	if space.intersect_shape(query, 1).is_empty():
-		# Only the fastest steps could cross a whole wall and come out clear on the other side.
-		if travel.length() < _inner.radius * 2.0:
-			return Vector3.ZERO
-		var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(centre, centre + travel, Config.LAYER_WORLD))
+		# Even a short step can cross a triangle under a cliff overhang.
+		# Here the ray may be the only query that returns a contact normal.
+		var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(centre, query.transform.origin, Config.LAYER_WORLD))
 		if wall.is_empty():
 			return Vector3.ZERO
+		face = wall.normal
 		travel = wall.position - centre
 		query.transform.origin = wall.position
 	var contact := space.get_rest_info(query)
@@ -865,7 +866,7 @@ static func _guard(body: CharacterBody3D, start: Vector3) -> Vector3:
 			var floor_ := above + query.motion * fraction + Vector3.UP * 0.013
 			query.motion = Vector3.ZERO
 			query.transform.origin = floor_.snappedf(0.0001) + up
-			if space.intersect_shape(query, 1).is_empty():
+			if _clear_path(space, centre, query):
 				body.global_position = floor_
 				return contact.normal
 	query.transform.origin = centre
@@ -876,26 +877,33 @@ static func _guard(body: CharacterBody3D, start: Vector3) -> Vector3:
 	for i in 8:
 		var mid := clear.lerp(blocked, 0.5).snappedf(0.0001)
 		query.transform.origin = mid + up
-		if space.intersect_shape(query, 1).is_empty():
+		if _clear_path(space, centre, query):
 			clear = mid
 		else:
 			blocked = mid
 	query.transform.origin = blocked + up
-	var normal: Vector3 = space.get_rest_info(query).get("normal", contact.get("normal", -travel.normalized()))
+	var fallback: Vector3 = contact.get("normal", face if face != Vector3.ZERO else -travel.normalized())
+	var normal: Vector3 = space.get_rest_info(query).get("normal", fallback)
 	if travel.dot(normal) > 0.0:
 		normal = -normal
 	# Keep the rest of the slide, e.g. a Frost Dash along the ice.
 	var slide := clear + (start + travel - clear).slide(normal) + normal * 0.013
 	query.transform.origin = slide.snappedf(0.0001) + up
-	if not space.intersect_shape(query, 1).is_empty():
+	if not _clear_path(space, centre, query):
 		# A second face meets the first. Leave a little room to steer away from the seam.
 		normal = Vector3.UP if body.is_on_floor() and body.is_on_wall() else -travel.normalized()
 		slide = clear + normal * 0.013
 		query.transform.origin = slide.snappedf(0.0001) + up
-		if not space.intersect_shape(query, 1).is_empty():
+		if not _clear_path(space, centre, query):
 			slide = clear
 	body.global_position = slide
 	return normal
+
+
+## Check each proposed slide against the other face of a seam too.
+static func _clear_path(space: PhysicsDirectSpaceState3D, centre: Vector3, query: PhysicsShapeQueryParameters3D) -> bool:
+	return space.intersect_shape(query, 1).is_empty() and space.intersect_ray(
+		PhysicsRayQueryParameters3D.create(centre, query.transform.origin, Config.LAYER_WORLD)).is_empty()
 
 
 ## Steps, sills and planks. The round capsule meets a low edge as a wall, so look for a floor just past it and rise to that.
