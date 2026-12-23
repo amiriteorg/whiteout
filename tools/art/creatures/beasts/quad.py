@@ -372,7 +372,7 @@ def paws(S, form, col, sole, n=4, high=1.8, band=.16, w=1.0, heel=1.25, gap=.16,
         m.n[3:] *= .62, .74, .70
 
 
-def hooves(S, form, col, top, cleft, high=2.0, claws=True, spread=1.0):
+def hooves(S, form, col, top, cleft, high=2.0, claws=True, spread=1.0, block=False):
     """Cloven hooves over the masses called front_paw and hind_paw (drawn in afterwards): a dark wedge, a cleft in front, two dewclaws behind."""
     for e in ("front", "hind"):
         m = next(m for m in form.p if m.name == e + "_paw")
@@ -380,13 +380,13 @@ def hooves(S, form, col, top, cleft, high=2.0, claws=True, spread=1.0):
         t = ry * high
         for k, s in (("l", 1), ("r", -1)):
             b = {"%s_foot_%s" % (e, k): 1.0}
-            R = [[(0, t * h, z0 + a * rz), (rx * q * .72, t * h * .96, z0 + a * rz), (rx * q * spread, 0, z0 + g * rz), (0, 0, z0 + g * rz)] for a, g, h, q in ((.70, 1.0, .34, .72), (.20, .45, .86, 1.0), (-.55, -.75, 1.0, .92))]
+            R = [[(0, t * h, z0 + a * rz), (rx * q * .72, t * h * .96, z0 + a * rz), (rx * q * spread, 0, z0 + g * rz), (0, 0, z0 + g * rz)] for a, g, h, q in (((.66, 1.0, .92, .90), (.10, .20, 1.0, 1.0), (-.80, -.92, .96, .94)) if block else ((.70, 1.0, .34, .72), (.20, .45, .86, 1.0), (-.55, -.75, 1.0, .92)))]
             P = Sculpt()
             loft(P, R, lambda V, N: np.where((N[:, 1] > .45)[:, None], top, col), b, crisp=1.0, rear=True)
             S.add(P, None, Q([s * x0, 0, 0]))
             c = Q([s * x0, 0, z0])
             wd = rx * .09
-            V = Q([[-wd, 0, rz * 1.02], [wd, 0, rz * 1.02], [wd, t * .36, rz * .73], [-wd, t * .36, rz * .73], [0, t * .87, rz * .22]]) + c
+            V = Q([[-wd, 0, rz * 1.02], [wd, 0, rz * 1.02], [wd, t * .36, rz * (.90 if block else .73)], [-wd, t * .36, rz * (.90 if block else .73)], [0, t * .93, rz * .68] if block else [0, t * .87, rz * .22]]) + c
             _face(S, S.add_v(V, b), V, [((0, 1, 2, 3), cleft), ((3, 2, 4), cleft)], Q([0, .6, 1.0]))
             for q in (1, -1) if claws else ():
                 V = Q([[q * rx * .18, t * 1.22, -rz * .50], [q * rx * .70, t * 1.18, -rz * .45], [q * rx * .46, t * .74, -rz * .98], [q * rx * .45, t * .80, -rz * .45]]) + c

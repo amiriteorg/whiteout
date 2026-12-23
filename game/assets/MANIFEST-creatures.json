@@ -389,11 +389,11 @@
   },
   "musk_ox": {
    "ankle": {
-    "front_foot_l": 0.1,
-    "hind_foot_l": 0.1
+    "front_foot_l": 0.1065,
+    "hind_foot_l": 0.1065
    },
    "bones": 28,
-   "bytes": 376160,
+   "bytes": 546460,
    "chains": {
     "tail": [
      "tail_1",
@@ -403,19 +403,19 @@
    },
    "clips": {
     "graze": {
-     "duration": 4.4,
+     "duration": 5.0,
      "loop": true
     },
     "idle": {
-     "duration": 4.8,
+     "duration": 5.4,
      "loop": true
     },
     "look": {
-     "duration": 2.2,
+     "duration": 2.6,
      "loop": false
     },
     "run": {
-     "duration": 0.5,
+     "duration": 0.6,
      "loop": true,
      "speed": 6.0
     },
@@ -424,7 +424,7 @@
      "loop": false
     },
     "walk": {
-     "duration": 1.0,
+     "duration": 1.1333333333333333,
      "loop": true,
      "speed": 1.2
     }
@@ -439,13 +439,13 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "stamp strikes at 0.84 s with the left forefoot, then rakes back",
-   "sha256": "b5f761812539b6ed1ca9bd214e006a5bba7acc079a2b84938b4786bb2e1c72b0",
+   "sha256": "46f950825156b4762a5912f2b16a0ff9bc02c02b8aa152d0b0b99a82f107f102",
    "speeds": {
     "run": 6.0,
     "walk": 1.2
    },
-   "triangles": 1811,
-   "vertices": 5433
+   "triangles": 2316,
+   "vertices": 6948
   },
   "owl": {
    "ankle": 0.15,
