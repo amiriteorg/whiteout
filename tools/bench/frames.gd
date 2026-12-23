@@ -1,6 +1,6 @@
 extends SceneTree
 ## How long the real client takes: frames in the places that cost most, hitches the first time a thing appears, the way in, and memory.
-##   tools/godot.sh --path game --disable-vsync --resolution 1280x720 -s ../tools/bench/frames.gd -- --solo --measure=places|firsts|boot|memory
+##   tools/godot.sh --path game --disable-vsync --resolution 1280x720 -s ../tools/bench/frames.gd -- --solo --measure=places|parts|firsts|levels|boot|memory
 ##     [--only=lodge,birch] [--secs=6] [--level=0] [--shots=DIR] [--minutes=10]
 ## The valley is the same every time (seed 77) and everything goes through the network and the predictor. A window has to be on screen:
 ## macOS stops drawing one that is covered. Numbers come from the machine it runs on and are only good against others from the same one.
@@ -83,6 +83,8 @@ func _run() -> void:
 			await _firsts()
 		"memory":
 			await _memory()
+		"levels":
+			await _levels()
 	quit()
 
 
@@ -593,3 +595,21 @@ func _memory() -> void:
 		if m < int(minutes):
 			await create_timer(60.0).timeout  # of game time
 	Engine.time_scale = 1.0
+
+
+## The worst frame while the picture steps down to the lightest level and back, a step every two seconds.
+func _levels() -> void:
+	_lodge(17.0)
+	await create_timer(2.0).timeout
+	for to: int in [1, 2, 3, 4, 5, 4, 3, 2, 1, 0]:
+		_last = 0
+		_ms = PackedFloat32Array()
+		_taking = true
+		client.quality.set_level(to)
+		await create_timer(2.0).timeout
+		_taking = false
+		var sorted := _ms.duplicate()
+		sorted.sort()
+		print("LEVEL ", JSON.stringify({"to": to, "worst": snappedf(sorted[-1], 0.1), "next": snappedf(sorted[-2], 0.1), "p50": snappedf(sorted[sorted.size() / 2], 0.1), "at_frame": _ms.find(sorted[-1]), "scale": root.scaling_3d_scale}))
+		if o.has("shots"):
+			root.get_texture().get_image().save_png(String(o.shots).path_join("level_%d.png" % to))
