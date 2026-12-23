@@ -1600,7 +1600,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/freya.provenance.json",
-   "sha256": "d5e6f511aa5d7a5202aec9c21536d859aa35fc384c2d8197171b170842844b8a",
+   "sha256": "ede5bf0797d981325e75fa715ece8874e8ee49cab95b7440f043cdc4aa8eefe8",
    "triangles": 15758,
    "vertices": 12611
   },
@@ -4206,7 +4206,7 @@
   },
   "tracker": {
    "bones": 69,
-   "bytes": 3447596,
+   "bytes": 3448060,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -4599,9 +4599,9 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/tracker.provenance.json",
-   "sha256": "4e3afffd299771438771ec93ed8ea717edb8923691acdaba8f005bf4db256972",
+   "sha256": "d442bb82facb6a190e232660d3ebb000d96f0e603ec223c1ebc1ce627ac5afc7",
    "triangles": 15908,
-   "vertices": 13072
+   "vertices": 13070
   },
   "warden": {
    "bones": 46,
