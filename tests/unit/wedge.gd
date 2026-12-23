@@ -24,6 +24,23 @@ func _run() -> void:
 	if not _free(body, Vector3(68.3529, 0.0009, 9.5566), 0):
 		failures += 1
 		print(" FAIL  stuck between the ice and a floe")
+	# Seed 77 at the observatory. A wall and the hillside squeezed Eli from both sides.
+	var seat: Room.Seat = room.join("Eli", "", 1).seat
+	var trapped := Vector3(62.3206, 44.5079, -151.9088)
+	if not _free(body, trapped, seat.look):
+		failures += 1
+		print(" FAIL  no escape in any direction by the observatory")
+	if not _free(body, Vector3(62.2955, 44.4724, -151.9138), seat.look):
+		failures += 1
+		print(" FAIL  no escape from the lower contact on the hill")
+	seat.motor.pos = trapped
+	seat.motor.grounded = true
+	for i in 120:
+		room.commands(seat, [[i + 1, Vector2.UP, 0.9, 0.0, Config.B_SPRINT]], room.tick)
+		room._step_seat(seat)
+	if (seat.motor.pos - trapped).dot(Vector3.FORWARD.rotated(Vector3.UP, 0.9)) < 1.0:
+		failures += 1
+		print(" FAIL  stuck between the observatory and the hill at ", seat.motor.pos)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(o.get("seed", 1))
 	var marks: Array = room.world.landmarks.values()

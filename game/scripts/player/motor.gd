@@ -778,7 +778,18 @@ static func _move(body: CharacterBody3D, s: MotorState, leaving: bool) -> void:
 	# A capsule can come to rest a hair inside a facet, and then every direction is refused, jumping included.
 	# It may still be pushed up by less than a tenth of a millimetre, so ask whether it got anywhere, not whether it moved at all.
 	if s.vel.length_squared() > 0.01 and body.global_position.distance_to(start) < s.vel.length() * Config.DT * 0.05:
-		body.global_position = start + Vector3.UP * 0.002
+		var lift := 0.002
+		# A wall meeting a slope can squeeze the capsule much deeper. Only lift out
+		# of a measured overlap, and only if the whole capsule fits above it.
+		if body.get_slide_collision_count() > 0:
+			var hit := body.get_last_slide_collision()
+			if hit.get_depth() > lift and hit.get_normal().y > 0.0:
+				# Depth is measured along the contact normal, not straight up.
+				var rise := minf(hit.get_depth() / hit.get_normal().y, Config.CAPSULE_RADIUS * 0.5)
+				var above := Transform3D(Basis.IDENTITY, start + Vector3.UP * rise)
+				if not body.test_move(above, Vector3.ZERO, null, body.safe_margin, true):
+					lift = rise
+		body.global_position = start + Vector3.UP * lift
 		body.velocity = s.vel
 		body.move_and_slide()
 
