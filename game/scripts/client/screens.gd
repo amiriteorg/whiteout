@@ -17,7 +17,7 @@ const ABOUT := {
 	"Freya": "Keeper. Mends everyone by the fire, and rings a bell that stops them cold.",
 }
 const CATEGORY := {"identity": "Who he was meeting", "motive": "Why", "contradiction": "A story that doesn't fit", "corroboration": "Proof",
-	"cleared": "Explains someone's night", "trace": "On the ice"}
+	"cleared": "Explains someone's night", "trace": "On the ice", "memory": "In Aksel’s own words"}
 const READING := ["read", "notebook", "console", "lock", "board", "menu", "map", "history"]  # a tap outside closes these
 
 var can_host := false
@@ -941,6 +941,8 @@ func board(b: Dictionary) -> void:
 		if pair.pinned:
 			list.add_child(_comparison(pair, true))
 	for id in fact_order:
+		if facts[id].category == "memory":
+			continue
 		var title: String = facts[id].title
 		if not facts[id].shared:
 			title += "  ·  " + tr("Not shared")

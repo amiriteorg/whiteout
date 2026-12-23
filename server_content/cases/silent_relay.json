@@ -65,9 +65,19 @@
     "e11": {"category": "corroboration", "group": "corroboration", "title": "Runa's copy of the recording", "spot": "", "duplicate_of": "e10",
       "text": "The gatehouse receiver caught it too, and Runa kept the spool. Mira's voice, over the tone: \"You should have let the drums go, Aksel.\""},
     "e12": {"category": "trace", "title": "Torn freight tag", "spot": "clue_satchel",
-      "text": "Caught in the buckle of Aksel’s satchel. \"LOT 7. Fuel and medicine.\" Someone tore off the buyer’s name."}
+      "text": "Caught in the buckle of Aksel’s satchel. \"LOT 7. Fuel and medicine.\" Someone tore off the buyer’s name."},
+    "m01": {"category": "memory", "title": "By the woodpile", "spot": "clue_kindling", "text": "“Leave the small logs on top. Runa says she can split the big ones. I know she can. It’s my turn.”"},
+    "m02": {"category": "memory", "title": "On the back of a boat ticket", "spot": "clue_ticket", "text": "“Milk. Thread. A tin of peaches for Ivar. Two tins. I’ll eat one on the way.”"},
+    "m03": {"category": "memory", "title": "Two pencil sketches", "spot": "clue_sketch", "text": "“Drew the tall one again today. Both drawings are right. The cabin hasn’t moved.”"},
+    "m04": {"category": "memory", "title": "A tape marked WIND", "spot": "clue_wind", "text": "Aksel whistles four notes. Three come back across the lake. “That’s the bit I have trouble with too.”"}
   },
-  "traces": {"clue_satchel": [80.8, -18.3, 0.8]},
+  "traces": {
+    "clue_satchel": [80.8, -18.3, 0.8],
+    "clue_kindling": [-16.4, 109.8, 1.3],
+    "clue_ticket": [94.2, 60.0, -2.7],
+    "clue_sketch": [94.0, -40.0, 2.1],
+    "clue_wind": [-63.5, 35.0, -1.7]
+  },
   "conflicts": [
     {"id": "p1", "left": "e02", "right": "e08", "text": "The station says forty drums went missing. Mira signed for all forty."},
     {"id": "p2", "left": "e03", "right": "e10", "text": "Mira says she left by six. Her voice is on the relay after nine."},

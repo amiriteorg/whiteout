@@ -37,6 +37,7 @@ func _run() -> void:
 	for i in 4:
 		await physics_frame
 	_opening()
+	_memories()
 	_chapters()
 	_camera()
 	_voices()
@@ -230,3 +231,34 @@ func _voices() -> void:
 	for npc: String in c.data.npcs:
 		other.talk(0, npc)
 		check(answers.back() not in voices[npc].values() and not answers.back().contains("Mira"), npc + " gives nothing away after a failed accusation")
+
+
+func _memories() -> void:
+	var c := room.case
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(WorldBuilder.LAYOUT))
+	var notes := 0
+	var start := one.motor.pos
+	for id: String in c.data.facts:
+		var note: Dictionary = c.data.facts[id]
+		if note.category != "memory":
+			continue
+		notes += 1
+		check(c.traces.has(note.spot) and note.spot in c.open_spots(), id + " is there from the start")
+		var at := room._spot(note.spot)
+		var near := INF
+		for road: Array in layout.routes.values():
+			for i in range(1, road.size()):
+				var a := Vector2(road[i - 1][0], road[i - 1][2])
+				var b := Vector2(road[i][0], road[i][2])
+				var p := Vector2(at.x, at.z)
+				near = minf(near, p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)))
+		check(near > 10.0, "%s is %.1f metres off the road" % [id, near])
+		check(not note.has("group") and not note.has("gives") and room._act(one, note.spot, "examine", "") == "range", id + " is optional and cannot be read from afar")
+		one.motor.pos = at
+		check(room._act(one, note.spot, "examine", "") == "" and _messages(one, "fact").back().text == note.text, id + " can be read on the spot")
+		room.baseline(two)
+		check(not str(inbox[two.id]).contains(room.company.said_in("da", note.text)) and not str(c.objective()).contains(note.title), id + " stays private on reconnect")
+		c.share(one.id, id)
+		check(_messages(two, "fact").back().text == room.company.said_in("da", note.text), id + " can be shared in Danish")
+		one.motor.pos = start
+	check(notes == 4 and c.tokens.is_empty() and c.stage_id() == "find_aksel", "all four memories leave the investigation untouched")

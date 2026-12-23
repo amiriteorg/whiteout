@@ -10,6 +10,7 @@ const SEAT_FILE := "user://seat.json"
 const SEAT_AGE := 900.0  # seconds; the host decides whether the seat is still there
 const PROPS := {
 	"clue_satchel": "satchel",
+	"clue_kindling": "journal", "clue_ticket": "map_note", "clue_sketch": "map_note", "clue_wind": "tape",
 	"clue_cabin": "journal", "clue_refuge": "map_note", "clue_relay_a": "ledger", "clue_relay_b": "radio", "clue_storage": "ledger",
 	"clue_woods": "map_note", "clue_archive_a": "ledger", "clue_archive_b": "tape", "clue_ridge": "radio", "clue_pass": "map_note",
 }
@@ -1853,6 +1854,12 @@ func _place_prop(key: String) -> void:
 		add_child(prop)
 		prop.position = _spot(key)
 		prop.rotation.y = world.spots[key][3]
+		if key in case_state.get("traces", {}):
+			var ray := PhysicsRayQueryParameters3D.create(prop.position + Vector3.UP, prop.position + Vector3.DOWN, Config.LAYER_WORLD)
+			var floor_ := get_world_3d().direct_space_state.intersect_ray(ray)
+			if not floor_.is_empty():
+				prop.basis = Basis(Quaternion(Vector3.UP, floor_.normal)) * prop.basis
+				prop.position += floor_.normal * 0.012
 		spot_nodes[key] = prop
 
 
