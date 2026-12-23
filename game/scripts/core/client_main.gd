@@ -598,8 +598,11 @@ func _on_event(e: Array) -> void:
 			if avatars.has(id):
 				avatars[id].queue_free()
 				avatars.erase(id)
-				tracks.erase(id)
-				states.erase(id)
+			tracks.erase(id)
+			states.erase(id)
+			roster.erase(id)
+			_muted.erase(id)
+			_ways.erase(id)
 		"fx":
 			if int(e[1]) != me and avatars.has(int(e[1])):
 				_show_fx(avatars[int(e[1])], int(e[2]), avatars[int(e[1])].position, false)
