@@ -230,9 +230,7 @@
     },
     "observatory": {
      "at": [
-      50,
-      -116,
-      200
+      81, -105, 200
      ],
      "text": "It's dark, and you're climbing a mountain to listen to a dead man. I've known worse evenings. Not many.",
      "help": [

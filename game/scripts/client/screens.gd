@@ -439,6 +439,7 @@ func _face(model: String, r: float) -> Control:
 
 ## `said` is shared with the line of chat during play: [name, words, private].
 var said: Array[Array] = []
+var relics: Array = []
 
 
 func refresh_said() -> void:
@@ -487,6 +488,76 @@ func read(heading: String, body: String, category := "", share_id := "") -> void
 	col.add_child(buttons)
 	_centre(sheet)
 	done.grab_focus()
+
+
+## What lies in a chest. Three can be carried, so the fourth costs one.
+func find(d: Dictionary, chosen := "") -> void:
+	_open("find", 0.35)
+	var sheet := Look.sheet()
+	var col := Look.column(16)
+	sheet.add_child(col)
+	var swap := chosen != ""
+	col.add_child(Look.heading("You carry three. Which one stays here?" if swap else ("Take one" if d.offer.size() > 1 else "In the chest"), 25))
+	var row := Look.row(14)
+	col.add_child(row)
+	for id: String in (d.have if swap else d.offer):
+		row.add_child(_relic_card(id, func() -> void:
+			if swap:
+				act.emit(d.chest, "take", "%s|%s" % [chosen, id])
+				close()
+			elif d.have.size() >= Kit.CARRIED:
+				find(d, id)
+			else:
+				act.emit(d.chest, "take", id)
+				close()))
+	col.add_child(Look.button("Back" if swap else "Leave it", func() -> void:
+		if swap:
+			find(d)
+		else:
+			close()))
+	_centre(sheet)
+	(row.get_child(0) as Button).grab_focus()
+
+
+func _relic_card(id: String, pick: Callable) -> Button:
+	var b := Look.button("", pick)
+	b.custom_minimum_size = Vector2(212, 262)
+	var col := Look.column(8)
+	col.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 16)
+	col.mouse_filter = MOUSE_FILTER_IGNORE
+	b.add_child(col)
+	var face := TextureRect.new()
+	face.texture = Look.relic(id)
+	face.custom_minimum_size = Vector2(112, 112)
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	face.mouse_filter = MOUSE_FILTER_IGNORE
+	col.add_child(face)
+	var name_ := Look.label(Kit.RELICS[id].name, Look.serif, 23, Look.IVORY)
+	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(name_)
+	var text := Look.paragraph(Kit.RELICS[id].text, Look.sans, 15, Color(Look.IVORY, 0.9), 176)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(text)
+	return b
+
+
+## What you carry, at the top of the notebook.
+func _carried() -> Control:
+	var row := Look.row(22)
+	for id: String in relics:
+		var one := Look.row(10)
+		var face := TextureRect.new()
+		face.texture = Look.relic(id)
+		face.custom_minimum_size = Vector2(52, 52)
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		one.add_child(face)
+		var text := Look.column(1)
+		text.add_child(Look.label(Kit.RELICS[id].name, Look.serif, 19, Look.IVORY))
+		text.add_child(Look.paragraph(Kit.RELICS[id].text, Look.sans, 13, Color(Look.IVORY, 0.85), 180))
+		one.add_child(text)
+		row.add_child(one)
+	return row
 
 
 func dialogue(d: Dictionary) -> void:
@@ -627,6 +698,9 @@ func notebook() -> void:
 	var list := Look.column(18)
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
 	scroll.add_child(list)
+	if not relics.is_empty():
+		list.add_child(_carried())
+		list.add_child(Look.rule(Color(Look.IVORY, 0.12)))
 	if facts.is_empty():
 		list.add_child(Look.paragraph("Nothing yet. Evidence you find is kept here. Only you can see it until you show the others.", Look.sans, 18, Look.IVORY, 760))
 	for i in range(fact_order.size() - 1, -1, -1):

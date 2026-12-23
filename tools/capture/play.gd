@@ -89,6 +89,27 @@ func _run() -> void:
 		_at_spot("npc_runa", 2.0)
 		await _wait(0.4)
 		client._on_ui(&"interact"))
+	# A chest: shut, the die above it, and what was in it.
+	await _scene("chest", 1.0, func() -> void:
+		client.screens.close()
+		client.sky.change("clear", true)
+		_chest(0))
+	await _scene("chest_roll", 2.1, func() -> void:
+		_chest(1)
+		await _wait(0.6)
+		client._on_ui(&"interact"))
+	await _scene("chest_open", 1.2, func() -> void:
+		_chest(2)
+		await _wait(0.6)
+		room.hoard.chests[2].offer = ["owl_feather", "stone_eye", "moth_lantern"]
+		room.hoard.chests[2].merge({"state": Hoard.TURNING, "until": room.tick + 2, "by": 0, "good": true}, true))
+	await _scene("chest_after", 1.0, func() -> void:
+		client.screens.close()
+		_chest(2)
+		await _wait(0.6)
+		room._act(seat, "chest_2", "take", "stone_eye")
+		seat.relics.append_array(["owl_feather", "compass"])
+		client._carry(["owl_feather", "compass"]))
 	# Orm: his light from far off, and close by.
 	await _scene("orm_far", 1.0, func() -> void:
 		client.screens.close()
@@ -829,6 +850,20 @@ func _near_animal(kind: String, distance: float) -> void:
 	for a in room.animals:
 		if a.kind == kind:
 			_look_at(a.pos, distance, 0.6)
+			return
+
+
+func _chest(i: int) -> void:
+	var c: Dictionary = room.hoard.chests[i]
+	for h in room.hostiles:
+		h.global_position += Vector3(0, 0, 400) if h.global_position.distance_to(c.pos) < 60.0 else Vector3.ZERO
+	for turn in 12:
+		var yaw: float = c.yaw + turn * TAU / 12
+		var at := room._ground(c.pos + Vector3(sin(yaw), 0, cos(yaw)) * 1.9 + Vector3.UP * 1.5, 4.0)
+		if at != Vector3.INF and absf(at.y - c.pos.y) < 0.6:
+			_place(at, yaw)
+			seat.motor.pos = at + Vector3.UP * 0.03
+			client.input.pitch = -0.22
 			return
 
 

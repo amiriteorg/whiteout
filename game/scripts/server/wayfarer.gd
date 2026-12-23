@@ -74,24 +74,8 @@ func _post(s: Dictionary) -> Vector3:
 	var key := str(s.at)
 	if _posts.has(key):
 		return _posts[key]
-	var space := room.get_world_3d().direct_space_state
-	var body := SphereShape3D.new()
-	body.radius = 1.7
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = body
-	query.collision_mask = Config.LAYER_WORLD
-	for k in 90:
-		var side := Vector3(sin(k * 2.4), 0, cos(k * 2.4)) * sqrt(float(k)) * 0.8
-		var from := Vector3(s.at[0], 90.0, s.at[1]) + side
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 120.0, Config.LAYER_WORLD))
-		if hit.is_empty() or hit.normal.y < 0.93:
-			continue
-		query.transform.origin = hit.position + Vector3.UP * 2.1
-		if space.intersect_shape(query, 1).is_empty():
-			_posts[key] = hit.position
-			return hit.position
-	_posts[key] = Vector3.INF
-	return Vector3.INF
+	_posts[key] = room.level_ground(s.at[0], s.at[1], 1.7)
+	return _posts[key]
 
 
 ## How far away the nearest person is, and which way they stand from him.

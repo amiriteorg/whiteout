@@ -70,6 +70,8 @@ var _req := 0
 var _frames := 0
 var _seal_near := ""
 var _deep_near := ""
+var _chest_near := ""
+var trove := Trove.new()
 var _steed_near := {}
 var _residents := {}  # name -> {track, act}
 var _beacon: Beacon
@@ -94,7 +96,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		get_tree().quit(1)
 		return
-	for n: Node in [net, input, sky, fx, sound, creatures, whale, vapour, magic, battle, procession, cavern, rig, player, quality]:
+	for n: Node in [net, input, sky, fx, sound, creatures, whale, vapour, magic, battle, procession, cavern, trove, rig, player, quality]:
 		add_child(n)
 	if world.root.has_node("backdrop"):
 		sky.adopt(world)
@@ -116,6 +118,8 @@ func _ready() -> void:
 	chatter.closed.connect(_resume)
 	magic.setup(world, fx, sound)
 	cavern.setup(world, fx, sound)
+	trove.setup(fx, sound)
+	hud.rolls = trove.rolls
 	battle.setup(world, fx, sound, creatures)
 	battle.look_of = func(id: int) -> String: return roster[id][1] if roster.has(id) else "scout"
 	creatures.frosted.connect(func(at: Vector3) -> void: fx.puff(at, 3, 0.5, 0.09, Color(0.78, 0.94, 1.0), 0.6, 0.05, 0.8))
@@ -350,6 +354,9 @@ func _on_message(m: Dictionary) -> void:
 			screens.dialogue(m)
 			if suspects.has(m.npc):
 				suspects[m.npc].play_state("talk", 2.5)
+		"find":
+			_release_for_ui()
+			screens.find(m)
 		"read":
 			_release_for_ui()
 			screens.read(m.title, m.text)
@@ -436,6 +443,8 @@ func _on_welcome(m: Dictionary) -> void:
 	for key: String in m.get("seals", []):
 		magic.open_seal(key, true)
 	cavern.reset(m.get("deep", {}), "sanctuary" in m.get("seals", []))
+	trove.reset(m.get("chests", []))
+	_carry(m.get("relics", []))
 	for b: Array in m.get("blooms", []):
 		magic.bloom(int(b[0]), Vector3(b[1], b[2], b[3]), b[4], false)
 	_residents.clear()
@@ -644,6 +653,28 @@ func _on_event(e: Array) -> void:
 			sound.play("shatter", Vector3(e[2], e[3], e[4]), 2.0)
 		"sight":
 			_on_sight(int(e[1]), e[2], e[3])
+			for id: String in e[4]:
+				if trove.chests.has(id):
+					fx.beacon(trove.chests[id].pos, Color(1.0, 0.74, 0.36))
+					hud.clue_marks.append([trove.chests[id].pos, 14.0])
+		"chests":
+			trove.reset(e[1])
+		"roll":
+			trove.roll(e[2], int(e[3]), int(e[4]), int(e[5]), int(e[6]) == 1, int(e[1]) == me)
+		"chest_open":
+			trove.opened(e[1])
+		"relic":
+			trove.emptied(e[4], int(e[5]) == 1)
+			var found: String = tr(Kit.RELICS[e[2]].name)
+			if int(e[1]) == me:
+				var now := hud.relics.duplicate()
+				now.erase(e[3])
+				now.append(e[2])
+				_carry(now)
+				hud.toast("%s. %s" % [found, tr(Kit.RELICS[e[2]].text)], 6.0)
+				sound.ui("seal", -8.0, 1.3)
+			else:
+				hud.toast(tr("%s carries the %s now") % [_name_of(int(e[1])), found])
 		"bloom":
 			magic.bloom(int(e[2]), Vector3(e[3], e[4], e[5]), e[6], true)
 		"bloom_end":
@@ -1039,6 +1070,8 @@ func _process(delta: float) -> void:
 		_mind_the_edge()
 	_go_under()
 	cavern.update(delta, player.view_position if _started else rig.camera.global_position)
+	trove.update(delta, rig.camera)
+	hud.needle = trove.closest_shut(player.view_position) if hud.relics.has("compass") else Vector3.INF
 	magic.update(delta, _hand_of, _started and player.motor.flying)
 	_update_suspects(delta)
 	_update_glints()
@@ -1339,6 +1372,7 @@ func _update_hud() -> void:
 	var near := _nearest_spot()
 	_seal_near = _nearest_seal()
 	_deep_near = cavern.nearest(player.motor.pos) if player.motor.mount == 0 else ""
+	_chest_near = trove.nearest(player.motor.pos) if player.motor.mount == 0 else ""
 	_steed_near = creatures.rideable(player.motor.pos, 4.4) if player.motor.mount == 0 else {}
 	touch.mounted = player.motor.mount != 0
 	hud.prompt = ""
@@ -1353,6 +1387,9 @@ func _update_hud() -> void:
 	elif _deep_near != "":
 		hud.prompt = cavern.prompt_for(_deep_near)
 		hud.prompt_at = Grotto.spots(world)[_deep_near] + Vector3.UP * 0.8
+	elif _chest_near != "":
+		hud.prompt = trove.prompt_for(_chest_near)
+		hud.prompt_at = trove.chests[_chest_near].pos + Vector3.UP * 0.9
 	elif near != "":
 		hud.prompt = _prompt_for(near)
 		var who := near.trim_prefix("npc_")
@@ -1440,6 +1477,11 @@ func _on_ui(action: StringName) -> void:
 				avatars[me].shot("interact")
 				_act(deep, cavern.action_for(deep), "")
 				return
+			var chest := trove.nearest(player.motor.pos)
+			if chest != "":
+				avatars[me].shot("interact")
+				_act(chest, "open", "")
+				return
 			var key := _nearest_spot()
 			if key == "":
 				if _seal_near != "":
@@ -1475,6 +1517,12 @@ func _on_ui(action: StringName) -> void:
 
 var _last_act := ""
 var _last_act_at := -10000
+
+
+func _carry(relics: Array) -> void:
+	hud.relics = relics
+	hud.relics_seen = 8.0 if not relics.is_empty() else 0.0
+	screens.relics = relics
 
 
 func _act(target: String, action: String, arg: String) -> void:

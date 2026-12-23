@@ -126,7 +126,7 @@ func step() -> void:
 				end = 2
 				break
 			strike(found.h, b.owner, roundi(b.amount * (HEAD if found.head else 1.0)), found.head, dir * b.kind.push * lerpf(0.4, 1.0, b.power), b.kind.poise * lerpf(0.5, 1.0, b.power), at)
-			_frost(found.h, b.kind)
+			_frost(found.h, b.kind, b.owner)
 			if b.left <= 0:
 				reach = found.distance
 				end = 2
@@ -155,7 +155,7 @@ func burst(at: Vector3, radius: float, amount: int, push: float, poise: float, b
 		if d < radius:
 			var share := 1.0 - 0.6 * d / radius
 			strike(h, by, roundi(amount * share), false, Hostile._flat(middle - at).normalized() * push * share, poise * share, middle)
-			h.chill = maxi(h.chill, slow)
+			h.chill = maxi(h.chill, cold(by, slow))
 	if room.loose != null:
 		room.loose.blow(at, radius * 1.3, push * 7.0)
 
@@ -166,6 +166,11 @@ func strike(h: Hostile, by: int, amount: int, head: bool, push: Vector3, poise: 
 	var seat: Room.Seat = room.seats[by] if by >= 0 and by < room.seats.size() else null
 	if seat != null:
 		seat.stats.hits += 1
+		if seat.relics.has("railway_spike") and room.tick - seat.dashed < 3 * Config.TICK_RATE:
+			amount = roundi(amount * 1.6)
+		seat.dashed = -1000
+		if seat.relics.has("wolf_tooth") and h.state in [Hostile.State.STAGGER, Hostile.State.FLOORED]:
+			amount = roundi(amount * 1.35)
 	if h.damage(amount, by, push, poise * (1.5 if head else 1.0)):
 		if seat != null:
 			seat.stats.downs += 1
@@ -174,9 +179,15 @@ func strike(h: Hostile, by: int, amount: int, head: bool, push: Vector3, poise: 
 		room.events.append(["npc_hit", h.id, amount, Room._r(at.x), Room._r(at.y), Room._r(at.z), int(head)])
 
 
-func _frost(h: Hostile, kind: Dictionary) -> void:
+func _frost(h: Hostile, kind: Dictionary, by: int) -> void:
 	if kind.has("slow"):
-		h.chill = maxi(h.chill, kind.slow)
+		h.chill = maxi(h.chill, cold(by, kind.slow))
+
+
+## A Rime Ring makes what its bearer freezes stay frozen.
+func cold(by: int, ticks: int) -> int:
+	var seat: Room.Seat = room.seats[by] if by >= 0 and by < room.seats.size() else null
+	return roundi(ticks * 1.5) if seat != null and seat.relics.has("rime_ring") else ticks
 
 
 func _swing(seat: Room.Seat, power: float) -> void:

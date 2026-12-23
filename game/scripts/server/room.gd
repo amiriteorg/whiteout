@@ -61,6 +61,8 @@ class Seat:
 	var thread := ""  # the seal they are holding a thread on
 	var hidden := false  # inside a White Veil
 	var below := false  # in the cave under the sanctuary
+	var relics: Array[String] = []
+	var dashed := -1000  # the tick of the last dash, until a blow is struck
 	var hushed := false  # has heard what was kept there: the Still Ones notice them later
 	var lamp := 0  # 0: lit whenever it is dark, 1: lit, 2: put out
 	var pressing := 0
@@ -130,6 +132,7 @@ var spells := Spells.new(self)
 var company := Company.new(self)
 var vigil := Vigil.new(self)
 var guide := Wayfarer.new(self)
+var hoard := Hoard.new(self)
 var loose: Loose
 var rings: Array[Dictionary] = []  # frost running over the ground: {pos, r, hit}
 
@@ -278,7 +281,7 @@ func welcome(seat: Seat) -> String:
 	return Protocol.encode("welcome", {
 		"wilds": tonight,
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
-		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(),
+		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "relics": seat.relics,
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
 			func(h: Hostile) -> Array: return [h.id, h.kind]),
@@ -338,6 +341,7 @@ func _physics_process(_delta: float) -> void:
 	spells.step()
 	loose.step()
 	vigil.step()
+	hoard.step()
 	if tick % ANIMAL_EVERY == 0:
 		_step_animals()
 		_step_squall()
@@ -352,7 +356,8 @@ func _step_seat(seat: Seat) -> void:
 	if not seat.alive() and tick >= seat.downed_until:
 		_spawn(seat)
 		events.append(["respawn", seat.id])
-	if seat.alive() and seat.hp < seat.full() and tick - seat.hurt_at > REGEN_DELAY and tick % 6 == 0:
+	var warm := seat.relics.has("ember_heart") and lit(seat)
+	if seat.alive() and seat.hp < seat.full() and tick - seat.hurt_at > (REGEN_DELAY / 2 if warm else REGEN_DELAY) and tick % (3 if warm else 6) == 0:
 		seat.hp = mini(seat.hp + 1, seat.full())
 	_step_revive(seat)
 	var fx := 0
@@ -388,6 +393,8 @@ func _step_seat(seat: Seat) -> void:
 		events.append(["fx", seat.id, fx])
 		if fx & (PlayerMotor.FX_SPELL_A | PlayerMotor.FX_SPELL_B):
 			vigil.noise(seat, Vigil.SPELL)
+		if fx & PlayerMotor.FX_DASH:
+			seat.dashed = tick
 		if fx & PlayerMotor.FX_LAND_HARD:
 			vigil.noise(seat, Vigil.SPELL)
 		if fx & PlayerMotor.FX_SPELL_A:
@@ -449,7 +456,7 @@ func _step_hostiles() -> void:
 		if not h.active:
 			continue
 		if (tick + h.id) % 3 == 0:
-			h.observed = _is_observed(h, eyes)
+			h.observed = _is_observed(h, eyes) or tick < h.held_by_stone
 		out.clear()
 		h.tick(targets, tick, out)
 		for o: Array in out:
@@ -498,6 +505,8 @@ func _is_observed(h: Hostile, eyes: Array[Seat]) -> bool:
 		if space.intersect_ray(PhysicsRayQueryParameters3D.create(head, chest, Config.LAYER_WORLD)).is_empty():
 			if s.buttons & Config.B_AIM and dir.angle_to(chest - head) < 0.05 + 0.4 / maxf(to.length(), 1.0):
 				h.aimed_at = true
+			if s.relics.has("stone_eye"):
+				h.held_by_stone = tick + 55
 			return true
 	return false
 
@@ -640,6 +649,7 @@ func _populate_spirits(n: int) -> void:
 	opened.clear()
 	vigil.reset()
 	guide.reset()
+	hoard.reset()
 	threads.clear()
 	remembered.clear()
 	secrets.clear()
@@ -1025,6 +1035,9 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 			return ""
 	if target == Wayfarer.KEY:
 		return guide.act(seat, action, arg)
+	var chest := hoard.act(seat, target, action, arg)
+	if chest != "?":
+		return chest
 	var there := vigil.act(seat, target, action)
 	if there != "?":
 		return there
@@ -1077,6 +1090,8 @@ func _sight(seat: Seat) -> String:
 	if tick < seat.sight_ready:
 		return "cooldown"
 	seat.sight_ready = tick + SIGHT_COOLDOWN
+	var moth := seat.relics.has("moth_lantern")
+	var reach: float = SIGHT_RANGE * float(Kit.of(seat.look, "sight")) * (1.7 if moth else 1.0)
 	var seen := []
 	var goal := Vector3.INF
 	for key in case.open_spots():
@@ -1084,7 +1099,7 @@ func _sight(seat: Seat) -> String:
 			continue
 		var at := _spot(key)
 		var distance := seat.motor.pos.distance_to(at)
-		if distance < SIGHT_RANGE * float(Kit.of(seat.look, "sight")):
+		if distance < reach:
 			seen.append(key)
 		if goal == Vector3.INF or distance < seat.motor.pos.distance_to(goal):
 			goal = at
@@ -1092,7 +1107,11 @@ func _sight(seat: Seat) -> String:
 	for h in hostiles:
 		if h.state != Hostile.State.DOWN and h.global_position.distance_to(seat.motor.pos) < SIGHT_RANGE:
 			still.append(h.id)
-	events.append(["sight", seat.id, seen, still])
+	var boxes := []
+	for c in hoard.chests:
+		if moth and c.state != Hoard.OPEN and c.pos.distance_to(seat.motor.pos) < reach * 1.5:
+			boxes.append(c.id)
+	events.append(["sight", seat.id, seen, still, boxes])
 	_recall(seat)
 	if goal != Vector3.INF and seat.motor.pos.distance_to(goal) < 140.0:
 		var best: Animal = null
@@ -1149,6 +1168,7 @@ func _spawn(seat: Seat) -> void:
 	elif seat.checkpoint == "refuge":
 		seat.yaw = at.basis.get_euler().y
 	seat.motor.who = seat.look
+	seat.motor.charms = Kit.charms(seat.relics)
 	seat.motor.air_jumps = Kit.of(seat.look, "air_jumps")
 	seat.line = null
 	var carried := seat.weapon.ids
@@ -1175,6 +1195,31 @@ func _roster() -> Array:
 		if s != null:
 			roster.append([s.id, s.name, Kit.of(s.look, "model")])
 	return roster
+
+
+## Fairly level ground near a place that one can walk up to, with nothing standing within `clear` of it.
+func level_ground(x: float, z: float, clear: float) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var ball := SphereShape3D.new()
+	ball.radius = clear
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = ball
+	query.collision_mask = Config.LAYER_WORLD
+	for k in 90:
+		var from := Vector3(x, 0, z) + Vector3(sin(k * 2.4), 0, cos(k * 2.4)) * sqrt(float(k)) * 0.8 + Vector3.UP * 160.0
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 220.0, Config.LAYER_WORLD))
+		if hit.is_empty() or hit.normal.y < 0.93:
+			continue
+		query.transform.origin = hit.position + Vector3.UP * (clear + 0.4)
+		if not space.intersect_shape(query, 1).is_empty():
+			continue
+		var drops := 0  # on a boulder or a roof, where nobody gets up
+		for side in 6:
+			var by := _ground(hit.position + Vector3(sin(side * TAU / 6), 0, cos(side * TAU / 6)) * 1.6 + Vector3.UP * 1.5, 4.0)
+			drops += int(by == Vector3.INF or absf(by.y - hit.position.y) > 0.8)
+		if drops < 3:
+			return hit.position
+	return Vector3.INF
 
 
 func _snapshot() -> void:

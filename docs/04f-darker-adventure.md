@@ -1,0 +1,32 @@
+# 04f · Darker, and an escape room (owner's direction, 23 December 2026)
+
+> DND inspired not actually rolling a d20 dice.
+>
+> and more sinister story, blood gore, visceral, beauty, deep dark storytelling, and a escaperoom/murder mystery, with monsters/evil spirits that
+> are trying to kill you/split you up/kill the campaign, whilst the team solves the puzzles, mysteries by exploring and working together, gameplay
+> time 0.5-2 hour on one map, and ofc multiple stories/games, landscapes, always big and vast freeroam, and many ways to solve them.
+
+This overrides 01, 04, 04c and 09 where they differ. What it changes:
+
+1. **No dice, anywhere.** What a tabletop game gives you is people with different talents, a world that answers, and more than one way to do a
+   thing. A person's trait (Might, Grace, Wits, Spirit) opens a way that is theirs, quietly. Everybody else has at least two others.
+2. **Every lock has three ways**: the way it was meant to be opened (found by looking), somebody's talent, and force. Force always works and is always heard.
+3. **Something hunts the party**, not single players: it wants them apart. It is never just another enemy to shoot.
+4. **The campaign can be lost.** Seven flames in the lodge. What costs one, and what lights one again, is told plainly.
+5. **Nobody sits out.** Whoever is taken goes on playing where they were taken to, and the way out needs both sides.
+6. **30 minutes for a party that goes straight for it, two hours for one that looks into everything.**
+7. **Blood and what was done are shown**, in the low-poly manner of `04c-dark-side.md`: stylised, never a realistic body, and it can be turned off.
+8. **Each map is its own story**, vast and free to roam in any order.
+
+## What comes first (owner, the same night)
+
+> but none of it matters if we can get the characters looking right, the objects, animals, vegetation, physics, ambience. all of that matters
+> immensely. and needs to worked out and live up to or be better than the reference. we are going for low/medium poly cute characters(the main
+> ones/user playable), and more marcab gorey sinister enemy creatures.
+
+So the order is: looks before systems.
+
+- **The four you play are cute**: soft low/medium poly (8–12 k triangles), big friendly eyes, clear colours, small round shapes, charm in how they stand and run.
+- **What hunts them is macabre**: gaunt, wrong in proportion, bone, antler, frozen flesh and torn cloth, wounds that are cut planes of crimson and ice.
+  The contrast between the two is the style of the game.
+- Objects, animals, plants, physics and ambience are held against `docs/concept/` one by one, side by side, and aren't done before they match or beat it.

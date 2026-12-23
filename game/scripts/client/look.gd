@@ -177,6 +177,13 @@ static func icon(which: StringName, size := 22.0, colour := IVORY) -> Control:
 	return c
 
 
+static func relic(which: String) -> Texture2D:
+	if not _faces.has(which):
+		var path := "res://assets/ui/relics/%s.png" % which
+		_faces[which] = load(path) if ResourceLoader.exists(path) else null
+	return _faces[which]
+
+
 ## Kept: something drawn by hand doesn't hold on to its picture until the frame is shown.
 static func portrait(who: String) -> Texture2D:
 	if not _faces.has(who):
