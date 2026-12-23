@@ -24,13 +24,14 @@ var shape := {}  # cell -> how far the pack reaches behind the catch there
 var _fitted := {}  # what lies on the back, in order -> where each of them lies
 var _pieces := {}  # node -> {hand, how, rest, way: 0 in the hand, 1 on the back, goal, wait, from, roll, spin}
 var _order: Array[Node3D] = []  # on the back, innermost first
+var winged := 0.0  # 0 to 1, how far the wings are out: what leans across the back stands up between them, and a shield lies on top
 var _last := Vector3.INF
 var _vel := Vector3.ZERO
 var _pull := Vector3.ZERO
 
 
 func add(node: Node3D, hand: Node3D, how: String) -> void:
-	_pieces[node] = {"hand": hand, "how": how, "rest": Transform3D.IDENTITY, "way": 0.0, "goal": 0.0, "wait": 0.0, "from": Transform3D.IDENTITY, "roll": 0.0, "spin": 0.0}
+	_pieces[node] = {"hand": hand, "how": how, "rest": Transform3D.IDENTITY, "way": 0.0, "goal": 0.0, "wait": 0.0, "from": Transform3D.IDENTITY, "roll": 0.0, "spin": 0.0, "lean": 0.0}
 
 
 func on_back(node: Node3D) -> bool:
@@ -97,8 +98,8 @@ func step(delta: float) -> void:
 			var lean: float = asin(clampf(p.rest.basis.y.x, -1.0, 1.0))
 			p.spin += (-p.roll * 170.0 - p.spin * 11.0 - _pull.x * 0.55 - _pull.y * 0.35 * lean) * delta
 			p.roll = clampf(p.roll + p.spin * delta, -0.20, 0.20)
-			var lift := absf(p.roll) * 0.05
-			node.transform = Transform3D(Basis(Vector3.BACK, p.roll), Vector3(0, 0, -lift)) * p.rest * _scaled(node)
+			var lift := absf(p.roll) * 0.05 + winged * (0.18 if p.how == "off" else 0.05)
+			node.transform = Transform3D(Basis(Vector3.BACK, p.roll - p.lean * winged * 0.8), Vector3(0, 0, -lift)) * p.rest * _scaled(node)
 
 
 ## How the back is being thrown about, in its own frame.
@@ -193,8 +194,13 @@ func _arrange() -> void:
 			if _pieces[node].how != "off":
 				side = -side
 		_fitted[key] = rests
+	var way := 1.0
 	for i in _order.size():
-		_pieces[_order[i]].rest = _fitted[key][i]
+		var p: Dictionary = _pieces[_order[i]]
+		p.rest = _fitted[key][i]
+		p.lean = lies[p.how][1] * way
+		if p.how != "off":
+			way = -way
 
 
 ## The surface of a weapon as points close enough together that nothing slips between them.

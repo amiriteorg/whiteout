@@ -615,6 +615,7 @@ func drive(delta: float, m: Dictionary) -> void:
 	if wings != null:
 		_wing_scale = move_toward(_wing_scale, 1.0 if m.flying and m.mount == 0 else 0.0, delta * 5.0)
 		wings.visible = _wing_scale > 0.01
+		holster.winged = _wing_scale
 		wings.scale = Vector3.ONE * maxf(_wing_scale, 0.01)
 		if m.flying and m.mount == 0 and not _wing_anim.is_playing():
 			_wing_anim.play("glide", 0.15)
