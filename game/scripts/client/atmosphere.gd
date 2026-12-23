@@ -58,6 +58,8 @@ const SKY_KEYS := ["zenith", "body", "band", "band_sun", "ground", "cloud_lit", 
 const CHANGE_TIME := 14.0
 ## Beams of sun over the valley: where each lands, how wide, how long.
 const SHAFTS := [[Vector3(-28, -4, -46), 70.0, 300.0], [Vector3(14, -6, -10), 44.0, 280.0], [Vector3(-74, 0, -4), 90.0, 270.0], [Vector3(66, -6, -46), 56.0, 330.0], [Vector3(116, 0, 44), 80.0, 300.0]]
+## The ranges behind the ring of mountains: [turned by, how much wider, how much taller, where they are drawn (story_backdrop.gdshader), how pale].
+const RANGES := [[-1.60, 1.55, 1.12, Vector4(2440, 2505, 1700, 3900), 0.50], [2.05, 2.3, 1.75, Vector4(2515, 2585, 2500, 5700), 0.76]]
 const TO_SUN := Vector3(-0.80661, 0.40674, -0.42888)
 const ROOM_AIR := Color(0.42, 0.44, 0.68)
 const ROOM_ENERGY := 0.62
@@ -99,6 +101,7 @@ var _env := Environment.new()
 var _sky := ShaderMaterial.new()
 var _ice: ShaderMaterial
 var _far := ShaderMaterial.new()
+var _ranges: Array[ShaderMaterial] = []
 var _shafts := ShaderMaterial.new()
 var _lamps: Array[OmniLight3D] = []
 var _rooms: Array[Array] = []
@@ -158,6 +161,19 @@ func adopt(world: WorldBuilder.World) -> void:
 	_rooms = world.rooms
 	for mesh: MeshInstance3D in world.root.get_node("backdrop").find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = _far
+		for i in RANGES.size():
+			var r: Array = RANGES[i]
+			var paint: ShaderMaterial = _far.duplicate()
+			paint.set_shader_parameter("fold", r[3])
+			paint.set_shader_parameter("pale", r[4])
+			_ranges.append(paint)
+			var behind := MeshInstance3D.new()
+			behind.mesh = mesh.mesh
+			behind.material_override = paint
+			behind.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			behind.transform = Transform3D(Basis(Vector3.UP, r[0]) * Basis.from_scale(Vector3(r[1], r[2], r[1])), Vector3.ZERO)
+			mesh.get_parent().add_child(behind)
+	_apply()
 
 
 func change(to: String, at_once := false) -> void:
@@ -370,10 +386,13 @@ func _apply() -> void:
 	sun.light_energy = seen.sun_energy
 	var day: Color = MOODS.clear.ambient * MOODS.clear.ambient_energy
 	var lit: Color = seen.ambient * seen.ambient_energy
-	_far.set_shader_parameter("tint", Color(lit.r / day.r, lit.g / day.g, lit.b / day.b))
 	var veil: float = clampf(1.0 - seen.fog_end / 1500.0, 0.0, 1.0) * seen.fog_density
-	_far.set_shader_parameter("veil", veil)
-	_far.set_shader_parameter("dusk", clampf(1.0 - absf(float(seen.night) - 0.35) / 0.35, 0.0, 1.0))
+	var pale: Color = haze.lerp(Color(0.94, 0.95, 0.98), 0.58 * (1.0 - seen.night))
+	for far: ShaderMaterial in [_far] + _ranges:
+		far.set_shader_parameter("tint", Color(lit.r / day.r, lit.g / day.g, lit.b / day.b))
+		far.set_shader_parameter("veil", veil if far == _far else sqrt(veil))
+		far.set_shader_parameter("dusk", clampf(1.0 - absf(float(seen.night) - 0.35) / 0.35, 0.0, 1.0))
+		far.set_shader_parameter("pale_tone", Vector3(pale.r, pale.g, pale.b))
 	_sky.set_shader_parameter("veil", veil * veil)
 	_shafts.set_shader_parameter("strength", 0.30 * seen.toward * seen.glow * (1.0 - seen.night) * clampf(seen.fog_end / 1000.0 - 0.2, 0.0, 1.0))
 	_shafts.set_shader_parameter("tint", Vector3(warm.r, warm.g, warm.b))

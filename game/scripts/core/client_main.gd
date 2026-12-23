@@ -1580,7 +1580,8 @@ func _process(delta: float) -> void:
 	Footing.eye = rig.camera.global_position
 	Footing.wind = sky.wind
 	magic.moving_air(PlayerMotor.moving_air.filter(func(c: Array) -> bool: return c[1] == 13.0))
-	whale.update(_render_tick() / Config.TICK_RATE)
+	whale.update(_render_tick() / Config.TICK_RATE, sky.now)
+	vapour.attend(whale)
 	vapour.update(sky.wind, sky.now)
 	battle.update(delta, _render_tick())
 	if _started:
@@ -2594,6 +2595,7 @@ func _on_quality(level: float) -> void:
 	Footing.reach = at.call([34.0, 26.0, 18.0, 12.0, 8.0, 5.0])
 	WorldBuilder.set_detail(world, at.call([1.0, 0.85, 0.72, 0.62, 0.55, 0.5]))
 	get_viewport().mesh_lod_threshold = at.call([2.0, 3.0, 4.0, 5.0, 6.0, 8.0])
+	whale.thin = level
 	sky.lamps_lit = roundi(at.call([7, 6, 5, 4, 3, 2]))
 	sky.sun.directional_shadow_max_distance = at.call([90.0, 60.0, 45.0, 36.0, 28.0, 22.0])
 

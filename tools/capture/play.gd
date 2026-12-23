@@ -150,6 +150,7 @@ func _run() -> void:
 	await _scene("fox", 0.8, func() -> void: _near_animal("fox", 6.0))
 	await _hearths()
 	await _vistas()
+	await _far_country()
 	await _moods()
 	await _fights()
 	await _wilds()
@@ -649,6 +650,22 @@ func _vistas() -> void:
 
 
 ## The same places under every sky the story can bring.
+## How far the land goes, from the ground and from the air: --only=far_spawn,far_high,far_high_dusk,far_down,far_east,far_south
+func _far_country() -> void:
+	for v: Array in [["spawn", Vector3(-1.6, 14, 122), 0.0, 0.10, "clear"], ["high", Vector3(20, 150, 130), 0.25, -0.05, "clear"], ["high_dusk", Vector3(20, 150, 130), 0.25, -0.05, "dusk"],
+		["down", Vector3(20, 190, 130), 0.25, -0.35, "clear"], ["east", Vector3(20, 110, 60), -1.2, 0.0, "clear"], ["south", Vector3(20, 110, 0), 3.0, 0.0, "clear"], ["lake", Vector3(58, 1, 52), 0.0, 0.16, "clear"],
+		["night", Vector3(20, 110, 130), 0.25, 0.05, "night"], ["storm", Vector3(20, 110, 130), 0.25, 0.05, "storm"], ["whiteout", Vector3(20, 110, 130), 0.25, 0.05, "whiteout"]]:
+		await _scene("far_" + v[0], 0.7, func() -> void:
+			client.sky.change(v[4], true)
+			_place(v[1], v[2])
+			client.input.pitch = v[3]
+			if v[1].y > 50.0:
+				seat.motor.flying = true
+				seat.motor.vel = Vector3(0, 0, -12).rotated(Vector3.UP, v[2])
+			for layer in client.find_children("*", "CanvasLayer", true, false):
+				layer.visible = false)
+
+
 func _moods() -> void:
 	for mood: String in Atmosphere.MOODS:
 		for view: Array in [["shore", "lake", Vector3(78, 0, 40), 0.6], ["wood", "lake", Vector3(-150, 0, 120), 2.4], ["high", "lake", Vector3(40, 46, 60), 0.5], ["sun", "hamlet", Vector3(20, 0, 20), 1.08]]:
