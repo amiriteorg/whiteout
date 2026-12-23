@@ -25,6 +25,12 @@ func _run() -> void:
 			for other in used.slice(0, -1):
 				clear = clear and not other.intersects(box)
 		_check(clear, "four readable names at one point " + ("in the world" if above else "on the map"))
+	var faces := {}
+	var folder := "res://assets/ui/portraits/"
+	var shown := Array(DirAccess.get_files_at(folder)).filter(func(f: String) -> bool: return f.ends_with(".png"))
+	for f: String in shown:
+		faces[FileAccess.get_md5(folder + f)] = f
+	_check(shown.size() >= 12 and faces.size() == shown.size(), "everybody has a face of their own (%d of %d)" % [faces.size(), shown.size()])
 	var ui := Screens.new()
 	ui.touch = true
 	root.add_child(ui)

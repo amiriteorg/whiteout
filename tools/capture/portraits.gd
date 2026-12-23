@@ -50,8 +50,9 @@ func _run() -> void:
 		var face := a.mouth() + Vector3.UP * 0.045
 		var ahead := Vector3(sin(facing - 0.5), 0, cos(facing - 0.5))
 		camera.look_at_from_position(face + ahead * 1.75 + Vector3.UP * 0.04, face - Vector3(0, 0.03, 0))
-		for i in 3:
-			await process_frame
+		await process_frame
+		for i in 2:
+			RenderingServer.force_draw()  # a covered window draws nothing by itself, and everybody would get the last face
 		var image := glass.get_texture().get_image()
 		image.convert(Image.FORMAT_RGBA8)
 		image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
