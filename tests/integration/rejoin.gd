@@ -71,8 +71,11 @@ func _run() -> void:
 	_check(await _until(func() -> bool: return seat.motor.pos.y > where.y + 0.3), "host sees a new jump")
 	_check(await _until(func() -> bool: return seat.motor.grounded), "jump lands")
 	for b: Array in TouchPad.BUTTONS:
-		if b[0] == &"ping":
-			_tap(client.touch.get_global_transform() * client.touch.centre(b))
+		if b[0] == &"tools":  # held, then over to "look here"
+			client.touch._begin(8, client.touch.centre(b))
+			client.touch._process(0.4)
+			client.touch._fingers[8].last = client.touch.centre(b) + client.touch._flip(TouchPad.CHOICES[1][1])
+			client.touch._end(8)
 	_check(await _until(func() -> bool: return not client.hud.pings.is_empty() and client.hud.pings[0].kind == &"look"), "touch ping returns from the host")
 	var friend: Room.Seat = host.room.seats[4]
 	friend.motor.pos = seat.motor.pos + Vector3.RIGHT

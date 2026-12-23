@@ -81,8 +81,8 @@
 "Drag the stick to move": "Træk i styrepinden for at gå", "Move with W A S D": "Gå med W A S D",
 "Move the mouse to look around": "Bevæg musen for at se dig om", "Swipe on the left to look": "Stryg i venstre side for at se dig om", "Swipe on the right to look": "Stryg i højre side for at se dig om",
 "Tap the double arrow to jump": "Tryk på dobbeltpilen for at hoppe", "Press Space to jump": "Tryk mellemrum for at hoppe",
-"Tap the wings to fly": "Tryk på vingerne for at flyve", "Press F to fly": "Tryk F for at flyve",
-"Push the stick far to sprint": "Skub styrepinden helt ud for at løbe", "Drag opposite the stick": "Stryg i siden uden styrepind", "Wings to fly, jump to flap": "Vinger for at flyve, hop for at baske",
+"Hold jump to fly": "Hold hop for at flyve", "Press F to fly": "Tryk F for at flyve",
+"Push the stick far to sprint": "Skub styrepinden helt ud for at løbe", "Drag opposite the stick": "Stryg i siden uden styrepind", "Hold jump, then tap to flap": "Hold hop, tryk for at baske",
 "Try again": "Prøv igen", "Connection lost. Rejoining…": "Forbindelsen afbrudt. Går med igen…",
 "Can't find the last game yet. Still trying. You can join another.": "Kan ikke finde det sidste spil endnu. Prøver stadig. Du kan gå med i et andet.",
 "Enter the code shown in your friend's lobby.": "Indtast koden fra din vens lobby.",
@@ -98,8 +98,8 @@
 "Dash, hold on to wind-run": "Spring frem, hold for vindløb", "Slide, get off": "Glid, stå af", "Sprint": "Løb", "Your two spells": "Dine to besværgelser", "Lantern": "Lygte", "Swap weapon, reload": "Skift våben, lad", "Echo Sight": "Ekkosyn",
 "Examine, talk, ride, open": "Undersøg, tal, rid, åbn", "Evidence": "Beviser", "Point at something, hold to choose": "Peg på noget, hold for at vælge", "Write to the others": "Skriv til de andre", "Swap shoulder": "Skift skulder",
 "Move": "Gå", "Left thumb, push far to sprint": "Venstre tommel, skub langt for at løbe", "Look": "Se dig om", "Drag on the right": "Træk i højre side", "Fly": "Flyv", "Jump three times, then beat": "Hop tre gange, slå så med vingerne",
-"Dash": "Spring frem", "Hold on to wind-run": "Hold for vindløb", "Fire and track": "Skyd og følg", "Hold fire and drag": "Hold skyd, og træk", "Eye button": "Øje-knappen", "Point at something": "Peg på noget",
-"Flag: tap, or hold to choose": "Flaget: tryk, eller hold for at vælge", "Get off a mount": "Stå af dyret", "The slide button": "Glid-knappen", "Map, evidence, chat": "Kort, beviser, snak", "Top right": "Øverst til højre",
+"Dash": "Spring frem", "Hold on to wind-run": "Hold for vindløb", "Fire and track": "Skyd og følg", "Hold fire and drag": "Hold skyd, og træk", "Tap the eye": "Tryk på øjet", "Hold the eye": "Hold på øjet", "Point, lantern, snow angel": "Peg, lygte, sneengel", "Snow angel": "Sneengel", "Point at something": "Peg på noget",
+"Get off a mount": "Stå af dyret", "The slide button": "Glid-knappen", "Map, evidence, chat": "Kort, beviser, snak", "Top right": "Øverst til højre",
 "Owl Feather": "Uglefjer",
 "You sink more slowly when you glide.": "Du synker langsommere, når du svæver.",
 "Ember Heart": "Glødehjerte",
@@ -184,6 +184,5 @@
 "%s has lost their light": "%s har mistet sit lys",
 "Something wants the light you carry. Put it out, or shoot": "Noget vil have det lys, du bærer. Sluk det, eller skyd",
 "Something blind is near. Stand still. It goes by sound": "Noget blindt er i nærheden. Stå stille. Den går efter lyd",
-"It heard something": "Den hørte noget",
-"Lie down, make a snow angel": "Læg dig, lav en sneengel", "Stand still, small button": "Stå stille, lille knap"
+"It heard something": "Den hørte noget"
 }

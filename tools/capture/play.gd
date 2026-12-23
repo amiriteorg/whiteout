@@ -386,7 +386,7 @@ func _five() -> void:
 	await _keep("five_help", 0.6)
 	if client.input.touch_mode:
 		for b: Array in TouchPad.BUTTONS:
-			if b[0] == &"ping":
+			if b[0] == &"tools":
 				client.touch._begin(8, client.touch.centre(b))
 		await _keep("five_ping", 0.6)
 		client.touch.release_all()

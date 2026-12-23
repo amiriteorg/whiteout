@@ -2063,7 +2063,10 @@ func _update_hud() -> void:
 			hud.waypoints.append({"at": _ways[id], "name": _name_of(id), "mine": id == me})
 	map.waypoints = hud.waypoints
 	_still = _still + get_process_delta_time() if m.grounded and not m.on_ice and m.vel.length_squared() < 0.05 and m.angel == 0 and m.mount == 0 and not player.downed and not input.aiming() else 0.0
-	touch.can_angel = _still > 2.5
+	touch.can_angel = _still > 0.3
+	touch.aloft = not m.grounded
+	touch.flying = m.flying
+	touch.arm = hud.weapon.kind()
 	touch.can_slide = m.sliding or (m.grounded and Vector2(m.vel.x, m.vel.z).length() > PlayerMotor.SLIDE_MIN_SPEED)
 	hud.threats.clear()
 	for h: Dictionary in creatures.hostiles.values():

@@ -14,17 +14,17 @@ const BUTTONS := [
 	[&"dash", Vector2(-237, -184), 41.0, Config.B_DASH],
 	[&"aim", Vector2(-130, -258), 38.0, Config.B_AIM],
 	[&"slide", Vector2(-334, -60), 35.0, Config.B_SLIDE],
-	[&"angel", Vector2(-334, -60), 35.0, Config.B_ANGEL],  # where the slide is while one runs
 	[&"swap", Vector2(-43, -250), 35.0, Config.B_SWAP],
 	[&"spell_a", Vector2(-335, -151), 37.0, Config.B_SPELL_A],
 	[&"spell_b", Vector2(-334, -241), 37.0, Config.B_SPELL_B],
-	[&"wings", Vector2(-229, -283), 39.0, Config.B_WINGS],
-	[&"sight", Vector2(-44, -340), 35.0, 0],
-	[&"ping", Vector2(-158, -342), 34.0, 0],
-	[&"lantern", Vector2(-304, -335), 32.0, Config.B_LANTERN],
+	[&"tools", Vector2(-229, -283), 37.0, 0],
 ]
-const HOLD := 0.28  # seconds: tapping the ping button says "look here", holding it opens the choice
-const CHOICES := [[&"danger", Vector2(-108, 8)], [&"look", Vector2(0, -90)], [&"gather", Vector2(100, 8)]]
+## One button for what isn't a matter of a split second: a tap is Echo Sight, holding it opens the rest around it.
+const HOLD := 0.28  # seconds
+const CHOICES := [[&"danger", Vector2(-100, -36)], [&"look", Vector2(0, -100)], [&"gather", Vector2(100, -36)], [&"lantern", Vector2(-64, 74)], [&"angel", Vector2(64, 74)]]
+const NAMES := {&"lantern": ["lantern", "Lantern"], &"angel": ["angel", "Snow angel"]}
+const OPEN := 0.30  # seconds of holding jump in the air until the wings are out
+const FOLD := 0.55  # and in flight until they are put away
 
 var stick := Vector2.ZERO
 var buttons := 0
@@ -33,6 +33,9 @@ var inset := Vector4.ZERO:
 var aim_toggle := true
 var can_slide := false
 var can_angel := false
+var aloft := false  # off the ground
+var flying := false
+var arm := {}  # the weapon in hand, one of Weapon.KINDS
 var in_party := false
 var mounted := false
 var who := -1
@@ -84,16 +87,28 @@ func centre(b: Array) -> Vector2:
 
 func _available(key: StringName) -> bool:
 	match key:
-		&"wings", &"dash":
+		&"dash":
 			return not mounted
+		&"aim":
+			return wants_aim()
 		&"slide":
 			return mounted or can_slide
-		&"angel":
-			return can_angel and not can_slide and not mounted
 		&"spell_a":
 			return not mounted or Kit.spell_id(who, false) != "frostline"
-		&"ping":
+	return true
+
+
+## A rifle, a crossbow, or something to raise in front of oneself. A gust launcher is fired from the hip; a bow or a staff aims while it is drawn.
+func wants_aim() -> bool:
+	return arm.is_empty() or arm.how in ["melee", "bolt"] or arm.how == "hit" and not arm.auto
+
+
+func _open_to(choice: StringName) -> bool:
+	match choice:
+		&"danger", &"look", &"gather":
 			return in_party
+		&"angel":
+			return can_angel and not mounted
 	return true
 
 
@@ -143,23 +158,19 @@ func _looking() -> bool:
 
 func _begin(index: int, at: Vector2) -> void:
 	for f: Dictionary in _fingers.values():
-		if f.kind == "ping" and f.held >= HOLD and _side(at).x > size.x * 0.42:
+		if f.kind == "tools" and f.held >= HOLD and _side(at).x > size.x * 0.42:
 			return
 	for b: Array in BUTTONS:
 		if _available(b[0]) and at.distance_to(centre(b)) < b[2] + HIT_MARGIN:
 			for f: Dictionary in _fingers.values():
 				if f.name == b[0]:
 					return
-			if b[0] == &"ping":
-				_fingers[index] = {"kind": "ping", "origin": centre(b), "last": at, "bit": 0, "name": b[0], "held": 0.0}
-				return
-			if b[3] == 0:
-				if sight_wait <= 0.0:
-					ui_action.emit(b[0])
+			if b[0] == &"tools":
+				_fingers[index] = {"kind": "tools", "origin": centre(b), "last": at, "bit": 0, "name": b[0], "held": 0.0}
 				return
 			if b[0] == &"aim" and aim_toggle:
 				_aim_on = not _aim_on
-			_fingers[index] = {"kind": "button", "origin": at, "last": at, "bit": b[3], "name": b[0]}
+			_fingers[index] = {"kind": "button", "origin": at, "last": at, "bit": b[3], "name": b[0], "held": 0.0, "flew": flying, "done": false}
 			_taps |= b[3] if b[0] != &"aim" else 0
 			_refresh()
 			return
@@ -180,20 +191,29 @@ func _end(index: int, canceled := false) -> void:
 		var f: Dictionary = _fingers[index]
 		if f.kind == "stick":
 			stick = Vector2.ZERO
-		elif f.kind == "ping" and not canceled:
-			var kind := _chosen(f)
-			if kind != &"":
-				ui_action.emit(StringName("ping_" + kind))
+		elif f.kind == "tools" and not canceled:
+			match _chosen(f):
+				&"":
+					pass
+				&"sight":
+					if sight_wait <= 0.0:
+						ui_action.emit(&"sight")
+				&"lantern":
+					_taps |= Config.B_LANTERN
+				&"angel":
+					_taps |= Config.B_ANGEL
+				var mark:
+					ui_action.emit(StringName("ping_" + mark))
 		_fingers.erase(index)
 		_refresh()
 
 
-## Which of the three a held finger is on. Sliding off all of them cancels.
+## Which of them a held finger is on. Sliding off all of them cancels.
 func _chosen(f: Dictionary) -> StringName:
 	if f.held < HOLD:
-		return &"look"
+		return &"sight"
 	for c: Array in CHOICES:
-		if f.last.distance_to(f.origin + _flip(c[1])) < 44.0:
+		if _open_to(c[0]) and f.last.distance_to(f.origin + _flip(c[1])) < 44.0:
 			return c[0]
 	return &""
 
@@ -208,9 +228,23 @@ func _process(delta: float) -> void:
 	Look.fit(self, Look.touch_scale(get_viewport_rect().size))
 	modulate.a = maxf(Prefs.num("hud_opacity"), 0.35)
 	for f: Dictionary in _fingers.values():
-		if f.kind == "ping":
+		if f.kind == "tools":
 			f.held += delta
+		elif f.name == &"jump":
+			_wings(f, delta)
+	if _aim_on and not wants_aim():
+		_aim_on = false
+		_refresh()
 	queue_redraw()
+
+
+## Everything that goes up is on one button: tap to jump, hold on in the air and the wings open, tap to beat them, hold to put them away.
+func _wings(f: Dictionary, delta: float) -> void:
+	f.held = f.held + delta if aloft else 0.0
+	if f.done or mounted or f.held < (FOLD if f.flew else OPEN) or bool(f.flew) != flying:
+		return
+	f.done = true
+	_taps |= Config.B_WINGS
 
 
 func _refresh() -> void:
@@ -218,7 +252,7 @@ func _refresh() -> void:
 	for f: Dictionary in _fingers.values():
 		if not (f.name == &"aim" and aim_toggle):
 			buttons |= f.bit
-	if _aim_on:
+	if _aim_on or arm.get("how") == "draw" and buttons & Config.B_FIRE:
 		buttons |= Config.B_AIM
 
 
@@ -228,7 +262,7 @@ func _draw() -> void:
 	for f: Dictionary in _fingers.values():
 		if f.kind == "stick":
 			held = f
-		elif f.kind == "ping" and f.held >= HOLD:
+		elif f.kind == "tools" and f.held >= HOLD:
 			choosing = true
 	var base: Vector2 = held.origin if not held.is_empty() else _side(Vector2(150 + (inset.z if Prefs.on("left_handed") else inset.x), size.y - 150 - inset.w))
 	var a := 1.0 if not held.is_empty() else 0.6
@@ -242,7 +276,7 @@ func _draw() -> void:
 	if stick.length() > 0.96:
 		draw_arc(base, STICK_RADIUS + 5.0, stick.angle() - 0.5, stick.angle() + 0.5, 20, Look.AMBER, 3.0, true)
 	for b: Array in BUTTONS:
-		if not _available(b[0]) or (choosing and b[1].y <= -240 and b[0] != &"ping"):
+		if not _available(b[0]) or (choosing and not b[0] in [&"tools", &"fire", &"jump"]):
 			continue
 		var down: bool = b[3] != 0 and buttons & b[3] != 0
 		var at := centre(b)
@@ -261,21 +295,28 @@ func _draw() -> void:
 		var ink := Look.IVORY
 		if icon == &"slide" and mounted:
 			icon = &"dismount"
-		elif icon == &"ping":
-			icon = &"flag"
-		elif icon == &"sight" and sight_wait > 0.0:
-			ink = Color(Look.IVORY, 0.45)
-			draw_arc(at, r, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clampf(sight_wait / 12.0, 0.0, 1.0)), 48, Look.AMBER, 3.0, true)
+		elif icon == &"jump" and aloft and not mounted:
+			icon = &"wings"
+		elif icon == &"tools":
+			icon = &"sight"
+			if sight_wait > 0.0:
+				ink = Color(Look.IVORY, 0.45)
+				draw_arc(at, r, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clampf(sight_wait / 12.0, 0.0, 1.0)), 48, Look.AMBER, 3.0, true)
+			for i in 3:  # there is more under it
+				draw_circle(at + Vector2((i - 1) * 8.0, r * 0.66), 2.0, Color(Look.IVORY, 0.7))
 		Icons.draw(self, icon, at, r * 0.48, ink)
 	for f: Dictionary in _fingers.values():
-		if f.kind == "ping" and f.held >= HOLD:
+		if f.kind == "tools" and f.held >= HOLD:
 			var kind := _chosen(f)
 			for c: Array in CHOICES:
+				if not _open_to(c[0]):
+					continue
+				var named: Array = NAMES[c[0]] if NAMES.has(c[0]) else Hud.PINGS[c[0]]
 				var at: Vector2 = f.origin + _flip(c[1])
 				draw_circle(at, 34.0, Color(Look.SLATE, 0.9))
 				draw_arc(at, 34.0, 0, TAU, 48, Look.AMBER if c[0] == kind else Color(Look.IVORY, 0.5), 3.0 if c[0] == kind else 1.5, true)
-				Icons.draw(self, StringName(Hud.PINGS[c[0]][0]), at, 15.0, Look.BLOOD.lightened(0.25) if c[0] == &"danger" else Look.IVORY)
-				var words := tr(Hud.PINGS[c[0]][1])
+				Icons.draw(self, StringName(named[0]), at, 15.0, Look.BLOOD.lightened(0.25) if c[0] == &"danger" else Look.IVORY)
+				var words := tr(named[1])
 				var w := Look.sans_bold.get_string_size(words, 0, -1, 14).x
 				draw_string_outline(Look.sans_bold, at + Vector2(-w * 0.5, 50), words, 0, -1, 14, 5, Color(Look.INK, 0.8))
 				draw_string(Look.sans_bold, at + Vector2(-w * 0.5, 50), words, 0, -1, 14, Look.IVORY)

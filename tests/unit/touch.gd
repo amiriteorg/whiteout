@@ -49,10 +49,6 @@ func _drag(i: int, p: Vector2) -> void:
 	root.push_input(event, true)
 
 
-## These two have one place, and are never there together: checked below.
-const TURNS := [&"slide", &"angel"]
-
-
 func _layout(window: Vector2, safe: Vector4, height_pt: float) -> void:
 	var shape := Rect2(Vector2(safe.x, safe.y), window - Vector2(safe.x + safe.z, safe.y + safe.w))
 	var minimum := 44.0 * window.y / height_pt
@@ -73,10 +69,10 @@ func _layout(window: Vector2, safe: Vector4, height_pt: float) -> void:
 				var radius: float = k * (b[2] + TouchPad.HIT_MARGIN)
 				ok = ok and 2.0 * radius >= minimum and shape.grow(-radius).has_point(at)
 				for other: Array in TouchPad.BUTTONS:
-					if b != other and not (b[0] in TURNS and other[0] in TURNS):
+					if b != other:
 						ok = ok and at.distance_to(pad.centre(other) * k) >= radius + k * (other[2] + TouchPad.HIT_MARGIN)
 			for choice: Array in TouchPad.CHOICES:
-				var center: Vector2 = _at(&"ping") + pad._flip(choice[1])
+				var center: Vector2 = _at(&"tools") + pad._flip(choice[1])
 				ok = ok and shape.grow(-34 * k).has_point(center * k)
 				for i in 4:
 					ok = ok and center.distance_to(hud.corner(i)) >= 75.0
@@ -96,7 +92,22 @@ func _run() -> void:
 	hud.ui_action.connect(func(action: StringName) -> void: actions.append(action))
 	await process_frame
 	await process_frame
-	_check(_at(&"wings") != Vector2.ZERO, "flight has a dedicated button")
+	_check(TouchPad.BUTTONS.size() <= 9, "no more than nine buttons, and never all at once")
+	for kind: Dictionary in Weapon.KINDS:
+		pad.arm = kind
+		_check(pad._available(&"aim") == (kind.how != "draw" and kind.name != "Gust launcher"), "%s: aim is there only if there is something to aim or raise" % kind.name)
+	pad.arm = Weapon.KINDS[2]
+	_finger(1, _at(&"fire"))
+	_check(hub.take_buttons() & (Config.B_FIRE | Config.B_AIM) == Config.B_FIRE | Config.B_AIM, "drawing a bow aims it")
+	hub.release_all()
+	pad.arm = Weapon.KINDS[1]
+	_finger(1, _at(&"aim"))
+	_finger(1, _at(&"aim"), false)
+	pad.arm = Weapon.KINDS[0]
+	pad._process(0.01)
+	_check(hub.take_buttons() & Config.B_AIM == 0, "with another weapon in hand nothing stays aimed")
+	pad.arm = {}
+	hub.release_all()
 	var fire := _at(&"fire")
 	var jump := _at(&"jump")
 	var stick := Vector2(150, pad.size.y - 150)
@@ -145,7 +156,9 @@ func _run() -> void:
 	_finger(1, _at(&"aim"))
 	_check(hub.take_buttons() & Config.B_AIM != 0, "a second finger cannot steal a toggle")
 	hub.release_all()
-	var ping := _at(&"ping")
+	pad.in_party = true
+	pad.can_angel = true
+	var ping := _at(&"tools")
 	_finger(2, ping)
 	_finger(2, ping, false, true)
 	_check(actions.is_empty(), "a cancelled touch sends nothing")
@@ -154,14 +167,23 @@ func _run() -> void:
 	_finger(2, ping, false)
 	for left: bool in [false, true]:
 		Prefs.choose("left_handed", left)
-		ping = _at(&"ping")
+		ping = _at(&"tools")
 		for c: Array in TouchPad.CHOICES:
 			_finger(2, ping)
 			pad._process(0.35)
 			var to := ping + pad._flip(c[1])
 			_drag(2, to)
 			_finger(2, to, false)
-	_check(actions == [&"ping_look", &"ping_danger", &"ping_look", &"ping_gather", &"ping_danger", &"ping_look", &"ping_gather"], "quick mark and every held choice, with either hand")
+	_check(actions == [&"sight", &"ping_danger", &"ping_look", &"ping_gather", &"ping_danger", &"ping_look", &"ping_gather"], "a tap is Echo Sight, and every mark is under it, with either hand")
+	_check(hub.take_buttons() == (Config.B_LANTERN | Config.B_ANGEL), "and the lantern and the snow angel")
+	pad.in_party = false
+	pad.can_angel = false
+	for c: Array in TouchPad.CHOICES:
+		_finger(2, ping)
+		pad._process(0.35)
+		_drag(2, ping + pad._flip(c[1]))
+		_finger(2, ping + pad._flip(c[1]), false)
+	_check(actions.size() == 7 and hub.take_buttons() == Config.B_LANTERN, "alone, only the lantern is left")
 	actions.clear()
 	Prefs.choose("left_handed", false)
 	hud.prompt = "Touch the stone"
@@ -174,11 +196,30 @@ func _run() -> void:
 	pad.hide()
 	_check(hub.take_buttons() == 0, "hidden controls release held and latched fire")
 	pad.show()
-	_finger(1, _at(&"wings"))
-	_finger(1, _at(&"wings"), false)
-	_check(hub.take_buttons() == Config.B_WINGS, "a wing tap survives between ticks")
+	_finger(1, _at(&"jump"))
+	pad._process(0.5)
+	_check(hub.take_buttons() == Config.B_JUMP, "holding jump on the ground opens nothing")
+	pad.aloft = true
+	pad._process(0.2)
+	_check(hub.take_buttons() == Config.B_JUMP, "nor does a high jump")
+	pad._process(0.2)
+	_check(hub.take_buttons() == Config.B_JUMP | Config.B_WINGS, "held on in the air it opens the wings")
+	pad.flying = true
+	pad._process(2.0)
+	_check(hub.take_buttons() == Config.B_JUMP, "once, however long it is held")
+	_finger(1, _at(&"jump"), false)
+	_finger(1, _at(&"jump"))
+	_finger(1, _at(&"jump"), false)
+	_check(hub.take_buttons() == Config.B_JUMP, "a tap in flight beats them")
+	_finger(1, _at(&"jump"))
+	hub.take_buttons()
+	pad._process(0.6)
+	_check(hub.take_buttons() & Config.B_WINGS != 0, "and holding it puts them away")
+	hub.release_all()
+	pad.aloft = false
+	pad.flying = false
 	pad.mounted = true
-	_check(not pad._available(&"wings") and not pad._available(&"dash") and pad._available(&"slide"), "riding keeps dismount and hides unavailable movement")
+	_check(not pad._available(&"dash") and pad._available(&"slide"), "riding keeps dismount and hides unavailable movement")
 	pad.mounted = false
 	hud.prompt = ""
 	hub.yaw = 0.0
@@ -187,16 +228,6 @@ func _run() -> void:
 	hub._process(0.016)
 	_check(is_equal_approx(hub.yaw, -0.52), "100 units of thumb travel turns about thirty degrees")
 	hub.release_all()
-	for running: bool in [true, false]:
-		for still: bool in [true, false]:
-			for riding: bool in [true, false]:
-				pad.can_slide = running
-				pad.can_angel = still
-				pad.mounted = riding
-				_check(not (pad._available(&"slide") and pad._available(&"angel")), "the slide and the angel take turns in one place")
-	pad.can_slide = false
-	pad.can_angel = false
-	pad.mounted = false
 	_layout(Vector2(1303.333, 600), Vector4(85, 0, 85, 29), 440)
 	_layout(Vector2(1280, 960), Vector4(0, 23, 0, 19), 1032)
 	print("PASS" if failures == 0 else "FAIL")

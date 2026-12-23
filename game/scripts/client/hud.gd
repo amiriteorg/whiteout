@@ -182,7 +182,7 @@ func tip() -> String:
 	if not _guide.has_section_key("tips", "jump"):
 		return "Tap the double arrow to jump" if touch else "Press Space to jump"
 	if not _guide.has_section_key("tips", "fly"):
-		return "Tap the wings to fly" if touch else "Press F to fly"
+		return "Hold jump to fly" if touch else "Press F to fly"
 	return ""
 
 

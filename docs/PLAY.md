@@ -41,16 +41,16 @@ In the lobby, a phone that falls asleep gets its place and hero back for a minut
 |---|---|---|
 | Move, sprint | left stick, push it far | W A S D, Shift |
 | Look | drag on the right | mouse |
-| Jump, open the wings | jump button, wings button | Space, F |
+| Jump, open the wings | jump; hold it in the air to fly, tap to flap, hold again to fold | Space, F |
 | Dash, slide | dash, slide | Q, C |
-| Aim (or raise the shield or sword), fire (or strike) | aim, fire (hold and drag) | right and left mouse button |
+| Aim (or raise the shield or sword), fire (or strike) | aim (only there when the weapon needs it), fire (hold and drag) | right and left mouse button |
 | Change weapon, reload | swap | X, R |
 | Magic | the two round spell buttons | 1, 2 |
-| Look closer (Echo Sight) | eye | V |
-| Lantern | lantern | L |
+| Look closer (Echo Sight) | tap the eye | V |
+| Lantern | hold the eye | L |
 | Do what it says on screen | tap the label | E |
-| Show the others something | flag; hold to choose | G |
-| Lie down, make a snow angel | stand still on snow, then the small button | B |
+| Show the others something | hold the eye | G |
+| Lie down, make a snow angel | stand still on snow, hold the eye | B |
 | Rucksack and evidence, map, chat | top right | Tab, M, Enter |
 
 ## Worth knowing
@@ -66,7 +66,7 @@ In the lobby, a phone that falls asleep gets its place and hero back for a minut
 - **Look at the ones that stand still.** They move when nobody does.
 - **Keep quiet around the blind one.** It can turn up at any time, and everybody sees it. It has no eyes, but it hears running, shots and wings. Stand still or walk slowly and it passes. A bell, a hearth or the lodge sends it off.
 - **Don't wander off alone after dark.** If you must, watch what the animals do.
-- **Make a snow angel.** Stand still on snow, then press B or tap the small button. Move and you are up again.
+- **Make a snow angel.** Stand still on snow, then press B, or hold the eye button and choose the angel. Move and you are up again.
 - If you bleed, stand still and bind it, or let a friend do it faster.
 - When you wake after a fall, nothing can find or hurt you for four seconds, unless you strike first. Use them to get away.
 - Caught between two rocks? Push in every direction for a few seconds and you are back where you last walked.
