@@ -34,7 +34,7 @@ STATIC = {
 PINES = [(-24, -116, 1.1), (-66, -126, .9), (-151, -84, 1.2), (-90, -52, 1.1), (112, -122, 1.0), (118, -136, 1.2), (30, 100, 1.0), (-88, -66, .9),
          (150, -120, 1.1), (174, -30, 1.2), (-168, 30, 1.1), (86, -52, 1.2), (-8, -96, 1.0), (44, -78, .9)]
 SNAGS = [(76.5, -29, 1.1), (-62, 24, 1.0), (28, 76, 1.05), (-30, 52, 1.2), (126, -62, 1.0), (-76, -26, 1.1), (36, -96, 1.0), (108, 44, .9)]
-WORLD_SPACE = ["wayside", "lone", "fringe", "falls", "ice_arch"]          # modelled where they stand, against the real terrain mesh
+WORLD_SPACE = ["wayside", "cliffs", "lone", "fringe", "falls", "ice_arch"]          # modelled where they stand, against the real terrain mesh
 # frozen water and the feet of the arch keep clear of trees and stones
 STREAMS = [([(90, -130.5), (88.8, -121.4), (89, -112.5), (84, -101), (80, -88)], 3.0), ([(-46, -118), (-45.5, -110), (-46, -101), (-37, -88), (-26, -72)], 3.2),
            ([(79, -112.5), (99, -114.5)], 3.5), ([(-57, -106), (-35, -103.5)], 3.0), ([(-29, -151), (-19, -151)], 4.5), ([(40, -148), (56, -150)], 5.0)]
@@ -43,14 +43,14 @@ PERCHES = [(9, 137.5, 3.14), (122, 75, -1.9), (95, -38, -2.4), (-44, -114.5, .25
 WALKER = [(-60, 90), (-58, 76), (-60, 64), (-55, 54), (-57, 42), (-51, 34), (-44, 42), (-41, 56), (-44, 72), (-52, 86)]      # along the edge of the west woods and back over the snow
 LEDGE = (-191.0, -65.0)
 STANDS = [
-    ((-43.1, -157.6), (-51.7, -176.0), [("verge_d", 6.0, 4.6, .3, 1.25), ("verge_a", 7.5, -5.2, -.4, 1.2), ("verge_c", 5.0, -1.8, .2, .9), ("grass", 5.6, 2.9, 0, 1.2), ("grass", 6.4, -3.4, 0, 1.2)]),
-    ((.5, 126.5), (6, 60), [("verge_c", 4.6, 3.6, .2, .72), ("verge_a", 7.8, 5.4, .3, 1.05), ("verge_c", 3.4, -3.4, -.2, .62), ("verge_b", 8.2, -3.6, .5, .9), ("grass", 5.4, 1.9, 0, 1.2), ("grass", 6.2, -2.0, 0, 1.15), ("grass", 2.6, 2.7, 0, 1.0),
-                            ("verge_c", 12.5, 1.5, 0, .9), ("verge_c", 13.5, -7.0, .3, 1.1)]),
-    ((-134.3, -31.5), (-100, -84), [("verge_a", .8, 4.9, .4, 1.1), ("verge_c", -.6, 3.0, .1, .55), ("verge_c", .4, -3.9, -.2, .75), ("grass", 1.0, 2.7, 0, 1.2), ("grass", .6, -2.6, 0, 1.1), ("grass", 2.2, 5.6, 0, 1.3), ("verge_c", 2.0, -6.2, .3, 1.0)]),
-    ((-116.2, 59.5), (-124, 50), [("verge_c", 3.8, 2.5, .2, .62), ("verge_c", 3.0, -2.7, -.3, .70), ("verge_b", 7.0, -4.2, .8, .95), ("grass", 4.4, 1.9, 0, 1.1), ("grass", 5.6, -2.1, 0, 1.15), ("verge_a", 8.6, 4.4, .3, .9)]),
-    ((-37, -86), (-49, -112), [("verge_a", 5.4, 5.6, .5, 1.15), ("verge_c", 2.6, 4.6, .1, .7), ("verge_d", 9.5, -7.6, .2, 1.2), ("verge_c", 4.6, -5.0, -.2, .9), ("grass", 3.8, 5.0, 0, 1.2), ("grass", 4.2, -4.4, 0, 1.2), ("verge_d", 13.5, 8.6, -.4, 1.35)]),
-    ((-74, -124), (-56, -141), [("verge_c", 3.4, 2.7, .1, .65), ("verge_a", 5.6, 5.2, .2, 1.0), ("grass", 3.6, 2.0, 0, 1.2), ("verge_c", 6.6, -2.9, .4, .6), ("grass", 5.2, -2.1, 0, 1.0), ("verge_c", 9.5, 3.2, 0, .8)]),
-    ((-104.5, -103.3), (-121, -112), [("verge_c", 2.4, 4.4, .2, .72), ("verge_c", 3.4, -4.3, -.2, .78), ("grass", 3.2, 3.6, 0, 1.15), ("grass", 4.2, -3.5, 0, 1.2), ("verge_c", 7.8, 6.4, .3, .95), ("verge_c", 8.4, -6.6, 0, .9), ("grass", 8.6, 5.4, 0, 1.2)]),
+    ((-43.1, -157.6), (-51.7, -176.0), [("verge_d", 6.0, 4.6, .3, 1.25), ("verge_a", 7.5, -5.2, -.4, 1.2), ("terrain_drift", 5.0, -1.8, .2, .9), ("grass", 5.6, 2.9, 0, 1.2), ("grass", 6.4, -3.4, 0, 1.2)]),
+    ((.5, 126.5), (6, 60), [("terrain_drift", 4.6, 3.6, .2, .72), ("verge_a", 7.8, 5.4, .3, 1.05), ("terrain_drift", 3.4, -3.4, -.2, .62), ("verge_b", 8.2, -3.6, .5, .9), ("grass", 5.4, 1.9, 0, 1.2), ("grass", 6.2, -2.0, 0, 1.15), ("grass", 2.6, 2.7, 0, 1.0),
+                            ("terrain_drift", 12.5, 1.5, 0, .9), ("terrain_drift", 13.5, -7.0, .3, 1.1)]),
+    ((-134.3, -31.5), (-100, -84), [("verge_a", .8, 4.9, .4, 1.1), ("terrain_drift", -.6, 3.0, .1, .55), ("terrain_drift", .4, -3.9, -.2, .75), ("grass", 1.0, 2.7, 0, 1.2), ("grass", .6, -2.6, 0, 1.1), ("grass", 2.2, 5.6, 0, 1.3), ("terrain_drift", 2.0, -6.2, .3, 1.0)]),
+    ((-116.2, 59.5), (-124, 50), [("terrain_drift", 3.8, 2.5, .2, .62), ("terrain_drift", 3.0, -2.7, -.3, .70), ("verge_b", 7.0, -4.2, .8, .95), ("grass", 4.4, 1.9, 0, 1.1), ("grass", 5.6, -2.1, 0, 1.15), ("verge_a", 8.6, 4.4, .3, .9)]),
+    ((-37, -86), (-49, -112), [("verge_a", 5.4, 5.6, .5, 1.15), ("terrain_drift", 2.6, 4.6, .1, .7), ("verge_d", 9.5, -7.6, .2, 1.2), ("terrain_drift", 4.6, -5.0, -.2, .9), ("grass", 3.8, 5.0, 0, 1.2), ("grass", 4.2, -4.4, 0, 1.2), ("verge_d", 13.5, 8.6, -.4, 1.35)]),
+    ((-74, -124), (-56, -141), [("terrain_drift", 3.4, 2.7, .1, .65), ("verge_a", 5.6, 5.2, .2, 1.0), ("grass", 3.6, 2.0, 0, 1.2), ("terrain_drift", 6.6, -2.9, .4, .6), ("grass", 5.2, -2.1, 0, 1.0), ("terrain_drift", 9.5, 3.2, 0, .8)]),
+    ((-104.5, -103.3), (-121, -112), [("terrain_drift", 2.4, 4.4, .2, .72), ("terrain_drift", 3.4, -4.3, -.2, .78), ("grass", 3.2, 3.6, 0, 1.15), ("grass", 4.2, -3.5, 0, 1.2), ("terrain_drift", 7.8, 6.4, .3, .95), ("terrain_drift", 8.4, -6.6, 0, .9), ("grass", 8.6, 5.4, 0, 1.2)]),
 ]
 SPAWNS = [(-1.6, 128.6), (1.6, 128.6), (-.7, 126.2), (2.4, 126.0)]
 
@@ -142,6 +142,9 @@ def glade(x, z):
     return (z < gz + 3) & (np.abs(a) < half) | (np.hypot(x - gx, z - gz) < 9)
 
 
+OPEN = ((-130.0, -17.5, 4.5),)          # x, z, r: from here people first see, and shoot at, the sentinel that keeps the trestle
+
+
 def forest_density(x, z):
     """0..1 tree density and birch share."""
     n = .5 + .5 * fbm(x, z, 34, 3, 201)
@@ -179,7 +182,7 @@ def stand(x, z):
         b1, b2 = q.sample("abc", 2)
         _cache[k] = {"fir": ("spruce_" + a, "spruce_" + b), "share": q.uniform(.58, .80), "birch": ("birch_" + b1, "birch_" + b2),
                      "bank": "snowbank_" + q.choice("ab"), "low": (low := q.choice(("heather_a", "berry_a", "moss_a", "willow_a", "berry_a", "shrub_a"))), "bush": low if low in ("berry_a", "shrub_a") else "berry_a", "wood": low, "shore": q.choice(("rushes_a", "reeds_a")),
-                     "verge": q.choice((("verge_a", "verge_c"), ("verge_d", "verge_c"), ("verge_b", "verge_c"), ("verge_a", "verge_b"), ("verge_d", "verge_b")))}
+                     "verge": q.choice((("verge_a", "terrain_drift"), ("verge_d", "terrain_drift"), ("verge_b", "terrain_drift"), ("verge_a", "verge_b"), ("verge_d", "verge_b")))}
     return _cache[k]
 
 
@@ -212,11 +215,13 @@ def verges(add, r, sp, out):
                     if any(math.hypot(q[0] - t[0], q[1] - t[1]) < (3.6 if near > 3 else 2.9) for t in taken) or np.min(np.hypot(trees[:, 0] - q[0], trees[:, 1] - q[1])) < 1.7:
                         continue
                     kinds = stand(q[0], q[1])["verge"]
-                    k = "verge_c" if near < 3 or (v > .80 and near < 9) else kinds[0] if v < .5 else kinds[1]        # what is solid keeps off the path
+                    k = "terrain_drift" if near < 3 or (v > .80 and near < 9) else kinds[0] if v < .5 else kinds[1]        # what is solid keeps off the path
                     if k == "verge_d" and dr < 5.4:
-                        k = "verge_c"
+                        k = "terrain_drift"
                     taken.append(q)
                     add(k, q[0], q[1], shade + turn * (2.2 if k == "verge_b" else 1.0), sc)
+                    if k != "terrain_drift":          # whatever stands in the wind has a drift behind it
+                        add("terrain_drift", q[0] - math.sin(shade) * 1.1 * sc, q[1] - math.cos(shade) * 1.1 * sc, shade + turn * .5, sc * r.uniform(.55, .80))
                     for g in range(2 if near < 9 else 1):
                         t, d = r.uniform(0, 6.28), r.uniform(1.0, 2.3) * sc
                         c = q + np.array([math.sin(t), math.cos(t)]) * d
@@ -230,7 +235,7 @@ def verges(add, r, sp, out):
         for k, ahead, right, turn, sc in still:
             q = np.array([fx, fz]) + u * ahead + np.array([-u[1], u[0]]) * right
             for kk in out:
-                if kk.startswith(("verge", "snowbank")):
+                if kk.startswith(("verge", "snowbank", "terrain_drift")):
                     out[kk] = [o for o in out[kk] if math.hypot(o[0] - q[0], o[1] - q[1]) > 2.6]
             if k == "grass":
                 by_hand += [(q + r.uniform(-.5, .5, 2), sc * r.uniform(.8, 1.2)) for _ in range(5)]
@@ -273,6 +278,13 @@ def scatter():
     X, Z, d, b, dr, rim = (q[keep] for q in (X, Z, d, b, dr, rim))
     s = slope(X, Z)
     ok = (s < .95) & _clear(X, Z, 1.6, sp) & view_open(X, Z) & ~glade(X, Z)
+    for (fx, fz), (tx, tz), _ in STANDS:          # room for the camera behind whoever stands here, and for the first look ahead
+        k_ = math.hypot(tx - fx, tz - fz)
+        ux, uz = (tx - fx) / k_, (tz - fz) / k_
+        al, ac = (X - fx) * ux + (Z - fz) * uz, np.abs((X - fx) * uz - (Z - fz) * ux)
+        ok &= ~((al > -7) & (al < 9) & (ac < 4.6 + .25 * np.maximum(al, 0)))
+    for ox, oz, r_ in OPEN:
+        ok &= np.hypot(X - ox, Z - oz) > r_
     rv, _, _ = W.dist_poly(X, Z, W.RAVINE)
     ok &= rv > 11
     cn, _, _ = W.dist_poly(X, Z, np.array([(150, -153, 0), (162, -158, 0), (196, -176, 0), (238, -186, 0)], float))

@@ -42,6 +42,7 @@ an = importlib.import_module("ancient")
 for n in an.BUILD:
     step(n, lambda: an.build(n, mp(n)))
 step("terrain", lambda: importlib.import_module("terrain").build(mp("terrain"), mp("ice")))
+step("cliffs", lambda: importlib.import_module("cliffs").build(mp("cliffs")))
 step("wayside", lambda: importlib.import_module("roadside").wayside(mp("wayside"), mp("terrain")))
 step("lone", lambda: importlib.import_module("roadside").lone(mp("lone"), mp("terrain")))
 step("fringe", lambda: importlib.import_module("roadside").fringe(mp("fringe"), mp("terrain")))

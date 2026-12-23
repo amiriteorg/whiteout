@@ -12,7 +12,7 @@ from wo.gltf_read import load_tris
 from kit import COLLIDERS, KIT
 
 FOOT = {"grass_tuft": .12, "shrub_a": .30, "berry_a": .28, "willow_a": .32, "heather_a": .30, "rushes_a": .18, "reeds_a": .20, "moss_a": .40, "branch_a": .9, "sapling_a": .3,
-        "spruce_a": .35, "spruce_b": .35, "spruce_c": .25, "birch_a": .2, "birch_b": .2, "birch_c": .2, "pine_a": .5, "trunk_a": .5, "verge_a": 1.5, "verge_b": 1.4, "verge_c": 1.8, "verge_d": 1.6, "rock_a": .9, "rock_b": .6, "rock_c": .4}
+        "spruce_a": .35, "spruce_b": .35, "spruce_c": .25, "birch_a": .2, "birch_b": .2, "birch_c": .2, "pine_a": .5, "trunk_a": .5, "verge_a": 1.5, "verge_b": 1.4, "terrain_drift": 1.8, "verge_d": 1.6, "rock_a": .9, "rock_b": .6, "rock_c": .4}
 R3 = lambda v: round(float(v), 3)
 
 

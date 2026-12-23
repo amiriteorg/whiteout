@@ -12,7 +12,7 @@ from wo.glb import Glb
 from wo.mesh import Mesh
 from wo.noise import fbm, value, sstep
 
-TARGET = 35500
+TARGET = 34000
 STEP = 1.2
 TILES = 4
 
@@ -29,6 +29,10 @@ def decimate(verts, faces, target):
     v = np.asarray(verts)
     keep = ob.vertex_groups.new(name="keep")
     keep.add([int(i) for i in np.where(W.level(v[:, 0], v[:, 2], 1.6))[0]], 1.0, "REPLACE")
+    # so does the shore, where a lost corner would show as a notch in the line between snow and ice
+    if len(v) > 60000:
+        lk = W.lake_sd(v[:, 0], v[:, 2])
+        keep.add([int(i) for i in np.where((lk > -1.6) & (lk < 1.8))[0]], .8, "ADD")
     md.vertex_group, md.invert_vertex_group, md.vertex_group_factor = "keep", True, 1.0
     ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
     m2 = ev.to_mesh()
@@ -41,7 +45,7 @@ def decimate(verts, faces, target):
     return v.reshape(-1, 3), f
 
 
-def grid(ax, az, hf, jitter=.30, drop=None):
+def grid(ax, az, hf, jitter=.30, drop=None, snap=None):
     n, k = len(az), len(ax)
     X, Z = np.meshgrid(ax, az)
     s = ax[1] - ax[0]
@@ -49,6 +53,9 @@ def grid(ax, az, hf, jitter=.30, drop=None):
     m[1:-1, 1:-1] = 1
     X = X + jitter * s * value(X * 7.1 + 3, Z * 7.3, 1.0, 71) * m
     Z = Z + jitter * s * value(X * 6.7, Z * 7.9 + 5, 1.0, 72) * m
+    if snap is not None:
+        X1, Z1 = snap(X, Z)
+        X, Z = np.where(m > 0, X1, X), np.where(m > 0, Z1, Z)
     Y = hf(X, Z)
     V = np.stack([X, Y, Z], -1).reshape(-1, 3)
     i, j = np.meshgrid(np.arange(n - 1), np.arange(k - 1), indexing="ij")
@@ -222,7 +229,7 @@ def bake_vertices(V, N, tree, dist, rays, sun_dist=700.0, bias=.12, spread=2.2):
     return ao, sv
 
 
-def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0):
+def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0, lee=None):
     """Expand to corners: smooth snow, flat rock planes. Returns per-corner pos, nrm, rgba."""
     fn = face_normals(V, F)
     ln = np.linalg.norm(fn, axis=1, keepdims=True)
@@ -235,19 +242,24 @@ def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0):
     for k in range(3):
         np.add.at(vn, F[:, k], w)
     vn /= np.linalg.norm(vn, axis=1, keepdims=True) + 1e-12
-    st = value(c[:, 1] * 2.2 + c[:, 0] * .15, (c[:, 2] * .12 + c[:, 0] * .1) / rock_scale, 5.0, 55)
-    rc = P.STONE_COOL + (P.STONE_LIGHT - P.STONE_COOL) * (.5 + .5 * st)[:, None]
-    dk = np.clip(.45 - fu[:, 1] * .6 + .25 * value(c[:, 0] / rock_scale, c[:, 2] / rock_scale, 4.0, 12), 0, .7)[:, None]
-    rc = rc * (1 - dk) + P.STONE_DARK * dk
-    # provinces: no two stretches of wall are the same rock. Iron-warm, slate, and pale; dark beds run through all of them
-    land = value(c[:, 0], c[:, 2], 62.0, 301) + .35 * value(c[:, 0], c[:, 2], 19.0, 302)
-    warm, slate = sstep(.02, .42, land)[:, None], sstep(-.12, -.50, land)[:, None]
-    rc = rc * (1 - .52 * warm) + P.lin("#9C7C6A") * .52 * warm
-    rc = rc * (1 - .50 * slate) + P.lin("#626C8C") * .50 * slate
-    bed = value(c[:, 1] * 1.0 + 1.6 * value(c[:, 0], c[:, 2], 26.0, 303) * 3, np.zeros(len(c)), 4.2, 304)
-    rc = rc * (1 - .26 * sstep(.25, .55, bed))[:, None] * (1 + .10 * value(c[:, 0] * 7.1, c[:, 1] * 7.7 + c[:, 2] * 6.3, 3.0, 305))[:, None]
+    smooth, snowf = vn[F], snow[F]
+    if lee is not None:
+        # a drift has two sides: each is smooth in itself, and the lip between them stays an edge
+        side = lee & ~rock & (fu[:, 0] * .87 + fu[:, 2] * .49 > .24)          # only where the ground really falls away behind the lip
+        for part in (side, ~side & ~rock):
+            q = np.zeros_like(V)
+            for k in range(3):
+                np.add.at(q, F[part, k], fn[part])
+            q /= np.linalg.norm(q, axis=1, keepdims=True) + 1e-12
+            smooth[part] = q[F[part]]
+    # calm stone: warm where a plane looks toward the sun, slate-lilac where it looks away, and only long slow changes along the wall
+    L = light.to_sun()
+    lit = sstep(-.40, .55, fu[:, 0] * L[0] / .91 + fu[:, 2] * L[2] / .91)[:, None]
+    land = (.5 + .5 * value(c[:, 0], c[:, 2], 62.0, 301))[:, None]
+    shade = P.lin("#66658E") * (1 - land) + P.lin("#716A8A") * land
+    rc = shade * (1 - lit) + (P.lin("#94838A") * (1 - land) + P.lin("#A58E85") * land) * lit
     # rime clings to whatever is not sheer; meltwater has frozen down the steepest clefts
-    rime = (.42 * sstep(.30, .62, fu[:, 1]))[:, None]
+    rime = (.30 * sstep(.34, .64, fu[:, 1]))[:, None]
     rc = rc * (1 - rime) + P.SNOW_DEEP * rime
     seep = sstep(.50, .66, value(c[:, 0], c[:, 2], 7.5, 306)) * sstep(.0, .3, value(c[:, 0], c[:, 2], 45.0, 307)) * sstep(.42, .20, fu[:, 1])
     seep = (.85 * seep)[:, None]
@@ -257,8 +269,11 @@ def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0):
     q = (.6 * (1 - A))[:, None]
     ac = (A[:, None] ** .9) * (1 - q + q * tint)
     pos = V[F].reshape(-1, 3)
-    nrm = np.where(rock[:, None, None], fu[:, None, :], vn[F]).reshape(-1, 3)
-    col = np.where(rock[:, None, None], rc[:, None, :], snow[F]).reshape(-1, 3) * ac[F].reshape(-1, 3)
+    # rock keeps its planes but the light rolls a little from one to the next
+    half = .62 * fu[:, None, :] + .38 * vn[F]
+    half /= np.linalg.norm(half, axis=2, keepdims=True) + 1e-12
+    nrm = np.where(rock[:, None, None], half, smooth).reshape(-1, 3)
+    col = np.where(rock[:, None, None], rc[:, None, :], snowf).reshape(-1, 3) * ac[F].reshape(-1, 3)
     return pos, nrm, np.concatenate([np.clip(col, 0, 1), sv[F].reshape(-1, 1)], 1), rock
 
 
@@ -310,7 +325,7 @@ def coarse_outer():
 def build_terrain(path):
     n = int(2 * W.EXTENT / STEP) + 1
     ax = np.linspace(-W.EXTENT, W.EXTENT, n)
-    V, F = grid(ax, ax, W.height, drop=lambda x, z: W.lake_sd(x, z) < -7)
+    V, F = grid(ax, ax, W.height, drop=lambda x, z: W.lake_sd(x, z) < -7, snap=lambda x, z: W.to_lip(x, z, STEP * .40))
     print("terrain source tris", len(F))
     V, F = decimate(V, F, TARGET)
     V = decide(V, F)
@@ -321,7 +336,9 @@ def build_terrain(path):
     vn /= np.linalg.norm(vn, axis=1, keepdims=True) + 1e-12
     tree = tree_of((V, F), coarse_outer())
     ao, sv = bake_vertices(V, vn, tree, 14.0, 24)
-    pos, nrm, col, rock = paint(V, F, ao, sv, snow_colour(V), strength=.42)
+    q = V[F].mean(1)
+    lee = W.in_lee(q[:, 0], q[:, 2]) > .5
+    pos, nrm, col, rock = paint(V, F, ao, sv, snow_colour(V), strength=.42, lee=lee)
     c = V[F].mean(1)
     ti = np.clip(((c[:, 0] + W.EXTENT) / (2 * W.EXTENT) * TILES).astype(int), 0, TILES - 1)
     tj = np.clip(((c[:, 2] + W.EXTENT) / (2 * W.EXTENT) * TILES).astype(int), 0, TILES - 1)

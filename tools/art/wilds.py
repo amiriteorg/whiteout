@@ -8,6 +8,17 @@ from wo import world as W
 R3 = lambda v: round(float(v), 3)
 turn = lambda a: R3((a + math.pi) % (2 * math.pi) - math.pi)
 
+def level_near(ground, x, z, r):
+    """The nearest spot where an animal stands level: never on the short side of a drift."""
+    for d in range(7):
+        for a in range(8 if d else 1):
+            qx, qz = x + d * math.cos(a * .785), z + d * math.sin(a * .785)
+            h = [ground(qx + i, qz + j) for i, j in ((-.8, 0), (.8, 0), (0, -.8), (0, .8))]
+            if math.hypot(h[1] - h[0], h[3] - h[2]) / 1.6 < .32:
+                return [R3(qx), R3(ground(qx, qz)), R3(qz), r]
+    return [R3(x), R3(ground(x, z)), R3(z), r]
+
+
 # kinds the server does not know yet: see "wildlife_new" below
 WILDLIFE_NEW = {
     "musk_ox": [(58, 100, 13), (124, -76, 13)],
@@ -101,5 +112,5 @@ def build(ground):
             "pass": moths(part_of("archive_pass", 34, 0) + [(163.0, -164.5)]),
         },
         # the four kinds of the contract's `wildlife` additions, kept apart: the server looks every key of `wildlife` up in Animal.SPECS and fails on a stranger
-        "wildlife_new": {k: [[R3(x), R3(ground(x, z)), R3(z), r] for x, z, r in v] for k, v in WILDLIFE_NEW.items()},
+        "wildlife_new": {k: [level_near(ground, x, z, r) for x, z, r in v] for k, v in WILDLIFE_NEW.items()},
     }

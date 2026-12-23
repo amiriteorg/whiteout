@@ -9,7 +9,7 @@ from wo.noise import value
 import botany as BO
 
 GEN = "tools/art/verge.py"
-LEE = P.lin("#B9BFE6")          # the side of a drift that faces away from the wind
+LEE = P.lin("#DDDFF0")          # the side of a drift that faces away from the wind
 LIT, MID, DEEP = P.lin("#BDAAA4"), P.lin("#8B899F"), P.lin("#666A90")      # the three values of the sheet's rock
 
 
@@ -81,7 +81,7 @@ def pillow(m, rings, apex, top=None, low=None):
 def drift(m, c, L, D, H, bend, rnd, yaw=0.0, nu=9):
     """A wave of snow: a long back up the wind, a crisp lip, a hollow lee in shade. bend curls the horns."""
     c = np.asarray(c, float)
-    prof = [(-1.0, -.30, 0), (-.72, .10, 0), (-.36, .48, 0), (-.04, .86, 0), (.16, 1.0, 1), (.24, .84, 2), (.38, .36, 2), (.64, .08, 2), (1.0, -.30, 2)]
+    prof = [(-1.0, -.34, 0), (-.78, .06, 0), (-.46, .38, 0), (-.12, .78, 0), (.12, 1.0, 1), (.22, .90, 2), (.36, .48, 2), (.62, .14, 2), (1.0, -.34, 2)]
     s_, c_ = math.sin(yaw), math.cos(yaw)
     ph = rnd.uniform(0, 9)
     rows = []
@@ -92,7 +92,7 @@ def drift(m, c, L, D, H, bend, rnd, yaw=0.0, nu=9):
         r = []
         for v, y, _ in prof:
             x = u * L / 2 * (1 + .04 * v)
-            z = v * D / 2 * (.22 + .78 * e ** .6) + bend * (u * u - .33)
+            z = v * D / 2 * (.40 + .60 * e ** .6) + bend * (u * u - .33)
             yy = y * h - .16 * (1 - e) if y > 0 else -.42
             r.append(c + V3(c_ * x + s_ * z, yy, -s_ * x + c_ * z))
         rows.append(r)
@@ -164,7 +164,6 @@ def stones():
     boulder(m, (0, 0, 0), 1.75, 1.05, 1.35, r, 7, .20)
     boulder(m, (1.18, 0, .50), .95, .56, .80, r, 6, .15, warm=.5)
     boulder(m, (-.95, 0, .78), .52, .26, .46, r, 5, .10)
-    drift(m, (-.15, 0, -.92), 4.3, 1.7, .50, .55, r)
     twig(m, (-1.30, .05, .15), .80, r, -.12, 4)
     return m, BAKE
 
@@ -173,20 +172,17 @@ def fallen():
     """A half-buried trunk with a drift against it."""
     r, m = random.Random(52), Mesh()
     log(m, (-1.55, .10, .10), (1.50, .22, -.12), .25, r, 3)
-    drift(m, (.10, 0, -.62), 3.9, 1.5, .42, .30, r)
     boulder(m, (1.30, 0, .62), .62, .34, .52, r, 5, .12, warm=.4)
     twig(m, (-.85, .0, .60), .92, r, .16, 5)
     return m, BAKE
 
 
 def wave():
-    """A long lipped drift, a stone in its lee, berries at the horn."""
+    """Two drifts that ran into each other. Nothing but snow: the name starts with terrain so that the game paints it like the ground it lies on."""
     r, m = random.Random(63), Mesh()
-    drift(m, (0, 0, 0), 5.0, 2.3, .66, .75, r, nu=11)
-    drift(m, (1.5, 0, 1.45), 2.6, 1.3, .34, .35, r, .25, 7)
-    boulder(m, (-.55, 0, 1.12), .80, .36, .62, r, 6, .14)
-    twig(m, (-1.75, .0, 1.10), .95, r, -.18, 5)
-    return m, BAKE
+    drift(m, (0, 0, 0), 7.6, 4.0, .74, 1.05, r, nu=12)
+    drift(m, (2.3, 0, 2.1), 4.4, 2.5, .40, .55, r, .30, 8)
+    return m, dict(ao=False)
 
 
 def outcrop():
@@ -196,7 +192,6 @@ def outcrop():
     boulder(m, (.88, 0, .22), 1.10, 1.45, 1.05, r, 6, .18, .14, lean=.04, warm=.5)
     boulder(m, (-1.12, 0, .62), .95, .72, .85, r, 5, .16)
     boulder(m, (.30, 0, 1.12), .55, .30, .50, r, 5, .10)
-    drift(m, (.1, 0, -.95), 4.4, 1.7, .55, .5, r)
     return m, BAKE
 
 
@@ -223,7 +218,7 @@ def hint(blocks, ridge):
 
 MODELS = {
     "verge_a": stones, "verge_a_lod": lambda: hint([(0, 0, 1.9, 1.2, 1.5)], None),
-    "verge_b": fallen, "verge_b_lod": lambda: hint([], (0, -.3, 3.2, 1.5, .45)),
-    "verge_c": wave, "verge_c_lod": lambda: hint([], (0, 0, 4.6, 2.2, .66)),
+    "verge_b": fallen, "verge_b_lod": lambda: hint([], (0, 0, 3.0, .6, .42)),
+    "terrain_drift": wave, "terrain_drift_lod": lambda: hint([], (0, 0, 7.0, 3.8, .70)),
     "verge_d": outcrop, "verge_d_lod": lambda: hint([(-.35, -.1, 1.5, 2.4, 1.3), (.88, .22, 1.15, 1.6, 1.1)], None),
 }

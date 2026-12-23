@@ -183,17 +183,17 @@ class B:
         dk = [(-x1, ye), (0, rise), (x1, ye), (x1, ye + .10), (0, rise + .10), (-x1, ye + .10)]
         prof = [np.array([put(x, y, z) for x, y in dk]) for z in (-L / 2, L / 2)]
         self.m.loft([prof[1], prof[0]], [deck, deck], smooth=False)
-        # snow blanket: soft lower lip, gentle sag, slightly uneven along the ridge
+        # one thick quilt of snow: it rolls over the eaves, bulges a little between the rafters and is rounded off at the gables
         rs = []
-        for i in range(stations):
-            z = (-L / 2 - .05) + (L + .1) * i / (stations - 1)
-            j = 1 + self.rnd.uniform(-.14, .14)
-            s = snow * j * (1 if 0 < i < stations - 1 else .86)
-            q = [(-x1 - .07, ye + .06), (-x1 - .10, ye + .06 + s * .55), (-x1 + .16, ye + .12 + s + .16 * sl), (-hw * .45, rise * .55 + s * 1.05 + .1),
-                 (-.18, rise + s * 1.02 + .02), (.18, rise + s * 1.02 + .02), (hw * .45, rise * .55 + s * 1.05 + .1), (x1 - .16, ye + .12 + s + .16 * sl),
-                 (x1 + .10, ye + .06 + s * .55), (x1 + .07, ye + .06), (0, rise + .09)]
+        zs = [-L / 2 - .12, -L / 2 + .10] + [-L / 2 + L * i / (stations - 1) for i in range(1, stations - 1)] + [L / 2 - .10, L / 2 + .12]
+        for i, z in enumerate(zs):
+            end = i in (0, len(zs) - 1)
+            s = snow * (1 + self.rnd.uniform(-.13, .13)) * (.50 if end else 1.0)
+            o = 0.0 if end else self.rnd.uniform(.02, .10)
+            side = [(x1 + .04, ye + .05), (x1 + .13 + o, ye + s * .16), (x1 + .12 + o, ye + .04 + s * .62), (x1 - .16, ye + .10 + s * .98 + .16 * sl), (hw * .46, rise * .54 + s * 1.08 + .1), (.30, rise - .30 * sl + s * 1.10 + .10)]
+            q = [(-x, y) for x, y in side] + [(0, rise + s * 1.02 + .06)] + side[::-1] + [(0, rise + .09)]
             rs.append(np.array([put(x, y, z) for x, y in q]))
-        self.m.loft(rs[::-1], [P.SNOW] * stations, smooth=False, capcol=P.mix(P.SNOW, P.SNOW_DEEP, .4))
+        self.m.loft(rs[::-1], [P.SNOW] * len(rs), smooth=True, capcol=P.mix(P.SNOW, P.SNOW_DEEP, .4))
         for k in range(icicles):
             sx = self.rnd.choice((-1, 1))
             z = self.rnd.uniform(-L / 2 + .1, L / 2 - .1)
@@ -220,12 +220,12 @@ class B:
         a = [np.array([put(x, 0, 0), put(x, .1, 0), put(x, .1 - drop, D), put(x, -drop, D)]) for x in (-hw, hw)]
         self.m.loft([a[0], a[1]], [deck, deck], smooth=False)
         rs = []
-        for i in range(4):
-            x = -hw - .06 + (W + .12) * i / 3
-            s = snow * (1 + self.rnd.uniform(-.15, .15))
-            rs.append(np.array([put(x, .09, -.02), put(x, .10 + s, -.02), put(x, .10 + s * 1.05 - drop * .55, D * .55), put(x, .10 + s * .95 - drop * .94, D * .94),
-                                put(x, .10 + s * .5 - drop, D + .09), put(x, .06 - drop, D + .06)]))
-        self.m.loft(rs, [P.SNOW] * 4, smooth=False, capcol=P.mix(P.SNOW, P.SNOW_DEEP, .4))
+        xs = [-hw - .12, -hw + .08, 0.0, hw - .08, hw + .12]
+        for i, x in enumerate(xs):
+            s = snow * (1 + self.rnd.uniform(-.13, .13)) * (.5 if i in (0, 4) else 1.0)
+            rs.append(np.array([put(x, .09, -.02), put(x, .10 + s, -.02), put(x, .10 + s * 1.10 - drop * .55, D * .55), put(x, .10 + s * .98 - drop * .92, D * .92),
+                                put(x, .06 + s * .62 - drop, D + .13), put(x, .02 + s * .16 - drop, D + .14), put(x, .05 - drop, D + .05)]))
+        self.m.loft(rs, [P.SNOW] * 5, smooth=True, capcol=P.mix(P.SNOW, P.SNOW_DEEP, .4))
         for k in range(icicles):
             p = put(self.rnd.uniform(-hw, hw), .06 - drop, D + .03)
             h = self.rnd.uniform(.12, .38)
@@ -235,6 +235,20 @@ class B:
         if solid:
             ang = math.degrees(math.atan2(drop, D))
             self.collide(put(0, .14 - drop / 2, D / 2), (W, .30, math.hypot(D, drop)), R @ rot("x", ang))
+
+    def banked(self, a, b, h, reach=1.1, k=4):
+        """Snow the wind has packed against a wall that runs from a to b (plan; the open air on the right of travel), as high as h."""
+        a, b = np.array([a[0], 0, a[1]], float), np.array([b[0], 0, b[1]], float)
+        u = (b - a) / np.linalg.norm(b - a)
+        n = np.cross(u, UP)
+        rs = []
+        for i in range(k + 1):
+            f = i / k
+            t = (.10 if i in (0, k) else self.rnd.uniform(.72, 1.08)) * h
+            r = reach * (.45 if i in (0, k) else self.rnd.uniform(.85, 1.2))
+            o = a + (b - a) * f
+            rs.append(np.array([o - n * .05 + UP * t, o + n * r * .16 + UP * t * .97, o + n * r * .46 + UP * t * .60, o + n * r * .84 + UP * t * .14, o + n * r * 1.15 - UP * .30, o - n * .05 - UP * .30]))
+        self.m.loft(rs if np.cross(rs[0][1] - rs[0][0], rs[0][2] - rs[0][1]) @ (b - a) > 0 else [r[::-1] for r in rs], [P.SNOW] * len(rs), smooth=True, cap0=False, cap1=False)
 
     def chimney(self, c, w, h, col=P.STONE_COOL):
         c = np.asarray(c, float)
