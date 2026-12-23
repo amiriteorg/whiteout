@@ -1,0 +1,159 @@
+{
+ "asset": "Runa (villager)",
+ "date": "2026-12-23",
+ "service": "Tripo Studio through its MCP server (the project owner's paid Pro account)",
+ "input_images": {
+  "files": [
+   "00_input/body_sheet.jpg",
+   "00_input/head_sheet.jpg"
+  ],
+  "origin": "turnaround sheets supplied by the project owner; each was cut into four views and enlarged twice on our side, and those eight views were sent"
+ },
+ "credits": {
+  "cap": 100,
+  "spent_by_reference_price_list": 100,
+  "actual_charge": "not reported by any tool",
+  "price_source": "credit-rules.md of the tripo-studio-mcp skill"
+ },
+ "steps": [
+  {
+   "n": 1,
+   "tool": "tripo_multiview_to_model",
+   "what": "head and shoulders",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a4af-7902-7983-acc0-31348a9ca893",
+   "model_id": "01a2a4b1-47fe-7993-ba47-0ab79e63a29e",
+   "export_task_id": "01a2a4b1-d7b6-7337-9cc7-a513dc0aaf37",
+   "inputs": [
+    "00_input/head_front.png",
+    "00_input/head_left.png",
+    "00_input/head_back.png",
+    "00_input/head_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 400000
+   },
+   "reference_credits": 50,
+   "output": "01_hd_head/",
+   "triangles": 398464
+  },
+  {
+   "n": 2,
+   "tool": "tripo_multiview_to_model",
+   "what": "whole figure",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a4af-6d15-72b2-aa5a-7cbdbf3d7ecf",
+   "model_id": "01a2a4b0-e851-74f6-849d-a330ed70c423",
+   "export_task_id": "01a2a4b1-d462-716a-8d01-92f767d121af",
+   "inputs": [
+    "00_input/body_front.png",
+    "00_input/body_left.png",
+    "00_input/body_back.png",
+    "00_input/body_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 600000
+   },
+   "reference_credits": 50,
+   "output": "02_hd_body/",
+   "triangles": 592196
+  },
+  {
+   "n": 3,
+   "tool": "own work: numpy, scipy, numba, xatlas and Blender (scripts/, order in RECIPE.md)",
+   "reference_credits": 0,
+   "output": "03_low/",
+   "triangles": 11706,
+   "pieces": {
+    "head": 2339,
+    "hair": 980,
+    "hat": 593,
+    "body": 3520,
+    "hands": 866,
+    "coat_back": 1370,
+    "sash_l": 128,
+    "cape": 932,
+    "scarf_front": 482,
+    "scarf_back": 496
+   },
+   "by_hand": [
+    "the hood runs on a little way down into the scarf, the neck too",
+    "the robe is closed behind and at the top under the poncho and cut at the belt into body and skirt, with a lining",
+    "the poncho's two halves are joined under the long end of the scarf; her right flap runs on under the pale band",
+    "the sleeves run on up to the shoulder under the poncho",
+    "the brown tunic between the fronts built anew as a plain two-tailed slab",
+    "hips and crotch of the trousers built up to the belt",
+    "the long end of the scarf got a plain inner side",
+    "where head and body sheet differ, the head sheet counts, except for the ears: by the owner's decision they are pointed as on the body sheet, built by hand (scripts/ears.py, after small.py) and coloured from spots of skin already in the picture; the round ears, with the hair behind them, are pressed flat against the head and the locks in front of them end above the new ones",
+    "picture brought down from 2048 to 1024 pixels for the game"
+   ]
+  }
+ ],
+ "decoder": "gltf-transform dequantize",
+ "licence": {
+  "plan": "paid Pro plan, confirmed by the project owner; outputs of a paid plan may be used commercially according to the vendor's pricing and help pages",
+  "caution": "The text of the user agreement was not read by us: the page refuses automated requests.",
+  "terms": "https://www.tripo3d.ai/terms"
+ },
+ "outline_overlap_with_sheet": {
+  "body front": 0.959,
+  "body left": 0.943,
+  "body back": 0.943,
+  "body right": 0.947,
+  "head front": 0.938,
+  "head left": 0.926,
+  "head back": 0.972,
+  "head right": 0.913
+ },
+ "files_sha256": {
+  "00_input/body_back.png": "fd287b42d54dd27e8e11c3e6a5d951844add4f2c357ffcf4206aab917651f5fa",
+  "00_input/body_front.png": "06e0004291e958aa94858725f88f99e860d32fde2b25ab020881c67ba3239f5e",
+  "00_input/body_left.png": "e43fe8093eb9632be9d78bed5bcfc95ac6debd04a6301938c8938cb9f2e9b3a7",
+  "00_input/body_right.png": "2f933b2d94f65f69675f97bb02c4466b46e6c9acb8550c58cf30505b2e7a4cb2",
+  "00_input/body_sheet.jpg": "c4cd1c62adbc6914c0e7e60d460b5a2c2fce2dee11c6978c62ae77772b55fa15",
+  "00_input/head_back.png": "bd342056cc0b0833dcbf2e915a26fefef48ae5f79da221152875ea53cb58fca8",
+  "00_input/head_front.png": "ba2a7fede569d67e2e4124e4731fbfbaeb1a69212e064b02892b78c96d09f80c",
+  "00_input/head_left.png": "c366ea032eccece532d08ec9dc25c4e78fc9bb687be950e3d08a315963754ee3",
+  "00_input/head_right.png": "e1ee878f000ea658cac8dcc58f62a7ea7f317bf01224b5325ab4c4c5de5ec344",
+  "00_input/head_sheet.jpg": "0f3164a92ebf54ea1b9f6364b2ea2d3386af8add13f0c18eee2dd35ef04855a6",
+  "01_hd_head/runa_head_hd_decoded.glb": "6f08231aed387e9674da0136aea8f698cc51a8d85182902a2a7d3d5f7468089b",
+  "01_hd_head/runa_head_hd_meshopt.glb": "25caef41c2e30fec3ccf7092b8506e9fdac7eedcede9fa63eb85cbb212e44988",
+  "02_hd_body/kicp.npy": "c13e6969dacd51a6768962cc381704a7e06de1e12626679b0925fdddf88afc36",
+  "02_hd_body/runa_body_hd_decoded.glb": "43f41641950114b9933f41e5f6023fa440076fa01cc119a47e58a8784830226d",
+  "02_hd_body/runa_body_hd_meshopt.glb": "77d48d6c2b206732756b7a0f9e25e8f13bc36dbb986319149043fefae928e38d",
+  "03_low/runa.glb": "b53386766327c4d253771387a914910b446e4d5abf3f3720cd40b39eca89db0f",
+  "03_low/runa_colour.png": "1aeb046be0ad39a7c6324cca6935805fdbaadecc39304d4ec72c58586caa0470",
+  "03_low/runa_joints.json": "e1ddd42e637cf1b26f917ed9f545a3f541116c174522cade8d7b37c21e60b98f",
+  "renders/runa_swing.png": "eb5ded5af094f7e27604f7dc13622acc69c067ed0d33f54a76779b47567b6470",
+  "renders/runa_vs_sheet.json": "d9762d1e0ae49c29b816763ebbc130a6460c798d4889f5e798e528e62d1443b6",
+  "renders/runa_vs_sheet.png": "e28a71b9b37c6ecff718c5bc943083834b3879f97d0b19f1a4fe127c02abeb6b",
+  "renders/runa_vs_sheet_body.png": "8416ed09c0ac7bfe8a26f342263ebeaa7f7ff88558a7da4f4aeb581411944c3c",
+  "renders/runa_vs_sheet_faces.png": "3e9ca41b08ae58dbfda4308d9cfdc5e8230e3e5feaf160440c2367511448cb86",
+  "scripts/asm.py": "18c7022e22583369a988fa61358ded6ef892a0d64069b8e8535feb198bb18321",
+  "scripts/cfg.py": "c203edc9035619982044f3fb88431962cb197aa1803fef620f8c95154148e161",
+  "scripts/ears.py": "7d404a0eeb4a69811ca9c3a0e5beae91d759ba9e99a7617e5c907a491a1d3764",
+  "scripts/labbody.py": "d007f3e3665081b7126d7ccc76bfda267d9c6db8bc0086d129861e49d75aa649",
+  "scripts/labhead.py": "71c34d44b0dba52ea3bc0e185ba74e22b8bc5d3c6e4391312fb1e8348cfb5562",
+  "scripts/low.py": "090fe760ca1bc66ce9bb346dde4f723926916a8cf5c1a6b59b445fa8d6301f61",
+  "scripts/small.py": "da2f73f8d5de8efd89eaa4f6fd067aadcc797402f55d125e1eccb334745a926d"
+ },
+ "in_repository": {
+  "note": "runa.glb is 03_low/runa.glb with its colour picture brought down to 1024 x 1024 by scripts/small.py and the pointed ears put on by scripts/ears.py (84 triangles more: 11790); in runa_joints.json the two ear tips are those of the new ears",
+  "files_sha256": {
+   "tools/art/characters/adopted/runa/runa.glb": "22f61aa6cc8e9cf21c4810b39a9ebb91c647cb1e8b5d1d29c9824f0f70913c43",
+   "tools/art/characters/adopted/runa/runa_joints.json": "3cc96344d2e3ef0473e3ce49b82cdbed19f4bb5060335efeedb32913967f0e77",
+   "tools/art/characters/adopted/runa/fit.json": "d0df4ac7112a54eee2140fdc8652d7e4fdf26518a3c53d05d9e090805b023be3",
+   "tools/art/characters/adopted/runa/face.json": "e901d1f9513d60d1fa6ddd320429f7b2b0f24a6feb9c6749eb0598bda088c50b"
+  }
+ }
+}

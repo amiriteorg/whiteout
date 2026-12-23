@@ -32,6 +32,7 @@ func _run() -> void:
 	room.send.connect(func(s: Room.Seat, text: String) -> void: told.append([s.id, JSON.parse_string(text)]))
 	await _ticks(60)
 	room.caller._until = room.tick + 1000000
+	room.pace._next = room.tick + 1000000
 	var all := room.hostiles.filter(func(h: Hostile) -> bool: return h is Drifter)
 	it = all[0]
 	check(all.size() == 3 and it.allowed and not all[1].allowed, "two people are visited by one of them")

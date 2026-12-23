@@ -26,7 +26,7 @@ LOOPS = "idle idle_look walk run sprint walk_back strafe_l strafe_r fall slide g
 SHOTS = "turn_l turn_r jump double_jump land land_hard roll dash flap fire reload interact hit victory windup strike throw".split()
 FIXED = {"double_jump": .45, "dash": .35, "flap": .5, "reload": 1.1, "windup": .8, "strike": .35, "throw": .9}
 PLAY = "scout tracker freya courier ranger edda tor".split()     # the playable can also ride, hang from the glider and cast
-SHEETS = PLAY + ["orm"]                                       # Orm is made from the owner's sheets like the heroes, there is one of him in a scene and he is seen up close: he may have as many triangles as they
+SHEETS = PLAY + ["orm", "mira"]                               # Orm and Mira are made from the owner's sheets like the heroes, there is one of each in a scene and they are seen up close: they may have as many triangles as those
 PLOOPS, PSHOTS = "ride ride_fast hang cast_hold".split(), "cast veil mount".split()
 PFIXED = {"cast": .6, "veil": .7, "mount": .6}
 # the adventure's weapons: clips for the upper body, laid by the game over running legs
@@ -42,9 +42,9 @@ STAFF_DOWN = "idle idle_look talk talk_b interact sit downed revive lean point l
 # what streams behind a player (docs/04e): bones of their own after all the older ones, for the springs of the game
 TAILS = ["skirt_%s_%d" % (k, i) for k in "fl fr l r bl br".split() for i in (1, 2)] + ["scarf_b_%d" % i for i in (1, 2, 3, 4)] + ["skirt_lamp"]
 LOCKS = ["hair_%s_%d" % (k, i) for k in "bc" for i in (1, 2, 3)]
-EXTRA = {"scout": TAILS + LOCKS, "tracker": TAILS + LOCKS, "freya": TAILS + LOCKS, "ranger": TAILS + LOCKS, "courier": TAILS}
+EXTRA = {"scout": TAILS + LOCKS, "tracker": TAILS + LOCKS, "freya": TAILS + LOCKS, "ranger": TAILS + LOCKS, "courier": TAILS, "edda": TAILS}
 TWIST = ["upper_arm_twist_l", "lower_arm_twist_l", "upper_arm_twist_r", "lower_arm_twist_r"]      # the very last: they keep sleeves from wringing
-TWISTED = {"scout", "tracker", "freya", "courier", "ranger"}                                    # who has them; the others follow
+TWISTED = {"scout", "tracker", "freya", "courier", "ranger", "edda"}                                    # who has them; the others follow
 FREE = "idle walk run sprint".split()                              # with empty hands: <clip>_free
 FREED = {"scout", "tracker", "freya", "courier", "ranger"}                                               # who has them; the other playable people follow
 # the guns that are worked by hand (chars/works.py): their own bones and clips, and from when to when which part of a hand is on which bone of them
@@ -68,7 +68,7 @@ ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axi
     "short_sword": (1200, ["Edge", "Guard"], [], {}, None),
     "lamp_staff": (1200, ["Flame"], ["stone"], {}, None),
     "lantern": (1200, ["Flame"], ["swing"], {"swing": 2.4}, None), "chest": (1700, ["Lid"] + SHUT, [], {}, None)}
-PAINTED = ["scout", "tracker", "freya", "courier", "ranger", "orm"]                                     # who wears a picture of their own (chars/adopt.py)
+PAINTED = ["scout", "tracker", "freya", "courier", "ranger", "orm", "ivar", "edda", "mira", "runa"]                             # who wears a picture of their own (chars/adopt.py)
 BRUSHED = [n for n in PEOPLE if n not in PENDING + PAINTED] + list(ARMS)          # the painterly brush is laid on with their own coordinates
 SEAT, BAR = (0, .80, 0), (.27, .60, .34)               # hips bone while riding; left fist from back_socket, chest axes, right is mirrored
 SPEED = {"walk": (2.8, 0), "run": (4.7, 0), "sprint": (6.5, 0), "walk_back": (2.6, 180), "strafe_l": (2.6, 90), "strafe_r": (2.6, -90)}

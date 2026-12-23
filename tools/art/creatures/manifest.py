@@ -14,11 +14,16 @@ for f in glob.glob(os.path.join(sys.argv[1], ".*.json")):
     p = os.path.join(ROOT, "game", "assets", "models", i["file"])
     e = dict(id=name, kind=i["kind"], file="models/" + i["file"], generator="tools/art/creatures/build.py", creator="WHITEOUT creature_art (procedural, no external sources)", licence="project-owned original work",
              sha256=hashlib.sha256(open(p, "rb").read()).hexdigest(), bytes=os.path.getsize(p), triangles=i["triangles"], vertices=i["vertices"], materials=i["materials"], bones=i["bones"])
+    adopted = os.path.join(HERE, "adopted", name + ".provenance.json")
+    if os.path.exists(adopted):
+        e["creator"] = "WHITEOUT creature_art, on a base mesh generated with Tripo Studio"
+        e["licence"] = "generated for the project on the owner's Tripo Pro account; see provenance"
+        e["provenance"] = os.path.relpath(adopted, ROOT)
     for k in ("clips", "speeds", "height", "ankle", "face_axis", "chains", "seat", "notes", "knee", "size"):
         if k in i:
             e[k] = i[k]
     files[name] = e
-json.dump({"version": 1, "external_sources": [], "notes": {
+json.dump({"version": 1, "external_sources": sorted(e["provenance"] for e in files.values() if "provenance" in e), "notes": {
     "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
     "speeds": "m/s each clip was made for; play at speed/speeds[clip] to keep the feet planted",
     "height": "metres at the shoulder for four-legged animals, standing height otherwise, span for the manta, length for the serpent",

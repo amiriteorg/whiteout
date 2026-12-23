@@ -259,6 +259,7 @@ func _alone_with_it() -> void:
 			h.home = h.global_position
 			h.active = false
 	room.caller._until = room.tick + 1000000
+	room.pace._next = room.tick + 1000000
 
 
 func _said(what: String) -> Array:

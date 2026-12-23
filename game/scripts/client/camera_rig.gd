@@ -16,7 +16,13 @@ var _fov := FOV
 var _roll := 0.0
 var _lift := 0.0
 var _shake := 0.0
+var past: Array[RID] = []:  # trees fold away between the eye and the hero, so they don't push the camera into the hero's neck
+	set(value):
+		past = value
+		_probe.exclude = value
+		_near.exclude = value
 var _probe := Aim.probe()
+var _aim := Aim.probe()  # with the trees in it: a shot starts where the server says it does
 var _near := Aim.probe(0.14)
 var _return := 0.0
 var _conversation := Transform3D.IDENTITY
@@ -53,11 +59,13 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 	var want := 3.15
 	var fov := FOV
 	var lift := 0.0
-	if m.mount == PlayerMotor.OWL:
+	var ridden: Dictionary = Beasts.ride(m.mount) if m.mount else {}
+	if ridden.has("air"):
 		want = 11.0 + clampf((speed - 14.0) * 0.12, 0.0, 2.4)
 		fov += 9.0 * smoothstep(10.0, PlayerMotor.OWL_MAX, speed)
-	elif m.mount == PlayerMotor.ELK:
-		want = 4.2 if aiming else 6.6 + clampf((speed - 8.0) * 0.12, 0.0, 1.0)
+	elif m.mount:
+		var tall := Beasts.up(m.mount)
+		want = 3.06 + 0.6 * tall if aiming else 4.7 + tall + clampf((speed - 8.0) * 0.12, 0.0, 1.0)
 		fov = 46.0 if aiming else FOV + clampf((speed - 8.0) * 1.3, 0.0, 10.0)
 	elif m.flying:
 		want = 7.0 + clampf((speed - 12.0) * 0.14, 0.0, 2.6)
@@ -83,7 +91,7 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 	var back := basis_.z
 	var space := get_world_3d().direct_space_state
 	var chest := feet + Vector3.UP
-	shoulder = Aim.sweep(space, _probe, chest, shoulder)
+	shoulder = Aim.sweep(space, _aim if aiming else _probe, chest, shoulder)
 	# Ease both ways, including folding the wings. Only an obstruction can shorten the arm instantly.
 	var arm := lerpf(_distance, want, 1.0 - exp(-5.0 * delta))
 	var eye := Aim.sweep(space, _probe, shoulder, shoulder + back * arm)

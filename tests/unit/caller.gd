@@ -29,6 +29,7 @@ func _run() -> void:
 	root.add_child(room)
 	one = room.join("One", "", 0).seat
 	two = room.join("Two", "", 2).seat
+	room.pace._next = 1 << 40
 	room.send.connect(func(s: Room.Seat, text: String) -> void: told.append([s.id, JSON.parse_string(text)]))
 	await _ticks(60)
 	for h in room.hostiles:

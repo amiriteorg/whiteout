@@ -1,6 +1,88 @@
 {
- "external_sources": [],
+ "external_sources": [
+  "tools/art/creatures/adopted/bear.provenance.json",
+  "tools/art/creatures/adopted/elk.provenance.json",
+  "tools/art/creatures/adopted/guardian.provenance.json",
+  "tools/art/creatures/adopted/lynx.provenance.json",
+  "tools/art/creatures/adopted/manta.provenance.json",
+  "tools/art/creatures/adopted/owl.provenance.json",
+  "tools/art/creatures/adopted/spirit_wolf.provenance.json"
+ ],
  "files": {
+  "bear": {
+   "ankle": {
+    "front_foot_l": 0.14,
+    "hind_foot_l": 0.14
+   },
+   "bones": 29,
+   "bytes": 805628,
+   "chains": {
+    "tail": [
+     "tail_1",
+     "tail_2",
+     "tail_3"
+    ]
+   },
+   "clips": {
+    "growl": {
+     "duration": 2.6,
+     "loop": true
+    },
+    "idle": {
+     "duration": 4.8,
+     "loop": true
+    },
+    "lie": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "look": {
+     "duration": 2.2,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.5666666666666667,
+     "loop": true,
+     "speed": 6.5
+    },
+    "stand": {
+     "duration": 3.4,
+     "loop": false
+    },
+    "strike": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "walk": {
+     "duration": 1.0666666666666667,
+     "loop": true,
+     "speed": 1.4
+    }
+   },
+   "creator": "WHITEOUT creature_art, on a base mesh generated with Tripo Studio",
+   "face_axis": "+Z",
+   "file": "models/creatures/bear.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 1.5,
+   "id": "bear",
+   "kind": "creature",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
+   "materials": 1,
+   "notes": "stand: up by 1.05 s, roars until 2.15, all four feet down again at 2.68; strike: the right paw lands at 0.46-0.54 s, about 1.1 m before the root; lie is the resting pose itself, breathing: blend into it over about half a second",
+   "provenance": "tools/art/creatures/adopted/bear.provenance.json",
+   "seat": [
+    0.0,
+    1.56,
+    -0.16
+   ],
+   "sha256": "9b80bde0e0154bf4cdbb8670ba980d1917137c17e3dece894d65a31a61bb2e61",
+   "speeds": {
+    "run": 6.5,
+    "walk": 1.4
+   },
+   "triangles": 6894,
+   "vertices": 5976
+  },
   "branchwalker": {
    "ankle": 0.8,
    "bones": 23,
@@ -114,11 +196,11 @@
   },
   "elk": {
    "ankle": {
-    "front_foot_l": 0.2,
-    "hind_foot_l": 0.2
+    "front_foot_l": 0.27,
+    "hind_foot_l": 0.27
    },
    "bones": 32,
-   "bytes": 714788,
+   "bytes": 884148,
    "chains": {
     "mane": [
      "mane_1",
@@ -171,32 +253,33 @@
      "speed": 2.0
     }
    },
-   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "creator": "WHITEOUT creature_art, on a base mesh generated with Tripo Studio",
    "face_axis": "+Z",
    "file": "models/creatures/elk.glb",
    "generator": "tools/art/creatures/build.py",
    "height": 2.6,
    "id": "elk",
    "kind": "creature",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
+   "provenance": "tools/art/creatures/adopted/elk.provenance.json",
    "seat": [
     0.0,
     2.6,
     -0.12
    ],
-   "sha256": "c70a4266306e6d97fd048f5c96e7f0c2523fcde61a1b52e53b7f2c589363ce2a",
+   "sha256": "e6e33eaec8de6d0b14a060a2648028e0e37b3b5945f3371719f56495c34a0065",
    "speeds": {
     "run": 14.0,
     "walk": 2.0
    },
-   "triangles": 3446,
-   "vertices": 10338
+   "triangles": 7678,
+   "vertices": 7040
   },
   "guardian": {
-   "ankle": 0.36,
-   "bones": 19,
-   "bytes": 526668,
+   "ankle": 0.8,
+   "bones": 20,
+   "bytes": 670784,
    "clips": {
     "block": {
      "duration": 1.4,
@@ -223,35 +306,41 @@
      "loop": true
     },
     "walk": {
-     "duration": 1.2666666666666666,
+     "duration": 1.1333333333333333,
      "loop": true,
      "speed": 1.8
     }
    },
-   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "creator": "WHITEOUT creature_art, on a base mesh generated with Tripo Studio",
    "face_axis": "+Z",
    "file": "models/creatures/guardian.glb",
    "generator": "tools/art/creatures/build.py",
    "height": 4.5,
    "id": "guardian",
    "kind": "creature",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "notes": "rise starts from rubble and ends in stand, settle the other way; block ends braced and holds its last frame; slam strikes the ground at 0.98 s about 1.9 m ahead",
-   "sha256": "09b04e72bfcb30548d9feee929cd6f6b610e5cdd24f5f5ee5d949b2b2e06e104",
+   "provenance": "tools/art/creatures/adopted/guardian.provenance.json",
+   "seat": [
+    0.0,
+    3.84,
+    -0.76
+   ],
+   "sha256": "b45f2837c1931b1feffd0fe0ec9b7c18a258fd430aa9ea198fbc621e29e94267",
    "speeds": {
     "walk": 1.8
    },
-   "triangles": 2606,
-   "vertices": 7818
+   "triangles": 4919,
+   "vertices": 4402
   },
   "lynx": {
    "ankle": {
-    "front_foot_l": 0.0935,
-    "hind_foot_l": 0.0935
+    "front_foot_l": 0.13,
+    "hind_foot_l": 0.13
    },
-   "bones": 32,
-   "bytes": 478312,
+   "bones": 33,
+   "bytes": 846160,
    "chains": {
     "tail": [
      "tail_1",
@@ -295,27 +384,33 @@
      "speed": 11.0
     }
    },
-   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "creator": "WHITEOUT creature_art, on a base mesh generated with Tripo Studio",
    "face_axis": "+Z",
    "file": "models/creatures/lynx.glb",
    "generator": "tools/art/creatures/build.py",
    "height": 1.1,
    "id": "lynx",
    "kind": "creature",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "notes": "leap starts and ends in the crouch, body stays over the root: move the root about 6 m between 0.30 and 0.84 s",
-   "sha256": "cacc424cf8dec23cb106d713bbbe85cc13088b92d6b89f425824bf2a8b67192a",
+   "provenance": "tools/art/creatures/adopted/lynx.provenance.json",
+   "seat": [
+    0.0,
+    1.2,
+    -0.12
+   ],
+   "sha256": "b4980ecc71966fbd3567ddec199d1b91eb17a473c5cc586bd9ac810fa013d9d6",
    "speeds": {
     "prowl": 1.8,
     "run": 11.0
    },
-   "triangles": 2309,
-   "vertices": 6927
+   "triangles": 6910,
+   "vertices": 6309
   },
   "manta": {
-   "bones": 45,
-   "bytes": 405380,
+   "bones": 46,
+   "bytes": 603188,
    "chains": {
     "fin_l": [
      "fin_l_1",
@@ -368,20 +463,26 @@
      "loop": false
     }
    },
-   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "creator": "WHITEOUT creature_art, on a base mesh generated with Tripo Studio",
    "face_axis": "+Z",
    "file": "models/creatures/manta.glb",
    "generator": "tools/art/creatures/build.py",
    "height": 2.2,
    "id": "manta",
    "kind": "creature",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
-   "notes": "origin in the body's middle; the ribbons hang as on the sheet's front view at 5.2 s of glide and trail as on its side view at 0.8 s; `turn` banks to its own left and returns to the first frame of glide (mirror the node for the right)",
-   "sha256": "1204fc71616d6cc055d35bce36b11617e0f6e69bb557f15a0774f9563f528874",
+   "notes": "origin in the body's middle; a rider lies or kneels between the horns, hips on `seat`; the ribbons hang as on the sheet's front view at 5.2 s of glide and trail as on its side view at 0.8 s; `turn` banks to its own left and returns to the first frame of glide (mirror the node for the right)",
+   "provenance": "tools/art/creatures/adopted/manta.provenance.json",
+   "seat": [
+    0.0,
+    0.9,
+    -0.4
+   ],
+   "sha256": "05578e3cb662bf7787628c7b730eb22c62870c4175774ae5b8dcf9d2f3800094",
    "speeds": {},
-   "triangles": 1538,
-   "vertices": 4614
+   "triangles": 2952,
+   "vertices": 3843
   },
   "moth": {
    "bones": 0,
@@ -462,9 +563,9 @@
    "vertices": 6948
   },
   "owl": {
-   "ankle": 0.15,
+   "ankle": 0.215,
    "bones": 30,
-   "bytes": 1024620,
+   "bytes": 896980,
    "clips": {
     "dive": {
      "duration": 1.2,
@@ -502,29 +603,30 @@
      "loop": false
     }
    },
-   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "creator": "WHITEOUT creature_art, on a base mesh generated with Tripo Studio",
    "face_axis": "+Z",
    "file": "models/creatures/owl.glb",
    "generator": "tools/art/creatures/build.py",
    "height": 2.2,
    "id": "owl",
    "kind": "creature",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "notes": "fold_l/r and wing_l/r_1 swap by scale when the wings open; the lower leg bends backwards at the hock; seat faces +Z in every clip",
+   "provenance": "tools/art/creatures/adopted/owl.provenance.json",
    "seat": [
     0.0,
     1.706,
     -0.27
    ],
-   "sha256": "ce6f307b028f7d3df834204636c399f231841b18da0525d86eaca68ec70b56e8",
+   "sha256": "12c7f44236b44f3069a7b56fc60e29b4b442731a9ca523612a8e2232da10739d",
    "speeds": {
     "dive": 28.0,
     "fly": 15.0,
     "soar": 17.0
    },
-   "triangles": 4893,
-   "vertices": 14679
+   "triangles": 7908,
+   "vertices": 8005
   },
   "ptarmigan": {
    "ankle": 0.0108,
@@ -836,11 +938,11 @@
   },
   "spirit_wolf": {
    "ankle": {
-    "front_foot_l": 0.096,
-    "hind_foot_l": 0.096
+    "front_foot_l": 0.115,
+    "hind_foot_l": 0.115
    },
-   "bones": 30,
-   "bytes": 509456,
+   "bones": 32,
+   "bytes": 789304,
    "chains": {
     "tail": [
      "tail_1",
@@ -875,28 +977,34 @@
      "speed": 9.5
     },
     "walk": {
-     "duration": 0.8666666666666667,
+     "duration": 0.7666666666666667,
      "loop": true,
      "speed": 1.8
     }
    },
-   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "creator": "WHITEOUT creature_art, on a base mesh generated with Tripo Studio",
    "face_axis": "+Z",
    "file": "models/creatures/spirit_wolf.glb",
    "generator": "tools/art/creatures/build.py",
    "height": 1.3,
    "id": "spirit_wolf",
    "kind": "creature",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "notes": "fade ends with the hips bone scaled to 0.01, blown up and back; spawn snow over the last half",
-   "sha256": "2aeffed5af63e46e9dee65efa0d1237dbb04e15e6dbd85b376f24fcd8912c334",
+   "provenance": "tools/art/creatures/adopted/spirit_wolf.provenance.json",
+   "seat": [
+    0.0,
+    1.39,
+    -0.2
+   ],
+   "sha256": "9505a37cec60119f964f498626e9ba6b153771bb4848b059fe8d3a1f3585a97e",
    "speeds": {
     "run": 9.5,
     "walk": 1.8
    },
-   "triangles": 2469,
-   "vertices": 7407
+   "triangles": 6886,
+   "vertices": 5890
   },
   "stoat": {
    "ankle": {

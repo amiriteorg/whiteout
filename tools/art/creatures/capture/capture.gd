@@ -17,6 +17,7 @@ const LIGHT := {
 func _ready() -> void:
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
 	mat = load("res://assets/materials/character.tres")
+	mat.set_shader_parameter("brush", ImageTexture.create_from_image(Image.load_from_file(cfg.brush)))
 	sun.shadow_enabled = true
 	sun.light_specular = 0.0
 	sun.shadow_bias = 0.09
@@ -56,9 +57,18 @@ func model(path: String) -> Node3D:
 	return cache[path].duplicate()
 
 
+func worn(own: BaseMaterial3D) -> ShaderMaterial:      # an animal with a picture of its own wears it, as Creatures.coat() does
+	if own == null or own.albedo_texture == null:
+		return mat
+	var m: ShaderMaterial = mat.duplicate()
+	m.set_shader_parameter("painted", own.albedo_texture)
+	m.set_shader_parameter("grain", 0.0)
+	return m
+
+
 func paint(n: Node) -> void:
 	if n is MeshInstance3D:
-		n.material_override = mat
+		n.material_override = worn(n.mesh.surface_get_material(0) as BaseMaterial3D)
 	for c in n.get_children():
 		paint(c)
 

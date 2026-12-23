@@ -36,6 +36,7 @@ func _run() -> void:
 		h.queue_free()
 	room.hostiles.clear()
 	room.caller._until = 1 << 40
+	room.pace._next = 1 << 40
 	lake = room._ground(room.world.landmarks.lake + Vector3.UP * 6.0)
 	await _boost()
 	await _wake()

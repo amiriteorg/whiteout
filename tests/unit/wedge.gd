@@ -33,6 +33,10 @@ func _run() -> void:
 	if not _free(body, Vector3(-37.443897, 0.01, 13.1088), 4):
 		failures += 1
 		print(" FAIL  trapped against the vertical side of the west floe")
+	# Half a centimetre inside a steep facet, which the short push of a retry didn't clear.
+	if not _free(body, Vector3(-11.7776, 0.01, 42.0273), 3):
+		failures += 1
+		print(" FAIL  caught on the side of a floe below the lodge")
 	# Seed 77 at the observatory. A wall and the hillside squeezed Eli from both sides.
 	var seat: Room.Seat = room.join("Eli", "", 1).seat
 	var trapped := Vector3(62.3206, 44.5079, -151.9088)

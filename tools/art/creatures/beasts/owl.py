@@ -1,4 +1,4 @@
-"""The moonfeather owl of docs/concept/turnaround-spirits.jpg: 2.2 m on its perch, 9 m across in the air. Its feathers lie as on the sheet, row by row (FOLDED, BACK, FRONT).
+"""The owls' workshop: their skeleton and clips, and the feathers they are built of. The moonfeather owl itself is in moonfeather.py, the snowy owl in snowy_owl.py.
 Perched, the spread wings shrink into the body and the folded ones (bones fold_l/r) take their place."""
 from contextlib import contextmanager
 from chars.pose import two_bone
@@ -11,7 +11,7 @@ UP0 = 50.0                                   # elevation of the back in the rest
 M = xf.rx(-UP0)                              # flight frame (x, up, forward) -> model
 C0 = np.array([0, 1.30, .12])                # its origin: the chest joint
 E3 = np.eye(3)
-SLATE, SLATE1, SLATED, STONE, STONE1 = lin("#4F5162"), lin("#696B7E"), lin("#3A3B49"), lin("#85838C"), lin("#A5A2AB")
+HOCK = 26                                    # how far the hock opens when the feet reach out to land
 f2m = lambda *p: C0 + M @ np.array(p, float)
 MIR = np.diag([-1.0, 1, 1])
 A = [np.array(a, float) for a in ((.30, .10, .02), (1.28, .20, -.10), (2.42, .24, .16), (3.12, .22, .04), (3.70, .18, -.16))]     # shoulder, elbow, wrist, hand, end of the quills
@@ -107,34 +107,12 @@ class Owl(Skel):
         return c
 
 
-# ---- the masses, in shares of the height: (x, y, z, half width, half depth)
-TRUNK = [(0, .195, -.395, .080, .060), (0, .340, -.275, .150, .140), (0, .480, -.135, .205, .188), (0, .600, -.010, .212, .185), (0, .695, .055, .155, .115)]
-CLOAK = [(0, .690, .018, .160, .108), (0, .600, -.028, .240, .172), (0, .480, -.140, .295, .200), (0, .310, -.290, .282, .175), (0, .155, -.415, .205, .120), (0, .040, -.540, .085, .045)]      # the outline with folded wings
+# the middle of the back, in shares of the height
 AXIS = Q([(0, .86, .06), (0, .74, .02), (0, .62, -.04), (0, .48, -.14), (0, .31, -.30), (0, .14, -.44), (0, .03, -.55)])
-# half cross-sections of the head from the bill back
-FACE = [(.224, (0, .848), (.020, .846), (.032, .820), (.024, .792), (0, .782)), (.186, (0, .898), (.040, .888), (.068, .846), (.058, .786), (0, .762)), (.135, (0, .936), (.066, .922), (.116, .852), (.108, .776), (0, .735)),
-        (.055, (0, .948), (.078, .928), (.134, .852), (.140, .764), (0, .715)), (-.030, (0, .912), (.072, .893), (.124, .826), (.140, .744), (0, .700)), (-.088, (0, .852), (.050, .838), (.092, .792), (.110, .726), (0, .700))]
-LEG = [(.080, .350, -.060, .062, .090), (.078, .230, -.052, .047, .066), (.080, .135, -.030, .037, .046), (.086, .070, -.010, .038, .044)]
-
-# the feathers as they lie on the sheet. s: seen from the side, places are (z, y); b: from behind, f: from the front, places are (x, y).
-#   view, root, tip, width, layer (the higher lies on top), colour, bones
-FOLDED = [("s", (-.050, .40), (-.262, .076), .138, 0, "L"), ("s", (.020, .45), (-.158, .150), .130, 0, "L"), ("s", (.075, .50), (-.050, .239), .100, 0, "L"),
-          ("s", (-.090, .52), (-.272, .253), .125, 1, "L"), ("s", (.030, .58), (-.106, .333), .125, 1, "L"), ("s", (.125, .64), (.037, .411), .110, 2.2, "M"),
-          ("s", (-.130, .63), (-.294, .392), .120, 2, "L"), ("s", (-.010, .69), (-.159, .439), .125, 2, "L"), ("s", (.090, .74), (-.028, .503), .120, 2, "B"), ("s", (.165, .68), (.110, .450), .090, 2.0, "M"),
-          ("s", (-.240, .610), (-.392, .383), .138, 1.8, "L"), ("s", (-.235, .440), (-.398, .208), .145, .8, "L"), ("s", (-.215, .300), (-.392, .033), .138, -.2, "L"), ("s", (-.300, .270), (.048, .022, -.520), .125, -.6, "L"), ("s", (-.240, .260), (.085, .030, -.450), .120, -.9, "L"),
-          ("s", (-.165, .73), (-.302, .542), .095, 3, "L"), ("s", (-.030, .80), (-.161, .603), .110, 3, "L"), ("s", (.110, .765), (.083, .600), .085, 4, "B"),
-          ("b", (.115, .60), (.139, .341), .125, 1.5, "L"), ("b", (.120, .45), (.140, .184), .125, .5, "L"), ("b", (.095, .32), (.123, .054), .110, -.5, "L")]
-BACK = [("b", (.030, .915), (.060, .662), .130, 3.4, "N"), ("b", (0, .80), (0, .551), .125, 2.4, "L"), ("b", (.110, .84), (.172, .559), .110, 2.8, "L"), ("b", (.062, .70), (.080, .428), .130, 1.8, "L"),
-        ("b", (0, .59), (0, .309), .130, 1.2, "L"), ("b", (.045, .46), (.058, .180), .120, .8, "L"), ("b", (0, .31), (0, .004), .120, .2, "L")]
-FRONT = [("f", (0, .805), (0, .688), .088, 6, "W"), ("f", (.050, .805), (.090, .738), .060, 5, "W"), ("f", (.085, .825), (.155, .722), .078, 5, "W"), ("f", (.125, .845), (.195, .738), .080, 4.0, "W"),
-         ("f", (.065, .775), (.109, .645), .088, 4, "W"), ("f", (.115, .770), (.168, .640), .085, 3.8, "W"), ("f", (.140, .800), (.225, .655), .095, 3.6, "W"),
-         ("f", (.060, .640), (.078, .450), .085, 2, "W"), ("f", (.105, .690), (.152, .440), .115, 2.9, "W"), ("f", (.075, .540), (.078, .327, .108), .125, 1, "W"), ("f", (.130, .560), (.160, .301, .030), .115, .5, "W"), ("f", (0, .500), (0, .257, .010), .165, 1.6, "W")]
 #           root, middle, tip of a feather
 TONES = dict(L=("#ADB3D2", "#C4CBEA", "#E4E0E8"), N=("#BCC2E2", "#C9D1F0", "#E6E1E8"), B=("#AEC5EC", "#BCD2F4", "#DCE1F0"), M=("#B4D4F4", "#B2EAF0", "#B8F8EA"), W=("#CBC6D2", "#DDD8DF", "#ECE7E7"), C=("#B6AFB0", "#D0C9C9", "#E4DDDC"), D=("#7C7A88", "#8D8B9A", "#A5A2AE"))
 TONES = {k: [lin(c) for c in v] for k, v in TONES.items()}
 QUILL = lin("#EDEAEE")
-# which bone carries a feather of the body, by its height
-HANG = [(.86, {"head": 1.0}), (.80, {"head": .4, "neck": .6}), (.73, {"neck": .5, "chest": .5}), (.62, {"chest": 1.0}), (.50, {"chest": .5, "body": .5}), (.42, {"body": 1.0}), (.34, {"body": .4, "tail": .6}), (.26, {"tail": 1.0})]
 
 
 def plume(S, V, up, tone, w, quill=.04, skirt=None, under=False, em=0.0, light=.06):
@@ -221,88 +199,6 @@ def plumage(S, net, rows, H, w, inner=None, quill=.04, step=.0052, tuck=0.0):
                 S.w[i:] = [w(Q(v)) for v in S.v[i:]]
 
 
-def build():
-    H = TALL
-    sk = Owl()
-    J = sk.J
-    S = Coat()
-    p = lambda x, y, z: Q([x, y, z]) * H
-    hw, nk = {"head": 1.0}, {"neck": 1.0}
-    f = Form("moonfeather_owl", .05)
-    b, ch = {"body": 1.0}, {"chest": 1.0}
-    f.tube("trunk", TRUNK, [{"body": .3, "tail": .7}, b, {"body": .6, "chest": .4}, ch, {"chest": .5, "neck": .5}], .08)
-    f.tube("breast", (0, .575, .060, .190, .200, .165), ch, .08)
-    f.tube("thigh", [(.095, .400, -.080, .090, .120), (.080, .260, -.060, .052, .072)], {"upper_leg_l": 1.0}, .05, both=True)
-    f.at(H)
-
-    def paint(P, N):
-        y, z = P[:, 1] / H, P[:, 2] / H
-        front = xf.sm(-.25, .25, N[:, 2] - .15 * N[:, 1])
-        c = ramp(y, [(.24, TONES["C"][1]), (.45, TONES["W"][0]), (.62, TONES["W"][1])])
-        return blendc(np.repeat(TONES["L"][1][None], len(y), 0), c, front)
-    net = hide(S, f, 330, .013 * H, paint, crisp=.95, light=.24, step=.08, long_=True)
-    # ---- the head
-    def face(P, N):
-        z = P[:, 2] / H
-        c = blendc(np.repeat(TONES["W"][2][None], len(z), 0), TONES["N"][1], xf.sm(.06, -.06, z) * xf.sm(-.2, .4, N[:, 1] - .3 * N[:, 2]))
-        return blendc(c, TONES["W"][0], .5 * xf.sm(-.1, -.8, N[:, 1]))
-    loft(S, section(FACE, H), face, [hw] * 4 + [{"head": .6, "neck": .4}, nk], net, crisp=.95, light=.22)
-    eyes(S, net, p(.065, .8440, .174), (.68, .03, .73), .0280 * H, .0180 * H, 20, lin("#A9D3E6"), lin("#3A3F52"), lid=.75, round_=.72, brow=1.10, sink=.1, catch=.16, pupil=lin("#27384A"), slit=.85, em=.42,
-         shape=[(1.05, .30), (.45, .55), (-.35, .30), (-1.15, -.25), (-.40, -.95), (.55, -.80)])
-    S.pole([p(0, .842, .196), p(0, .832, .236), p(0, .800, .254), p(0, .760, .240)], [(.017 * H, .015 * H), (.0165 * H, .018 * H), (.012 * H, .013 * H), .001], [SLATE1, SLATE1, SLATE, SLATE], 6, hw)
-    S.pole([p(0, .792, .200), p(0, .776, .230)], [(.015 * H, .010 * H), .002], SLATED, 5, {"jaw": 1.0})
-    # the horns: three long feathers from the bill over the eye, back and outwards
-    for s in (1, -1):
-        m = Q([s, 1.0, 1.0])
-        for pts, wd, up, tone in ((((.027, .853, .224), (.088, .888, .155), (.158, .924, .020), (.240, .962, -.132)), .070, (.10, .72, .62), "W"),
-                                  (((.022, .876, .212), (.062, .926, .135), (.110, .950, .045), (.176, .982, -.075)), .058, (.20, .85, .45), "W"),
-                                  (((.050, .890, .150), (.112, .925, .060), (.165, .940, -.030), (.222, .936, -.115)), .050, (.75, .55, .1), "W")):
-            C = Q(pts) * m * H
-            u = xf.unit(Q(up) * m)
-            V, K = [], []
-            for i, k in enumerate((.40, .5, .36)):
-                d = xf.unit(C[i + 1] - C[max(0, i - 1)])
-                g = xf.unit(np.cross(d, u)) * wd * H
-                V += [C[i] - g * k, C[i] + u * .010 * H, C[i] + g * k]
-                K.append((C[i] - g * k * .85 - u * .014 * H, C[i] + g * k * .85 - u * .014 * H))
-            V.append(C[3])
-            plume(S, V, u, TONES[tone], hw, skirt=[K[1][0], K[2][0], C[3] - u * .004 * H, K[2][1], K[1][1]], light=.07)
-    # ---- the feathers that stay, then the folded wings on their own bones
-    g = Form("cloak", .05)
-    g.tube("cloak", CLOAK, b, .06)
-    g.tube("shoulder", (.150, .610, .055, .088, .125, .105), b, .06, both=True)
-    g.at(H)
-    V, T = g.skin(700, .014 * H, None, 4, True)
-    full = Net(net.V, net.T)
-    full.join(V, T)
-    def stay(q):
-        y = q[1] / H
-        if y < .42 and q[2] > -.2 * H:
-            return b
-        for (h, u), (l, v) in zip(HANG, HANG[1:]):
-            if y >= l:
-                return wmix(v, u, min(1.0, (y - l) / (h - l)))
-        return HANG[-1][1]
-    plumage(S, full, FRONT, H, stay, net)
-    plumage(S, full, BACK, H, stay)
-    plumage(S, full, FOLDED, H, {"fold_l": 1.0})
-    shell(S, full, H)
-    lozenge(S, full, H)
-    # ---- legs and feet
-    column(S, Q(LEG) * H, lambda P, N: blendc(np.repeat(TONES["C"][2][None], len(P), 0), TONES["C"][0], .8 * xf.sm(.1, -.7, N[:, 2]) + .3 * xf.sm(.20 * H, .34 * H, P[:, 1])),
-           [{"upper_leg_l": 1.0}, {"upper_leg_l": .5, "lower_leg_l": .5}, {"lower_leg_l": 1.0}, {"foot_l": 1.0}])
-    for k, s in (("l", 1), ("r", -1)):
-        talons(S, H, s, {"foot_" + k: 1.0})
-    tail(S, J, H)
-    W = spread()
-    for m, r in ((E3, "l"), (MIR, "r")):
-        o = Sculpt()
-        o.merge(W, M @ m, C0)
-        o.w = [{n.replace("wing_l", "wing_" + r): x for n, x in w.items()} for w in o.w]
-        S.merge(o)
-    return sk, S, clips(sk), dict(fly=15.0, soar=17.0, dive=28.0)
-
-
 def shell(S, net, H):
     """What one sees between and under the feathers of the folded wing."""
     A = AXIS * H
@@ -320,39 +216,6 @@ def shell(S, net, H):
             r.append((h[0] if h else a + d * .05 * H) - d * .010 * H)
         rows.append(r)
     plate(S, rows, lambda i, j: mix(TONES["D"][2], TONES["L"][0], .8) * (1.0 - .06 * i), {"fold_l": 1.0}, Q([-.012, -.004, .004]) * H)
-
-
-def lozenge(S, net, H):
-    """The glowing jewel of feathers on the breast."""
-    def at(x, y, up):
-        h = net.ray(Q([x, y, 1.0]) * H, Q([0, 0, -1.0]))
-        return h[0] + Q([0, 0, (.019 + up)]) * H
-    P = [at(0, .735, 0)] + [at(s * x, y, u) for x, y, u in ((.046, .722, 0), (.074, .605, 0), (.036, .525, .008)) for s in (1, -1)] + [at(0, .592, .012), at(0, .440, .002)]
-    rim = [P[i] - Q([0, 0, .030]) * H for i in (1, 3, 8, 4, 2)]
-    V = Q(P + rim)
-    i = S.add_v(V, {"chest": 1.0})
-    t0, a, b, sa, sb, ka, kb, m, e = range(9)
-    pale, blue, sky, cy, mint, mint1 = (lin(c) for c in ("#DCE3FA", "#B7CEFA", "#B2DCF8", "#ACEEF4", "#A8F6E6", "#C0F8EA"))
-    for f, c, g in (((t0, a, m), pale, .1), ((t0, b, m), pale * .95, .1), ((a, sa, m), blue, .25), ((b, sb, m), blue * .95, .25), ((sa, ka, m), sky, .4), ((sb, kb, m), cy, .45), ((m, ka, e), mint1, .55), ((m, kb, e), mint, .55), ((sa, ka, e), cy, .5), ((sb, kb, e), mint * .95, .55)):
-        _face(S, i, V, [(f, c)], Q([0, 0, 1.0]), g)
-    r = [a, sa, e, sb, b]
-    for k in range(4):
-        f = (r[k], r[k + 1], 9 + k + 1, 9 + k)
-        _face(S, i, V, [(f, sky * .6)], V[list(f)].mean(0) - V[m])
-
-
-def talons(S, H, s, w):
-    """A grey foot of three knuckles in front and one behind, each with a great dark hook."""
-    c = Q([s * .102, 0, 0])
-    R = [[(0, h, z), (x * .72, h * .96, z), (x, h * .45, z), (x * .80, .004, z), (0, .004, z)] for z, h, x in ((.050, .075, .046), (.010, .105, .052), (-.040, .085, .046), (-.090, .060, .032))]
-    P = Sculpt()
-    loft(P, [[Q(q) * H for q in r] for r in R], lambda V, N: np.where((N[:, 1] > .35)[:, None], STONE1, STONE), w, crisp=1.0, rear=True, light=.3)
-    for x, z, an, q in ((-.050, .070, -16, .92), (.000, .090, 0, 1.0), (.050, .070, 16, .92), (0, -.088, 180, .72)):
-        r = xf.ry(an)
-        t = lambda y, d: Q([x, 0, z]) + r @ Q([0, y * q, d * q])
-        P.pole([Q([x * .45, .066, z * .1]) * H, t(.052, -.034) * H, t(.044, .014) * H], [(.028 * H, .032 * H), (.027 * H, .038 * H), (.023 * H, .036 * H)], [STONE1, STONE1, STONE], 6, w)
-        P.pole([t(.072, -.016) * H, t(.090, .022) * H, t(.066, .060) * H, t(.002 / q, .076) * H], [(.020 * H, .022 * H), (.0205 * H, .026 * H), (.0165 * H, .022 * H), .001], [SLATE1, SLATE1, SLATE1, SLATE], 5, w)
-    S.add(P, None, c * H)
 
 
 def tail(S, J, H, a=(0, .345, -.270), b=(0, .034, -.592), wide=.115, fan=10, quill=.04):
@@ -513,10 +376,7 @@ def clips(sk):
         (1.5, dict(F0, fold=0, air=1))], P0, False)
     C["land"] = curves(1.5, [
         (0, {k: F0.get(k, 0) for k in set(P0) | set(F0)}),
-        (.34, {"body.pitch": 6, "chest.pitch": -8, "neck.pitch": 0, "head.pitch": 4, "w1.up": 14, "w1.sw": -20, "w2.up": 6, "w3.up": 12, "w4.up": 16, "w1.tw": -26, "w3.sw": -4, "t1": -10, "t2": -14, "leg.a": -34, "leg.b": 26, "leg.c": -4, "tail.pitch": 35, "fan": -32, "y": .26, "seat": -6}),
+        (.34, {"body.pitch": 6, "chest.pitch": -8, "neck.pitch": 0, "head.pitch": 4, "w1.up": 14, "w1.sw": -20, "w2.up": 6, "w3.up": 12, "w4.up": 16, "w1.tw": -26, "w3.sw": -4, "t1": -10, "t2": -14, "leg.a": -34, "leg.b": HOCK, "leg.c": -4, "tail.pitch": 35, "fan": -32, "y": .26, "seat": -6}),
         (.52, {"w1.up": -24, "w1.sw": -26, "w4.up": 22}), (.72, {"w1.up": 40, "w1.sw": -8, "w2.up": -10, "w3.up": -16, "w3.sw": 26, "w4.up": -4, "t1": 6, "t2": 8, "y": .20, "air": 1, "body.pitch": 0}),
         (.92, {"w1.up": 8, "w1.sw": -10, "w3.up": 8, "w3.sw": 6, "y": -.02, "air": 0, "body.pitch": 4, "fold": 0, "leg.a": -10, "seat": 0}), (1.06, {"y": -.16, "body.pitch": 14, "chest.pitch": 4, "w1.up": 34, "w1.sw": 24, "w2.sw": -34, "w3.sw": 60, "fold": .15, "tail.pitch": 13, "neck.pitch": -10, "seat": 10}), (1.18, {"fold": 1, "cloak": 16}), (1.5, dict({k: P0.get(k, 0) for k in set(P0) | set(F0)}, cloak=0))], P0, False)
     return C
-
-
-SPEC = dict(height=2.2, budget=5000, ao=.42, loops=["perch", "fly", "soar", "dive"], shots=["look", "ruffle", "takeoff", "land"], notes="fold_l/r and wing_l/r_1 swap by scale when the wings open; the lower leg bends backwards at the hock; seat faces +Z in every clip")

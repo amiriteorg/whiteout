@@ -60,18 +60,9 @@ const SLOPE_PACE := 0.42  # downhill quickens and uphill slows
 # Mounts
 const NO_MOUNT := 0
 const ELK := 1
-const OWL := 2
-const ELK_WALK := 4.0
-const ELK_RUN := 11.0
+const OWL := 2  # the others, and how each of them carries somebody, are in Beasts.TABLE
 const ELK_GALLOP := 15.5
-const ELK_ACCEL := 11.0
-const ELK_BRAKE := 16.0
-const ELK_TURN := 2.6  # rad/s at a gallop; tighter when slow
-const ELK_JUMP := 9.6
-const OWL_CRUISE := 17.0
 const OWL_MAX := 38.0
-const OWL_BEAT_LIFT := 8.0
-const OWL_BEAT_EVERY := 26  # ticks between wing beats while climbing
 
 const AIR_JUMP_SPEED := 7.4
 const DASH_SPEED := 19.0
@@ -127,6 +118,7 @@ const FX_PLUNGE := 8192  # came down blade first
 static var updrafts: Array[Array] = []
 ## Half the width of the world a player may roam, or 0 for no edge. Past it the wind blows back toward the lake.
 static var reach := 0.0
+static var _steepest := FLOOR_ANGLE  # what the one being moved right now can stand on
 ## The same, for air that moves: it rises under the Sky Mantas. Both sides refresh it before stepping.
 static var moving_air: Array[Array] = []
 
@@ -278,6 +270,8 @@ static func step(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float
 
 static func _advance(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float, pitch: float, buttons: int) -> int:
 	var fx := 0
+	_steepest = deg_to_rad(Beasts.ride(s.mount).climb) if s.mount and Beasts.ride(s.mount).has("climb") else FLOOR_ANGLE
+	body.floor_max_angle = _steepest
 	var pressed := buttons & ~s.held
 	s.held = buttons
 	if move.length_squared() > 1.0:
@@ -553,13 +547,15 @@ static func _ride(body: CharacterBody3D, s: MotorState, move: Vector2, wish: Vec
 		dismount(s)
 		return FX_DISMOUNT
 	var leaving := false
-	if s.mount == OWL and s.flying:
+	var way := Beasts.ride(s.mount)
+	var winged := way.has("air")
+	if winged and s.flying:
 		_fly_owl(s, move, yaw, pitch, buttons)
 		if s.dash == 0 and buttons & (Config.B_JUMP | Config.B_SPRINT):
-			s.dash = -OWL_BEAT_EVERY
-			s.lift = minf(maxf(s.lift, 0.0) + (OWL_BEAT_LIFT if buttons & Config.B_JUMP else 2.0), LIFT_MAX)
+			s.dash = -int(way.beat)
+			s.lift = minf(maxf(s.lift, 0.0) + (float(way.lift) if buttons & Config.B_JUMP else 2.0), LIFT_MAX)
 			fx |= FX_FLAP
-	elif s.mount == OWL:
+	elif winged:
 		s.vel.x = move_toward(s.vel.x, wish.x * WALK, SNOW_ACCEL * Config.DT)
 		s.vel.z = move_toward(s.vel.z, wish.z * WALK, SNOW_ACCEL * Config.DT)
 		s.vel.y = maxf(s.vel.y - GRAVITY * Config.DT, FALL_LIMIT)
@@ -570,32 +566,32 @@ static func _ride(body: CharacterBody3D, s: MotorState, move: Vector2, wish: Vec
 			s.vel = Vector3.FORWARD.rotated(Vector3.UP, yaw) * maxf(Vector2(s.vel.x, s.vel.z).length(), 8.0) + Vector3.UP * s.lift
 			s.turn = 0.0
 			s.tip = 0.0
-			s.dash = -OWL_BEAT_EVERY
+			s.dash = -int(way.beat)
 			leaving = true
 			fx |= FX_WINGS | FX_FLAP
 	else:
 		var flat := Vector3(s.vel.x, 0.0, s.vel.z)
 		var speed := flat.length()
 		var heading := Vector3(sin(s.facing), 0.0, cos(s.facing))
-		var top := (ELK_GALLOP if buttons & Config.B_SPRINT else ELK_RUN if move.length() > 0.6 else ELK_WALK) * minf(move.length() * 1.2, 1.0)
+		var top := (float(way.gallop) if buttons & Config.B_SPRINT else float(way.run) if move.length() > 0.6 else float(way.walk)) * minf(move.length() * 1.2, 1.0)
 		if buttons & Config.B_AIM:
-			top = minf(top, ELK_RUN)
+			top = minf(top, way.run)
 		if s.grounded:
 			if wish.length_squared() > 0.04:
 				var angle := heading.signed_angle_to(wish.normalized(), Vector3.UP)
-				var limit := lerpf(6.0, ELK_TURN, clampf(speed / ELK_GALLOP, 0.0, 1.0)) * Config.DT
+				var limit := lerpf(6.0, way.turn, clampf(speed / float(way.gallop), 0.0, 1.0)) * Config.DT
 				s.facing = wrapf(s.facing + clampf(angle, -limit, limit), -PI, PI)
 				heading = Vector3(sin(s.facing), 0.0, cos(s.facing))
 				if absf(angle) > 2.0:
 					top = 0.0  # turns on the spot instead of sliding backwards
-			speed = move_toward(speed, top, (ELK_ACCEL if top > speed else ELK_BRAKE) * Config.DT)
+			speed = move_toward(speed, top, (float(way.gather) if top > speed else float(way.stop)) * Config.DT)
 			flat = heading * speed
 		s.vel.x = flat.x
 		s.vel.z = flat.z
-		if s.jump_buffer > 0 and s.coyote > 0:
+		if s.jump_buffer > 0 and s.coyote > 0 and way.jump > 0.0:
 			s.jump_buffer = 0
 			s.coyote = 0
-			s.vel.y = ELK_JUMP
+			s.vel.y = way.jump
 			leaving = true
 			fx |= FX_JUMP
 		else:
@@ -605,29 +601,30 @@ static func _ride(body: CharacterBody3D, s: MotorState, move: Vector2, wish: Vec
 		fx |= FX_LAND_HARD if fall_speed > 13.0 else FX_LAND
 		s.flying = false
 		s.lift = 0.0
-	if s.mount == OWL:
+	if winged:
 		var flat_vel := Vector3(s.vel.x, 0.0, s.vel.z)
 		if flat_vel.length_squared() > 0.09:
 			s.facing = rotate_toward(s.facing, atan2(flat_vel.x, flat_vel.z), TURN_RATE * Config.DT)
 	return fx
 
 
-## The owl holds height by itself, climbs when asked and stoops like a stone when you look down.
+## Whatever has wings holds height by itself, climbs when asked and stoops like a stone when you look down.
 static func _fly_owl(s: MotorState, move: Vector2, yaw: float, pitch: float, buttons: int) -> void:
 	var air := s.vel - Vector3.UP * s.lift
 	var heading := air.normalized() if air.length() > 1.0 else Aim.direction(yaw, pitch)
-	var speed := clampf(air.length(), FLY_MIN, OWL_MAX)
+	var way := Beasts.ride(s.mount)
+	var speed := clampf(air.length(), FLY_MIN, way.most)
 	var goal := Aim.direction(yaw - move.x * 0.85, clampf(pitch + 0.12, -1.15, 0.6))
 	heading = _swing(s, heading, goal, 2.53)
 	speed -= heading.y * (18.0 if heading.y < 0.0 else 4.2) * Config.DT
-	var want := OWL_CRUISE * (1.35 if buttons & Config.B_SPRINT else 1.0)
+	var want: float = way.cruise * (1.35 if buttons & Config.B_SPRINT else 1.0)
 	if move.y > 0.3:
 		want = FLY_MIN
 	speed = move_toward(speed, want, (9.0 if move.y > 0.3 else 3.0) * Config.DT)
 	s.lift = _ease(s.lift, _rising_air(s, 0.0), 2.2)
 	if s.pos.y > CEILING * 1.5:
 		s.lift = minf(s.lift, -2.0)
-	s.vel = heading * clampf(speed, FLY_MIN, OWL_MAX) + Vector3.UP * s.lift
+	s.vel = heading * clampf(speed, FLY_MIN, way.most) + Vector3.UP * s.lift
 
 
 ## Swings the nose toward `goal` the way a wing does: a turn builds up, holds and dies away. It turns round the vertical and tips up or
@@ -860,13 +857,23 @@ static func _move(body: CharacterBody3D, s: MotorState, leaving: bool) -> void:
 				var above := Transform3D(Basis.IDENTITY, start + Vector3.UP * rise)
 				if not body.test_move(above, Vector3.ZERO, null, body.safe_margin, true):
 					retry.y = rise
-			elif body.get_slide_collision_count() == body.max_slides and body.is_on_wall():
-				# Lifting alone leaves the capsule caught on a vertical facet of a floe.
+			if body.get_slide_collision_count() == body.max_slides and body.is_on_wall():
+				# Lifting alone leaves the capsule caught on a steep facet, e.g. of a floe: out of it the way it faces.
 				var normal := hit.get_normal()
-				retry += Vector3(normal.x, 0, normal.z) * 0.002
+				retry += Vector3(normal.x, 0, normal.z) * (clampf(hit.get_depth(), 0.0, 0.03) + 0.002)
 		body.global_position = start + retry
 		body.velocity = s.vel
 		body.move_and_slide()
+
+	# On ground that rises even a little, the body refuses to slide along a wall it leans on. Give it the way along.
+	if was_grounded and body.is_on_wall() and absf(body.get_wall_normal().y) < 0.2:
+		var wall := Vector3(body.get_wall_normal().x, 0.0, body.get_wall_normal().z).normalized()
+		var along := Vector3(s.vel.x, 0.0, s.vel.z).slide(wall)
+		var gone := body.global_position - start
+		if along.length() > 0.5 and Vector2(gone.x, gone.z).length() < along.length() * Config.DT * 0.5:
+			body.global_position = start + wall * 0.002
+			body.velocity = along + Vector3.UP * s.vel.y
+			body.move_and_slide()
 
 	var held_up := false
 	if was_grounded:
@@ -889,7 +896,7 @@ static func _move(body: CharacterBody3D, s: MotorState, leaving: bool) -> void:
 			if not body.test_move(Transform3D(Basis.IDENTITY, clear), Vector3.ZERO, null, body.safe_margin, true):
 				body.global_position = clear
 	if normal != Vector3.ZERO:
-		held_up = normal.y >= cos(FLOOR_ANGLE)
+		held_up = normal.y >= cos(_steepest)
 		if not held_up and body.velocity.dot(normal) < 0.0:
 			body.velocity = body.velocity.slide(normal)
 	s.grounded = (body.is_on_floor() or held_up) and not leaving
@@ -926,7 +933,7 @@ static func _guard(body: CharacterBody3D, start: Vector3) -> Vector3:
 	var contact := space.get_rest_info(query)
 	# At the foot of a slope keep the horizontal stride. Sliding back down
 	# the contact normal here would cancel the next tick's acceleration.
-	if not contact.is_empty() and contact.normal.y >= cos(FLOOR_ANGLE):
+	if not contact.is_empty() and contact.normal.y >= cos(_steepest):
 		var above := body.global_position + Vector3.UP * 0.16
 		query.transform.origin = above + up
 		if space.intersect_shape(query, 1).is_empty():
@@ -1004,7 +1011,10 @@ static func _try_step(body: CharacterBody3D, start: Vector3, wanted: Vector3) ->
 	var from := Transform3D(Basis.IDENTITY, start)
 	if body.test_move(from, rise) or body.test_move(from.translated(rise), travel):
 		return false
-	body.global_position = start + rise + travel
+	# Down again onto the edge itself: at first only the toes are over it, and all of the step at once is a hop and a drop.
+	var down := KinematicCollision3D.new()
+	body.test_move(from.translated(rise + travel), -rise, down)
+	body.global_position = start + rise + travel + down.get_travel()
 	body.velocity = Vector3(wanted.x, 0.0, wanted.z)
 	return true
 
@@ -1026,7 +1036,7 @@ static func _floor_ahead(body: CharacterBody3D, from: Vector3, travel: Vector3, 
 	var query := PhysicsRayQueryParameters3D.create(ahead, ahead + Vector3.DOWN * (above + 0.12), Config.LAYER_WORLD)
 	query.hit_from_inside = false
 	var hit := body.get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty() or (hit.normal as Vector3).angle_to(Vector3.UP) > FLOOR_ANGLE:
+	if hit.is_empty() or (hit.normal as Vector3).angle_to(Vector3.UP) > _steepest:
 		return Vector3.INF
 	return hit.position
 

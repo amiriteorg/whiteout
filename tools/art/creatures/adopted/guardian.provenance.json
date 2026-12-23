@@ -1,0 +1,88 @@
+{
+ "asset": "Stone Guardian (creature)",
+ "date": "2026-12-23",
+ "service": "Tripo Studio through its MCP server (the project owner's paid Pro account)",
+ "input_images": {
+  "files": [
+   "00_input/sheet.jpg"
+  ],
+  "origin": "turnaround sheet supplied by the project owner (docs/concept/tripo/sheet-guardian.jpg), cut into four views on its own grey paper on our side; those four views were sent"
+ },
+ "prompt": "none: images only",
+ "credits": {
+  "cap": 50,
+  "spent_by_reference_price_list": 50,
+  "actual_charge": "not reported by any tool",
+  "price_source": "credit-rules.md of the tripo-studio-mcp skill"
+ },
+ "steps": [
+  {
+   "n": 1,
+   "tool": "tripo_multiview_to_model",
+   "what": "whole creature",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a4ce-492d-719b-9436-4f91080e8d3e",
+   "model_id": "01a2a4cf-99a5-74e5-a343-9b7c617980b4",
+   "export_task_id": "01a2a4d0-22f8-7583-af50-6739bc39c811",
+   "inputs": [
+    "00_input/view_front.png",
+    "00_input/view_left.png",
+    "00_input/view_back.png",
+    "00_input/view_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 400000
+   },
+   "reference_credits": 50,
+   "output": "01_hd/",
+   "triangles": 399732
+  },
+  {
+   "n": 2,
+   "tool": "own work: numpy, scipy, numba and xatlas (scripts/: cut.py, prep.py, seg.py, low.py, uvbake.py with stone.py), then tools/art/creatures/beasts/guardian.py",
+   "reference_credits": 0,
+   "output": "02_low/",
+   "triangles": 4919,
+   "texture": "one colour picture, 1024 x 1024",
+   "by_hand": [
+    "the ring round the keyhole and its recess built again, coloured from the sheet",
+    "lit keyhole and eyes as plates of our own",
+    "a level shelf in the snow behind the head for a rider",
+    "taken apart into 14 stones, each closed where it was cut",
+    "skeleton and clips are ours"
+   ]
+  }
+ ],
+ "decoder": "gltf-transform dequantize",
+ "licence": {
+  "plan": "paid Pro plan, confirmed by the project owner; outputs of a paid plan may be used commercially according to the vendor's pricing and help pages",
+  "caution": "The text of the user agreement was not read by us.",
+  "terms": "https://www.tripo3d.ai/terms"
+ },
+ "files_sha256": {
+  "00_input/sheet.jpg": "92db50afc802af5a32a62e353c0375fe742d12cf07c61fa136a1891130c3afc7",
+  "00_input/view_back.png": "193efc5c786adaf87529b6a8d0f2b4dbf3d5e2ca41939b401a12950d6a0a9985",
+  "00_input/view_front.png": "369c112370ca0176c1a0efe8ef2e6c06621c3e1d5f9fd1069460c75525622b2e",
+  "00_input/view_left.png": "0a70cb99423783bb1a6f4ca15552fa1402def61b9a7f14d80e70e6f682078870",
+  "00_input/view_right.png": "0248dee7a934538441aec006f6a64a10e4eb66e7adb2ac244cbffb920bf4eee4",
+  "01_hd/guardian_hd_decoded.glb": "34c1e09da5524684ad99d9a632ba67d46bbb6b5c6544c40de17615a0932c7f58",
+  "01_hd/guardian_hd_meshopt.glb": "04ac842dad54f2a23e72ed4615e7cebb55252e0ca1844db96f4d21785de2ed11",
+  "02_low/guardian.glb": "b45f2837c1931b1feffd0fe0ec9b7c18a258fd430aa9ea198fbc621e29e94267",
+  "02_low/guardian.npz": "d3e913396edc0eb3134305bf4adbc8e4481e4111689aa6f4684044b42aa9db7d",
+  "renders/guardian_beside_sheet.png": "ef85b7259fb41ba9838fbb50637d99510f797183809b560b4eec6d750ccb457c",
+  "renders/guardian_moves.png": "bcf745e96a584b63f791ff0612ace2f55f4e25458d53732b546dde795bbf527e",
+  "renders/guardian_poses.png": "d4fc0cd0eeac55ffae63f67ea1e50fc00d1dc3137e3fcf8bb7be9c9de713b85a",
+  "scripts/common.py": "78ca04e215054a8a0bae530710bdb8362b88bd8d45d80d853c6789767f9681a6",
+  "scripts/cut.py": "f636c24eea74f6d571d5fe5ac5b580f08be871e5f3e2bbcef4e0193d231b2127",
+  "scripts/low.py": "8031a2f0a6f1dfed53ed35e375917251e36fd5378c5716ea1baa0a839c70809e",
+  "scripts/prep.py": "426f034fea29e779a8109af77d3057e94316a49383c74be1ead3b72f7d666685",
+  "scripts/seg.py": "8fb2d89c3bb8597f133281c9c4485ad9313b74c62312efd8ea055525f6aa08de",
+  "scripts/stone.py": "8f38945c7cae34cb6b258e150b958ee8af2047dad57262108168ea055b1d702a",
+  "scripts/uvbake.py": "3ed994c5239579d0ee43e0455a2e5cef512be351fca8744ffa82fc557cbe50d0"
+ }
+}

@@ -928,7 +928,7 @@ func _helper(kind: String, owner: int) -> Dictionary:
 			if clip in ["run", "idle", "walk"]:
 				(node.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-			mesh.material_override = load("res://assets/materials/character.tres")
+			mesh.material_override = Creatures.coat(mesh)
 	add_child(node)
 	return {"kind": kind, "track": Track.new(), "node": node, "act": -1}
 

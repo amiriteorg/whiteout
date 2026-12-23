@@ -303,13 +303,13 @@ func _help(list: Control) -> void:
 		if hosting:
 			_say(list, "Friends on the same Wi-Fi join with this code. Keep this device awake: the game runs on it.")
 	var lines := [["Move, look", "WASD, mouse"], ["Fire, aim or guard", "Left, right button"], ["Counterattack", "Fire while guarding"], ["Dive with a blade", "Fire high in the air"], ["Jump, again in the air, then fly", "Space"], ["Fly", "F"], ["Dash, hold to wind-run", "Q"],
-		["Slide, get off", "C"], ["Sprint", "Shift"], ["Your two spells", "1, 2"], ["Lantern", "L"], ["Swap weapon, reload", "X, R"], ["Echo Sight", "V"], ["Examine, talk, ride, open", "E"],
+		["Slide, get off", "C"], ["Riding: be protected", "Q"], ["Sprint", "Shift"], ["Your two spells", "1, 2"], ["Lantern", "L"], ["Swap weapon, reload", "X, R"], ["Echo Sight", "V"], ["Examine, talk, ride, open", "E"],
 		["Evidence", "Tab"], ["Map", "M"], ["Point at something, hold to choose", "G"], ["Write to the others", "Enter"], ["Swap shoulder", "T"], ["Lie down, make a snow angel", "B"]]
 	if touch:
 		lines = [["Move", "Push the stick far to sprint"], ["Look", "Swipe on the other side"], ["Fly", "Hold jump, then tap to flap"], ["Dash", "Hold to wind-run"], ["Fire and aim", "Hold fire and drag"], ["Counterattack", "Fire while guarding"], ["Dive with a blade", "Fire high in the air"],
-			["Echo Sight", "Tap the eye"], ["Point, lantern, snow angel", "Hold the eye"], ["Get off a mount", "The slide button"], ["Map, evidence, chat", "Top left" if Prefs.on("left_handed") else "Top right"]]
+			["Echo Sight", "Tap the eye"], ["Point, lantern, snow angel", "Hold the eye"], ["Get off a mount", "The slide button"], ["Riding: be protected", "The shield button"], ["Map, evidence, chat", "Top left" if Prefs.on("left_handed") else "Top right"]]
 	if not Input.get_connected_joypads().is_empty():
-		lines = [["Move", "Left stick, all the way to sprint"], ["Jump, fly", "%s, hold it in the air", "A"], ["Flap, fold your wings", "%s, hold it", "A"], ["Dash, get off a mount", "%s", "B"], ["Slide", "Press the left stick"],
+		lines = [["Move", "Left stick, all the way to sprint"], ["Jump, fly", "%s, hold it in the air", "A"], ["Flap, fold your wings", "%s, hold it", "A"], ["Dash, get off a mount", "%s", "B"], ["Slide", "Press the left stick"], ["Riding: be protected", "Press the left stick"],
 			["Fire, aim or guard", "%s, %s", "RT", "LT"], ["Your two spells", "%s, %s", "LB", "RB"], ["Examine, talk, ride, or reload", "%s", "X"], ["Swap weapon", "%s", "Y"],
 			["Echo Sight", "D-pad up"], ["Lantern, snow angel", "D-pad down, hold it"], ["Danger, gather here", "D-pad left, right"], ["Point at something", "Press the right stick"], ["Map, evidence", "View button"]]
 		for l: Array in lines:

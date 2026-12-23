@@ -14,7 +14,7 @@ static func astray(yaw: float, pitch: float, stray: Vector2) -> Vector3:
 
 ## Riders look and shoot from the saddle.
 static func pivot_height(mount: int) -> float:
-	return Config.PIVOT_HEIGHT + [0.0, 1.9, 1.7][mount]
+	return Config.PIVOT_HEIGHT + Beasts.up(mount)
 
 
 static func shoulder_point(space: PhysicsDirectSpaceState3D, pos: Vector3, yaw: float, left: bool, mount := 0) -> Vector3:
@@ -38,7 +38,7 @@ static func sweep(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryPara
 	var clear := space.cast_motion(query)[0]
 	# A sphere already brushing a cliff can miss that entire face on a cast.
 	# The centre line must also be clear, even right at the shoulder.
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, query.collision_mask))
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, query.collision_mask, query.exclude))
 	if not hit.is_empty():
 		var radius := (query.shape as SphereShape3D).radius
 		var reach := from.distance_to(hit.position) - radius

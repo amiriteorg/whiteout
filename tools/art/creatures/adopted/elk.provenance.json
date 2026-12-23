@@ -1,0 +1,77 @@
+{
+ "asset": "Frosthorn Elk",
+ "date": "2026-12-23",
+ "service": "Tripo Studio through its MCP server (the project owner's paid Pro account)",
+ "input_images": {
+  "files": [
+   "00_input/sheet.jpg"
+  ],
+  "origin": "turnaround sheet supplied by the project owner (docs/concept/tripo/sheet-elk.jpg); it was cut into four views on our side, and those four views were sent"
+ },
+ "credits": {
+  "cap": 50,
+  "spent_by_reference_price_list": 50,
+  "actual_charge": "not reported by any tool",
+  "price_source": "credit-rules.md of the tripo-studio-mcp skill"
+ },
+ "steps": [
+  {
+   "n": 1,
+   "tool": "tripo_multiview_to_model",
+   "what": "whole creature",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a4cf-dcfb-7460-81e7-7dda9e9f2239",
+   "model_id": "01a2a4d1-8f34-73e9-a2ba-bcfaeeb21707",
+   "export_task_id": "01a2a4d2-474d-78b1-ae85-a31426dbccfa",
+   "idempotency_key": "wc-elk-body-hd-01",
+   "inputs": [
+    "00_input/body_front.png",
+    "00_input/body_left.png",
+    "00_input/body_back.png",
+    "00_input/body_right.png"
+   ],
+   "prompt": null,
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 500000
+   },
+   "reference_credits": 50,
+   "output": "01_hd/",
+   "triangles": 491214
+  }
+ ],
+ "decoder": "gltf-transform 4.5.1 dequantize, run locally",
+ "made_by_us": [
+  "the model's right half, mirrored: the left half had been given a fifth leg",
+  "icicle parted from the nose, front tine bent clear of the face",
+  "brought down to 7,678 triangles (quadric simplification, borders of fur, seam, eye and antler kept)",
+  "light seams redrawn as facets of their own; one new 1024 colour picture baked from the full model, small repairs by scripts/touch.py",
+  "skeleton, weights and all clips are ours (tools/art/creatures/beasts/elk.py)"
+ ],
+ "licence_notes": {
+  "plan": "paid Pro plan, confirmed by the project owner; outputs of a paid plan may be used commercially according to the vendor's pricing and help pages",
+  "caution": "The text of the user agreement was not read by us: the page refuses automated requests.",
+  "terms": "https://www.tripo3d.ai/terms"
+ },
+ "files_sha256": {
+  "00_input/body_back.png": "eff9c976001e4b17cb819773ea0ce150ec924a9216fd7e9d0776d54448be25c5",
+  "00_input/body_front.png": "079325ceca606621656f36e7e0ecaca0de0090303004d8b0b4f5031661ef4b02",
+  "00_input/body_left.png": "8818f4fbd998bd4d3ccc1a510dc1ead8e28901294a09bb1b5552fa82fe6ec770",
+  "00_input/body_right.png": "2f3b3912f6239fd62ee711880f6cd61a4208b738af9abb13f88fcfd3e8cc8374",
+  "00_input/sheet.jpg": "9de4dff94d32abf376c7cc8d1ad8b1068639dee51841f9eb7c959057000108db",
+  "01_hd/elk_hd_decoded.glb": "1225c432efcb5b00e14761b1c866fc918185e722dc5943fe031c81aba17953e9",
+  "01_hd/elk_hd_meshopt.glb": "a3c2f216b3a07555458bd5194df3bdb1d509a292622767d7a32a7a9ffd48e5a4",
+  "03_low/elk_colour.png": "4fc7202a85e39a18a2612514f54905f2a362d40f1fd9ad46a9f551979927204e",
+  "03_low/elk_half.npz": "303b7e6d2300bf56b43f9499dffaaf7a506e32c9a405ce607e628c6b4bf300f3",
+  "03_low/plain.json": "888384d85f1fad1cf518801aca3872a99bb0b476991991f4d366991ee4468e3b",
+  "renders/elk_vs_sheet.png": "e5da7afb6eabe4620cf5db6c2d98e81d99ec9af18c548b62a87f44c59afa0b1b",
+  "scripts/adopt.py": "025483b8818b797d6b5a195f8ddd6a83f953dd28e3aabbd8d18693bee3ceeb57",
+  "scripts/half.py": "d63dd4c3007dc3686ed57992ff6db370c37f38b23861fc51df886c3acb8774cb",
+  "scripts/low.py": "9f719ac4729ada7ec2fdbd1f43b2b868ecf49216909ded24eb09bfe34b275eaa",
+  "scripts/touch.py": "e9cfa2e4dda93147dffa2edae774744739429fa59e197991df530449532c7eb9"
+ }
+}

@@ -1,0 +1,142 @@
+{
+ "asset": "Ivar (weather observer)",
+ "date": "2026-12-23",
+ "service": "Tripo Studio through its MCP server (the project owner's paid Pro account)",
+ "input_images": {
+  "files": [
+   "00_input/body_sheet.jpg",
+   "00_input/head_sheet.jpg"
+  ],
+  "origin": "turnaround sheets supplied by the project owner; each was cut into four views and enlarged twice on our side, and those eight views were sent"
+ },
+ "credits": {
+  "cap": 100,
+  "spent_by_reference_price_list": 100,
+  "actual_charge": "not reported by any tool",
+  "price_source": "credit-rules.md of the tripo-studio-mcp skill"
+ },
+ "steps": [
+  {
+   "n": 1,
+   "tool": "tripo_multiview_to_model",
+   "what": "head and shoulders",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a4a0-aabe-726f-99b4-78533479e354",
+   "model_id": "01a2a4a2-cfcc-7d2c-a494-49c4e5ea4c22",
+   "export_task_id": "01a2a4a2-f78a-7af2-8120-c91ce6793663",
+   "inputs": [
+    "00_input/head_front.png",
+    "00_input/head_left.png",
+    "00_input/head_back.png",
+    "00_input/head_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 400000
+   },
+   "reference_credits": 50,
+   "output": "01_hd_head/",
+   "triangles": 391544
+  },
+  {
+   "n": 2,
+   "tool": "tripo_multiview_to_model",
+   "what": "whole figure",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a4a0-9f68-7da8-976e-abbb138166dc",
+   "model_id": "01a2a4a1-e025-7b92-9648-ad2fb8091442",
+   "export_task_id": "01a2a4a2-1f2b-757e-bc54-d95ab60656cb",
+   "inputs": [
+    "00_input/body_front.png",
+    "00_input/body_left.png",
+    "00_input/body_back.png",
+    "00_input/body_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 600000
+   },
+   "reference_credits": 50,
+   "output": "02_hd_body/",
+   "triangles": 590332
+  },
+  {
+   "n": 3,
+   "tool": "own work: numpy, scipy, numba, xatlas and Blender (scripts/, order in RECIPE.md)",
+   "reference_credits": 0,
+   "output": "03_low/",
+   "triangles": 10658,
+   "pieces": {
+    "head": 2169,
+    "hair": 2137,
+    "body": 3846,
+    "hands": 1206,
+    "coat_back": 1300
+   },
+   "by_hand": [
+    "neck run down into the scarf as a plain stump, and painted as plain skin",
+    "the body run's own head removed, the scarf cut where it runs in under the beard",
+    "coat below the belt made one closed piece with a lining, open in front",
+    "trouser legs, hips and crotch built up to the belt under the coat",
+    "flecks of the hair's shadow on the fur collar painted over"
+   ]
+  }
+ ],
+ "decoder": "gltf-transform dequantize",
+ "licence": {
+  "plan": "paid Pro plan, confirmed by the project owner; outputs of a paid plan may be used commercially according to the vendor's pricing and help pages",
+  "caution": "The text of the user agreement was not read by us: the page refuses automated requests.",
+  "terms": "https://www.tripo3d.ai/terms"
+ },
+ "outline_overlap_with_sheet": {
+  "body front": 0.931,
+  "body left": 0.956,
+  "body back": 0.952,
+  "body right": 0.958,
+  "head front": 0.913,
+  "head left": 0.931,
+  "head back": 0.909,
+  "head right": 0.932
+ },
+ "files_sha256": {
+  "00_input/body_back.png": "ad111a39186052d6ab75b33c29e44a5571629c3e1bcc01a14faf1a7570e460a8",
+  "00_input/body_front.png": "676f640417a669d7d4507f13cae1674467cfaa6aa2024c9fcacb9f571e5774db",
+  "00_input/body_left.png": "9a35ae8dcaa2537db3305304cc0292d7d59d3e54503622dd4a4348f5b72795ea",
+  "00_input/body_right.png": "7d7b7c801a5030ebd2637d1f2e8ba8cd77f6f51b9cc6063ca3bd081d3d775c07",
+  "00_input/body_sheet.jpg": "ed5b35575b1b8711791c442bd1fe3555164cc773fdf538a8c16fd7475327e52e",
+  "00_input/head_back.png": "a1faf1f9a401db737c107e531dfac716e771f896bec74b3fd88646db321457b2",
+  "00_input/head_front.png": "8bb1514c1b91093bdf4f5ba4582eed3694437c9b92ce8b99fd12e06833ff2a71",
+  "00_input/head_left.png": "f8bf62076ac46a181260ee36c03d812b724ca9714111ff553ef11abe89f99d1a",
+  "00_input/head_right.png": "acfc78d05ca1f12381ac9cdc55f3729c6dadf435c66997f3bac4214a4f32ecfa",
+  "00_input/head_sheet.jpg": "3a44fc59092de530553feb3076148af8f18cb9264fb78da49a6e69029d9dc9ee",
+  "01_hd_head/ivar_head_hd_decoded.glb": "4a999563a9c1a88e248b56ea4eb7bf177e666e33fbe251eb0356ad550c869d12",
+  "01_hd_head/ivar_head_hd_meshopt.glb": "3326cd5165c75c0fecb5fa27700a12f6521d848e249c590d7e18038d3c1f485e",
+  "02_hd_body/ivar_body_hd_decoded.glb": "0a50493347d7ac339ad472d34ad79df4c1c28fe0dd29fa1df5e2c57dc29abf85",
+  "02_hd_body/ivar_body_hd_meshopt.glb": "05a5a03a5e31aaa95af5476d757d0ea0455eb2187b3e49b3f1679494630409bc",
+  "02_hd_body/kicp.npy": "75d44e477023a93b1ab1a923d4ac20441f8797fd726b22af5fb0dffec2384fee",
+  "03_low/ivar.glb": "4d9eba996f7c862692adb9a3b3fd60470de17d37bdb7d0c9a4f845c02d75f191",
+  "03_low/ivar_colour.png": "e7020d0538cdbb349e4c764edde44d65fb8cef065aea3201a91884223d20dc39",
+  "03_low/ivar_joints.json": "31173709b862935d351497ec508520b04c15f501817985e1c918b619653ca63b",
+  "renders/ivar_swing.png": "faa2d7657b6e28f1bd6c7c863885cc4b7b3986adc15c1fe118a631f7b3f371b1",
+  "renders/ivar_vs_sheet.json": "8dc7d518b4cef9bfc36c3b7cc8b479f811ed185f844aa9294850eea30102d030",
+  "renders/ivar_vs_sheet.png": "8a90e1e8cabb2b9892a03f2491c0fcbf1ed89df455df22904adfc0068ccf6aa8",
+  "renders/ivar_vs_sheet_body.png": "10a19be9cdeed13660ec6a8a453f0c115f16712f3d420140a93eb416274fbdb3",
+  "renders/ivar_vs_sheet_faces.png": "1ce4c6d24e26012112a01ab1f3517933e7d1b0623926126d3a659ef0c50f3285",
+  "scripts/asm.py": "982950ed3a1af5e3946f9c09c0a1082f2c3ee19eb709ad5b27fa2c1421c7ede1",
+  "scripts/cfg.py": "7d42b628a3c35213acebd47cf9e4e9742303f076472a1a14edbbd1347794c22f",
+  "scripts/fit_head.py": "a9f53a1f8d10b5a9196e5bec5b299ef5665d97d1db9cd87eade89fccd6261849",
+  "scripts/labbody.py": "e88d24563fa73109436e586431720fc541d84dc92aed4f441cd25e956914b46c",
+  "scripts/labhead.py": "dd7a723266dc06a098fb94cfa907cbc1c921d62be0077156ef96100248552951",
+  "scripts/low.py": "853a5f2d92a11e4966d1d12f76c956ce881159ea26e7886439d7a828aa436563",
+  "scripts/prepare_views.py": "6601b34e6c6cb7fb7b0b8d405bc9b22d47deb176e256351bf90d6d61ee1ca2a4",
+  "scripts/small.py": "da2f73f8d5de8efd89eaa4f6fd067aadcc797402f55d125e1eccb334745a926d"
+ }
+}
