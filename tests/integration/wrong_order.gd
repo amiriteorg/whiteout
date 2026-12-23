@@ -4,6 +4,9 @@ extends "chaos.gd"
 
 
 func _evening() -> String:
+	Prefs.choose("language", "en")  # Orm's words are compared with the authored ones, whatever this machine speaks
+	for a in apps:
+		await _act(a, "self", "lang", "en")
 	for story in ["borrowed_light", "silent_relay"]:
 		var second: bool = story == "borrowed_light"
 		await _begin(story)
