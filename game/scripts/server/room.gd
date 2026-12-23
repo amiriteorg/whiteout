@@ -33,6 +33,11 @@ const BLOCK_COST := 14.0  # breath
 const RING_SPEED := 9.0
 const RING_REACH := 11.0
 
+const GRACE := 4 * Config.TICK_RATE  # after waking at a checkpoint; half of it after a friend's hand
+const SNAG_REACH := 0.6  # m; somebody who has not left this circle has not got anywhere
+const HUNG_LONG := 60  # ticks
+const STRAINED_LONG := 240
+
 
 class Seat:
 	var id := 0
@@ -62,6 +67,7 @@ class Seat:
 	var sight_ready := 0
 	var escaped := false
 	var personal := {}
+	var orm := {}  # stage -> number of hints heard, plus the tales this traveller asked for
 	var steed: Spirit  # what this player is riding
 	var thread := ""  # the seal they are holding a thread on
 	var hidden := false  # inside a White Veil
@@ -74,12 +80,18 @@ class Seat:
 	var pressing := 0
 	var line: Variant = null  # whom the Frostline under way has cut already
 	var unseen_until := 0  # nobody looks for them before this tick
+	var grace_until := 0  # just back on their feet: neither found nor hurt, unless they strike first
 	var lang := "en"
 	var ready := false  # in the lobby
 	var watching_until := 0  # protected only while the opening is playing
 	var lines := Company.BURST
 	var marked_at := -1000
 	var way := Vector3.INF
+	var trail: Array[Vector3] = []  # where they last walked freely, oldest first
+	var snag := Vector3.INF  # where they have been since they last got anywhere
+	var hung := 0  # ticks of falling there without coming down
+	var strained := 0  # ticks of pushing there without moving
+	var tried := 0  # the directions they pushed in, one bit for each eighth of a turn
 	var stats := {"flown": 0.0, "befriended": 0, "downs": 0, "found": 0, "shots": 0, "hits": 0, "falls": 0}
 
 	func alive() -> bool:
@@ -160,6 +172,8 @@ func _ready() -> void:
 	_starts_in_lobby = company.lobby
 	world = WorldBuilder.build(self, false)
 	if world != null:
+		senses.space = get_world_3d().direct_space_state
+		senses.helpers = spells.helpers
 		loose = Loose.new(self, world.loose)
 		Hostile.way = Way.new(world.bounds)
 		_populate()
@@ -297,7 +311,7 @@ func drop(seat: Seat, left := false) -> void:
 	seat.ready = false
 	if company.lobby:
 		company.tell_lobby()
-	case.party_changed(player_count())
+	case.party_changed(player_count(), seat.id, true)
 
 
 func commands(seat: Seat, cmds: Array, render_tick: float) -> void:
@@ -319,12 +333,12 @@ func act(seat: Seat, req: int, target: String, action: String, arg: String) -> v
 	send.emit(seat, Protocol.encode("res", {"req": req, "ok": code == "", "code": code}))
 
 
-func welcome(seat: Seat) -> String:
+func welcome(seat: Seat, resumed := false) -> String:
 	var fauna := []
 	for a in animals:
 		fauna.append([a.id, a.kind])
 	return Protocol.encode("welcome", {
-		"story": case.data.id, "wilds": tonight,
+		"story": case.data.id, "wilds": tonight, "resumed": resumed,
 		"wind": spells.wind_events(), "skipping": skipping.state(),
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
 		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "first": first.welcome(), "bleeding": wounds.open.keys(), "relics": seat.relics,
@@ -446,6 +460,7 @@ func _step_seat(seat: Seat) -> void:
 	if not seat.alive() and tick >= seat.downed_until:
 		seven.lose("snow", seat)
 		_spawn(seat)
+		seat.grace_until = tick + GRACE
 		events.append(["respawn", seat.id])
 	var warm := seat.relics.has("ember_heart") and lit(seat)
 	if seat.alive() and seat.hp < wounds.ceiling(seat) and tick - seat.hurt_at > (REGEN_DELAY / 2 if warm else REGEN_DELAY) and tick % (3 if warm else 6) == 0:
@@ -468,6 +483,8 @@ func _step_seat(seat: Seat) -> void:
 		seat.steed.pos = seat.motor.pos
 		seat.steed.yaw = seat.motor.facing
 	# Everything queued runs now; the token bucket is what stops a fast sender from moving faster.
+	var from := seat.motor.pos
+	var wish := Vector2.ZERO
 	while not seat.queue.is_empty() and seat.budget >= 1.0:
 		seat.budget -= 1.0
 		var c: Array = seat.queue.pop_front()
@@ -478,6 +495,7 @@ func _step_seat(seat: Seat) -> void:
 		if seat.buttons & ~seat.pressing & Config.B_LANTERN and tick >= seat.darkened:
 			seat.lamp = 2 if lit(seat) else 1
 		seat.pressing = seat.buttons
+		wish = c[1]
 		var before := seat.motor.pos
 		seat.motor.aid = spells.assist(seat)
 		var step_fx := PlayerMotor.step(seat.body, seat.motor, c[1] if seat.alive() else Vector2.ZERO, seat.yaw, seat.pitch, seat.buttons)
@@ -487,7 +505,9 @@ func _step_seat(seat: Seat) -> void:
 		if seat.motor.flying:
 			seat.stats.flown += before.distance_to(seat.motor.pos)
 		if Weapon.step(seat.weapon, seat.buttons, seat.alive() and not seat.motor.sliding):
+			seat.grace_until = 0
 			arms.fire(seat)
+	_free(seat, from, wish)
 	if fx != 0:
 		events.append(["fx", seat.id, fx])
 		if fx & (PlayerMotor.FX_DASH | PlayerMotor.FX_LAND_HARD | PlayerMotor.FX_SPELL_A | PlayerMotor.FX_SPELL_B):
@@ -513,6 +533,48 @@ func _step_seat(seat: Seat) -> void:
 				seat.checkpoint = key
 
 
+## Nobody's evening ends in a crevice. Whoever hangs in one, or has pushed every way without getting
+## anywhere, is put back where they last walked freely. Leaning on a wall is only one way.
+func _free(seat: Seat, from: Vector3, wish: Vector2) -> void:
+	var m := seat.motor
+	if m.pos.distance_to(seat.snag) > SNAG_REACH:
+		seat.snag = m.pos
+		seat.hung = 0
+		seat.strained = 0
+		seat.tried = 0
+		if m.grounded and (seat.trail.is_empty() or seat.trail[-1].distance_to(m.pos) > 2.0):
+			seat.trail.append(m.pos)
+			if seat.trail.size() > 8:
+				seat.trail.pop_front()
+		return
+	if not seat.alive() or not m.pos.is_finite() or caller.holds(seat):
+		return
+	if not m.grounded and not m.flying and m.mount == PlayerMotor.NO_MOUNT and m.vel.y < -5.0:
+		seat.hung += 1
+	if wish.length() > 0.5 and from.distance_to(m.pos) < 0.02:
+		seat.strained += 1
+		seat.tried |= 1 << posmod(roundi((seat.yaw + wish.angle()) / (TAU / 8.0)), 8)
+	var ways := 0
+	for i in 8:
+		ways += seat.tried >> i & 1
+	if seat.hung < HUNG_LONG and (seat.strained < STRAINED_LONG or ways < 5):
+		return
+	var out := Vector3.INF
+	for i in range(seat.trail.size() - 1, -1, -1):
+		var at := seat.trail[i]
+		if at.distance_to(m.pos) > 2.5 and not seat.body.test_move(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.25), Vector3.ZERO, null, 0.001, true):
+			out = at
+			seat.trail.resize(i)  # if it happens again at once, go back further
+			break
+	if out == Vector3.INF:
+		var near := _ground(world.landmarks[seat.checkpoint] + Vector3(seat.id * 1.2 - 1.8, 2.0, 0)) if not seat.below else Grotto.arrival(seat.id)
+		out = near if near != Vector3.INF else world.spawns[seat.id % world.spawns.size()].origin
+	print("freed seat=%d from %s to %s" % [seat.id, m.pos, out])
+	m.pos = out + Vector3.UP * 0.05
+	m.vel = Vector3.ZERO
+	seat.snag = Vector3.INF
+
+
 func _step_revive(seat: Seat) -> void:
 	if seat.reviving < 0:
 		return
@@ -522,6 +584,7 @@ func _step_revive(seat: Seat) -> void:
 	elif tick >= seat.revive_at:
 		seat.reviving = -1
 		other.downed_until = 0
+		other.grace_until = tick + GRACE / 2
 		other.hp = other.full() / 2
 		other.hurt_at = tick
 		events.append(["revive", other.id, seat.id])
@@ -533,7 +596,7 @@ func _step_hostiles() -> void:
 	for seat in seats:
 		if seat != null and seat.connected:
 			eyes.append(seat)
-			if seat.alive() and not seat.escaped and not seat.hidden and not seat.below and tick >= maxi(seat.unseen_until, seat.watching_until) and not caller.holds(seat):
+			if seat.alive() and not seat.escaped and not seat.hidden and not seat.below and tick >= maxi(maxi(seat.unseen_until, seat.grace_until), seat.watching_until) and not caller.holds(seat):
 				targets[seat.id] = seat.motor.pos
 	targets.merge(spells.bait())
 	var views := {}
@@ -564,6 +627,14 @@ func _step_hostiles() -> void:
 			h.observed = _is_observed(h, eyes) or tick < h.held_by_stone
 		out.clear()
 		h.tick(targets, tick, out)
+		# Wildlife has no physics bodies. Keep the rewind history on the same side of it too.
+		var step := h.global_position - at
+		if not h is Drifter and h.state != Hostile.State.DOWN and step.length_squared() < 1.0 and Hostile._flat(step).length_squared() > 0.000001 \
+				and not senses.room_for(at, h.global_position, Hostile.girth(h.kind)):
+			h.global_position = at
+			if step.y < 0:
+				h.move_and_collide(Vector3.UP * step.y)
+			h.history[-1] = h.global_position
 		for o: Array in out:
 			match o[0]:
 				"strike":
@@ -989,6 +1060,8 @@ func _mount(seat: Seat, target: String) -> String:
 			return "wary"
 		if spirit.kind == "elk" and spirit._trust(seat.id) < 0.25:
 			return "wary"
+		if not _fits_beside(seat, spirit.pos):
+			return "range"
 		spirit.mount_by(seat.id)
 		seat.steed = spirit
 		seat.thread = ""
@@ -1006,6 +1079,28 @@ func _mount(seat: Seat, target: String) -> String:
 	return "unknown"
 
 
+## Mounting cannot move a player across a wall or leave them inside the saddle's surroundings.
+func _fits_beside(seat: Seat, at: Vector3) -> bool:
+	# A step above the snow: closer than this, any slope over thirty degrees would count as a wall.
+	var destination := Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.25)
+	if seat.body.test_move(destination, Vector3.ZERO, null, 0.001, true):
+		return false
+	var chest := Vector3.UP * 0.8
+	var space := get_world_3d().direct_space_state
+	return Aim.sweep(space, Aim.probe(Config.CAPSULE_RADIUS), seat.motor.pos + chest, at + chest) == at + chest
+
+
+## Try both sides before falling back to the ground directly underneath. Never pick a roof overhead.
+func beside(seat: Seat, offset: Vector3) -> Vector3:
+	var at := seat.motor.pos
+	for turn: float in [0.0, PI, PI * 0.5, -PI * 0.5, PI * 0.25, -PI * 0.25]:
+		var ground := _ground(at + offset.rotated(Vector3.UP, turn) + Vector3.UP * 0.8, 2.0)
+		if ground != Vector3.INF and _fits_beside(seat, ground):
+			return ground
+	var below := _ground(at + Vector3.UP * 0.4, 250.0)
+	return below if below != Vector3.INF else at
+
+
 ## Puts whatever they were riding down beside them.
 func _unseat(seat: Seat) -> void:
 	if seat.steed == null:
@@ -1014,10 +1109,10 @@ func _unseat(seat: Seat) -> void:
 	seat.steed = null
 	seat.motor.mount = PlayerMotor.NO_MOUNT
 	var side := Vector3(cos(seat.motor.facing), 0, -sin(seat.motor.facing)) * 1.6
-	var ground := _ground(seat.motor.pos + side + Vector3.UP * 2.0, 120.0)
-	steed.set_down(ground if ground != Vector3.INF else seat.motor.pos, seat.motor.facing)
-	if steed.kind == "owl" and ground != Vector3.INF and seat.motor.pos.y - ground.y > 6.0:
-		steed.pos = seat.motor.pos + side  # let go in the air, it flies off by itself
+	var ground := beside(seat, side)
+	steed.set_down(ground, seat.motor.facing)
+	if steed.kind == "owl" and seat.motor.pos.y - ground.y > 6.0:
+		steed.pos = seat.motor.pos  # in the air the rider jumps clear, the owl flies off by itself
 		steed.goal = ground
 		steed.state = Animal.State.FLY
 	events.append(["unride", seat.id, steed.id])
@@ -1101,6 +1196,7 @@ func lose() -> void:
 
 func _close(fields: Dictionary) -> void:
 	ended = true
+	case.proposal = {}  # neither a late answer nor a departure can decide it after the last flame
 	var party := []
 	for s in seats:
 		if s == null:
@@ -1116,7 +1212,7 @@ func _close(fields: Dictionary) -> void:
 
 ## Returns true when a shield turned the blow at the last moment.
 func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO) -> bool:
-	if seat == null or not seat.alive() or seat.escaped or first.over() or tick < seat.watching_until:
+	if seat == null or not seat.alive() or seat.escaped or first.over() or tick < maxi(seat.watching_until, seat.grace_until):
 		return false
 	seat.hurt_at = tick
 	if from != Vector3.INF and seat.weapon.blocking():
@@ -1158,9 +1254,11 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 	if target == "self" and action == "skip" and seat.watching_until > tick:
 		seat.watching_until = 0
 		return ""
-	if company.lobby or tick < seat.watching_until:
+	if ended or company.lobby or tick < seat.watching_until:
 		return "too_early"
 	if action == "vote":  # lying in the snow takes nobody's say away
+		if target.begins_with("board:") and target != "board:%d" % int(case.proposal.get("n", -1)):
+			return "no_vote"
 		return case.vote(seat.id, arg == "yes")
 	if not seat.alive():
 		return "downed"
@@ -1240,6 +1338,8 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 		"board":
 			return case.board(seat.id)
 		"propose":
+			if not case.proposal.is_empty():  # two boards can submit before either sees the ballot
+				return "taken"
 			var parts := arg.split("|")
 			return case.propose(seat.id, parts[0], parts[1], Array(parts[2].split(",", false))) if parts.size() == 3 else "bad_vote"
 		"winch":
@@ -1299,11 +1399,13 @@ func _restart() -> void:
 		if s == null:
 			continue
 		s.checkpoint = "refuge"
+		s.way = Vector3.INF
 		s.escaped = false
 		s.below = false
 		s.hushed = false
 		s.darkened = 0
 		s.reviving = -1
+		s.grace_until = 0
 		s.stats = {"flown": 0.0, "befriended": 0, "downs": 0, "found": 0, "shots": 0, "hits": 0, "falls": 0}
 		s.personal = case.data.personal[(s.id + rng.randi()) % case.data.personal.size()]
 		s.weapon = Weapon.WeaponState.of(s.look)
@@ -1341,6 +1443,8 @@ func _spawn(seat: Seat) -> void:
 	seat.motor.charms = Kit.charms(seat.relics)
 	seat.motor.air_jumps = Kit.of(seat.look, "air_jumps")
 	seat.line = null
+	seat.trail.clear()
+	seat.snag = Vector3.INF
 	var carried := seat.weapon.ids
 	seat.weapon = Weapon.WeaponState.new()
 	seat.weapon.carry(carried)
@@ -1495,7 +1599,7 @@ func _broadcast_as(type: String, fields: Dictionary) -> void:
 	for s in seats:
 		if s != null and s.connected:
 			if type == "obj" and case.marker(s.id) != fields.marker:
-				tell(s, type, fields.merged({"marker": case.marker(s.id)}, true))
+				tell(s, type, case.objective(s.id))
 				continue
 			if not written.has(s.lang):
 				written[s.lang] = Protocol.encode(type, company.said_in(s.lang, fields))

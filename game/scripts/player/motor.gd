@@ -221,13 +221,21 @@ class MotorState:
 			or aid != o.aid or tailwind != o.tailwind or absf(breath - o.breath) > 0.5
 
 
+# A second, slightly smaller capsule ignores ordinary surface contact. Its geometry never changes.
+static var _inner := _capsule(0.012)
+
+
+static func _capsule(inset: float) -> CapsuleShape3D:
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = Config.CAPSULE_RADIUS - inset
+	capsule.height = Config.CAPSULE_HEIGHT - 2.0 * inset
+	return capsule
+
+
 static func make_body() -> CharacterBody3D:
 	var body := CharacterBody3D.new()
 	var shape := CollisionShape3D.new()
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = Config.CAPSULE_RADIUS
-	capsule.height = Config.CAPSULE_HEIGHT
-	shape.shape = capsule
+	shape.shape = _capsule(0.0)
 	shape.position.y = Config.CAPSULE_HEIGHT * 0.5
 	body.add_child(shape)
 	body.collision_layer = Config.LAYER_PLAYERS
@@ -807,12 +815,84 @@ static func _move(body: CharacterBody3D, s: MotorState, leaving: bool) -> void:
 			if not body.is_on_floor():
 				held_up = _rest_on_edge(body, s.vel)
 
+	var normal := _guard(body, start)
+	if normal != Vector3.ZERO:
+		held_up = normal.y >= cos(FLOOR_ANGLE)
+		if not held_up and body.velocity.dot(normal) < 0.0:
+			body.velocity = body.velocity.slide(normal)
 	s.grounded = (body.is_on_floor() or held_up) and not leaving
 	s.vel = body.velocity
 	s.pos = body.global_position
 	if s.grounded:
 		s.vel.y = 0.0
 	_floor_probe(body, s)
+
+
+## A fast glide can finish a slide inside a thin roof or the back of a cliff triangle.
+## Keep the clear part of the step and take only the velocity into the obstruction away.
+static func _guard(body: CharacterBody3D, start: Vector3) -> Vector3:
+	var travel := body.global_position - start
+	if travel.is_zero_approx():
+		return Vector3.ZERO
+	var space := body.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.collision_mask = Config.LAYER_WORLD
+	query.shape = _inner
+	var up := Vector3.UP * (Config.CAPSULE_HEIGHT * 0.5)
+	var centre := start + up
+	query.transform.origin = body.global_position.snappedf(0.0001) + up
+	if space.intersect_shape(query, 1).is_empty():
+		# Only the fastest steps could cross a whole wall and come out clear on the other side.
+		if travel.length() < _inner.radius * 2.0:
+			return Vector3.ZERO
+		var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(centre, centre + travel, Config.LAYER_WORLD))
+		if wall.is_empty():
+			return Vector3.ZERO
+		travel = wall.position - centre
+		query.transform.origin = wall.position
+	var contact := space.get_rest_info(query)
+	# At the foot of a slope keep the horizontal stride. Sliding back down
+	# the contact normal here would cancel the next tick's acceleration.
+	if not contact.is_empty() and contact.normal.y >= cos(FLOOR_ANGLE):
+		var above := body.global_position + Vector3.UP * 0.16
+		query.transform.origin = above + up
+		if space.intersect_shape(query, 1).is_empty():
+			query.motion = Vector3.DOWN * 0.16
+			var fraction := space.cast_motion(query)[0]
+			var floor_ := above + query.motion * fraction + Vector3.UP * 0.013
+			query.motion = Vector3.ZERO
+			query.transform.origin = floor_.snappedf(0.0001) + up
+			if space.intersect_shape(query, 1).is_empty():
+				body.global_position = floor_
+				return contact.normal
+	query.transform.origin = centre
+	if not space.intersect_shape(query, 1).is_empty():
+		return Vector3.ZERO  # leave recovery from an existing overlap to move_and_slide
+	var clear := start
+	var blocked := start + travel
+	for i in 8:
+		var mid := clear.lerp(blocked, 0.5).snappedf(0.0001)
+		query.transform.origin = mid + up
+		if space.intersect_shape(query, 1).is_empty():
+			clear = mid
+		else:
+			blocked = mid
+	query.transform.origin = blocked + up
+	var normal: Vector3 = space.get_rest_info(query).get("normal", contact.get("normal", -travel.normalized()))
+	if travel.dot(normal) > 0.0:
+		normal = -normal
+	# Keep the rest of the slide, e.g. a Frost Dash along the ice.
+	var slide := clear + (start + travel - clear).slide(normal) + normal * 0.013
+	query.transform.origin = slide.snappedf(0.0001) + up
+	if not space.intersect_shape(query, 1).is_empty():
+		# A second face meets the first. Leave a little room to steer away from the seam.
+		normal = Vector3.UP if body.is_on_floor() and body.is_on_wall() else -travel.normalized()
+		slide = clear + normal * 0.013
+		query.transform.origin = slide.snappedf(0.0001) + up
+		if not space.intersect_shape(query, 1).is_empty():
+			slide = clear
+	body.global_position = slide
+	return normal
 
 
 ## Steps, sills and planks. The round capsule meets a low edge as a wall, so look for a floor just past it and rise to that.

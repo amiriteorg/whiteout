@@ -11,6 +11,7 @@ var hunters: Array[Dictionary] = []  # Still Ones that have woken: {id, pos, tar
 var dread := Vector3.INF  # where what hunts the party stands
 var dread_moves := false
 var animals: Array[Animal] = []
+var helpers: Array[Dictionary] = []
 var night := false
 var storm := false
 var now := 0.0  # seconds
@@ -18,6 +19,7 @@ var space: PhysicsDirectSpaceState3D
 var world: WorldBuilder.World
 var events: Array[Array] = []  # what minds want the room to do: ["knock", hostile id], ["breach", id], ...
 var _cells := {}
+var _body := Aim.probe()
 
 const CELL := 32.0
 
@@ -61,3 +63,40 @@ func ground(at: Vector3, up: float, down := 30.0) -> Vector3:
 
 func blocked(from: Vector3, to: Vector3) -> bool:
 	return not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, Config.LAYER_WORLD)).is_empty()
+
+
+## Whiskers choose a direction. The whole step, including the last hop onto a perch,
+## must fit after the turn and the change in ground height.
+func can_move(a: Animal, to: Vector3) -> bool:
+	var height: float = 0.35 + 0.35 * a.spec.size
+	return clear_step(a.pos, to, a.girth(), height) and room_for(a.pos, to, a.girth(), a)
+
+
+func clear_step(from: Vector3, to: Vector3, radius: float, height: float) -> bool:
+	var up := Vector3.UP * height
+	(_body.shape as SphereShape3D).radius = radius
+	_body.collision_mask = Config.LAYER_WORLD | Config.LAYER_NPCS
+	if Aim.sweep(space, _body, from + up, to + up) != to + up:
+		return false
+	_body.transform.origin = to + up
+	_body.motion = Vector3.ZERO
+	return space.intersect_shape(_body, 1).is_empty() and not blocked(from + up, to + up)
+
+
+## Test the segment, not just the destination. An elk can travel farther than a wolf is wide.
+func room_for(from: Vector3, to: Vector3, radius: float, self_animal: Animal = null) -> bool:
+	for other in around(from, from.distance_to(to) + radius + 0.6):
+		if other == self_animal or other.state in [Animal.State.HIDDEN, Animal.State.RIDDEN]:
+			continue
+		if _crosses(from, to, other.pos, radius + other.girth()):
+			return false
+	for h in helpers:
+		if h.kind == "wolf" and _crosses(from, to, h.pos, radius + 0.21):
+			return false
+	return true
+
+
+static func _crosses(from: Vector3, to: Vector3, other: Vector3, gap: float) -> bool:
+	# Two that started in contact can always separate.
+	var nearest := Geometry3D.get_closest_point_to_segment(other, from, to)
+	return nearest.distance_squared_to(other) < minf(gap * gap, from.distance_squared_to(other))

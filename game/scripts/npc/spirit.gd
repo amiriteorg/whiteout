@@ -127,15 +127,21 @@ func _owl(s: Senses) -> void:
 	if state == State.FLY:
 		var to := goal - pos
 		var flat := Vector2(to.x, to.z).length()
-		if to.length() < 2.0:
+		if to.length() < 2.0 and s.can_move(self, goal):
 			pos = goal
 			state = State.PERCH
 			timer = 25.0
 			return
 		_turn_to(to, 1.6)
 		var height := goal.y + minf(flat * 0.35, 26.0)
-		pos += Vector3(sin(yaw), 0, cos(yaw)) * minf(spec.run, 3.0 + flat * 0.6) * STEP
-		pos.y = move_toward(pos.y, height, 7.0 * STEP)
+		var next := pos + Vector3(sin(yaw), 0, cos(yaw)) * minf(spec.run, 3.0 + flat * 0.6) * STEP
+		next.y = move_toward(pos.y, height, 7.0 * STEP)
+		if s.can_move(self, next):
+			pos = next
+		elif s.can_move(self, pos + Vector3.UP * 7.0 * STEP):
+			pos.y += 7.0 * STEP
+		else:
+			yaw += 0.6 * _turn
 		return
 	state = State.PERCH
 	var near := s.nearest_player(pos, true)

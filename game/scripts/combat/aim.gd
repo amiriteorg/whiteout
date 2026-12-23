@@ -13,13 +13,32 @@ static func pivot_height(mount: int) -> float:
 
 
 static func shoulder_point(space: PhysicsDirectSpaceState3D, pos: Vector3, yaw: float, left: bool, mount := 0) -> Vector3:
-	var pivot := pos + Vector3.UP * pivot_height(mount)
 	var side := Vector3.RIGHT.rotated(Vector3.UP, yaw) * (-Config.SHOULDER if left else Config.SHOULDER)
-	var query := PhysicsRayQueryParameters3D.create(pivot, pivot + side * 1.4, Config.LAYER_WORLD)
-	var hit := space.intersect_ray(query)
-	if hit.is_empty():
-		return pivot + side
-	return pivot + side * clampf((pivot.distance_to(hit.position) - 0.18) / Config.SHOULDER, 0.0, 1.0)
+	return sweep(space, probe(), pos + Vector3.UP, pos + Vector3.UP * pivot_height(mount) + side)
+
+
+static func probe(radius := 0.2) -> PhysicsShapeQueryParameters3D:
+	var ball := SphereShape3D.new()
+	ball.radius = radius
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.collision_mask = Config.LAYER_WORLD
+	query.shape = ball
+	return query
+
+
+## Start inside the player's capsule. A cast starting at saddle height can already be through a roof.
+static func sweep(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryParameters3D, from: Vector3, to: Vector3) -> Vector3:
+	query.transform.origin = from
+	query.motion = to - from
+	var clear := space.cast_motion(query)[0]
+	if clear >= 1.0:
+		return to
+	return from + query.motion.normalized() * maxf(0.0, query.motion.length() * clear - 0.01)
+
+
+## An animated weapon may stick through cover. Fall back to the real origin for its flash and trail.
+static func muzzle(space: PhysicsDirectSpaceState3D, from: Vector3, tip: Vector3) -> Vector3:
+	return tip if space.intersect_ray(PhysicsRayQueryParameters3D.create(from, tip, Config.LAYER_WORLD)).is_empty() else from
 
 
 ## Distance along a unit ray to a vertical capsule (feet at `base`), or INF.

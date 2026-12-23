@@ -10,6 +10,7 @@ const FIRE := Color(1.0, 0.21, 0.06)
 
 var chapters: Array[Dictionary] = []
 var elapsed := 0.0
+var _typing := false
 var _story := {}
 var _shot := -1
 var _flare: MeshInstance3D
@@ -28,8 +29,9 @@ func _ready() -> void:
 	hide()
 
 
-func begin(message: Dictionary) -> void:
+func begin(message: Dictionary, typing := false) -> void:
 	cancel()
+	_typing = typing
 	_story = message
 	elapsed = 0.0
 	_shot = -1
@@ -56,6 +58,9 @@ func cancel() -> void:
 func _input(event: InputEvent) -> void:
 	if visible and (event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventKey or event is InputEventJoypadButton) and event.is_pressed() and not event.is_echo():
 		get_viewport().set_input_as_handled()
+		# A last word or Return can still be on its way from the lobby chat.
+		if _typing and elapsed < 0.75 and event is InputEventKey and event.keycode != KEY_ESCAPE:
+			return
 		cancel()
 		finished.emit()
 

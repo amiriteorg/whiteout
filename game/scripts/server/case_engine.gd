@@ -40,10 +40,11 @@ static func from_file(path: String) -> CaseEngine:
 ## if the lock is already open and all that remains is to share the result.
 func marker(player: int) -> String:
 	var s: Dictionary = data.stages[stage]
+	var needs: Array = s.done.get("all", [])
+	if player >= 0 and data.has("sharing") and not needs.is_empty() and needs.all(func(need: String) -> bool:
+		return need.begins_with("team:") and _has_group(need.trim_prefix("team:"), player)):
+		return ""
 	if s.has("via"):
-		for need: String in s.done.get("all", []):
-			if need.begins_with("team:") and _has_group(need.trim_prefix("team:"), player):
-				return s.marker
 		for stop: Dictionary in s.via:
 			var known: Dictionary = facts.get(stop.fact, {})
 			if known.is_empty() or not (known.shared or known.holders.has(player)):
@@ -53,7 +54,9 @@ func marker(player: int) -> String:
 
 func objective(player := -1) -> Dictionary:
 	var s: Dictionary = data.stages[stage]
-	return {"stage": s.id, "text": s.objective, "marker": marker(player), "weather": s.weather, "hold": snappedf(hold_left, 0.1),
+	var target := marker(player)
+	var text: String = data.sharing.text if target == "" else s.objective
+	return {"stage": s.id, "text": text, "marker": target, "weather": s.weather, "hold": snappedf(hold_left, 0.1),
 		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome,
 		"open": open_spots(), "traces": traces, "body": data.scenes.has("body")}
 
@@ -255,19 +258,27 @@ func vote(player: int, agree: bool) -> String:
 	return ""
 
 
-func party_changed(size: int, gone := -1) -> void:
+func party_changed(size: int, gone := -1, reserved := false) -> void:
 	party_size = maxi(size, 1)
-	if gone >= 0:
+	if gone >= 0 and not reserved:
 		# Whatever a departed player was holding goes to the team, so no clue can leave with them.
 		for id: String in facts:
 			if facts[id].holders.has(gone) and not facts[id].shared:
 				facts[id].shared = true
 				_announce(id)
-		if not proposal.is_empty():
-			proposal.yes.erase(gone)
-			proposal.no.erase(gone)
+	# A dropped connection reserves the papers, never a vote. Nobody can
+	# answer on behalf of the proposer, even if they take the same seat.
+	if proposal.is_empty():
+		return
+	if gone == proposal.by:
+		proposal = {}
+		public.emit("vote", {"open": false, "result": "rejected"})
+		return
+	proposal.yes.erase(gone)
+	proposal.no.erase(gone)
+	_count()
 	if not proposal.is_empty():
-		_count()
+		public.emit("vote", _public_proposal())
 
 
 func winch() -> String:

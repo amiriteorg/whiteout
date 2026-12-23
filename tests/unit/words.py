@@ -30,6 +30,10 @@ for english, danish in words.items():
 calls = re.compile(r'(?:\btr|label|paragraph|button|heading|_small|_tab|_row|_slider|_switch|_choice|_say|_answer|_field|_head|toast|_title|set_status|_toggle)\((?:list, )?"((?:[^"\\]|\\.)*)"')
 categories = re.search(r"const CATEGORY := (\{.*?\})", open(root + "/game/scripts/client/screens.gd").read(), re.S)
 used = set(json.loads(categories.group(1)).values())
+# The rucksack reads the two spells from the hero's kit, outside the UI scripts.
+kit = open(root + "/game/scripts/player/kit.gd").read()
+spells = re.search(r"const SPELLS := (\{.*?\n\})", kit, re.S)
+used.update(re.findall(r'"name": "([^"]+)"', spells.group(1)))
 for path in glob.glob(root + "/game/scripts/client/*.gd") + [root + "/game/scripts/core/client_main.gd"]:
     used |= {m for m in calls.findall(open(path).read()) if re.search("[A-Za-z]{2}", m)}
 for line in sorted(used - set(words) - {"WHITEOUT"}): fail("interface: " + line)

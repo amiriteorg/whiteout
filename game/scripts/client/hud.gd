@@ -232,6 +232,7 @@ func team_hint(text: String) -> void:
 
 
 func toast(text: String, seconds := 4.0) -> void:
+	text = tr(text)  # drawn directly, without a Label to translate it
 	for t in _toasts:
 		if t[0] == text:
 			t[1] = seconds

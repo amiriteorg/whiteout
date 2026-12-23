@@ -188,7 +188,7 @@ func _join(client: Client, msg: Dictionary) -> void:
 			other.seat = null
 			_reject(other, "replaced", 4005)
 	client.seat = result.seat
-	_send(client, room.welcome(client.seat))
+	_send(client, room.welcome(client.seat, result.resumed))
 	room.baseline(client.seat)
 	print("join seat=%d resumed=%s players=%d" % [client.seat.id, result.resumed, room.player_count()])
 
