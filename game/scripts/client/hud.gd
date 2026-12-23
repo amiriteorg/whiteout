@@ -622,14 +622,14 @@ func _lift() -> float:
 func _blows_dealt() -> void:
 	for f in foes:
 		var at := _see(f[0])
-		if at == Vector2.INF or eye.distance_to(f[0]) > 90.0:
+		if at == Vector2.INF or eye.distance_to(f[0]) > 90.0 or not get_rect().grow(60.0).has_point(at):
 			continue
 		var a := clampf(f[3], 0.0, 1.0)
 		draw_rect(Rect2(at - Vector2(47, 5), Vector2(94, 10)), Color(Look.INK, 0.7 * a))
 		draw_rect(Rect2(at - Vector2(45, 3), Vector2(90 * clampf(f[1], 0.0, 1.0), 6)), Color(Look.BLOOD.lightened(0.12), a))
 		_centred(at + Vector2(0, 21), tr(f[2]), Look.sans_bold, 14, Color(Look.IVORY, a))  # the numbers rise above it
 		for i: int in f[4]:
-			var mark := at + Vector2((i - (f[4] - 1) * 0.5) * 11.0, 31)
+			var mark := at + Vector2(-42.0 + i * 11.0, -12.0)  # over the bar, where its body can't hide them
 			draw_colored_polygon(PackedVector2Array([mark + Vector2(0, -4), mark + Vector2(4, 0), mark + Vector2(0, 4), mark + Vector2(-4, 0)]), Color(Look.AMBER, a))
 	for d in _dealt:
 		var at := _see(d[0])

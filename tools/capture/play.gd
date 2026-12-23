@@ -806,6 +806,10 @@ func _fights() -> void:
 			seat.motor.vel = Vector3(-6, 0, -12)
 			client.input.pitch = 0.22
 			_hold(Vector2(0, -1), 0))
+	await _scene("lost", 1.0, func() -> void:
+		_put("lake", Vector3(-58, 40, 18), 2.0)
+		client._set_lost(1)
+		client._on_event(["mark", 1, "gather", 14.0, 6.0, 60.0]))
 	await _scene("wave_of", 1.6, func() -> void:
 		await stand.call("Kira")
 		var out := 0

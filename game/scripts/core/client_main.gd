@@ -1248,10 +1248,10 @@ func _set_lost(how: int) -> void:
 		hud.toast("Hold the eye and choose Gather here to show the others where you are" if input.touch_mode else "Point with Gather here to show the others where you are", 9.0)
 	elif how == 2:
 		hud.toast("The compass now shows where the others are", 6.0)
+	if case_state.has("text"):
+		_on_objective(case_state)
 	if how == 2:
 		hud.set_objective(tr(LOST))
-	elif case_state.has("text"):
-		hud.set_objective(tr(LOST) if hud.lost else String(case_state.text))
 
 
 func _on_objective(m: Dictionary) -> void:
@@ -1266,7 +1266,7 @@ func _on_objective(m: Dictionary) -> void:
 			_place_prop(key)
 	open_spots = m.open
 	hud.set_objective(tr(LOST) if hud.lost else m.text)
-	hud.marker = world.landmarks[m.marker] + Vector3.UP * 5.0 if m.marker != "" and world.landmarks.has(m.marker) and not sky.under else Vector3.INF
+	hud.marker = world.landmarks[m.marker] + Vector3.UP * 5.0 if m.marker != "" and not hud.lost and world.landmarks.has(m.marker) and not sky.under else Vector3.INF
 	magic.light_trail(m.marker)
 	map.goal = world.landmarks[m.marker] if world.landmarks.has(m.marker) else Vector3.INF
 	map.objective = m.text

@@ -99,7 +99,8 @@ func step() -> void:
 ## Now the night begins, for all of them at once.
 func _done(together: bool) -> void:
 	on = false
-	room.caller.reset()
+	if room.caller.ring.is_empty():
+		room.caller.reset()
 	room.blind.reset()
 	room.pace.reset()
 	room.events.append(["lost", 0, int(together)])
