@@ -1,5 +1,5 @@
 // Loads the exported page in a real browser engine, joins a real room through the public front, and plays.
-//   node tests/integration/browser.mjs chromium|webkit|firefox [--phone] [--shots=DIR] [--seconds=20]
+//   node tests/integration/browser.mjs chromium|webkit|firefox [--phone] [--shots=DIR] [--seconds=20] [--host=LAN ADDRESS]
 // Needs playwright-core somewhere Node can find it (NODE_PATH works); it is a test tool, not a dependency of the game.
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const pw = createRequire(path.join(process.env.NODE_PATH ?? root, "x.js"))("playwright-core");
 const engine = process.argv[2] ?? "chromium", phone = process.argv.includes("--phone");
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split("=")[1] ?? d;
-const shots = arg("shots", ""), seconds = Number(arg("seconds", "20")), WEB = 18080, ROOM = 19081;
+const shots = arg("shots", ""), seconds = Number(arg("seconds", "20")), HOST = arg("host", "127.0.0.1"), WEB = 18080, ROOM = 19081;
 if (shots) mkdirSync(shots, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
@@ -19,7 +19,7 @@ const check = (ok, what, detail = "") => { if (!ok) failures++; console.log(`${o
 
 const kids = [
   spawn(path.join(root, "tools/godot.sh"), ["--headless", "--path", process.env.GAME ?? path.join(root, "game"), "--", "--server", `--port=${ROOM}`, "--room=WEB123"]),
-  spawn(process.execPath, [path.join(root, "server/web.mjs"), `--port=${WEB}`, `--room-port=${ROOM}`, "--bind=127.0.0.1"]),
+  spawn(process.execPath, [path.join(root, "server/web.mjs"), `--port=${WEB}`, `--room-port=${ROOM}`, `--bind=${HOST}`]),
 ];
 let log = "";
 for (const k of kids) for (const s of [k.stdout, k.stderr]) s.on("data", (d) => (log += d));
@@ -36,15 +36,15 @@ const open = async (query) => {
   const page = await context.newPage();
   page.on("console", (m) => { if (m.type() === "error" || /SCRIPT ERROR|USER ERROR/.test(m.text())) errors.push(m.text().slice(0, 300)); else if (/^perf /.test(m.text())) console.log("       " + m.text()); });
   page.on("pageerror", (e) => errors.push(String(e).slice(0, 300)));
-  await page.goto(`http://127.0.0.1:${WEB}/${query}`);
+  await page.goto(`http://${HOST}:${WEB}/${query}`);
   await page.waitForFunction(() => window.whiteoutPerf?.playable > 0, null, { timeout: 90_000 });
   return page;
 };
 const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, `${engine}${phone ? "_phone" : ""}_${name}.png`) });
 
 const title = await open("");
-const t = await title.evaluate(() => ({ ...window.whiteoutPerf, gl: (() => { const g = document.createElement("canvas").getContext("webgl2"); const e = g?.getExtension("WEBGL_debug_renderer_info"); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "?"; })() }));
-check(true, "the title screen appears", `loaded ${(t.loaded / 1000).toFixed(1)} s, first frame ${(t.playable / 1000).toFixed(1)} s from loopback, ${t.gl}`);
+const t = await title.evaluate(() => ({ ...window.whiteoutPerf, secure: isSecureContext, gl: (() => { const g = document.createElement("canvas").getContext("webgl2"); const e = g?.getExtension("WEBGL_debug_renderer_info"); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "?"; })() }));
+check(true, "the title screen appears", `loaded ${(t.loaded / 1000).toFixed(1)} s, first frame ${(t.playable / 1000).toFixed(1)} s from ${HOST}, secure context ${t.secure}, ${t.gl}`);
 await sleep(2500);
 await shot(title, "title");
 await title.close();
@@ -65,9 +65,9 @@ await sleep(1500);
 await shot(page, "resumed");
 check(errors.length === 0, "no errors in the page", [...new Set(errors)].slice(0, 4).join(" | "));
 
-const refused = await fetch(`http://127.0.0.1:${WEB}/../server_content/cases/silent_relay.json`).then((r) => r.status);
+const refused = await fetch(`http://${HOST}:${WEB}/../server_content/cases/silent_relay.json`).then((r) => r.status);
 check(refused === 404, "the case file is not served", refused);
-const ws = new WebSocket(`ws://127.0.0.1:${WEB}/ws`);
+const ws = new WebSocket(`ws://${HOST}:${WEB}/ws`);
 check(await new Promise((r) => { ws.onopen = () => r(false); ws.onerror = () => r(true); }), "a socket without this site's origin is refused");
 await browser.close();
 console.log(`${failures ? "FAIL" : "PASS"} ${engine}${phone ? " (phone layout)" : ""}: ${failures} failures`);
