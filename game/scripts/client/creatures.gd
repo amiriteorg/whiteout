@@ -149,11 +149,11 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 	if state != h.state:
 		h.state = state
 		hostile_state.emit(id, h.kind, state, now[0])
-		if not (state == Hostile.State.STRIKE or state == Hostile.State.LEAP):  # those go on with what the one before began
 		if state == Hostile.State.DOWN:
 			for arrow in get_tree().get_nodes_in_group(&"stuck"):
 				if avatar.is_ancestor_of(arrow):
 					arrow.queue_free()  # it broke up; whole again, it stands there without them
+		if not (state == Hostile.State.STRIKE or state == Hostile.State.LEAP):  # those go on with what the one before began
 			h.clock = 0.0
 	h.clock += delta
 	var down := state == Hostile.State.DOWN
@@ -263,7 +263,7 @@ func _play(a: Dictionary, clip: String, speed: float, blend := 0.25) -> void:
 		a.anim.play(clip, blend)
 	var pace := 1.0
 	if clip in ["walk", "run", "prowl", "stalk"] and a.spec.has("walk"):
-		pace = clampf(speed / maxf(a.spec.run if clip == "run" else (0.7 if clip == "stalk" else a.spec.walk), 0.1), 0.45, 1.6)
+		pace = clampf(speed / maxf(a.spec.run if clip == "run" else (0.7 if clip == "stalk" else a.spec.walk), 0.1), 0.45, 2.1 if clip == "walk" else 1.6)
 	a.anim.speed_scale = pace
 
 
@@ -291,13 +291,15 @@ func release(rider: int) -> void:
 	for a: Dictionary in animals.values():
 		if a.rider == rider:
 			a.rider = -1
+			# What the host said while it was ridden is old. It stands where it was left until there is news, instead of being gone till then.
+			var last: Array = a.track.samples.pop_back() if not a.track.samples.is_empty() else []
 			a.track.samples.clear()
-
-
 			if not last.is_empty():
 				a.track.push(maxf(last[0], _tick - 8.0), a.node.position, a.node.rotation.y, last[3])
 			if a.footing != null:
 				a.footing.grounded = true
+
+
 ## A ridden animal goes exactly where its rider's motor goes.
 func carry(a: Dictionary, delta: float, at: Vector3, vel: Vector3, facing: float, grounded: bool, flying: bool) -> void:
 	var node: Node3D = a.node
