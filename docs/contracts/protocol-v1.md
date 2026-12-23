@@ -92,6 +92,7 @@ Added since, for what hunts the party and for the chests. Who is told is part of
 | `end` with `outcome` `sleep`, `listen`, `broken` | everybody | the First's three endings: also `after` (what became of the case) and `who` (the name for the `%s` in `text`) |
 | `act` `sign_0..5` `touch` | from a client | refused with `range` from inside the ring |
 | `ev` `chest_at` / `chest_open` | everybody | state of a chest being worked on / `[id, quiet]` |
+| `obj.marker` | each reader | The landmark can change within a stage as this reader finds or receives a paper. Others get the same directions only after sharing or finding it themselves. |
 | `obj.body` | everybody | Whether the fixed figure and footprints on the ice are present. Defaults to true. |
 | `board.question` | at the board | Optional translated question for this investigation. |
 | `fact.category` | holder or party once shared | Also accepts `signal` and `keepsake`. Like `memory`, a keepsake is personal and stays off the voting sheet. |

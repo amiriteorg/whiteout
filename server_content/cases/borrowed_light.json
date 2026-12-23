@@ -40,7 +40,7 @@
   "stages": [
     {
       "id": "crossing",
-      "objective": "Edda went to tend the lamp on the west bridge. Look for her bag on the crossing.",
+      "objective": "Edda went to tend the lamp on the west railway bridge. Find her bag halfway across.",
       "marker": "bridge",
       "weather": "clear",
       "done": {
@@ -51,8 +51,9 @@
     },
     {
       "id": "flags",
-      "objective": "Read the flags at the bridge and the key in the birch wood. Open the lamp book in the hamlet and share it.",
-      "marker": "woods",
+      "objective": "Read the flags at the south end of the bridge and the key in the birch wood. Open and share the lamp book in the hamlet.",
+      "marker": "hamlet",
+      "via": [{"fact": "b01", "marker": "bridge"}, {"fact": "b02", "marker": "woods"}],
       "weather": "clear",
       "done": {
         "all": [
@@ -62,8 +63,9 @@
     },
     {
       "id": "windows",
-      "objective": "Fit the lamp book’s stencil to the strip east of the observatory. Share what it opens at the pass.",
+      "objective": "Find the strip by the radio east of the observatory. Match it to the lamp book. Open and share the letter at the pass.",
       "marker": "pass",
+      "via": [{"fact": "b04", "marker": "archive"}],
       "weather": "haze",
       "done": {
         "all": [
@@ -73,7 +75,7 @@
     },
     {
       "id": "relay",
-      "objective": "Find the night watch on the relay. The lamp book gives the channel. The pass letter gives the bearing.",
+      "objective": "At the northwest relay, set the channel from the lamp book and the bearing from the envelope.",
       "marker": "relay",
       "weather": "haze",
       "done": {
@@ -84,7 +86,7 @@
     },
     {
       "id": "station_records",
-      "objective": "Listen to the night watch at the relay. Share the report from the bridge.",
+      "objective": "Find the radio under the relay dish. Share the night watch report from the bridge.",
       "marker": "relay",
       "weather": "dusk",
       "done": {
@@ -95,8 +97,9 @@
     },
     {
       "id": "laundry",
-      "objective": "Ask Ivar in the wood and Mira at the relay about the porch knock. Open the pulley box at the lodge and share what came home.",
+      "objective": "Ask Mira at the relay and Ivar in the wood about the knock. Open the pulley box on the lodge porch and share the find.",
       "marker": "refuge",
+      "via": [{"fact": "b16", "marker": "relay"}, {"fact": "b12", "marker": "woods"}],
       "weather": "night",
       "done": {
         "all": [
@@ -106,7 +109,7 @@
     },
     {
       "id": "accuse",
-      "objective": "Put the two lights side by side on the lodge board. Who sent Edda out there, and why?",
+      "objective": "Bring four clues to the board on the lodge porch. Who sent Edda out there, and why?",
       "marker": "refuge",
       "weather": "night",
       "done": {
@@ -118,7 +121,7 @@
     },
     {
       "id": "pass",
-      "objective": "Take the pass, or meet the First at the bell stones on the lake.",
+      "objective": "Turn the winch at the northeast pass, or wake the First at the bell stones on the lake.",
       "marker": "pass",
       "weather": "storm",
       "done": {
@@ -129,7 +132,7 @@
     },
     {
       "id": "hold",
-      "objective": "Keep them away while the gate goes up.",
+      "objective": "Guard the gate at the pass. Hold the Still Ones off until it opens.",
       "marker": "pass",
       "weather": "whiteout",
       "done": {
@@ -140,7 +143,7 @@
     },
     {
       "id": "leave",
-      "objective": "The gate is up. Bring everybody through.",
+      "objective": "The gate at the northeast pass is open. Bring everyone to it.",
       "marker": "pass",
       "weather": "lull",
       "done": {
@@ -866,7 +869,7 @@
       "text": "I can wait. I’ve had my tea."
     },
     "share": {
-      "text": "You have something the others need to see. Open your book."
+      "text": "That page in your book is doing you very little good on its own. Show the others."
     },
     "asks": [
       {
@@ -895,11 +898,11 @@
             "text": "Through the birches and under the arch. Stay on top of the bridge."
           },
           {
-            "text": "Look for a bag in the middle of the bridge. Try your snow sight."
+            "text": "Halfway across the bridge, use Echo Sight. You’ll see the bag."
           }
         ],
         "nudge": {
-          "text": "Her bag should be on the railway bridge, halfway across."
+          "text": "West through the birches. Keep to the rails. Her bag is halfway across the bridge, up where the trains went."
         }
       },
       "flags": {
@@ -911,17 +914,17 @@
         "text": "Edda used to send me rude messages with those flags. I kept the good ones.",
         "help": [
           {
-            "text": "One of you read the flags. Somebody look up the shapes in the wood."
+            "text": "Read the flags at the south end of the bridge. The key is on a branch in the birch wood."
           },
           {
             "text": "Read from the loose end, back to the knot. The lamp book is in the hamlet store."
           },
           {
-            "text": "Find the flags on the bridge. Start at the frayed end. Turn one wheel for each flag, or force the book open."
+            "text": "Turn one wheel for each flag, from the frayed end. Or force the book open. Show the others the entry."
           }
         ],
         "nudge": {
-          "text": "Flags at the south end of the bridge. Numbers in the birches. The lamp book is in the hamlet. Show it round."
+          "text": "Flags at the south end of the bridge. Numbers in the birches. The lamp book is in the hamlet store. Start at the frayed end."
         }
       },
       "windows": {
@@ -943,7 +946,7 @@
           }
         ],
         "nudge": {
-          "text": "East of the observatory there’s a radio. Match its strip to the lamp book, then share the letter at the pass."
+          "text": "Try the aerial east of the observatory. The strip goes against the lamp book. Get the notches on the same side before you try the pass box."
         }
       },
       "relay": {
@@ -965,7 +968,7 @@
           }
         ],
         "nudge": {
-          "text": "Two dials at the relay. The lamp book and the letter each give you one number."
+          "text": "Two dials under the northwest dish. One number in the lamp book. The other on the envelope. People forget envelopes."
         }
       },
       "station_records": {
@@ -977,17 +980,17 @@
         "text": "I know that voice. He was at school with my grandson.",
         "help": [
           {
-            "text": "Hear him out."
+            "text": "The watchman is on the radio under the dish. Give him a moment."
           },
           {
-            "text": "Try the set near the door."
+            "text": "Close to the dials. A radio, beside the papers."
           },
           {
             "text": "Read the night watch on the radio at the relay. Show the others."
           }
         ],
         "nudge": {
-          "text": "Someone at the relay needs to share the night watch report."
+          "text": "Stay at the relay. The radio by the dials has the night watch report. Let everyone hear it."
         }
       },
       "laundry": {
@@ -999,7 +1002,7 @@
         "text": "They hung a sheet outside the lodge last night. Dry as a bone when it went up.",
         "help": [
           {
-            "text": "One of you ask in the wood. One ask at the relay. The stone puts a little of yesterday into today."
+            "text": "The guide in the wood has the counts. The keeper at the relay knows what comes back through the stone."
           },
           {
             "text": "Write down the first count. Take that away from the second. Write down what’s left."
@@ -1009,7 +1012,7 @@
           }
         ],
         "nudge": {
-          "text": "Two people remember the knock. Ask the guide in the wood and the keeper at the relay. The pulley is on the lodge porch."
+          "text": "The keeper at the relay knows the rule. The guide in the wood counted the knocks. Try the real knocks on the lodge porch."
         }
       },
       "accuse": {
@@ -1031,7 +1034,7 @@
           }
         ],
         "nudge": {
-          "text": "Put both lights on the board with the letter and the night watch. You’ll need a majority."
+          "text": "The book, the letter, the night watch and the pulley. Put them on the lodge porch board. A majority will do."
         }
       },
       "pass": {
@@ -1046,15 +1049,59 @@
             "text": "There’s a winch up high. Or you can ring the stones down on the ice."
           },
           {
-            "text": "If you want out, stay together at the gate. If you mean to quiet the lake, keep it listening."
+            "text": "Strike a stone and stay near until the thread holds. Repeat at two more. A loud noise elsewhere will keep it busy."
           },
           {
-            "text": "Start the winch and hold the pass. Or bind the First to three bell stones and stand still beside it."
+            "text": "To let it sleep, gather close when it kneels. Everyone quite still. Six seconds. Or take the winch at the northeast gate."
           }
         ],
         "nudge": {
-          "text": "The pass will get you out. The bell stones might get the others out too."
+          "text": "The winch is at the northeast gate. Or strike a bell stone on the lake and stay close. Move on when the thread holds. You need three."
         }
+      },
+      "hold": {
+        "at": [
+          151,
+          -148,
+          90
+        ],
+        "text": "Listen to the teeth of the winch. They’re still catching.",
+        "nudge": {
+          "text": "Hold the gate at the pass. Watch the slope behind you."
+        },
+        "help": [
+          {
+            "text": "Stay by the gate."
+          },
+          {
+            "text": "Face the slope. Keep the Still Ones in sight."
+          },
+          {
+            "text": "Let the winch turn. Guard the gate until it opens."
+          }
+        ]
+      },
+      "leave": {
+        "at": [
+          151,
+          -148,
+          90
+        ],
+        "text": "All the lamps are accounted for. Now the people.",
+        "nudge": {
+          "text": "The pass is northeast. Come right up to the open gate. I won’t count you by your lamps."
+        },
+        "help": [
+          {
+            "text": "Go back to the pass."
+          },
+          {
+            "text": "Look for the open gate by the winch."
+          },
+          {
+            "text": "Go through together. Once the first is across, the rest have forty-five seconds."
+          }
+        ]
       }
     },
     "tales": [
