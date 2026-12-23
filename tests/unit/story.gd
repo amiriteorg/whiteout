@@ -285,8 +285,7 @@ func _last_page() -> void:
 	room.caller.struck(room.caller.ring.body, Caller.ICE)
 	room._tell_events()
 	for way: String in ["sleep", "listen", "broken"]:
-		room.first.how = way
-		room.first.holder = one.id if way == "listen" else -1
+		room.first._end(way, one.id if way == "listen" else -1)
 		room.first._last_page()
 		end = _messages(one, "end").back()
 		var account := Screens.night(end.night)
@@ -400,11 +399,11 @@ func _borrowed_light() -> void:
 	var seen := _messages(one, "chapter").map(func(m: Dictionary) -> String: return m.id)
 	check(seen == ["flags", "windows", "relay", "station_records", "laundry", "accuse", "pass"], "the whole investigation reaches the party in order")
 	for how: String in ["sleep", "listen", "broken"]:
-		room.first.how = how
-		room.first.holder = two.id if how == "listen" else -1
+		room.first._end(how, two.id if how == "listen" else -1)
 		room.first._last_page()
 		var end: Dictionary = _messages(one, "end").back()
 		check(end.chain == c.data.chain and end.after == c.data.endings[how].solved and Screens.night(end.night).ends_with("You found all three of Edda’s notes."), "the second case has its own " + how + " page")
+		check(end.who == ("Bo" if how == "listen" else ""), "and names only whoever stayed")
 		check(_messages(two, "end").back().after == room.company.said_in("da", end.after), "the coda for " + how + " is translated")
 	room._restart()
 	for i in Seven.ALL:
