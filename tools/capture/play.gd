@@ -145,6 +145,23 @@ func _run() -> void:
 		await _wait(0.5)
 		_lodge_front(9.0))
 	await _the_first()
+	# The Drifters: circling, crying, falling, and somebody thrown.
+	var it: Drifter = room.hostiles.filter(func(h: Hostile) -> bool: return h is Drifter)[0]
+	for moment: Array in [["drifter_circle", Hostile.State.STALK], ["drifter_cry", Hostile.State.CROUCH], ["drifter_fall", Hostile.State.LEAP], ["drifter_grab", Hostile.State.STRIKE]]:
+		await _scene(moment[0], [1.6, 0.7, 0.32, 0.25][["drifter_circle", "drifter_cry", "drifter_fall", "drifter_grab"].find(moment[0])], func() -> void:
+			client.screens.close()
+			room.case.stage = room.case.data.stages.find_custom(func(s: Dictionary) -> bool: return s.id == "observatory")
+			client.sky.change("night", true)
+			seat.lamp = 1
+			seat.hp = seat.full()
+			_look_at(room.world.landmarks.lake + Vector3(0, 0, -12), 26.0, 0.6)
+			it._enter(Hostile.State.STILL)
+			await _wait(0.4)
+			it.timer = 0.0
+			await _until(func() -> bool: return it.state == moment[1], 12.0)
+			var to := it.global_position + Vector3.UP * 1.2 - seat.motor.pos - Vector3.UP * 1.5
+			client.input.yaw = atan2(-to.x, -to.z)
+			client.input.pitch = clampf(atan2(to.y, Vector2(to.x, to.z).length()) - 0.1, -0.5, 0.75))
 	# Orm: his light from far off, and close by.
 	await _scene("orm_far", 1.0, func() -> void:
 		client.screens.close()
@@ -1161,6 +1178,13 @@ func _scene(label: String, settle: float, stage: Callable) -> void:
 	await _shot(label)
 	client.input.bot = null
 	client.input.release_all()
+
+
+func _until(done: Callable, seconds: float) -> void:
+	var left := seconds
+	while left > 0.0 and not done.call():
+		await process_frame
+		left -= root.get_process_delta_time()
 
 
 func _shot(label: String) -> void:

@@ -80,7 +80,7 @@ func held() -> int:
 
 func body() -> Titan:
 	for h: Dictionary in creatures.hostiles.values():
-		if h.avatar is Titan:
+		if h.kind == "first":
 			return h.avatar
 	return null
 

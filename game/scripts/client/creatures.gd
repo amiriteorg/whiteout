@@ -52,7 +52,7 @@ func reset(hostile_list: Array, fauna: Array) -> void:
 	animals.clear()
 	_material = load("res://assets/materials/character.tres")
 	for h: Array in hostile_list:
-		var avatar: Avatar = Titan.rise() if h[1] == "first" else Avatar.create(h[1], false)
+		var avatar: Avatar = Titan.rise(h[1]) if h[1] in ["first", "drifter"] else Avatar.create(h[1], false)
 		avatar.visible = false
 		add_child(avatar)
 		hostiles[int(h[0])] = {"kind": h[1], "track": Track.new(), "avatar": avatar, "state": -1, "hp": 100.0, "fade": 0.0, "clock": 0.0}
@@ -107,7 +107,7 @@ func update(delta: float, tick: float, eye: Vector3, watcher := Vector3.INF) -> 
 func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vector3) -> void:
 	var avatar: Avatar = h.avatar
 	var now: Array = h.track.at(tick)
-	if now.is_empty() or eye.distance_to(now[0]) > (GIANT_VIEW if avatar is Titan else HOSTILE_VIEW) or tick - h.track.samples[-1][0] > 60.0:
+	if now.is_empty() or eye.distance_to(now[0]) > (GIANT_VIEW if h.kind == "first" else HOSTILE_VIEW) or tick - h.track.samples[-1][0] > (12.0 if h.kind == "drifter" else 60.0):
 		avatar.visible = false
 		avatar.process_mode = Node.PROCESS_MODE_DISABLED
 		return

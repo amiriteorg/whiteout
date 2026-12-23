@@ -323,7 +323,7 @@ func _run_wolf(w: Dictionary) -> void:
 	var prey: Hostile = null
 	var reach := 26.0
 	for h in room.hostiles:
-		if h.active and not h is Listener and not h.state in [Hostile.State.DOWN, Hostile.State.STILL]:
+		if h.active and not h is Listener and not h is Drifter and not h.state in [Hostile.State.DOWN, Hostile.State.STILL]:
 			var d: float = h.global_position.distance_to(w.pos)
 			if d < reach and h.global_position.distance_to(owner.motor.pos) < 34.0:
 				reach = d

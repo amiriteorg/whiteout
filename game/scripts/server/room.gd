@@ -15,6 +15,8 @@ const SIGHT_RANGE := 60.0
 const REGEN_DELAY := 6 * Config.TICK_RATE
 const NPC_RANGE := 110.0
 const GIANT_RANGE := 430.0
+const DRIFTERS := 3
+const DARKENED := 18 * Config.TICK_RATE  # how long a lantern stays out after a Drifter has had it
 const ANIMAL_RANGE := 150.0
 const ANIMAL_EVERY := 6
 const LANCE_RADIUS := 0.55
@@ -66,6 +68,7 @@ class Seat:
 	var dashed := -1000  # the tick of the last dash, until a blow is struck
 	var hushed := false  # has heard what was kept there: the Still Ones notice them later
 	var lamp := 0  # 0: lit whenever it is dark, 1: lit, 2: put out
+	var darkened := 0  # until this tick their lantern has nothing left to burn
 	var pressing := 0
 	var line: Variant = null  # whom the Frostline under way has cut already
 	var unseen_until := 0  # nobody looks for them before this tick
@@ -194,6 +197,11 @@ func _populate() -> void:
 		add_child(h)
 		hostiles.append(h)
 	first.reset()
+	for i in DRIFTERS:
+		var d := Drifter.gather(90 + i, i)
+		add_child(d)
+		d.global_position = world.landmarks.lake + Vector3.UP * 60.0
+		hostiles.append(d)
 	var n := 200
 	for kind: String in world.wildlife:
 		for area: Array in world.wildlife[kind]:
@@ -355,6 +363,8 @@ func _physics_process(_delta: float) -> void:
 		_suited = player_count()
 		for h in hostiles:
 			h.suit(_suited)
+			if h is Drifter:
+				h.allowed = h.place < clampi((_suited + 1) / 2, 1, DRIFTERS)
 	_step_hostiles()
 	arms.step()
 	_step_lances()
@@ -406,7 +416,7 @@ func _step_seat(seat: Seat) -> void:
 		seat.yaw = c[2]
 		seat.pitch = c[3]
 		seat.buttons = c[4] if seat.alive() else 0
-		if seat.buttons & ~seat.pressing & Config.B_LANTERN:
+		if seat.buttons & ~seat.pressing & Config.B_LANTERN and tick >= seat.darkened:
 			seat.lamp = 2 if lit(seat) else 1
 		seat.pressing = seat.buttons
 		var before := seat.motor.pos
@@ -481,7 +491,7 @@ func _step_hostiles() -> void:
 		var near := INF
 		for s in eyes:
 			near = minf(near, s.motor.pos.distance_to(h.global_position))
-		h.active = near < ENEMY_WAKE_RANGE
+		h.active = near < ENEMY_WAKE_RANGE or h is Drifter
 		if not h.active:
 			continue
 		if tick < h.hushed_until and h.state != Hostile.State.DOWN:
@@ -506,6 +516,15 @@ func _step_hostiles() -> void:
 					lance.damage = o[3]
 					lances.append(lance)
 					events.append(["lance", lance.id, _r(o[1].x), _r(o[1].y), _r(o[1].z), _r(o[2].x), _r(o[2].y), _r(o[2].z)])
+				"snatch":
+					var caught: Seat = seats[o[1]] if o[1] < Spells.DECOY else null
+					if caught == null:
+						spells.broke(o[1])
+					elif _hurt(caught, roundi(h.spec.damage * h.might), h.global_position, o[2]):
+						h.damage(40, o[1], Vector3.UP * 6.0, 200.0)
+					elif lit(caught) and not caught.escaped:
+						caught.darkened = tick + DARKENED
+						events.append(["snuffed", caught.id, DARKENED / Config.TICK_RATE])
 				"ring":
 					rings.append({"pos": o[1], "r": 0.6, "hit": {}, "damage": roundi(26 * h.might)})
 					events.append(["ring", _r(o[1].x), _r(o[1].y), _r(o[1].z)])
@@ -593,7 +612,7 @@ func _step_rings() -> void:
 
 
 func lit(seat: Seat) -> bool:
-	return seat.alive() and (seat.lamp == 1 or (seat.lamp == 0 and (dark or seat.below)))
+	return seat.alive() and tick >= seat.darkened and (seat.lamp == 1 or (seat.lamp == 0 and (dark or seat.below)))
 
 
 func in_squall(at: Vector3) -> bool:
@@ -642,9 +661,13 @@ func _step_animals() -> void:
 	dark = weather in ["dusk", "night", "storm"]
 	senses.night = weather in ["dusk", "night"]
 	Hostile.shows.clear()
+	Drifter.dark = dark and first.state == First.QUIET and not world.landmarks.is_empty()
+	Drifter.roofed.clear()
 	for s in seats:
 		if s != null and s.connected:
 			Hostile.shows[s.id] = (SQUALL_SIGHT if in_squall(s.motor.pos) else ((1.5 if lit(s) else 0.6) if dark else 1.0)) * (0.7 if s.hushed else 1.0)
+			# The lodge's seven flames and a hearth keep it off as well as a roof does.
+			Drifter.roofed[s.id] = s.motor.pos.distance_to(world.landmarks.get("refuge", Vector3.INF)) < 24.0 or spells.warms(s.motor.pos) or not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(s.motor.pos + Vector3.UP * 1.8, s.motor.pos + Vector3.UP * 12.0, Config.LAYER_WORLD)).is_empty()
 	senses.storm = weather in ["storm", "whiteout"]
 	senses.animals = animals
 	senses.index()
@@ -963,7 +986,7 @@ func _step_case() -> void:
 func _send_wave(to: Vector3, many: int) -> void:
 	var sent := 0
 	for h in hostiles:
-		if sent == many or h is Listener or h.state == Hostile.State.AWAKE or h.observed:
+		if sent == many or h is Listener or h is Drifter or h.state == Hostile.State.AWAKE or h.observed:
 			continue
 		if h.home.distance_to(to) > 60.0 and h.state != Hostile.State.STILL:
 			continue
@@ -1291,6 +1314,8 @@ func _snapshot() -> void:
 			continue
 		var npcs := []
 		for h in hostiles:
+			if h is Drifter and h.state in [Hostile.State.STILL, Hostile.State.DOWN] and h.timer < Drifter.GONE - 1.0:
+				continue  # nowhere to be seen
 			var p := h.global_position
 			if p.distance_to(s.motor.pos) < (GIANT_RANGE if h is Listener else NPC_RANGE):
 				npcs.append([h.id, _r(p.x), _r(p.y), _r(p.z), _r(h.yaw), h.state, int(100.0 * h.hp / h.full),

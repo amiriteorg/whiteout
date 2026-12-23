@@ -15,6 +15,7 @@ const SPECS := {
 	"sentinel": {"hp": 110, "wake_at": 70, "stalk": 6.4, "chase": 5.2, "reach": 2.1, "damage": 28, "sight": 26.0, "height": 1.9, "poise": 60.0},
 	"warden": {"hp": 220, "wake_at": 220, "stalk": 2.2, "chase": 2.6, "reach": 2.6, "damage": 36, "sight": 48.0, "height": 2.3, "poise": 130.0},
 	"first": {"hp": 1500, "wake_at": 0, "stalk": 2.1, "chase": 2.1, "reach": 4.6, "damage": 38, "sight": 0.0, "height": 5.0, "girth": 1.0, "poise": 420.0},  # see Listener
+	"drifter": {"hp": 70, "wake_at": 0, "stalk": 7.0, "chase": 7.0, "reach": 1.5, "damage": 14, "sight": 0.0, "height": 2.4, "girth": 0.55, "poise": 30.0},  # see Drifter
 }
 const RADIUS := 0.45
 const LEASH := 55.0

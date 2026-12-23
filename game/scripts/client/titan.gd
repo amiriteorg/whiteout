@@ -1,9 +1,13 @@
 class_name Titan
 extends Avatar
-## The First as it is seen. Its own clips, played straight: it needs neither a weapon, nor a gait to blend, nor feet on the ground.
+## The First and the Drifters as they are seen. Their own clips, played straight: they need neither a weapon, nor a gait to blend, nor feet on the ground.
 
-const BODY := "res://assets/models/enemies/first.glb"
-const ENDLESS := ["listen", "stand", "loom", "walk", "still"]
+const BODY := "res://assets/models/enemies/%s.glb"
+const ENDLESS := ["listen", "stand", "loom", "walk", "still", "hover", "drift", "circle_l", "circle_r"]
+const FLOATS := {
+	Hostile.State.WAKE: "gather", Hostile.State.CROUCH: "hover", Hostile.State.LEAP: "dive", Hostile.State.STRIKE: "grab", Hostile.State.STAGGER: "stagger",
+	Hostile.State.RECOVER: "drift", Hostile.State.DOWN: "scatter", Hostile.State.SEARCH: "hover",
+}
 const SHOWS := {
 	Hostile.State.STILL: "listen", Hostile.State.WAKE: "stand_up", Hostile.State.WINDUP: "sweep", Hostile.State.SLAM: "ring", Hostile.State.HORN: "call",
 	Hostile.State.FAN: "cast", Hostile.State.STAGGER: "stagger", Hostile.State.KNEEL: "kneel", Hostile.State.SEARCH: "loom", Hostile.State.RECOVER: "stand",
@@ -18,17 +22,17 @@ var _playing := ""
 var _foot := 0
 
 
-static func rise() -> Titan:
+static func rise(kind: String) -> Titan:
 	var t := Titan.new()
-	t.character = "first"
-	t.name = "First"
+	t.character = kind
+	t.name = kind.capitalize()
 	t._build(false)
 	return t
 
 
 func _build(_armed: bool) -> void:
 	add_child(_pivot)
-	_model = (load(BODY) as PackedScene).instantiate()
+	_model = (load(BODY % character) as PackedScene).instantiate()
 	_pivot.add_child(_model)
 	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = paint(mesh)
@@ -42,6 +46,9 @@ func _build(_armed: bool) -> void:
 
 ## What it does now. A statue until it is woken: nobody sees it breathe.
 func act(facing: float, state_: int, speed: float) -> void:
+	if character == "drifter":
+		_float(facing, state_, speed)
+		return
 	rotation.y = facing
 	var clip: String = SHOWS.get(state_, "walk" if speed > 0.25 else "stand")
 	if clip != _playing:
@@ -56,6 +63,19 @@ func act(facing: float, state_: int, speed: float) -> void:
 		if half != _foot:
 			_foot = half
 			stepped.emit(global_position)
+
+
+## Banks into its circle, and falls head first.
+func _float(facing: float, state_: int, speed: float) -> void:
+	var turn := angle_difference(rotation.y, facing)
+	rotation.y = facing
+	var clip: String = FLOATS.get(state_, ("circle_l" if turn > 0.0 else "circle_r") if speed > 3.0 else "hover")
+	if clip != _playing:
+		if clip.begins_with("circle") and _playing.begins_with("circle") and absf(turn) < 0.01:
+			return
+		_anim.play(clip, 0.0 if _playing == "" else 0.22)
+		_playing = clip
+	_anim.speed_scale = 1.7 if state_ == Hostile.State.CROUCH else 1.0
 
 
 func freeze(on: bool) -> void:

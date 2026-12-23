@@ -27,6 +27,10 @@ This overrides 01, 04, 04c and 09 where they differ. What it changes:
    three threads at once and it kneels for a minute. All stand still beside it and the valley sleeps; one of them takes its place; or they break it, and
    everything it kept quiet wakes. Orm says what it is, and how he knows.
 
+10. **Light has a price.** Built (`npc/drifter.gd`): Drifters come out of the dark for whoever carries a burning lantern under the open sky. One circles, cries for a
+    second and falls; it takes the light for a while and throws its bearer away from their friends. Put the light out in time, step aside, shoot it, or stand
+    under a roof, by a hearth or at the lodge. One for a party of two, two for three or four, three for five.
+
 ## What comes first (owner, the same night)
 
 > but none of it matters if we can get the characters looking right, the objects, animals, vegetation, physics, ambience. all of that matters

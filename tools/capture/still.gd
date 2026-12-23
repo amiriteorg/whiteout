@@ -45,6 +45,8 @@ func _run() -> void:
 			m.material_override = Avatar.paint(m)
 		var play: AnimationPlayer = body.find_children("*", "AnimationPlayer", true, false)[0]
 		var clip: Array = [play.get_animation_list()[0] if not play.has_animation("idle") else "idle", 0.2] if i < 4 else (FIRST if who == "first" else MOMENTS)[i - 4]
+		if not play.has_animation(clip[0]):  # somebody with clips of their own: a look at each
+			clip = [play.get_animation_list()[(i - 4) % play.get_animation_list().size()], 0.55]
 		play.play(clip[0])
 		play.seek(play.get_animation(clip[0]).length * clip[1], true)
 		play.pause()

@@ -79,6 +79,7 @@ var ritual := Ritual.new()
 var _stone_near := -1
 var _beside_it := false
 var _was_doing := false
+var _drifter_met := false
 var _sign_near := -1
 var _steed_near := {}
 var _residents := {}  # name -> {track, act}
@@ -641,6 +642,12 @@ func _on_event(e: Array) -> void:
 				var at: Vector3 = h.avatar.position
 				fx.puff(at + Vector3.UP, 30, 4.5, 0.42, Color(0.93, 0.93, 1.0), 0.4, 0.5, 1.1)
 				var away := Vector3(e[3], e[4], e[5]) if e.size() > 5 else Vector3.ZERO
+				if h.kind == "drifter":  # nothing in it to break: it comes apart into cloth and cold
+					fx.puff(at + Vector3.UP * 1.4, 40, 5.0, 0.5, Color(0.22, 0.23, 0.32), 0.5, 0.9, 1.4)
+					battle.break_up(at + Vector3.UP * 1.4, [Battle.CLOTH, Battle.CLOTH, Battle.ICE], 14, 5.0, 0.14, away)
+					sound.play("shatter", at, 0.0, 1.5)
+					sound.play("gasp", at, 8.0, 0.6)
+					return
 				battle.fall_apart({"warden": "shards_warden", "first": "shards_first"}.get(h.kind, "shards_still"), h.avatar.global_transform, away.limit_length(6.0))
 				battle.shatter(at, away.limit_length(6.0), h.kind != "sentinel")
 				sound.play("shatter", at, 4.0, 0.7)
@@ -677,6 +684,14 @@ func _on_event(e: Array) -> void:
 		"squall":
 			sky.squall(Vector2(e[1], e[2]), (_server_tick - float(e[3])) * Config.DT)
 			sound.play("horn", player.view_position - Vector3(e[1], 0, e[2]) * 90.0, 14.0, 0.45)
+		"snuffed":
+			var hand := _where(int(e[1]))
+			fx.puff(hand + Vector3.UP, 26, 2.0, 0.3, Color(0.30, 0.30, 0.42), 0.6, 1.2, 1.5)
+			sound.play("veil", hand, 4.0, 0.6)
+			hud.toast(tr("It has taken your light") if int(e[1]) == me else tr("%s has lost their light") % _name_of(int(e[1])))
+			if int(e[1]) == me:
+				rig.kick(0.7)
+				_buzz(140)
 		"horn":
 			var h: Variant = creatures.hostiles.get(int(e[1]))
 			if h != null:
@@ -1051,6 +1066,17 @@ func _on_mark(who: int, kind: StringName, at: Vector3) -> void:
 
 func _on_hostile_state(_id: int, kind: String, state: int, at: Vector3) -> void:
 	var near := at.distance_to(player.view_position)
+	if kind == "drifter":
+		if state == Hostile.State.WAKE:
+			sound.play("gasp", at, 10.0, 0.45)
+			if near < 40.0 and not _drifter_met:
+				_drifter_met = true
+				hud.toast("Something wants the light you carry. Put it out, or shoot", 6.0)
+		elif state == Hostile.State.CROUCH:
+			sound.play("howl", at, 12.0, 1.7)
+		elif state == Hostile.State.LEAP:
+			sound.play("rush", at, 10.0, 1.3)
+		return
 	match state:
 		Hostile.State.STALK:
 			if near < 45.0 and _notice_wait <= 0.0:
