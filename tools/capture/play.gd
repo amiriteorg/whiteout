@@ -225,6 +225,10 @@ func _foe(kind: String, ahead: float, aside := 0.0) -> Hostile:
 const VISTAS := [
 	["shelter", "Kira", Vector3(-1.6, 14, 122), Vector3(18, 20, -60)],
 	["shore", "Silva", Vector3(58, 1, 52), Vector3(-54, 34, -140)],
+	["ice", "Kira", Vector3(30, 0.3, 30), Vector3(-54, 26, -140)],
+	["ice_night", "Silva", Vector3(30, 0.3, 30), Vector3(-10, 34, -140), "night"],
+	["shore_night", "Kira", Vector3(40, 1, 62), Vector3(94, 8, -10), "night"],
+	["village", "Silva", Vector3(98, 4, 112), Vector3(134, 8, 80), "dusk"],
 	["trestle", "Silva", Vector3(-134, 22, -34), Vector3(-97, 26, -88)],
 	["forest", "Eli", Vector3(-112, 9, 78), Vector3(-116, 10, 30)],
 	["cliffs", "Boden", Vector3(34, 1, -78), Vector3(40, 24, -122)],
@@ -239,13 +243,32 @@ func _vistas() -> void:
 	for v: Array in VISTAS:
 		await _scene("vista_" + v[0], 0.9, func() -> void:
 			_become(v[1])
-			client.sky.change("clear", true)
+			client.sky.change(v[4] if v.size() > 4 else "clear", true)
+			seat.lamp = 1 if v.size() > 4 else 0
 			_place(v[2], 0.0)
 			var to: Vector3 = v[3] - seat.motor.pos
 			client.input.yaw = atan2(-to.x, -to.z)
 			seat.motor.facing = client.input.yaw + PI
 			client.input.pitch = clampf(atan2(to.y - 1.7, Vector2(to.x, to.z).length()), -0.3, 0.25)
 			client.rig.snap()
+			for layer in client.find_children("*", "CanvasLayer", true, false):
+				layer.visible = false)
+	# Walk on, then look back at what was left in the snow.
+	for hurt: bool in [false, true]:
+		await _scene("vista_trail_" + ("red" if hurt else "clean"), 0.5, func() -> void:
+			_become("Silva")
+			client.sky.change("dusk" if hurt else "clear", true)
+			seat.lamp = 1 if hurt else 0
+			_place(Vector3(100, 4, 104), 0.0)
+			client.input.yaw = -0.6
+			for k in 9:
+				seat.hp = 22 if hurt else 100
+				seat.hurt_at = room.tick
+				_hold(Vector2(0, -1), 0)
+				await _wait(0.35)
+			client.input.release_all()
+			client.input.yaw += PI
+			client.input.pitch = -0.30
 			for layer in client.find_children("*", "CanvasLayer", true, false):
 				layer.visible = false)
 	for layer in client.find_children("*", "CanvasLayer", true, false):

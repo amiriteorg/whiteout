@@ -1032,6 +1032,7 @@ var _drip := {}
 
 ## Someone badly hurt leaves a trail as they go, and it is theirs to be followed by.
 func _bleeding(id: int, at: Vector3, hp: float, who: int) -> void:
+	avatars[id].wounded = clampf(1.0 - hp / (float(Kit.of(who, "hp")) * 0.45), 0.0, 1.0) if hp > 0.0 else 0.0
 	if hp <= 0.0 or hp > float(Kit.of(who, "hp")) * 0.4:
 		return
 	var last: Vector3 = _drip.get(id, Vector3.INF)
@@ -1518,7 +1519,7 @@ func _on_footstep(at: Vector3, running: bool, a: Avatar, mine: bool) -> void:
 	if hit.is_empty():
 		return
 	var ice := (hit.collider as Node).is_in_group(&"ice")
-	fx.print_at(hit.position, hit.normal, a.rotation.y, ice)
+	fx.print_at(hit.position, hit.normal, a.rotation.y, ice, a.wounded if battle.blood > 0 else 0.0)
 	sound.play(("step_ice_%d" % (randi() % 3)) if ice else ("step_snow_%d" % (randi() % 4)), at, (-9.0 if running else -14.0) - (0.0 if mine else 3.0))
 	if running:
 		fx.puff(hit.position, 4, 1.1, 0.13, Color(0.95, 0.94, 0.99), 0.6, 0.08, 0.5)

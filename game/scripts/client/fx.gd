@@ -189,24 +189,16 @@ func _build_prints() -> void:
 	_prints.transform_format = MultiMesh.TRANSFORM_3D
 	_prints.use_colors = true
 	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(0.15, 0.3)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.vertex_color_use_as_albedo = true
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var image := Image.create_empty(16, 32, false, Image.FORMAT_RGBA8)
-	for y in 32:
-		for x in 16:
-			var heel := Vector2((x - 7.5) / 5.5, (y - 25.0) / 6.0).length()
-			var sole := Vector2((x - 7.5) / 7.0, (y - 11.0) / 11.0).length()
-			image.set_pixel(x, y, Color(1, 1, 1, clampf((1.0 - minf(heel, sole)) * 4.0, 0.0, 1.0)))
-	material.albedo_texture = ImageTexture.create_from_image(image)
+	mesh.size = Vector2(0.38, 0.58)
+	var material := ShaderMaterial.new()
+	material.shader = load("res://assets/materials/print.gdshader")
+	material.render_priority = -1
 	mesh.material = material
 	_prints.mesh = mesh
 	_prints.instance_count = PRINTS
 	for i in PRINTS:
 		_prints.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.001), Vector3(0, -500, 0)))
-		_prints.set_instance_color(i, Color(0.40, 0.44, 0.66, 0.0))
+		_prints.set_instance_color(i, Color(1, 1, 1, 0))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = _prints
 	node.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000)
@@ -214,14 +206,17 @@ func _build_prints() -> void:
 	add_child(node)
 
 
-func print_at(ground: Vector3, normal: Vector3, facing: float, on_ice: bool) -> void:
+## `red`: how much blood goes with the step, 0 to 1.
+func print_at(ground: Vector3, normal: Vector3, facing: float, on_ice: bool, red := 0.0) -> void:
 	_print_side = -_print_side
 	var forward := Vector3(sin(facing), 0, cos(facing))
 	var right := normal.cross(forward).normalized()
 	forward = right.cross(normal).normalized()
-	var at := ground + right * 0.11 * _print_side + normal * 0.025
-	_prints.set_instance_transform(_next_print, Transform3D(Basis(right, normal, -forward), at))
-	_prints.set_instance_color(_next_print, Color(0.9, 0.95, 1.0, 0.18) if on_ice else Color(0.42, 0.45, 0.68, 0.5))
+	var at := ground + right * 0.09 * _print_side + normal * 0.03
+	var turn := Basis(normal, randf_range(-0.12, 0.12) - 0.10 * _print_side)
+	_prints.set_instance_transform(_next_print, Transform3D((turn * Basis(-right, normal, -forward)).scaled_local(Vector3.ONE * randf_range(0.92, 1.08)), at))
+	var lies := Color(1, 1, 1).lerp(Color(0.52, 0.05, 0.08), clampf(red * 2.0, 0.0, 1.0)) if red > 0.0 else Color(1, 1, 1)
+	_prints.set_instance_color(_next_print, Color(lies, 0.22 if on_ice else 1.0))
 	_next_print = (_next_print + 1) % PRINTS
 
 
