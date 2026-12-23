@@ -250,8 +250,8 @@ func _round(icon: StringName, action: Callable, size_ := 44.0) -> Button:
 	b.custom_minimum_size = Vector2.ONE * (maxf(size_, 62.0) if touch else size_)
 	b.size_flags_vertical = SIZE_SHRINK_BEGIN
 	for state: Array in [["normal", Color(Look.INK, 0.55), Color(Look.IVORY, 0.35)], ["hover", Color(Look.SLATE, 0.9), Look.AMBER], ["pressed", Color(Look.AMBER, 0.4), Look.AMBER]]:
-		b.add_theme_stylebox_override(state[0], Look.box(state[1], int(size_ * 0.5), Vector2.ZERO, state[2]))
-	b.add_theme_stylebox_override("focus", Look.box(Color.TRANSPARENT, int(size_ * 0.5), Vector2.ZERO, Look.AMBER, 2))
+		b.add_theme_stylebox_override(state[0], Look.box(state[1], int(b.custom_minimum_size.x * 0.5), Vector2.ZERO, state[2]))
+	b.add_theme_stylebox_override("focus", Look.box(Color.TRANSPARENT, int(b.custom_minimum_size.x * 0.5), Vector2.ZERO, Look.AMBER, 2))
 	b.draw.connect(func() -> void: Icons.draw(b, icon, b.size * 0.5, size_ * 0.2, Look.IVORY))
 	b.pressed.connect(action)
 	return b
@@ -284,6 +284,7 @@ func title(who: String, code: String, message := "", look := -1) -> void:
 	if look >= 0:
 		_look_index = clampi(look, 0, Kit.PEOPLE.size() - 1)
 	var root := _open("title")
+	root.gui_input.connect(_put_keyboard_away)
 	_shade_left(root, 0.66)
 	var compact := size.y <= 640
 	var col := Look.column(7 if compact else 12)
@@ -508,10 +509,11 @@ func lobby(state: Dictionary, room: String, hosting: bool) -> void:
 		top.add_child(code)
 		if hosting:
 			var tip := Look.paragraph("Friends on the same Wi-Fi join with this code", Look.sans, 16, Look.IVORY, 240)
-			tip.add_theme_constant_override("outline_size", 5)
-			tip.add_theme_color_override("font_outline_color", Color(Look.INK, 0.8))
-			tip.size_flags_vertical = SIZE_SHRINK_CENTER
-			top.add_child(tip)
+			var plate := PanelContainer.new()
+			plate.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.7), 8, Vector2(14, 6)))
+			plate.size_flags_vertical = SIZE_SHRINK_CENTER
+			plate.add_child(tip)
+			top.add_child(plate)
 			if OS.has_feature("macos"):
 				GuestLink.watch(tip, room)
 	var gear := _round(&"gear", func() -> void: menu(room, hosting, true), 48)
@@ -555,6 +557,15 @@ func lobby(state: Dictionary, room: String, hosting: bool) -> void:
 		send.call()
 		edit.grab_focus())
 	write.add_child(edit)
+	if touch:  # the keyboard takes the lower half, and the line being written with it
+		var low := talk.offset_bottom
+		edit.focus_entered.connect(func() -> void:
+			talk.offset_top = 8.0
+			talk.offset_bottom = size.y * 0.45)
+		edit.focus_exited.connect(func() -> void:
+			talk.offset_top = 92.0
+			talk.offset_bottom = low)
+		root.gui_input.connect(_put_keyboard_away)
 	write.add_child(_round(&"send", send, 48))
 	refresh_said()
 
@@ -576,6 +587,7 @@ func lobby(state: Dictionary, room: String, hosting: bool) -> void:
 	_ready_button.custom_minimum_size = Vector2(174, 76)
 	_ready_button.add_theme_color_override("font_disabled_color", Look.IVORY)
 	_ready_button.add_theme_stylebox_override("disabled", Look.box(Color(Look.INK, 0.75), 38, Vector2(14, 8), Color(Look.IVORY, 0.55)))
+	_ready_button.add_theme_stylebox_override("focus", Look.box(Color.TRANSPARENT, 38, Vector2(14, 8), Look.AMBER, 2))
 	_ready_button.size_flags_vertical = SIZE_SHRINK_END
 	_ready_button.add_theme_font_size_override("font_size", 26)
 	for s: Array in [["normal", 0.85], ["hover", 1.0], ["pressed", 0.7]]:
@@ -613,7 +625,7 @@ func _fill_cards() -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = SIZE_EXPAND_FILL
 		card.custom_minimum_size.y = 112
-		card.add_theme_stylebox_override("panel", Look.box(Color(Look.INK.lerp(Look.SLATE, 0.4), Look.solid(0.84 if not p.is_empty() else 0.4)), 8, Vector2(8, 8), Look.AMBER if not p.is_empty() and p == mine else Color(Look.IVORY, 0.22)))
+		card.add_theme_stylebox_override("panel", Look.box(Color(Look.INK.lerp(Look.SLATE, 0.4), Look.solid(0.84 if not p.is_empty() else 0.62)), 8, Vector2(8, 8), Look.AMBER if not p.is_empty() and p == mine else Color(Look.IVORY, 0.22)))
 		_cards.add_child(card)
 		if p.is_empty():
 			var empty := Look.label("An empty place", Look.serif_italic, 19, Color(Look.IVORY, 0.7))
@@ -701,7 +713,7 @@ func refresh_said() -> void:
 	for s in said.slice(-30):
 		var l := Look.paragraph("", Look.sans, 15, Look.IVORY, 270)
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		l.text = "%s: %s" % [s[0], s[1]]
+		l.text = "%s: %s" % [s[0] + (" (" + tr("only you") + ")" if s[2] else ""), s[1]]
 		_said.add_child(l)
 	var scroll: ScrollContainer = _said.get_parent()
 	await get_tree().process_frame
@@ -1424,6 +1436,12 @@ func ending(e: Dictionary, mine: int) -> void:
 	actions.add_child(again)
 	actions.add_child(Look.button("Leave", func() -> void: leave.emit()))
 	_centre(sheet)
+
+
+## A tap beside a field is done with it.
+func _put_keyboard_away(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and get_viewport().gui_get_focus_owner() is LineEdit:
+		get_viewport().gui_release_focus()
 
 
 func _dismiss(event: InputEvent) -> void:
