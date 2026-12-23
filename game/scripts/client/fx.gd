@@ -261,14 +261,43 @@ func _build_prints() -> void:
 	mesh.material = material
 	_prints.mesh = mesh
 	_prints.instance_count = PRINTS
+	_red.resize(PRINTS)
 	for i in PRINTS:
-		_prints.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.001), Vector3(0, -500, 0)))
-		_prints.set_instance_color(i, Color(1, 1, 1, 0))
+		_smooth(i)
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = _prints
 	node.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+
+
+func _smooth(i: int) -> void:
+	_red[i] = 0
+	_prints.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.001), Vector3(0, -500, 0)))
+	_prints.set_instance_color(i, Color(1, 1, 1, 0))
+
+
+## Takes the red footprints away, for whoever switches blood off with a trail of them behind.
+func wash() -> void:
+	for i in PRINTS:
+		if _red[i]:
+			_smooth(i)
+
+
+## A new game starts on untouched snow, with nothing left hanging in the air from the last one.
+func clear() -> void:
+	for i in PRINTS:
+		_smooth(i)
+	for t in _tracers:
+		t[1] = 0.0
+		t[0].visible = false
+	for l: Array in _lances.values():
+		l[0].queue_free()
+	_lances.clear()
+	for list: Array[Array] in [_rings, _beacons]:
+		for entry in list:
+			entry[0].queue_free()
+		list.clear()
 
 
 ## `red`: how much blood goes with the step, 0 to 1.
@@ -280,6 +309,7 @@ func print_at(ground: Vector3, normal: Vector3, facing: float, on_ice: bool, red
 	var turn := Basis(normal, randf_range(-0.12, 0.12) - 0.10 * foot)
 	_prints.set_instance_transform(_next_print, Transform3D((turn * Basis(-right, normal, -forward)).scaled_local(Vector3.ONE * randf_range(0.92, 1.08)), at))
 	var lies := Color(1, 1, 1).lerp(Color(0.52, 0.05, 0.08), clampf(red * 2.0, 0.0, 1.0)) if red > 0.0 else Color(1, 1, 1)
+	_red[_next_print] = int(red > 0.0)
 	_prints.set_instance_color(_next_print, Color(lies, 0.22 if on_ice else 1.0))
 	_next_print = (_next_print + 1) % PRINTS
 

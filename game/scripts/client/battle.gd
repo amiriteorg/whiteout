@@ -16,7 +16,11 @@ const SNOW := Color("ece8e0")
 const WOOD := Color("7a5a41")
 const FROST := Color(0.55, 0.9, 1.0)
 
-var blood := 2  # 2 full, 1 less, 0 none: dark ice and powder instead
+var blood := 2:  # 2 full, 1 less, 0 none: dark ice and powder instead
+	set(value):
+		if value == 0 and blood > 0 and _stains != null:
+			_wash()
+		blood = value
 var fx: Fx
 var sound: Sound
 var creatures: Creatures
@@ -32,6 +36,7 @@ var _next_shard := 0
 var _stains: MultiMesh
 var _stain_paint: ShaderMaterial
 var _next_stain := 0
+var _bloody: PackedByteArray  # which stains are blood
 var _loose: Array[Dictionary] = []
 var _chunks: Array[Dictionary] = []
 var _helpers := {}  # id -> {kind, track, node, act}
@@ -66,6 +71,7 @@ func setup(built: WorldBuilder.World, effects: Fx, sounds: Sound, beasts: Creatu
 	flat.size = Vector2(2, 2)
 	_stains.mesh = flat
 	_stains.instance_count = STAINS
+	_bloody.resize(STAINS)
 	for i in STAINS:
 		_stains.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.0001), Vector3(0, -500, 0)))
 	_stain_paint = ShaderMaterial.new()
@@ -134,7 +140,9 @@ func reset(moved: Array) -> void:
 		w.node.queue_free()
 	_waves.clear()
 	for i in STAINS:
-		_stains.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.0001), Vector3(0, -500, 0)))
+		_lift(i)
+	_sweep()
+	fx.clear()
 	for l in _loose:
 		l.node.transform = l.home
 		l.pos = l.home.origin
@@ -392,9 +400,35 @@ func drip(at: Vector3) -> void:
 		mark(at + Vector3(_rng.randf_range(-0.2, 0.2), 0, _rng.randf_range(-0.2, 0.2)), _rng.randf_range(0.10, 0.22) * (1.0 if blood == 2 else 0.7), 0)
 
 
+	_bloody[_next_stain] = int(what == 0)
 ## What a Still One is hit with knocks chips off it: ice, stone, and something that froze red a long time ago.
 func chip(at: Vector3, away: Vector3, amount: int) -> void:
 	var inside := [ICE, STONE, DRIED] if blood > 0 else [ICE, STONE, STONE]
+func _lift(i: int) -> void:
+	_bloody[i] = 0
+	_stains.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.0001), Vector3(0, -500, 0)))
+
+
+## Pieces lying about, small and large.
+func _sweep() -> void:
+	for i in SHARDS:
+		if _live[i].on:
+			_live[i].on = false
+			_shards.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.0001), Vector3(0, -500, 0)))
+	for c in _chunks:
+		c.node.queue_free()
+	_chunks.clear()
+
+
+## Blood is switched off in the middle of a game: what already lies there goes too. Cracks and scuffed snow stay.
+func _wash() -> void:
+	for i in STAINS:
+		if _bloody[i]:
+			_lift(i)
+	_sweep()
+	fx.wash()
+
+
 	break_up(at, inside, clampi(amount / 9, 3, 10), 4.0, 0.075, away * 2.4)
 
 
