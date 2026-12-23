@@ -236,8 +236,9 @@ def bake_vertices(V, N, tree, dist, rays, sun_dist=700.0, bias=.12, spread=2.2):
     return ao, sv
 
 
-def scraps(V, F, rock, area, least=16.0, tall=2.4):
-    """Rock too small to be a rock: a facet or two that happen to be steep, alone in the snow. They are painted as snow."""
+def scraps(V, F, rock, area, up, least=16.0, tall=2.4, slab=60.0, lean=.55):
+    """Rock too small to be a rock: a facet or two that happen to be steep, alone in the snow. They are painted as snow.
+    So is a patch of up to `slab` square metres that lies back rather than stands: it looks like a lid somebody dropped on the hill."""
     boss = {}
 
     def top(i):
@@ -249,16 +250,17 @@ def scraps(V, F, rock, area, least=16.0, tall=2.4):
         a, b, c = (int(q) for q in F[i])
         boss[top(b)] = top(a)
         boss[top(c)] = top(a)
-    size, low, high = {}, {}, {}
+    size, low, high, flat = {}, {}, {}, {}
     for i in ids:
         k = top(int(F[i][0]))
         y = V[F[i], 1]
         size[k] = size.get(k, 0) + area[i]
+        flat[k] = flat.get(k, 0) + area[i] * up[i]
         low[k], high[k] = min(low.get(k, 1e9), y.min()), max(high.get(k, -1e9), y.max())
     out = np.zeros(len(F), bool)
     for i in ids:
         k = top(int(F[i][0]))
-        out[i] = size[k] < least or high[k] - low[k] < tall
+        out[i] = size[k] < least or high[k] - low[k] < tall or (size[k] < slab and flat[k] / size[k] > lean)
     print("terrain scraps of rock painted as snow", int(out.sum()))
     return out
 
@@ -271,7 +273,7 @@ def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0, lee=No
     c = V[F].mean(1)
     lim = rock_lim + .05 * value(c[:, 0] / rock_scale, c[:, 2] / rock_scale, 6.0, 90)
     rock = fu[:, 1] < lim
-    rock &= ~scraps(V, F, rock, ln[:, 0] / 2)
+    rock &= ~scraps(V, F, rock, ln[:, 0] / 2, fu[:, 1])
     vn = np.zeros_like(V)
     w = np.where(rock[:, None], .15, 1.0) * fn
     for k in range(3):
