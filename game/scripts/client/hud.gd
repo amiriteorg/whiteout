@@ -261,7 +261,7 @@ func _draw() -> void:
 		draw_arc(c, 22, -PI * 0.5, -PI * 0.5 + TAU * _progress, 48, Look.GLACIER, 4.0, true)
 	_words()
 	if connection != "":
-		_pill(Vector2(middle.x, middle.y - 90), connection, Look.IVORY, Look.AMBER)
+		_pill(Vector2(middle.x, middle.y - 90), tr(connection), Look.IVORY, Look.AMBER)
 
 
 # --- top of the view ----------------------------------------------------------------------------------------------

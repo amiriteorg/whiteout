@@ -242,6 +242,9 @@ func _five() -> void:
 	client._release_for_ui()
 	client.screens.title(seat.name, code, client.ERRORS.unreachable, Kit.PEOPLE.size() - 1)
 	await _keep("five_join", 0.6)
+	if client.input.touch_mode:
+		client.screens.find_children("*", "LineEdit", true, false).back().grab_focus()
+		await _keep("five_keys", 0.5)
 	for i in range(1, 5):
 		room.join(["", "Margrethe", "Bjørn", "Silje", "Alexander Otto"][i], "", i)
 	await _wait(0.5)

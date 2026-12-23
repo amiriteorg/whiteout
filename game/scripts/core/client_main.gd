@@ -15,7 +15,7 @@ const PROPS := {
 const ERRORS := {
 	"bad_room": "There is no room with that code.", "room_full": "That party is full.",
 	"version": "This game and the host are different versions.", "replaced": "You joined from another window.",
-	"unreachable": "The host didn't answer. Check the address and try again.",
+	"unreachable": "Can't reach the host. Use the same Wi-Fi. On iPhone or iPad, allow Local Network access.",
 }
 
 var world: WorldBuilder.World
@@ -248,7 +248,7 @@ func _join(who: String, look: int, code: String, address := "") -> void:
 	elif url == "":
 		url = code.get_slice("@", 1) if "@" in code else RoomCode.address(code)
 		if url == "":
-			screens.set_status("That isn't a room code. It has eight letters and numbers; the host finds it in their menu.")
+			screens.set_status("Check the eight characters in the host’s room code.")
 			return
 	if not url.begins_with("ws"):
 		url = "ws://%s" % url if ":" in url else "ws://%s:%d" % [url, PORT]
@@ -318,14 +318,21 @@ func _leave() -> void:
 
 
 func _on_status(state: NetClient.State, detail: String) -> void:
+	var retrying := state == NetClient.State.RETRYING
+	screens.reconnecting(retrying and net.token != "" and (screens.is_open() or not _started))
+	hud.connection = "Connection lost. Rejoining…" if retrying and _started else ""
 	match state:
 		NetClient.State.JOINED:
-			hud.connection = ""
 			_remember_seat()
 		NetClient.State.RETRYING:
-			hud.connection = "Lost the others. Finding them again…" if _started else ""
-			input.release_all()
+			if net.token == "" and _host == null:
+				net.leave()
+				_title(ERRORS.unreachable)
+			else:
+				input.enabled = false
+				touch.visible = false
 		NetClient.State.FAILED:
+			net.token = ""
 			_forget_seat()
 			_title(ERRORS.get(detail, "The connection was lost."))
 
@@ -1133,7 +1140,7 @@ func _process(delta: float) -> void:
 	sound.music_volume = Prefs.num("music")
 	sound.ambience_volume = Prefs.num("ambience")
 	if input.touch_mode != touch.visible and _started:
-		touch.visible = input.touch_mode and not screens.is_open() and not chatter.writing
+		touch.visible = input.touch_mode and input.enabled and not screens.is_open() and not chatter.writing
 	hud.touch = input.touch_mode
 	map.touch = input.touch_mode
 	chatter.touch = input.touch_mode
@@ -1666,7 +1673,7 @@ func _release_for_ui() -> void:
 
 
 func _resume() -> void:
-	if not _started or screens.is_open() or chatter.writing:
+	if not _started or net.state != NetClient.State.JOINED or screens.is_open() or chatter.writing:
 		return
 	input.enabled = true
 	input.capture_mouse(true)

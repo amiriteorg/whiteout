@@ -42,6 +42,8 @@ var _look_index := 0
 var _name := ""
 var _code := ""
 var _status: Label
+var _joining: Button
+var _offline: Label
 var _choice := {"suspect": "", "motive": "", "evidence": {}}
 var _answered := ""  # the proposal this player has already voted on
 var _talk: Dictionary = {}
@@ -54,6 +56,22 @@ var _draft := ""
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
+
+
+func reconnecting(on: bool) -> void:
+	if not on:
+		if is_instance_valid(_offline):
+			_offline.queue_free()
+		return
+	if is_instance_valid(_offline):
+		return
+	_offline = Look.label("Connection lost. Rejoining…", Look.sans_bold, 18, Look.IVORY)
+	_offline.add_theme_stylebox_override("normal", Look.box(Color(Look.INK, 0.94), 8, Vector2(18, 12), Look.AMBER))
+	_offline.set_anchors_and_offsets_preset(PRESET_CENTER)
+	_offline.grow_horizontal = GROW_DIRECTION_BOTH
+	_offline.grow_vertical = GROW_DIRECTION_BOTH
+	_offline.z_index = 1
+	add_child(_offline)
 
 
 func is_open() -> bool:
@@ -222,12 +240,34 @@ func title(who: String, code: String, message := "", look := -1) -> void:
 		col.add_child(hosting)
 	var join_row := Look.row(10)
 	var code_edit := _field(_code, "Room code", 80)
-	code_edit.text_changed.connect(func(t: String) -> void: _code = t)
+	code_edit.add_theme_font_override("font", Look.sans_bold)
+	code_edit.add_theme_font_size_override("font_size", 22)
 	code_edit.size_flags_horizontal = SIZE_EXPAND_FILL
+	code_edit.caret_column = _code.length()
+	code_edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
+	code_edit.text_changed.connect(func(t: String) -> void:
+		var caret := code_edit.caret_column
+		_code = _normalize(t)
+		if _code != t:
+			code_edit.text = _code
+			code_edit.caret_column = _normalize(t.left(caret)).length())
+	var submit := func() -> void:
+		_code = _normalize(code_edit.text)
+		if _code.is_empty():
+			set_status("Enter the code shown in your friend's lobby.")
+			code_edit.grab_focus()
+			return
+		code_edit.release_focus()
+		join.emit(_clean(), _look_index, _code)
+	code_edit.text_submitted.connect(func(_t: String) -> void: submit.call())
 	join_row.add_child(code_edit)
-	join_row.add_child(Look.button("Join", func() -> void: join.emit(_clean(), _look_index, _code.strip_edges()), not can_host))
+	_joining = Look.button("Try again" if message != "" and _code != "" else "Join", submit, true)
+	join_row.add_child(_joining)
+	if touch and not web:
+		_code_keys(root, code_edit)
 	col.add_child(join_row)
 	_status = Look.paragraph(message, Look.sans, 16, Color("ffc3b3"), 470)
+	_status.custom_minimum_size.y = 44
 	col.add_child(_status)
 	var gear := _round(&"gear", func() -> void: menu("", false, false), 48)
 	gear.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
@@ -236,6 +276,53 @@ func title(who: String, code: String, message := "", look := -1) -> void:
 	gear.offset_top = 32
 	gear.offset_bottom = 80
 	root.add_child(gear)
+
+
+## Keep CODE@host:port and dedicated web room names intact. LAN codes are often read in pairs of four.
+func _normalize(text: String) -> String:
+	var raw := text.strip_edges()
+	if "@" in raw:
+		return raw.get_slice("@", 0).to_upper() + raw.substr(raw.find("@"))
+	var code := raw.to_upper()
+	for gap in [" ", "\t", "\u00a0", "-", "‑", "–", "—"]:
+		code = code.replace(gap, "")
+	return raw.to_upper() if web and RoomCode.address(code) == "" else code
+
+
+## A phone keyboard would hide Join in landscape. Only show keys the host can actually give out.
+func _code_keys(root: Control, edit: LineEdit) -> void:
+	edit.virtual_keyboard_enabled = false
+	var sheet := Look.sheet(Vector2(12, 12))
+	sheet.set_anchors_and_offsets_preset(PRESET_CENTER_RIGHT)
+	sheet.offset_right = -24
+	sheet.grow_horizontal = GROW_DIRECTION_BEGIN
+	sheet.grow_vertical = GROW_DIRECTION_BOTH
+	root.add_child(sheet)
+	sheet.hide()
+	var grid := GridContainer.new()
+	grid.columns = 8
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	sheet.add_child(grid)
+	for key in RoomCode.LETTERS + "⌫":
+		var b := Look.button(key, func() -> void:
+			if key == "⌫":
+				if edit.has_selection():
+					edit.delete_text(edit.get_selection_from_column(), edit.get_selection_to_column())
+				else:
+					if edit.caret_column == 0:
+						edit.caret_column = edit.text.length()
+					edit.delete_char_at_caret()
+			elif edit.text.length() < RoomCode.LENGTH or edit.has_selection():
+				edit.insert_text_at_caret(key)
+			edit.grab_focus())
+		b.custom_minimum_size = Vector2(64, 64)
+		Look.dress(b, false, Vector2(4, 4))
+		b.add_theme_font_override("font", Look.sans_bold)
+		b.focus_mode = FOCUS_NONE
+		grid.add_child(b)
+	edit.focus_entered.connect(sheet.show)
+	edit.focus_exited.connect(sheet.hide)
 
 
 ## The travellers as portraits, with a line about the one chosen.
@@ -278,6 +365,7 @@ func _faces(pick: Callable, now: Callable, free: Callable) -> Control:
 func set_status(text: String) -> void:
 	if is_instance_valid(_status):
 		_status.text = text
+		_joining.text = "Try again" if text != "Joining…" else "Join"
 
 
 func _clean() -> String:
