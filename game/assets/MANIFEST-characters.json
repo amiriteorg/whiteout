@@ -9,6 +9,7 @@
   "tools/art/characters/adopted/ranger.provenance.json",
   "tools/art/characters/adopted/runa.provenance.json",
   "tools/art/characters/adopted/scout.provenance.json",
+  "tools/art/characters/adopted/tor.provenance.json",
   "tools/art/characters/adopted/tracker.provenance.json",
   "tools/art/characters/adopted/warden.provenance.json"
  ],
@@ -4525,8 +4526,8 @@
    "vertices": 19952
   },
   "tor": {
-   "bones": 42,
-   "bytes": 2323244,
+   "bones": 63,
+   "bytes": 3081832,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -5011,16 +5012,21 @@
      "loop": false
     }
    },
-   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "creator": "WHITEOUT character_art, on a base mesh generated with Tripo Studio",
    "file": "models/characters/tor.glb",
    "generator": "tools/art/characters/build.py",
    "id": "tor",
    "kind": "person",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
-   "sha256": "ad5085391c40398f590d2599205bc3fb86159d89e4b40ad42a1e599e4cbfc813",
-   "triangles": 5628,
-   "vertices": 12647
+   "provenance": "tools/art/characters/adopted/tor.provenance.json",
+   "sha256": "7d0af50e72e5b29141457f46d794657b0a1f7a24f473b30ebd57550dc31bdda8",
+   "shapes": [
+    "blink",
+    "talk"
+   ],
+   "triangles": 11921,
+   "vertices": 11368
   },
   "tracker": {
    "bones": 69,

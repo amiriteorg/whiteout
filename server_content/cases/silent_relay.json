@@ -164,7 +164,23 @@
         {"id": "lake", "label": "What’s that tall figure on the ice?", "requires": [], "text": "I don’t know, but it’s in a photograph I have from before the lodge was built."},
         {"id": "lamps", "label": "Why are there seven lamps at the lodge?", "requires": [], "text": "There are seven hooks. But every spring I get a bill for eight wicks, and I can’t explain it."},
         {"id": "orm", "label": "Have you seen Orm?", "requires": [], "text": "I’m not sure. There’s an O in the guest book, but it could be a ring from a cup."},
-        {"id": "neighbour", "label": "How do you get on with Mira?", "requires": [], "text": "She’s good at her job. I’ve seen her repair a radio with a hairpin."}]}
+        {"id": "neighbour", "label": "How do you get on with Mira?", "requires": [], "text": "She’s good at her job. I’ve seen her repair a radio with a hairpin."}]},
+    "tor": {"spot": "npc_tor", "greeting": [
+        {"requires": [], "text": "It’s awake. I felt it in the ground before I heard it. Walk softly.", "first_up": true},
+        {"requires": ["solved"], "text": "I heard it on the radio. Now at least I know what to say when I light a candle for Aksel."},
+        {"requires": ["unsolved"], "text": "So nobody knows for certain. That’s hard to live next door to."},
+        {"requires": ["group:corroboration"], "text": "There’s a tape? Then don’t play it out here. Sound carries a long way over snow."},
+        {"requires": ["relay_on"], "text": "My radio has started humming again. I’d forgotten how loud it was."},
+        {"requires": ["seen:body"], "text": "You found Aksel? I’m sorry. He taught me to tie my snowshoes."},
+        {"requires": [], "text": "I’m Tor. I set traps out here, and I keep a fire going for anyone who gets lost. Sit down and get warm."}
+      ], "topics": [
+        {"id": "animals", "requires": [], "label": "How do I make friends with an animal?", "text": "Walk up slowly, and stop if it gets scared. When it has got used to you, hold out your hand. Then it’ll stay with you, even in a fight."},
+        {"id": "lonely", "requires": [], "label": "Isn’t it lonely out here?", "text": "Sometimes. Then I put another log on the fire, so I have something to talk to."},
+        {"id": "lake", "requires": [], "label": "What’s that tall figure on the ice?", "text": "I don’t know. I set my traps so I never have to turn my back on it."},
+        {"id": "lamps", "requires": [], "label": "Why are there seven lamps at the lodge?", "text": "No idea. I count them from here before I go to sleep. I don’t like it when I only get to six."},
+        {"id": "orm", "requires": [], "label": "Have you seen Orm?", "text": "I’ve seen his tracks. They start in the middle of a field, and there are none leading up to it."},
+        {"id": "neighbour", "requires": [], "label": "How do you get on with Mira?", "text": "Fine. She lets me know on the radio when there’s bad weather coming, and I bring her a hare."}
+      ]}
   },
   "resolution": {
     "culprit": "mira", "motive": "diversion", "groups": ["identity", "motive", "contradiction", "corroboration"],
