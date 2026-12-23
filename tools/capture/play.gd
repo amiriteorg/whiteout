@@ -198,6 +198,18 @@ func _run() -> void:
 		client._on_ui(&"sight"))
 	await _scene("menu", 0.6, func() -> void: client._on_ui(&"menu"))
 	await _interface()
+	for thing: Array in [["satchel", "clue_satchel"], ["drawer", "clue_relay_b"], ["tape", "clue_archive_b"]]:
+		await _scene(thing[0], 0.8, func() -> void:
+			client.screens.close()
+			room.case._mark("relay_on")
+			_at_spot(thing[1], 2.2)
+			await _wait(0.8))
+		await _scene(thing[0] + "_open", 0.8, func() -> void:
+			client.screens.close()
+			room.case._mark("relay_on")
+			_at_spot(thing[1], 1.8)
+			await _wait(0.4)
+			client._on_ui(&"interact"))
 	await _scene("evidence", 0.8, func() -> void:
 		client.screens.close()
 		room.case._mark("relay_on")
