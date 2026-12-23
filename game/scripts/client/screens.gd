@@ -16,7 +16,8 @@ const ABOUT := {
 	"Boden": "Mechanic. Hard to move. Axe, shield and a crossbow.", "Silva": "Guide. Glides far, tames what's wild, carries the long rifle.",
 	"Freya": "Keeper. Mends everyone by the fire, and rings a bell that stops them cold.",
 }
-const CATEGORY := {"identity": "Who he was meeting", "motive": "Why", "contradiction": "A story that doesn't fit", "corroboration": "Proof",
+const CATEGORY := {"signal": "Signals", "keepsake": "A personal note",
+	"identity": "Who he was meeting", "motive": "Why", "contradiction": "A story that doesn't fit", "corroboration": "Proof",
 	"cleared": "Explains someone's night", "trace": "On the ice", "memory": "In Aksel’s own words"}
 const READING := ["read", "notebook", "console", "lock", "board", "menu", "map", "history"]  # a tap outside closes these
 
@@ -48,6 +49,9 @@ var _choice := {"suspect": "", "motive": "", "evidence": {}}
 var _answered := ""  # the proposal this player has already voted on
 var _talk: Dictionary = {}
 var _cards: HBoxContainer
+var _stories: VBoxContainer
+var catalogue := {}
+var _alone := false
 var _ready_button: Button
 var _said: VBoxContainer
 var _draft := ""
@@ -375,12 +379,50 @@ func _clean() -> String:
 
 # --- the lobby ----------------------------------------------------------------------------------------------------
 
+## The host sends only the jackets. A guest sees the same check mark in their own language.
+func stories(choices: Dictionary) -> void:
+	catalogue = choices
+	if current == "lobby":
+		_story_cards()
+	elif current == "notebook":
+		notebook()
+
+
+func _story_cards() -> void:
+	for child in _stories.get_children():
+		_stories.remove_child(child)
+		child.queue_free()
+	for card: Dictionary in catalogue.get("cards", []):
+		var chosen: bool = card.id == catalogue.selected
+		var button := Look.button("", func() -> void: act.emit("self", "story", card.id), chosen)
+		button.custom_minimum_size = Vector2(322, 92)
+		button.disabled = int(company.lead) != me
+		var edge := Look.AMBER if chosen else Color(Look.IVORY, 0.4)
+		var jacket := Look.box(Color(Look.INK, Look.solid(0.9)), 6, Vector2.ZERO, edge, 2 if chosen else 1)
+		button.add_theme_stylebox_override("normal", jacket)
+		button.add_theme_stylebox_override("disabled", jacket)
+		button.add_theme_stylebox_override("hover", Look.box(Color(Look.SLATE, 0.96), 6, Vector2.ZERO, Look.AMBER, 2))
+		_stories.add_child(button)
+		var words := Look.column(2)
+		words.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 12)
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		words.mouse_filter = MOUSE_FILTER_IGNORE
+		button.add_child(words)
+		var row := Look.row(10)
+		row.mouse_filter = MOUSE_FILTER_IGNORE
+		words.add_child(row)
+		row.add_child(Look.icon(&"check" if chosen else &"diamond", 14, Look.AMBER if chosen else Look.GLACIER))
+		row.add_child(Look.label(card.title, Look.serif, 25, Look.AMBER if chosen else Look.IVORY))
+		words.add_child(Look.paragraph(card.text, Look.sans, 15, Look.IVORY))
+
+
 ## Who is coming along. Shows what the host tells everybody: names, who they play, whether they are ready.
 func lobby(state: Dictionary, room: String, hosting: bool) -> void:
 	company = state
 	if current == "lobby":
 		_fill_cards()
 		return
+	_alone = not hosting and room == ""
 	var root := _open("lobby")
 	var top := Look.row(18)
 	top.set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
@@ -410,7 +452,11 @@ func lobby(state: Dictionary, room: String, hosting: bool) -> void:
 	gear.offset_bottom = 74
 	root.add_child(gear)
 
+	_stories = Look.column(8)
+	_stories.position = Vector2(24, 92)
+	root.add_child(_stories)
 	var talk := Look.sheet(Vector2(18, 14))
+	talk.visible = not _alone
 	talk.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
 	talk.offset_left = -316
 	talk.offset_right = -22
@@ -452,6 +498,10 @@ func lobby(state: Dictionary, room: String, hosting: bool) -> void:
 	_cards = Look.row(8)
 	_cards.size_flags_horizontal = SIZE_EXPAND_FILL
 	foot.add_child(_cards)
+	if _alone:
+		_cards.size_flags_horizontal = SIZE_SHRINK_BEGIN
+		_cards.custom_minimum_size.x = 322
+		foot.add_spacer(false)
 	_ready_button = Look.button("", func() -> void: _step_up())
 	_ready_button.custom_minimum_size = Vector2(174, 76)
 	_ready_button.add_theme_color_override("font_disabled_color", Look.IVORY)
@@ -484,10 +534,11 @@ func _step_up() -> void:
 
 
 func _fill_cards() -> void:
+	_story_cards()
 	for c in _cards.get_children():
 		c.queue_free()
 	var mine := _mine()
-	for i in int(company.get("seats", Config.MAX_PLAYERS)):
+	for i in (1 if _alone else int(company.get("seats", Config.MAX_PLAYERS))):
 		var p: Array = company.people[i] if i < company.people.size() else []
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -890,6 +941,12 @@ func notebook() -> void:
 	past.tooltip_text = "What has been said"
 	head.add_child(past)
 	head.move_child(past, 1)
+	for card: Dictionary in catalogue.get("cards", []):
+		if card.id == catalogue.selected:
+			var title := Look.label(card.title, Look.serif_italic, 23, Look.IVORY)
+			title.size_flags_vertical = SIZE_SHRINK_CENTER
+			head.add_child(title)
+			head.move_child(title, 1)
 	col.add_child(head)
 	var scroll := ScrollContainer.new()
 	_journal_scroll = scroll
@@ -1040,7 +1097,7 @@ func board(b: Dictionary) -> void:
 	var sheet := Look.sheet(Vector2(34, 24))
 	var col := Look.column(12)
 	sheet.add_child(col)
-	col.add_child(_head("Who killed Aksel?"))
+	col.add_child(_head(b.question) if b.has("question") else _head("Who killed Aksel?"))
 	var across := Look.row(36)
 	col.add_child(across)
 	var left := Look.column(8)
@@ -1068,7 +1125,7 @@ func board(b: Dictionary) -> void:
 		if pair.pinned:
 			list.add_child(_comparison(pair, true))
 	for id in fact_order:
-		if facts[id].category == "memory":
+		if facts[id].category in ["memory", "keepsake"]:
 			continue
 		var title: String = facts[id].title
 		if not facts[id].shared:
@@ -1258,7 +1315,7 @@ func ending(e: Dictionary, mine: int) -> void:
 	var actions := Look.row()
 	right.add_child(actions)
 	var again := Look.button("Play again", func() -> void:
-		act.emit("self", "again", "")
+		act.emit("self", "again", "lobby")
 		close(), true)
 	again.size_flags_horizontal = SIZE_EXPAND_FILL
 	again.custom_minimum_size.y = 62 if touch else 52

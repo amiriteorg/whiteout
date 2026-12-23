@@ -14,6 +14,7 @@ var _story := {}
 var _shot := -1
 var _flare: MeshInstance3D
 var _spark := 0.0
+var _lamp: MeshInstance3D
 
 
 func _ready() -> void:
@@ -37,6 +38,9 @@ func cancel() -> void:
 	if _flare != null:
 		_flare.queue_free()
 		_flare = null
+	if _lamp != null:
+		_lamp.queue_free()
+		_lamp = null
 
 
 func _input(event: InputEvent) -> void:
@@ -67,8 +71,20 @@ func frame(delta: float, game: Node) -> void:
 		elif _shot == 2:
 			game.sound.ui("ice_creak", -4.0, 0.8)
 		elif _shot == 3:
+			if _lamp != null:
+				_lamp.hide()
 			game.sound.ui("bell", -10.0, 0.85)
-	match _shot:
+	match _story.lines[next].get("view", _shot):
+		"crossing":
+			var bridge: Vector3 = game.world.landmarks.bridge
+			rig.orbit(delta, bridge + Vector3.UP, bridge + Vector3(24, 6, 19), drift * 1.6)
+		"windows":
+			var hamlet: Vector3 = game.world.landmarks.hamlet
+			rig.orbit(delta, hamlet + Vector3(0, 3, 0), hamlet + Vector3(-38, 6, -17), drift * 1.5)
+		"line":
+			var window: Vector3 = game.flames.to_global(Vector3(0, 1.7, -3.8))
+			rig.orbit(delta, window, window + Vector3(-8, 0.6, 2), drift * 0.5)
+			_red_lamp(game, window + Vector3.BACK * (time - 4.0))
 		0:
 			rig.orbit(delta, ice + Vector3(30, 12, -9), ice + Vector3(-7, 9, 49), drift * 2.0)
 			_signal_flare(time, ice, rig, game.fx, game.sound)
@@ -86,6 +102,26 @@ func frame(delta: float, game: Node) -> void:
 			rig.camera.global_transform = rig.camera.global_transform.interpolate_with(shoulder, blend)
 			rig.camera.fov = lerpf(rig.camera.fov, fov, blend)
 	queue_redraw()
+
+
+## A level light passing the back windows. Its movement is part of the evidence.
+func _red_lamp(game: Node, at: Vector3) -> void:
+	if _lamp == null:
+		_lamp = MeshInstance3D.new()
+		_lamp.mesh = Flames._frame()
+		game.fx.add_child(_lamp)
+		var glow := MeshInstance3D.new()
+		glow.mesh = game.fx._quad
+		glow.material_override = game.fx._glow(Color(1.0, 0.035, 0.02), 0, 5.0)
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_lamp.add_child(glow)
+		var spill := OmniLight3D.new()
+		spill.light_color = Color(1.0, 0.04, 0.02)
+		spill.omni_range = 2.4
+		spill.light_energy = 3.5
+		_lamp.add_child(spill)
+	_lamp.global_position = at
+	_lamp.get_child(0).global_basis = game.rig.camera.global_basis.scaled(Vector3.ONE * 1.4)
 
 
 func _signal_flare(time: float, ice: Vector3, rig: CameraRig, fx: Fx, sound: Sound) -> void:

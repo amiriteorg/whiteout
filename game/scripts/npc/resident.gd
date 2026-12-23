@@ -40,8 +40,8 @@ func addressed(player: int) -> void:
 
 
 ## The same four heads turn. Nobody gives the game away.
-func hear(stage: String, places: Dictionary) -> void:
-	var where: String = {"station_records": "relay", "accuse": "archive", "pass": "lake"}.get(stage, "")
+func hear(stage: String, places: Dictionary, face := "") -> void:
+	var where: String = face if face != "" else {"station_records": "relay", "accuse": "archive", "pass": "lake"}.get(stage, "")
 	if where != "" and act != Act.FLINCH:
 		goal = places[where]
 		act = Act.STARE

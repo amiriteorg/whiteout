@@ -1,0 +1,1253 @@
+{
+  "id": "borrowed_light",
+  "version": 2,
+  "title": "The Borrowed Light",
+  "card": {
+    "text": "Edda’s lamp came home. She didn’t."
+  },
+  "question": {
+    "title": "Who sent Edda to her death?"
+  },
+  "opening": [
+    {
+      "view": "crossing",
+      "text": "Edda kept the lamps. She could light one in a gale, with a match somebody else had used."
+    },
+    {
+      "view": "windows",
+      "text": "She put red glass in hers. So her father could see her coming and get the kettle on."
+    },
+    {
+      "view": "line",
+      "text": "Last night we watched that red light come all the way along the eaves."
+    },
+    {
+      "text": "Her father boiled the kettle dry."
+    }
+  ],
+  "suspects": {
+    "mira": "Mira, relay keeper",
+    "runa": "Runa, healer",
+    "soren": "Soren, quartermaster",
+    "ivar": "Ivar, guide"
+  },
+  "motives": {
+    "route": "To close the winter crossing",
+    "debt": "To collect on a death policy",
+    "exchange": "To get a dead child back",
+    "theft": "To hide a theft of lamp oil"
+  },
+  "stages": [
+    {
+      "id": "crossing",
+      "objective": "Edda went to tend the lamp on the west bridge. Look for her bag on the crossing.",
+      "marker": "bridge",
+      "weather": "clear",
+      "done": {
+        "any": [
+          "seen:clue_bag"
+        ]
+      }
+    },
+    {
+      "id": "flags",
+      "objective": "Read the flags at the bridge and the key in the birch wood. Open the lamp book in the hamlet and share it.",
+      "marker": "woods",
+      "weather": "clear",
+      "done": {
+        "all": [
+          "team:issue"
+        ]
+      }
+    },
+    {
+      "id": "windows",
+      "objective": "Fit the lamp book’s stencil to the strip east of the observatory. Share what it opens at the pass.",
+      "marker": "pass",
+      "weather": "haze",
+      "done": {
+        "all": [
+          "team:exchange"
+        ]
+      }
+    },
+    {
+      "id": "relay",
+      "objective": "Find the night watch on the relay. The lamp book gives the channel. The pass letter gives the bearing.",
+      "marker": "relay",
+      "weather": "haze",
+      "done": {
+        "any": [
+          "relay_on"
+        ]
+      }
+    },
+    {
+      "id": "station_records",
+      "objective": "Listen to the night watch at the relay. Share the report from the bridge.",
+      "marker": "relay",
+      "weather": "dusk",
+      "done": {
+        "all": [
+          "team:fall"
+        ]
+      }
+    },
+    {
+      "id": "laundry",
+      "objective": "Ask Ivar in the wood and Mira at the relay about the porch knock. Open the pulley box at the lodge and share what came home.",
+      "marker": "refuge",
+      "weather": "night",
+      "done": {
+        "all": [
+          "team:line"
+        ]
+      }
+    },
+    {
+      "id": "accuse",
+      "objective": "Put the two lights side by side on the lodge board. Who sent Edda out there, and why?",
+      "marker": "refuge",
+      "weather": "night",
+      "done": {
+        "any": [
+          "solved",
+          "unsolved"
+        ]
+      }
+    },
+    {
+      "id": "pass",
+      "objective": "Take the pass, or meet the First at the bell stones on the lake.",
+      "marker": "pass",
+      "weather": "storm",
+      "done": {
+        "any": [
+          "winch"
+        ]
+      }
+    },
+    {
+      "id": "hold",
+      "objective": "Keep them away while the gate goes up.",
+      "marker": "pass",
+      "weather": "whiteout",
+      "done": {
+        "any": [
+          "gate_open"
+        ]
+      }
+    },
+    {
+      "id": "leave",
+      "objective": "The gate is up. Bring everybody through.",
+      "marker": "pass",
+      "weather": "lull",
+      "done": {
+        "any": [
+          "escaped"
+        ]
+      }
+    }
+  ],
+  "chapters": {
+    "flags": {
+      "title": "Over the rail",
+      "text": "Both her heels left the boards at once."
+    },
+    "windows": {
+      "title": "A pair",
+      "text": "Two red lamps went out last night. Only one was meant to come back."
+    },
+    "relay": {
+      "title": "Next of kin",
+      "text": "The ink on the envelope is still wet. The stamp is six winters old."
+    },
+    "station_records": {
+      "title": "On watch",
+      "text": "Somebody on the far bank saw the whole crossing."
+    },
+    "laundry": {
+      "title": "The long way home",
+      "text": "A red light passed the windows after the fall."
+    },
+    "accuse": {
+      "title": "Wash day",
+      "text": "There is a little red circle burnt into the sheet.",
+      "face": "refuge"
+    },
+    "pass": {
+      "title": "The water boils",
+      "text": "Her father takes the kettle off."
+    },
+    "hold": {
+      "title": "The iron sings",
+      "text": "All the way back at the lodge, the cups rattle."
+    },
+    "leave": {
+      "title": "A crack of day",
+      "text": "Light gets in under the gate."
+    }
+  },
+  "traces": {
+    "clue_bag": [
+      -117,
+      -58,
+      0.6
+    ],
+    "clue_flags": [
+      -132.9,
+      -33.7,
+      0.2
+    ],
+    "clue_kettle": [
+      12,
+      105,
+      1.8
+    ],
+    "clue_parcel": [
+      94.2,
+      60,
+      -2.7
+    ],
+    "clue_glass": [
+      -63.5,
+      35,
+      -1.7
+    ]
+  },
+  "scenes": {
+    "clue_bag": {
+      "title": "Edda’s lamp bag",
+      "text": "Her heels dug in. Two black strokes end at the rail. Far below, red glass in the snow. A string of signal flags lies by the south end of the bridge.",
+      "sets": [
+        "seen:clue_bag"
+      ]
+    }
+  },
+  "facts": {
+    "b01": {
+      "category": "signal",
+      "spot": "clue_flags",
+      "title": "The torn hoist",
+      "text": "Four flags on the lamp bag cord. From the knot down: eye, fish, moon, fish. A tag says “Lamp book. Read from the loose end.”"
+    },
+    "b02": {
+      "category": "signal",
+      "spot": "clue_woods",
+      "title": "The forester’s key",
+      "text": "Signal flags. Fish 8 · moon 3 · pine 6 · eye 2 · star 5. Somebody has drawn spectacles on the eye."
+    },
+    "b03": {
+      "category": "corroboration",
+      "spot": "clue_storage",
+      "title": "Two red lamps",
+      "text": "Soren’s entry. “Runa signed for both reds. She riveted No. 1 open and buckled it to Edda’s back herself. Took No. 2 home.” Night watch channel 7.\n\nPass box stencil, notch on the left. Six squares. Holes at 1, 4 and 6.",
+      "group": "issue",
+      "requires": [
+        "seen:clue_bag"
+      ]
+    },
+    "b04": {
+      "category": "signal",
+      "spot": "clue_ridge",
+      "title": "A strip of brass",
+      "text": "Tied to the ridge aerial. 4 · 1 · 9 · 6 · 2 · 5. The notch is on the right. Match the notches, then read the holes from left to right."
+    },
+    "b05": {
+      "category": "motive",
+      "spot": "clue_pass",
+      "title": "A letter for Liv",
+      "text": "“Six winters since we buried you. Last night you called from the ice. One light over the rail and I can have you back. I’ve found a girl who makes the crossing. — Mum”\n\nOn the envelope: Night watch bearing 2.",
+      "group": "exchange",
+      "requires": [
+        "team:issue"
+      ]
+    },
+    "b06": {
+      "category": "corroboration",
+      "spot": "clue_relay_b",
+      "title": "The far bank",
+      "text": "Tor on night watch. “A Drifter circled her. She pulled the snuffer twice. Nothing. It took her light and threw her clear over the rail. I went down. No pulse. Lamp No. 1 was still strapped to her.”",
+      "group": "fall",
+      "requires": [
+        "relay_on"
+      ]
+    },
+    "b07": {
+      "category": "contradiction",
+      "spot": "clue_refuge",
+      "title": "The laundry pulley",
+      "text": "Lamp No. 2 hangs from the laundry line, still warm. The cord runs in through Runa’s window. Her statement is pinned inside the box. “I saw Edda come home. I knew her by the light.” On the back, in a child’s hand. “For Mum. From Liv.”",
+      "group": "line",
+      "requires": [
+        "team:fall"
+      ]
+    },
+    "b08": {
+      "category": "cleared",
+      "spot": "clue_archive_a",
+      "title": "The policy",
+      "text": "Edda crossed out Ivar’s name when they parted. They both signed. Any money now goes to her father."
+    },
+    "b09": {
+      "category": "cleared",
+      "spot": "clue_cabin",
+      "title": "A sticky invoice",
+      "text": "The missing oil is in the red cabin. Mira paid for it. Half a pint is on this invoice."
+    },
+    "b10": {
+      "category": "cleared",
+      "spot": "clue_relay_a",
+      "title": "The winter permit",
+      "text": "Soren’s request to close the bridge was granted yesterday morning. It takes effect after the last lamp round."
+    },
+    "b11": {
+      "category": "contradiction",
+      "spot": "",
+      "title": "Runa’s one lamp",
+      "text": "“There’s only one red lamp. Ask anybody. Edda mixed the colour herself.”"
+    },
+    "b12": {
+      "category": "contradiction",
+      "spot": "",
+      "title": "The west windows",
+      "text": "“The red light passed six windows after the bell. It never bobbed once.”\n\nIvar heard Edda set the porch lock that morning. Three runs of knocks through the bell stone. He counted 3, 5, 8."
+    },
+    "b13": {
+      "category": "keepsake",
+      "spot": "clue_kettle",
+      "title": "For Dad",
+      "text": "“Put your ear to the handle. You’ll hear it boil even with your good ear against the pillow.”"
+    },
+    "b14": {
+      "category": "keepsake",
+      "spot": "clue_parcel",
+      "title": "An undelivered parcel",
+      "text": "“New socks for the man on the lake. You try telling him he can’t have them because he won’t come in for a fitting.”"
+    },
+    "b15": {
+      "category": "keepsake",
+      "spot": "clue_glass",
+      "title": "Glassworker’s notebook",
+      "text": "“If I hold the red glass up to the sun I can see the bones in my hand. If I hold it up to him I can see the sun.”"
+    },
+    "b16": {
+      "category": "signal",
+      "spot": "",
+      "title": "Mira’s rule for echoes",
+      "text": "The first count is clean. Each later count includes the real knocks from the previous round. An echo never echoes. The porch lock wants only the real knocks."
+    }
+  },
+  "puzzle": {
+    "channel": 7,
+    "bearing": 2,
+    "console_a": "channel",
+    "console_b": "bearing",
+    "max": 9,
+    "requires": [
+      "team:exchange"
+    ]
+  },
+  "locks": {
+    "b03": {
+      "title": "The lamp book",
+      "text": "Four wheels. Use the flags at the south end of the west bridge and the signal key in the birch wood. Which end first?",
+      "needs": [
+        [
+          "b01"
+        ],
+        [
+          "b02"
+        ]
+      ],
+      "answer": "8382",
+      "opens": 1,
+      "talent": {
+        "label": "Lift the clasp"
+      }
+    },
+    "b05": {
+      "title": "The pass letter box",
+      "text": "Three windows. Hold the lamp book stencil still. Turn the brass strip from the ridge until the notches meet.",
+      "needs": [
+        [
+          "b03"
+        ],
+        [
+          "b04"
+        ]
+      ],
+      "answer": "594",
+      "opens": 2,
+      "talent": {
+        "label": "Read through the lid"
+      }
+    },
+    "b07": {
+      "title": "The pulley box",
+      "text": "Edda’s morning knock. Ask the guide in the wood what he heard. The relay keeper knows what to subtract.",
+      "needs": [
+        [
+          "b12"
+        ],
+        [
+          "b16"
+        ]
+      ],
+      "answer": "326",
+      "opens": 3,
+      "talent": {
+        "label": "Hear the tumblers"
+      }
+    }
+  },
+  "conflicts": [
+    {
+      "id": "q1",
+      "left": "b11",
+      "right": "b03",
+      "text": "Runa says there was only one red lamp. She signed for two."
+    },
+    {
+      "id": "q2",
+      "left": "b06",
+      "right": "b07",
+      "text": "Tor found Edda below the bridge with her lamp. A different lamp came home on the line."
+    },
+    {
+      "id": "q3",
+      "left": "b12",
+      "right": "b07",
+      "text": "Runa saw a woman walk by. Ivar saw a light that never rose or fell."
+    }
+  ],
+  "resolution": {
+    "culprit": "runa",
+    "motive": "exchange",
+    "groups": [
+      "issue",
+      "exchange",
+      "fall",
+      "line"
+    ],
+    "max_wrong": 2,
+    "hints": {
+      "issue": "Who made sure she couldn’t put out the light?",
+      "exchange": "What was a life worth to the writer at the pass?",
+      "fall": "Find someone who saw what went over the rail.",
+      "line": "Account for the red light at the windows."
+    },
+    "wrong_suspect": "Follow both lamps back to the hands that took them.",
+    "wrong_motive": "Read the letter again. Who was meant to come home?",
+    "solved": "Runa takes a small coat down from the peg. “It knew how she said my name. Even where she took a breath.”\n\nShe pulls the cord. A red lamp comes along the windows to meet her.",
+    "unsolved": "Her father wipes the board clean with the heel of his hand. “One daughter. You’d think you could keep track of one.”"
+  },
+  "chain": [
+    "Something on the ice called to Runa in the voice of Liv, her dead daughter.",
+    "Runa believed she could trade a life on the bridge for Liv’s.",
+    "She fixed the snuffer open on Edda’s lamp. When the Drifter cried, Edda couldn’t put out the flame.",
+    "Tor saw it throw Edda over the rail. He found her dead below, still wearing the lamp.",
+    "Runa ran the spare along the laundry line. Six windows full of witnesses saw Edda come home."
+  ],
+  "night": {
+    "helped": {
+      "text": "%s got %s back on their feet."
+    },
+    "ice": {
+      "text": "The ice gave up %s."
+    },
+    "snow": {
+      "text": "One flame bought %s another night."
+    },
+    "pass": {
+      "text": "You left by the gate."
+    },
+    "sleep": {
+      "text": "You stood watch until the First slept."
+    },
+    "listen": {
+      "text": "%s took the long watch."
+    },
+    "broken": {
+      "text": "You broke the one who listened."
+    },
+    "lost": {
+      "text": "The last light went to %s."
+    },
+    "missed": [
+      {
+        "text": "You found all three of Edda’s notes."
+      },
+      {
+        "text": "One of Edda’s notes is still out there."
+      },
+      {
+        "text": "Two of Edda’s notes are still out there."
+      },
+      {
+        "text": "You passed all three of Edda’s notes by."
+      }
+    ]
+  },
+  "endings": {
+    "solved": {
+      "title": "The spare",
+      "text": "You took the second lamp over the pass. Her father walked beside you with a hand against the glass to keep the red off the snow. At the first house he asked for a hammer."
+    },
+    "unsolved": {
+      "title": "Half past eight",
+      "text": "Every evening a red light passes the lodge at half past eight. People have taken to raising a hand as it goes by. Her father has had his chair turned round."
+    },
+    "lost": {
+      "title": "A kettle on the stove",
+      "text": "At dawn the old man puts water on for all of you. He has counted the cups twice. He sits with his good ear to the handle."
+    },
+    "sleep": {
+      "title": "A full night",
+      "text": "For the first time in six winters the ice made only the small, domestic noises of a house settling. The old man slept in his chair.",
+      "solved": "Runa sat beside him. In the morning she told him how she did it. He made her start again, facing his good ear.",
+      "unsolved": "Someone took down the line before he woke. It left a groove in the wood."
+    },
+    "listen": {
+      "title": "The night watch",
+      "text": "The first thing %s heard through the stone was a child asking to be let in. Then another. By morning the voices had gone all the way round the lake.",
+      "solved": "Runa left a note under the stone. “If she calls, ask what we had for supper the night she lost her tooth. I wish I had.”",
+      "unsolved": "Nobody came to relieve the watch. Somebody did leave a very small pair of boots."
+    },
+    "broken": {
+      "title": "Six windows",
+      "text": "The stone broke. So did every pane in the lodge. Behind each window a face appeared, pressed up against the place the glass had been. From outside.",
+      "solved": "Runa went from one to the next with the little coat over her arm.",
+      "unsolved": "The old man says he saw his daughter among them. Nobody asks him how he knew."
+    }
+  },
+  "personal": [
+    {
+      "id": "wings",
+      "stat": "flown",
+      "goal": 1200,
+      "title": "Above the wires",
+      "text": "Fly 1,200 metres before dawn."
+    },
+    {
+      "id": "paws",
+      "stat": "befriended",
+      "goal": 1,
+      "title": "Warm nose",
+      "text": "Win the trust of a wild animal."
+    },
+    {
+      "id": "watch",
+      "stat": "downs",
+      "goal": 4,
+      "title": "Bank guard",
+      "text": "Bring down four Still Ones."
+    },
+    {
+      "id": "ink",
+      "stat": "found",
+      "goal": 3,
+      "title": "First reader",
+      "text": "Find three clues before anyone else does."
+    }
+  ],
+  "npcs": {
+    "runa": {
+      "spot": "npc_runa",
+      "greeting": [
+        {
+          "requires": [],
+          "text": "Don’t call out to it. Not even if it gets your name right.",
+          "first_up": true
+        },
+        {
+          "requires": [
+            "solved"
+          ],
+          "text": "I had her bed made up. I put a hot brick at the foot."
+        },
+        {
+          "requires": [
+            "unsolved"
+          ],
+          "text": "Give him a chair. The one that faces away from the door."
+        },
+        {
+          "requires": [
+            "group:fall"
+          ],
+          "text": "Did Tor stay with her? It’s a long time to be there on your own."
+        },
+        {
+          "requires": [
+            "relay_on"
+          ],
+          "text": "The night watch. Turn it down a little, please."
+        },
+        {
+          "requires": [
+            "seen:clue_bag"
+          ],
+          "text": "Of course it’s her bag. She’d leave her head behind if she could."
+        },
+        {
+          "requires": [],
+          "text": "She came back along the windows. The old man must have dozed off."
+        }
+      ],
+      "topics": [
+        {
+          "id": "red",
+          "requires": [],
+          "label": "How did you know it was Edda?",
+          "text": "There’s only one red lamp. Ask anybody. Edda mixed the colour herself.",
+          "until": "solved",
+          "gives": "b11"
+        },
+        {
+          "id": "rivet",
+          "requires": [
+            "group:issue"
+          ],
+          "label": "Why fix the snuffer open?",
+          "text": "They stick in this weather. Yes, I know what comes for a light. I’ve set enough broken arms."
+        },
+        {
+          "id": "liv",
+          "requires": [
+            "group:exchange"
+          ],
+          "label": "Tell me about Liv.",
+          "text": "She lost a tooth in an apple. We looked for it all through supper. I still have the apple."
+        },
+        {
+          "id": "orm",
+          "requires": [],
+          "label": "Did Orm see her?",
+          "text": "A man with a lamp? I washed a coat like his once. The pockets were sewn shut from the inside."
+        }
+      ]
+    },
+    "ivar": {
+      "spot": "npc_ivar",
+      "greeting": [
+        {
+          "requires": [],
+          "text": "The dogs can hear it breathe. Feel the lead.",
+          "first_up": true
+        },
+        {
+          "requires": [
+            "solved"
+          ],
+          "text": "I went through the ice looking for that child. I’d have gone again if she’d asked."
+        },
+        {
+          "requires": [
+            "unsolved"
+          ],
+          "text": "I’ll go down for Edda. I know where the bank holds."
+        },
+        {
+          "requires": [
+            "group:fall"
+          ],
+          "text": "She could unbuckle a lamp in the dark. I timed her once. Two seconds."
+        },
+        {
+          "requires": [
+            "relay_on"
+          ],
+          "text": "That click at the start is Tor’s tooth against the microphone."
+        },
+        {
+          "requires": [
+            "seen:clue_bag"
+          ],
+          "text": "Those flags belong to the hamlet store. We keep the key here in the wood."
+        },
+        {
+          "requires": [],
+          "text": "We were going to marry. We agreed on a dog instead. A good dog."
+        }
+      ],
+      "topics": [
+        {
+          "id": "windows",
+          "requires": [],
+          "label": "The windows and the porch knock?",
+          "text": "It never bobbed once. Edda used to skip the broken step. That morning I heard her set the lock through the stone. Three knocks, then five, then eight. Mind the echo.",
+          "gives": "b12"
+        },
+        {
+          "id": "insurance",
+          "requires": [],
+          "label": "Did she leave you anything?",
+          "text": "A dog with a strong opinion about fish. The policy is at the observatory. You can look."
+        },
+        {
+          "id": "signs",
+          "requires": [
+            "seen:clue_bag"
+          ],
+          "label": "How do you read the flags?",
+          "text": "The chart is here in the birches. Start where the cord has frayed. Finish at the knot."
+        },
+        {
+          "id": "voices",
+          "requires": [],
+          "label": "What calls across the ice?",
+          "text": "We call it the Gaunt. Once it used my father’s voice. My father was standing next to me."
+        }
+      ]
+    },
+    "soren": {
+      "spot": "npc_soren",
+      "greeting": [
+        {
+          "requires": [],
+          "text": "It’s up. Keep out of the open if you’ve got a light.",
+          "first_up": true
+        },
+        {
+          "requires": [
+            "solved"
+          ],
+          "text": "I sold her the rivet. A penny. I put it in the book."
+        },
+        {
+          "requires": [
+            "unsolved"
+          ],
+          "text": "Leave the book here. Somebody will come for it."
+        },
+        {
+          "requires": [
+            "group:fall"
+          ],
+          "text": "Tor doesn’t guess. He went down to make sure."
+        },
+        {
+          "requires": [
+            "relay_on"
+          ],
+          "text": "I keep a spare battery for that set. Take it if you need it."
+        },
+        {
+          "requires": [
+            "seen:clue_bag"
+          ],
+          "text": "Sign out a lamp and you go in the book. Mind you read the small print."
+        },
+        {
+          "requires": [],
+          "text": "Edda wrote the lamp book. I just fill it in. She had a much better eight."
+        }
+      ],
+      "topics": [
+        {
+          "id": "bridge",
+          "requires": [],
+          "label": "You wanted the crossing shut?",
+          "text": "Before we lost somebody, yes. The permit went to the relay yesterday."
+        },
+        {
+          "id": "pass",
+          "requires": [
+            "group:issue"
+          ],
+          "label": "Where is the other half?",
+          "text": "East of the observatory. On the ridge radio. Turn the strip end for end. Leave the stencil alone."
+        },
+        {
+          "id": "mira",
+          "requires": [],
+          "label": "Why was Mira taking oil?",
+          "text": "For the cabin. She pays cash. Keeps every slip."
+        },
+        {
+          "id": "seven",
+          "requires": [],
+          "label": "Who pays for the seven flames?",
+          "text": "Nobody. One goes out every time the snow gives somebody back. I’ve tried putting oil in. It comes out cold."
+        }
+      ]
+    },
+    "mira": {
+      "spot": "npc_mira",
+      "greeting": [
+        {
+          "requires": [],
+          "text": "All the needles are over on the right. Even on the set with no battery.",
+          "first_up": true
+        },
+        {
+          "requires": [
+            "solved"
+          ],
+          "text": "I took the receiver away from her once. She sat there listening to my hand."
+        },
+        {
+          "requires": [
+            "unsolved"
+          ],
+          "text": "I’ll keep the watch open. Somebody might still speak."
+        },
+        {
+          "requires": [
+            "group:fall"
+          ],
+          "text": "I asked Tor to repeat it. I’m sorry I did."
+        },
+        {
+          "requires": [
+            "relay_on"
+          ],
+          "text": "There. That’s the far bank on the right-hand set."
+        },
+        {
+          "requires": [
+            "seen:clue_bag"
+          ],
+          "text": "The night watch covers that bridge. Get the channel from the lamp book. The bearing is kept at the pass."
+        },
+        {
+          "requires": [],
+          "text": "If Edda’s late, try the west bridge. She always stops to count the sleepers."
+        }
+      ],
+      "topics": [
+        {
+          "id": "knock",
+          "requires": [
+            "team:fall"
+          ],
+          "gives": "b16",
+          "label": "How does the porch knock work?",
+          "text": "Edda tapped a new number into the lock every morning. The bell stone plays each knock back one round late. It once made a duet out of a man hammering a nail."
+        },
+        {
+          "id": "sky",
+          "requires": [],
+          "label": "What takes the lamps?",
+          "text": "Drifters. They circle a lit lantern in the dark. When you hear one cry, put it out. A roof helps. So does a fire."
+        },
+        {
+          "id": "lake",
+          "requires": [],
+          "label": "What stands on the lake?",
+          "text": "I can hear it take a breath before anybody speaks. It’s a good deal more polite than most of you."
+        },
+        {
+          "id": "orm",
+          "requires": [],
+          "label": "Does Orm ever call?",
+          "text": "There’s an O in the register. One call every winter. Always to ask the date."
+        },
+        {
+          "id": "liv",
+          "requires": [
+            "group:exchange"
+          ],
+          "label": "Did you hear Liv?",
+          "text": "I heard somebody ask to be let in. Runa was outside in her stockings before I could put the set down."
+        }
+      ]
+    }
+  },
+  "guide": {
+    "name": {
+      "title": "Orm, the Wayfarer"
+    },
+    "again": {
+      "text": "I can wait. I’ve had my tea."
+    },
+    "share": {
+      "text": "You have something the others need to see. Open your book."
+    },
+    "asks": [
+      {
+        "label": "Which way?"
+      },
+      {
+        "label": "A little more, Orm."
+      },
+      {
+        "label": "Out with it."
+      }
+    ],
+    "stages": {
+      "crossing": {
+        "at": [
+          12,
+          100,
+          20
+        ],
+        "text": "They used to ring a bell when the last train got across. Now they ring it for Edda.",
+        "help": [
+          {
+            "text": "West. Where the railway goes across the cut."
+          },
+          {
+            "text": "Through the birches and under the arch. Stay on top of the bridge."
+          },
+          {
+            "text": "Look for a bag in the middle of the bridge. Try your snow sight."
+          }
+        ],
+        "nudge": {
+          "text": "Her bag should be on the railway bridge, halfway across."
+        }
+      },
+      "flags": {
+        "at": [
+          -88,
+          -52,
+          120
+        ],
+        "text": "Edda used to send me rude messages with those flags. I kept the good ones.",
+        "help": [
+          {
+            "text": "One of you read the flags. Somebody look up the shapes in the wood."
+          },
+          {
+            "text": "Read from the loose end, back to the knot. The lamp book is in the hamlet store."
+          },
+          {
+            "text": "Find the flags on the bridge. Start at the frayed end. Turn one wheel for each flag, or force the book open."
+          }
+        ],
+        "nudge": {
+          "text": "Flags at the south end of the bridge. Numbers in the birches. The lamp book is in the hamlet. Show it round."
+        }
+      },
+      "windows": {
+        "at": [
+          81,
+          -105,
+          200
+        ],
+        "text": "People leave letters at the pass. There’s always somebody going down. In theory.",
+        "help": [
+          {
+            "text": "The ridge radio has the strip. The book has the holes."
+          },
+          {
+            "text": "Keep the book still. Read the strip backwards to get its notch on the left."
+          },
+          {
+            "text": "Read the first, fourth and sixth digits counting from the right. Try those at the pass. You can always break the lid."
+          }
+        ],
+        "nudge": {
+          "text": "East of the observatory there’s a radio. Match its strip to the lamp book, then share the letter at the pass."
+        }
+      },
+      "relay": {
+        "at": [
+          -40,
+          -122,
+          160
+        ],
+        "text": "Tor keeps watch on the far bank. He’s got good eyes. His ears are a day behind.",
+        "help": [
+          {
+            "text": "Read what’s in the margins. Try the relay."
+          },
+          {
+            "text": "The channel is in the lamp book. The bearing is on the envelope."
+          },
+          {
+            "text": "Use channel seven and bearing two. The dials will wait for you."
+          }
+        ],
+        "nudge": {
+          "text": "Two dials at the relay. The lamp book and the letter each give you one number."
+        }
+      },
+      "station_records": {
+        "at": [
+          -40,
+          -122,
+          160
+        ],
+        "text": "I know that voice. He was at school with my grandson.",
+        "help": [
+          {
+            "text": "Hear him out."
+          },
+          {
+            "text": "Try the set near the door."
+          },
+          {
+            "text": "Read the night watch on the radio at the relay. Show the others."
+          }
+        ],
+        "nudge": {
+          "text": "Someone at the relay needs to share the night watch report."
+        }
+      },
+      "laundry": {
+        "at": [
+          -20,
+          134,
+          90
+        ],
+        "text": "They hung a sheet outside the lodge last night. Dry as a bone when it went up.",
+        "help": [
+          {
+            "text": "One of you ask in the wood. One ask at the relay. The stone puts a little of yesterday into today."
+          },
+          {
+            "text": "Write down the first count. Take that away from the second. Write down what’s left."
+          },
+          {
+            "text": "Take the second answer away from the last count. Now try the three answers on the lodge porch. Or break it open."
+          }
+        ],
+        "nudge": {
+          "text": "Two people remember the knock. Ask the guide in the wood and the keeper at the relay. The pulley is on the lodge porch."
+        }
+      },
+      "accuse": {
+        "at": [
+          -20,
+          134,
+          90
+        ],
+        "text": "He’s put the cups away. Tell him before he goes to bed.",
+        "help": [
+          {
+            "text": "Account for both lamps. Then ask what a life buys."
+          },
+          {
+            "text": "The book, the letter, the witness and the line. Four things."
+          },
+          {
+            "text": "Take those four to the board. Who signed for both? What did the letter ask for?"
+          }
+        ],
+        "nudge": {
+          "text": "Put both lights on the board with the letter and the night watch. You’ll need a majority."
+        }
+      },
+      "pass": {
+        "at": [
+          13,
+          96,
+          10
+        ],
+        "text": "Some of us went home over the pass. Some went to the lake. I’ve done both.",
+        "help": [
+          {
+            "text": "There’s a winch up high. Or you can ring the stones down on the ice."
+          },
+          {
+            "text": "If you want out, stay together at the gate. If you mean to quiet the lake, keep it listening."
+          },
+          {
+            "text": "Start the winch and hold the pass. Or bind the First to three bell stones and stand still beside it."
+          }
+        ],
+        "nudge": {
+          "text": "The pass will get you out. The bell stones might get the others out too."
+        }
+      }
+    },
+    "tales": [
+      {
+        "id": "voices",
+        "requires": [],
+        "label": "What if somebody calls me?",
+        "text": "Ask them something only the two of you know. And wait for the answer. The Gaunt is very good at the first part of a conversation."
+      },
+      {
+        "id": "lamps",
+        "requires": [],
+        "label": "Why go without a lamp?",
+        "text": "In the dark the Drifters can see a flame under open sky. One cry, then down they come. Douse it or get under a roof. They take the light and throw the rest away."
+      },
+      {
+        "id": "flames",
+        "requires": [],
+        "label": "How many lights are left?",
+        "text": "Seven to start with. Get to a friend before the snow takes them and you save a flame. The old man counts them every time he goes outside."
+      },
+      {
+        "id": "stones",
+        "requires": [
+          "stage:pass"
+        ],
+        "label": "How do we ring the stones?",
+        "text": "Strike one and stay near it until the thread holds. Three will bring the First to its knees. It goes to the loudest sound. Have somebody shout across the ice. Left in peace it unpicks your work."
+      },
+      {
+        "id": "knee",
+        "requires": [
+          "stage:pass"
+        ],
+        "label": "What happens when it kneels?",
+        "text": "You have a minute. Stand still beside it together and let it sleep. Or one of you takes its place by keeping a hand on the stone. You could break it. That would wake everything it’s been keeping quiet."
+      }
+    ]
+  },
+  "hollow": {
+    "title": "A child’s height",
+    "text": "Pencil marks on the wall. A child grew a handspan every year. The last mark is high above your head. The pencil lies beside it on a ledge."
+  },
+  "echoes": {
+    "lake_edge": {
+      "text": "A dog runs to meet somebody on the ice. Halfway there it changes its mind.",
+      "actors": [
+        {
+          "from": 0,
+          "to": 0.5,
+          "start": 0,
+          "pace": 3,
+          "look": "dog",
+          "back": 0.55
+        },
+        {
+          "from": 1,
+          "to": 0.98,
+          "start": 0,
+          "pace": 1,
+          "look": "still"
+        }
+      ]
+    },
+    "woods": {
+      "text": "Two people and a dog. The dog keeps going back for the slower one.",
+      "actors": [
+        {
+          "from": 0,
+          "to": 1,
+          "start": 0,
+          "pace": 2,
+          "look": "person"
+        },
+        {
+          "from": 0,
+          "to": 0.6,
+          "start": 1,
+          "pace": 1,
+          "look": "person"
+        },
+        {
+          "from": 0,
+          "to": 0.6,
+          "start": 0,
+          "pace": 3,
+          "look": "dog",
+          "back": 0.55
+        }
+      ]
+    },
+    "relay": {
+      "text": "A figure comes out of the doorway and stops to listen.",
+      "actors": [
+        {
+          "from": 0,
+          "to": 0.55,
+          "start": 0,
+          "pace": 1.3,
+          "look": "person"
+        }
+      ]
+    },
+    "sanctuary": {
+      "text": "They walk in pairs. Each pair leaves room for a third between them.",
+      "actors": [
+        {
+          "from": 0,
+          "to": 1,
+          "start": 0,
+          "pace": 1,
+          "look": "still"
+        },
+        {
+          "from": 0,
+          "to": 0.85,
+          "start": 2,
+          "pace": 1,
+          "look": "still"
+        },
+        {
+          "from": 0,
+          "to": 0.58,
+          "start": 7,
+          "pace": 1,
+          "look": "still"
+        },
+        {
+          "from": 0,
+          "to": 0.43,
+          "start": 9,
+          "pace": 1,
+          "look": "still"
+        }
+      ]
+    }
+  },
+  "secrets": [
+    {
+      "title": "A little brass cup",
+      "text": "A dozen names scratched round the rim. Plenty of room inside for one tooth."
+    },
+    {
+      "title": "Ringing wire",
+      "text": "A length of wire between two trees. You can feel a train go by if you hold it to your ear."
+    },
+    {
+      "title": "A coat hook",
+      "text": "A coat frozen stiff on a branch. The wool is worn smooth where a child would have held on."
+    },
+    {
+      "title": "A match safe",
+      "text": "A little silver box. Every match has been lit and put carefully back."
+    },
+    {
+      "title": "The lost parcel",
+      "text": "Inside, a pair of skates. Somebody has filed the blades flat."
+    },
+    {
+      "title": "The fare",
+      "text": "A coin on a stone. Warm enough to melt a neat hole through the snow."
+    }
+  ],
+  "wilds": [
+    {
+      "title": "A knot in the pine",
+      "text": "A brass key has grown into the bark. The teeth point towards the lake."
+    },
+    {
+      "title": "Thin ice",
+      "text": "The warning has been painted on the underside."
+    },
+    {
+      "title": "A short ladder",
+      "text": "Two rungs up to a branch. Little muddy heels have worn them hollow."
+    },
+    {
+      "title": "Tin whistle",
+      "text": "The mouthpiece is full of wax. There are tooth marks at the other end."
+    },
+    {
+      "title": "The lesson",
+      "text": "A slate with seven straight strokes. A little hand has rubbed out the eighth."
+    },
+    {
+      "title": "A winter apple",
+      "text": "Someone has tied it to a branch with wool. The birds have eaten round the knot."
+    },
+    {
+      "title": "A bell rope",
+      "text": "The rope runs straight down into the snow. It tightens a little when you let go."
+    },
+    {
+      "title": "The last stop",
+      "text": "A brown paper ticket. The date stamp goes right through the paper."
+    }
+  ]
+}
