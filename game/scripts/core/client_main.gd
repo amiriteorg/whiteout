@@ -27,6 +27,7 @@ var fx := Fx.new()
 var sky := Atmosphere.new()
 var sound := Sound.new()
 var creatures := Creatures.new()
+var whale := SkyWhale.new()
 var magic := Magic.new()
 var battle := Battle.new()
 var procession := Procession.new()
@@ -86,7 +87,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		get_tree().quit(1)
 		return
-	for n: Node in [net, input, sky, fx, sound, creatures, magic, battle, procession, rig, player, quality]:
+	for n: Node in [net, input, sky, fx, sound, creatures, whale, magic, battle, procession, rig, player, quality]:
 		add_child(n)
 	if world.root.has_node("backdrop"):
 		sky.adopt(world)
@@ -950,6 +951,7 @@ func _process(delta: float) -> void:
 	Footing.eye = rig.camera.global_position
 	Footing.wind = sky.wind
 	magic.moving_air(PlayerMotor.moving_air.filter(func(c: Array) -> bool: return c[1] == 13.0))
+	whale.update(_render_tick() / Config.TICK_RATE)
 	battle.update(delta, _render_tick())
 	if _started:
 		procession.update(rig.camera, player.view_position)

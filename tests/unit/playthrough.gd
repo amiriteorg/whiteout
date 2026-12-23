@@ -21,6 +21,7 @@ var _stands := {}  # spot -> a place on foot from which it can be touched
 var _seq := {}
 var _paths := {}
 var _stuck := {}
+var _duels := {}  # [seat id, hostile] -> [its health when last hurt, since when, leave it alone until]
 var _last := {}
 var _capsule := CapsuleShape3D.new()
 
@@ -194,12 +195,21 @@ func _fight(seat: Room.Seat, reach: float) -> bool:
 	for h in room.hostiles:
 		if h.state in [Hostile.State.STILL, Hostile.State.DOWN] or not h._sees(seat.motor.pos):
 			continue
+		if ticks < int(_duels.get([seat.id, h], [0, 0, 0])[2]):
+			continue
 		var d := h.global_position.distance_to(seat.motor.pos)
 		if d < reach:
 			reach = d
 			best = h
 	if best == null or not seat.alive():
 		return false
+	# Something can be in sight and out of reach: a Still One outside a window stands as long as it is watched. Then walk on.
+	var duel: Array = _duels.get([seat.id, best], [-1, 0, 0])
+	if duel[0] != best.hp or ticks > duel[2] + 60 * 60:
+		duel = [best.hp, ticks, ticks]
+	if ticks - duel[1] > 60 * 8:
+		duel = [-1, 0, ticks + 60 * 12]
+	_duels[[seat.id, best]] = duel
 	var kind: Dictionary = seat.weapon.kind()
 	var chest := best.global_position + Vector3.UP * 1.2
 	if kind.has("speed"):

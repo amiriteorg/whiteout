@@ -232,7 +232,7 @@ const VISTAS := [
 	["trestle", "Silva", Vector3(-134, 22, -34), Vector3(-97, 26, -88)],
 	["forest", "Eli", Vector3(-112, 9, 78), Vector3(-116, 10, 30)],
 	["cliffs", "Boden", Vector3(34, 1, -78), Vector3(40, 24, -122)],
-	["relay", "Kira", Vector3(-34, 40, -112), Vector3(-54, 46, -142)],
+	["relay", "Kira", Vector3(-24, 30.2, -104), Vector3(-54, 46, -142)],
 	["sanctuary", "Eli", Vector3(-98.5, 30.6, -102.5), Vector3(-123, 33, -112.5)],
 	["hamlet", "Silva", Vector3(108, 4, 104), Vector3(134, 6, 80)],
 	["dome", "Boden", Vector3(84, 45, -116), Vector3(72, 50, -147)],
