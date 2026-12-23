@@ -129,6 +129,7 @@ var arms := Arms.new(self)
 var spells := Spells.new(self)
 var company := Company.new(self)
 var vigil := Vigil.new(self)
+var guide := Wayfarer.new(self)
 var loose: Loose
 var rings: Array[Dictionary] = []  # frost running over the ground: {pos, r, hit}
 
@@ -621,6 +622,7 @@ func _step_animals() -> void:
 					events.append(["befriend", s.id, a.id])
 	for r in residents:
 		r.think(senses)
+	guide.step()
 	for e in senses.events:
 		if e[0] == "knock":
 			for h in hostiles:
@@ -637,6 +639,7 @@ func _populate_spirits(n: int) -> void:
 	residents.clear()
 	opened.clear()
 	vigil.reset()
+	guide.reset()
 	threads.clear()
 	remembered.clear()
 	secrets.clear()
@@ -1020,6 +1023,8 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 				seat.thread = target
 				events.append(["thread", seat.id, target])
 			return ""
+	if target == Wayfarer.KEY:
+		return guide.act(seat, action, arg)
 	var there := vigil.act(seat, target, action)
 	if there != "?":
 		return there
@@ -1219,6 +1224,9 @@ func _snapshot() -> void:
 			for r in residents:
 				if r.pos.distance_to(s.motor.pos) < NPC_RANGE:
 					people.append([r.key, snappedf(r.pos.x, 0.01), snappedf(r.pos.y, 0.01), snappedf(r.pos.z, 0.01), snappedf(r.yaw, 0.01), r.act])
+			var orm := guide.row(s)
+			if not orm.is_empty():
+				people.append(orm)
 			out["r"] = people
 			out["st"] = snappedf(minf(s.stats[s.personal.stat], s.personal.goal), 1.0)
 			out["sr"] = maxi(s.sight_ready - tick, 0)

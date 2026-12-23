@@ -89,6 +89,21 @@ func _run() -> void:
 		_at_spot("npc_runa", 2.0)
 		await _wait(0.4)
 		client._on_ui(&"interact"))
+	# Orm: his light from far off, and close by.
+	await _scene("orm_far", 1.0, func() -> void:
+		client.screens.close()
+		client.sky.change("dusk", true)
+		_orm("his_last_day")
+		_look_at(room.guide.pos, 60.0, room.guide.yaw + 0.3))
+	await _scene("orm", 2.6, func() -> void:
+		client.screens.close()
+		_orm("relay")
+		_look_at(room.guide.pos, 4.4, room.guide.yaw + 0.2))
+	await _scene("orm_talks", 1.6, func() -> void:
+		_orm("relay")
+		_look_at(room.guide.pos, 2.2, room.guide.yaw)
+		await _wait(1.0)
+		client._on_ui(&"interact"))
 	await _scene("clue", 1.0, func() -> void:
 		client.screens.close()
 		_at_spot("clue_storage", 1.8)
@@ -815,6 +830,17 @@ func _near_animal(kind: String, distance: float) -> void:
 		if a.kind == kind:
 			_look_at(a.pos, distance, 0.6)
 			return
+
+
+## Puts Orm where he waits in `stage`, whoever is looking.
+func _orm(stage: String) -> void:
+	room.case.stage = room.case.data.stages.find_custom(func(s: Dictionary) -> bool: return s.id == stage)
+	var g := room.guide
+	g._stage = stage
+	g.pos = g._post(room.case.data.guide.stages[stage])
+	g.yaw = deg_to_rad(float(room.case.data.guide.stages[stage].at[2]))
+	g.here = true
+	g._spoken = false
 
 
 func _at_spot(key: String, distance: float) -> void:

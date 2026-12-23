@@ -6,7 +6,7 @@ extends Node3D
 signal footstep(foot_position: Vector3, running: bool)
 
 const LOOPS := ["idle", "idle_look", "walk", "run", "sprint", "walk_back", "strafe_l", "strafe_r", "fall", "slide", "glide", "aim_idle", "talk",
-	"talk_b", "sit", "downed", "revive", "dead", "ride", "ride_fast", "hang", "cast_hold", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready",
+	"talk_b", "lean", "sit", "downed", "revive", "dead", "ride", "ride_fast", "hang", "cast_hold", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready",
 	"shield_up", "staff_charge", "lantern", "idle_free", "walk_free", "run_free", "sprint_free", "glide_l", "glide_r", "glide_dive", "glide_flare", "stalk", "chase", "search", "listen"]
 const STATES := ["loco", "idle", "idle_look", "jump", "double_jump", "fall", "slide", "glide", "dash", "downed", "roll", "windup", "strike", "throw", "talk", "sit", "dead",
 	"revive", "victory", "land_hard", "ride", "ride_fast", "cast_hold", "mount", "mantle", "slam", "stagger", "knockdown", "crouch", "lunge", "cut_b", "fan", "ground_slam", "horn", "sidestep", "stalk",
@@ -149,16 +149,17 @@ func _build_tree(player: AnimationPlayer) -> void:
 
 	var pick := AnimationNodeTransition.new()
 	pick.xfade_time = 0.13
-	pick.input_count = STATES.size()
+	var states: Array = STATES + (["lean", "lift_lamp"] if has.has("lift_lamp") else [])
+	pick.input_count = states.size()
 	graph.add_node("state", pick)
-	for i in STATES.size():
-		pick.set_input_name(i, STATES[i])
-		pick.set_input_reset(i, STATES[i] != "loco")
-		if STATES[i] == "loco":
+	for i in states.size():
+		pick.set_input_name(i, states[i])
+		pick.set_input_reset(i, states[i] != "loco")
+		if states[i] == "loco":
 			graph.connect_node("state", i, "pace")
 		else:
-			graph.add_node("s_" + STATES[i], _clip(STATES[i]))
-			graph.connect_node("state", i, "s_" + STATES[i])
+			graph.add_node("s_" + states[i], _clip(states[i]))
+			graph.connect_node("state", i, "s_" + states[i])
 
 	var filter := _upper_tracks(player)
 	var aim := AnimationNodeBlend2.new()

@@ -72,6 +72,10 @@ var _seal_near := ""
 var _deep_near := ""
 var _steed_near := {}
 var _residents := {}  # name -> {track, act}
+var _beacon: Beacon
+var _orm_met := false
+var _orm_lifts := 0.0
+var _orm_heard := -100000.0  # the last tick anybody told us where he stands
 var _was_mounted := 0
 var _songs := 20.0
 
@@ -496,6 +500,10 @@ func _on_snapshot(m: Dictionary) -> void:
 	battle.roll(m.get("b", []))
 	for r: Array in m.get("r", []):
 		var who := String(r[0]).trim_prefix("npc_")
+		if who == "orm":
+			if tick - _orm_heard > 60:
+				_residents.erase(who)  # he has been away; he doesn't glide from there to here
+			_orm_heard = tick
 		if not _residents.has(who):
 			_residents[who] = {"track": Track.new(), "act": 0}
 		_residents[who].track.push(tick, Vector3(r[1], r[2], r[3]), r[4], [])
@@ -1507,6 +1515,14 @@ func _dress_world() -> void:
 				a.position = _spot(key)
 				a.rotation.y = world.spots[key][3]
 				suspects[who] = a
+	if ResourceLoader.exists(Avatar.RIG % "orm"):
+		var orm := Avatar.create("orm", false)
+		add_child(orm)
+		orm.position = Vector3(0, -500, 0)
+		suspects["orm"] = orm
+		world.spots["npc_orm"] = [0.0, -500.0, 0.0, 0.0]
+		_beacon = Beacon.new(orm)
+		add_child(_beacon)
 	if ResourceLoader.exists(Avatar.RIG % "aksel"):
 		var body := Avatar.create("aksel", false)
 		add_child(body)
@@ -1573,6 +1589,14 @@ func _update_suspects(delta: float) -> void:
 		var a: Avatar = suspects[who]
 		var d := a.position.distance_to(rig.camera.global_position)
 		a.visible = d < 90.0
+		if who == "orm":
+			var here := _server_tick - _orm_heard < 30
+			if here and _residents.has(who):
+				a.position = _residents[who].track.at(_render_tick() - 8.0)[0]
+			elif _beacon.visible == false:
+				a.position = Vector3(0, -500, 0)
+			a.visible = here and a.position.distance_to(rig.camera.global_position) < 110.0
+			_beacon.update(delta, a, here, rig.camera)
 		a.process_mode = Node.PROCESS_MODE_INHERIT if a.visible else Node.PROCESS_MODE_DISABLED
 		if not a.visible:
 			continue
@@ -1590,6 +1614,14 @@ func _update_suspects(delta: float) -> void:
 		a.drive(delta, Avatar.motion(velocity, turned))
 		var close := _started and player.view_position.distance_to(a.position) < 9.0
 		a.footing.gaze = player.view_position + Vector3.UP * 1.55 if close else Vector3.INF
+		if who == "orm" and _talking != who:
+			# He leans on the staff until somebody comes, then he lifts the lamp to see who it is.
+			var met := player.view_position.distance_to(a.position) < 14.0
+			if met and not _orm_met:
+				_orm_lifts = 1.4
+			_orm_met = met
+			_orm_lifts -= delta
+			a.play_state("lift_lamp" if _orm_lifts > 0.0 else ("idle" if met else "lean"))
 		if _talking == who:
 			a.play_state("talk")
 			a.footing.gaze = player.view_position + Vector3.UP * 1.5
