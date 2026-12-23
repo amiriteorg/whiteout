@@ -593,6 +593,8 @@ func _on_welcome(m: Dictionary) -> void:
 	roster.clear()
 	for r: Array in m.roster:
 		roster[int(r[0])] = [r[1], r[2]]
+	if (hosting or _host == null) and not screens.web:
+		Avatar.expect(Kit.PEOPLE.map(func(one: Dictionary) -> String: return one.model))
 	for id: int in avatars.keys():
 		avatars[id].queue_free()
 	avatars.clear()
@@ -669,6 +671,7 @@ func _arrive() -> void:
 		return
 	veil.color.a = 1.0
 	await get_tree().process_frame
+	await Warmup.run(rig.camera, fx, hosting or _host == null)
 	await map.paint(sky, not screens.web and quality.level < 4)
 	await get_tree().create_timer(0.15).timeout
 	create_tween().tween_property(veil, "color:a", 0.0, 1.1).set_trans(Tween.TRANS_SINE)

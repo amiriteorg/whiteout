@@ -41,6 +41,8 @@ const RIG := "res://assets/models/characters/%s.glb"
 
 static var _material: Material
 static var _painted := {}  # texture -> the same material with that picture on it
+static var _rigs := {}  # character -> its scene
+static var _expected := {}
 static var _plain := {}  # mesh -> the same without face shapes
 static var _libraries := {}
 static var _packs := {}  # character -> the shape of what is on the back
@@ -108,6 +110,21 @@ static func create(name_: String, armed: bool) -> Avatar:
 	return a
 
 
+## Kept once it has been read: unpacking a painted person takes a tenth of a second, and people come and go in the middle of a fight.
+static func rig(who: String) -> PackedScene:
+	if not _rigs.has(who):
+		_rigs[who] = load(RIG % who)
+	return _rigs[who]
+
+
+## Reads everybody who may still walk in, on the side, before they do.
+static func expect(people: Array) -> void:
+	for who: String in people:
+		if not _rigs.has(who) and not _expected.has(who):
+			_expected[who] = true
+			ResourceLoader.load_threaded_request(RIG % who)
+
+
 ## The one material of people, with the model's own picture on it where it has one.
 static func paint(mesh: MeshInstance3D) -> Material:
 	if _material == null:
@@ -125,7 +142,7 @@ static func paint(mesh: MeshInstance3D) -> Material:
 
 func _build(armed: bool) -> void:
 	add_child(_pivot)
-	_model = (load(RIG % character) as PackedScene).instantiate()
+	_model = rig(character).instantiate()
 	_pivot.add_child(_model)
 	var meshes := _model.find_children("*", "MeshInstance3D", true, false)
 	for mesh: MeshInstance3D in meshes:
