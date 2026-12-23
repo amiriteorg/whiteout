@@ -2,6 +2,7 @@
  "external_sources": [
   "tools/art/characters/adopted/courier.provenance.json",
   "tools/art/characters/adopted/freya.provenance.json",
+  "tools/art/characters/adopted/ivar.provenance.json",
   "tools/art/characters/adopted/orm.provenance.json",
   "tools/art/characters/adopted/ranger.provenance.json",
   "tools/art/characters/adopted/scout.provenance.json",
@@ -2191,13 +2192,14 @@
      "loop": false
     }
    },
-   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "creator": "WHITEOUT character_art, on a base mesh generated with Tripo Studio",
    "file": "models/characters/ivar.glb",
    "generator": "tools/art/characters/build.py",
    "id": "ivar",
    "kind": "person",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
+   "provenance": "tools/art/characters/adopted/ivar.provenance.json",
    "sha256": "3e1ec4b144973023b2f33c8bfbdc18df4ef74d4c7ddb33275d5f19340aa36eeb",
    "shapes": [
     "blink",
