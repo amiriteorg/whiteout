@@ -20,6 +20,7 @@ const CATEGORY := {"orm": "A page of Orm’s", "signal": "Signals", "keepsake": 
 	"identity": "Who he was meeting", "motive": "Why", "contradiction": "A story that doesn't fit", "corroboration": "Proof",
 	"cleared": "Explains someone's night", "trace": "On the ice", "memory": "In Aksel’s own words"}
 const READING := ["read", "notebook", "console", "lock", "board", "menu", "map", "history"]  # a tap outside closes these
+const PUT_AWAY := ["read", "notebook", "console", "lock", "board", "map", "history", "dialogue", "find"]  # by somebody who falls
 
 var inset := Vector4.ZERO:
 	set(value):
@@ -98,6 +99,10 @@ func close() -> void:
 	current = ""
 	if not _question.is_empty():  # something else lay on top of a question nobody has answered yet
 		vote.callv(_question)
+	elif not later.is_empty():
+		var page := later
+		later = []
+		read.callv(page)
 	if current == "":
 		closed.emit()
 
@@ -921,6 +926,7 @@ var _journal_scroll: ScrollContainer
 func clear_evidence() -> void:
 	facts.clear()
 	fact_order.clear()
+	later = []
 	_pairs.clear()
 	_board = {}
 	_choice = {"suspect": "", "motive": "", "evidence": {}}

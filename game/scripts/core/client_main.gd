@@ -703,6 +703,9 @@ func _on_event(e: Array) -> void:
 				_buzz(25)
 		"down":
 			sound.play("down", _where(int(e[1])), 2.0)
+			if int(e[1]) == me and screens.current in Screens.PUT_AWAY:
+				screens.later = []
+				screens.close()
 			if int(e[1]) != me:
 				hud.toast(tr("%s is down") % _name_of(int(e[1])))
 		"revive":
@@ -1072,7 +1075,11 @@ func _on_fact(m: Dictionary) -> void:
 		_pack("", avatars[int(m.finder)].global_position + Basis(Vector3.UP, avatars[int(m.finder)].rotation.y) * Vector3(0, 0.75, 0.55), int(m.finder))
 	if fresh and (int(m.finder) == me or not m.shared) and Time.get_ticks_msec() - _boot_ms > 0 and _recent_act("examine", "ask"):
 		_release_for_ui()
-		screens.read(m.title, m.text, m.category, "" if m.shared else m.id)
+		var page := [m.title, m.text, m.category, "" if m.shared else m.id]
+		if screens.current == "dialogue":
+			screens.later = page
+		else:
+			screens.read.callv(page)
 		sound.ui("echo" if m.category == "corroboration" else "clue", -4.0)
 	elif fresh and m.shared:
 		hud.toast(tr("%s showed you: %s") % [_name_of(int(m.finder)), m.title])
