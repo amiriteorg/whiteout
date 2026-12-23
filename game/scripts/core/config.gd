@@ -17,6 +17,8 @@ const MAX_REWIND_TICKS := 15  # 250 ms
 const MAX_PLAYERS := 5  # one for each hero; everything is written for up to 6
 const MAX_HP := 100  # of nobody in particular: see Kit
 
+const REVIVE_TICKS := 150  # a friend's hand, before they stand
+
 const LAYER_WORLD := 1
 const LAYER_PLAYERS := 2
 const LAYER_NPCS := 4

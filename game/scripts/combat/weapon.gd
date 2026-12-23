@@ -23,7 +23,7 @@ const KINDS := [
 		"push": 3.5, "poise": 38, "kick": 0.16, "climb": 0.0, "auto": true, "spread": 0.0},
 	{"name": "Bell mace and shield", "model": "bell_mace", "off": "shield", "how": "melee", "mag": 0, "cooldown": 28, "reload": 0, "damage": 28, "last": 46, "range": 2.6, "pace": 1.0, "counter": BASH,
 		"push": 4.5, "poise": 52, "kick": 0.18, "climb": 0.0, "auto": true, "spread": 0.0},
-	{"name": "Short sword", "model": "short_sword", "small": 0.8, "how": "melee", "mag": 0, "cooldown": 19, "reload": 0, "damage": 24, "last": 40, "range": 2.5, "pace": 0.72,
+	{"name": "Short sword", "model": "short_sword", "small": 0.74, "how": "melee", "mag": 0, "cooldown": 19, "reload": 0, "damage": 24, "last": 40, "range": 2.5, "pace": 0.72,
 		"counter": THRUST, "push": 2.2, "poise": 24, "kick": 0.12, "climb": 0.0, "auto": true, "spread": 0.0},
 ]
 ## Everything an arm can do with something that is swung. `land`: ticks from the press until it arrives, as the clip shows it; the weapon's `pace`

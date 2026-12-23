@@ -341,7 +341,7 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 			_stuck = 0.0
 			_path_at = -1000
 			_detour = 1.1 if (now / 60 + id) % 2 == 0 else -1.1
-	_detour = move_toward(_detour, 0.0, 0.7 * Config.DT)
+	_detour = move_toward(_detour, 0.0, (0.7 if absf(_detour) < 1.0 else 0.35) * Config.DT)
 	if global_position.y < -20.0:
 		global_position = home
 	history.append(global_position)
@@ -481,6 +481,12 @@ func wake() -> void:
 	elif state in [State.STILL, State.STALK, State.SEARCH]:
 		_enter(State.AWAKE)
 	awake = true
+
+
+## Something living stands in the way: round it, not against it.
+func go_round() -> void:
+	if absf(_detour) < 0.9:
+		_detour = signf(_detour if _detour != 0.0 else _side) * 1.4
 
 
 ## A shot somewhere near. The ones standing about go to see.

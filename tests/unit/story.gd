@@ -298,12 +298,12 @@ func _last_page() -> void:
 	check(Screens.night(c.night({"outcome": "unsolved"})).ends_with("One of Aksel’s things still lies in the snow."), "one overlooked keepsake")
 	room.seven.lose("snow", one)
 	room._tell_events()
-	check(Screens.night(c.night({"outcome": "unsolved"})).begins_with("It cost a lamp to bring Al back."), "the cost of returning alone")
+	check(Screens.night(c.night({"outcome": "unsolved"})).begins_with("It cost a flame to bring Al back."), "the cost of returning alone")
 	room._restart()
 	for i in Seven.ALL:
 		room.seven.lose("snow", two)
 	end = _messages(one, "end").back()
-	check(Screens.night(end.night) == "The last lamp went out for Bo. All four things Aksel left behind are still in the snow.", "the last name and the number of things never found")
+	check(Screens.night(end.night) == "The last flame went out for Bo. All four things Aksel left behind are still in the snow.", "the last name and the number of things never found")
 	check(end.chain.is_empty() and not end.has("culprit") and not str(end).contains(room.case.data.facts.m04.title), "no solution or unread keepsake on a lost night")
 	check(Screens.night([]) == "", "an older host needs no recap")
 

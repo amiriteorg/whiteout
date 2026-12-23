@@ -178,12 +178,12 @@
   "night": {
     "helped": {"text": "%s pulled %s out of the snow."},
     "ice": {"text": "%s came back out of the ice."},
-    "snow": {"text": "It cost a lamp to bring %s back."},
+    "snow": {"text": "It cost a flame to bring %s back."},
     "pass": {"text": "You took the pass."},
     "sleep": {"text": "You let the First sleep."},
     "listen": {"text": "%s stayed to listen."},
     "broken": {"text": "You broke the First."},
-    "lost": {"text": "The last lamp went out for %s."},
+    "lost": {"text": "The last flame went out for %s."},
     "missed": [
       {"text": "You kept all four things Aksel left behind."},
       {"text": "One of Aksel’s things still lies in the snow."},

@@ -75,6 +75,8 @@ var _unveiling := false
 var _report_in := 10.0
 var _goal := {}
 var _restoring := false  # each baseline starts with stories and ends with the personal goal
+var _helping := 0.0  # seconds a hand has been on them
+var _was_kneeling := false
 var _friend_down := -1
 var hosting := false
 var _kept := 0
@@ -774,7 +776,10 @@ func _on_snapshot(m: Dictionary) -> void:
 			if int(r[5]) == Resident.Act.FLINCH and suspects.has(who):
 				suspects[who].shot("hit")
 	hud.downed_for = float(m.get("dn", -1.0))
+	hud.helper = _name_of(int(m.by)) if m.has("by") else ""
 	hud.hold = float(m.get("hold", 0.0))
+	hud.gate = float(m.get("gate", -1.0))
+	hud.through = states.has(me) and int(states[me][9]) & 4096 != 0
 	if m.has("sr"):
 		hud.sight_wait = m.sr / 60.0
 	if m.has("st") and not _goal.is_empty():
@@ -1127,7 +1132,8 @@ func _on_event(e: Array) -> void:
 			_creature_sound(int(e[1]), "howl", 6.0, 20.0)
 		"befriend":
 			if int(e[1]) == me:
-				hud.toast("It isn't afraid of you")
+				if not hud.in_danger:
+					hud.toast("It isn't afraid of you")
 				sound.ui("clue", -8.0, 1.2)
 		"escaped":
 			hud.toast(tr("%s made it through") % _name_of(int(e[1])))
@@ -1490,6 +1496,7 @@ func _process(delta: float) -> void:
 	input.touch_speed = 0.0052 * Prefs.num("sensitivity")
 	input.invert_y = Prefs.on("invert_y")
 	rig.steady = Prefs.on("steady")
+	rig.blade = player.weapon.kind().how == "melee"
 	rig.shake = Prefs.num("shake")
 	sound.music_volume = Prefs.num("music")
 	sound.ambience_volume = Prefs.num("ambience")
@@ -1571,6 +1578,11 @@ func _process(delta: float) -> void:
 		elif ritual.state == Ritual.QUIET and case_state.has("weather"):
 			sky.change(options.get("sky", case_state.weather))
 		hud.remind()
+	if ritual.state == Ritual.KNEELING:  # the choice is theirs, so what it is stays there to be read
+		if not _was_kneeling:
+			hud.remind()
+		hud.hold_objective()
+	_was_kneeling = ritual.state == Ritual.KNEELING
 	stalker.steady = rig.steady
 	var voice := stalker.update(delta, _render_tick(), rig.camera)
 	if voice != "" and not hud.mates.is_empty():
@@ -1934,9 +1946,12 @@ func _update_hud() -> void:
 	for h: Dictionary in creatures.hostiles.values():
 		var at: Vector3 = h.avatar.position + Vector3.UP * 1.3
 		var far: bool = h.state in [Hostile.State.THROW, Hostile.State.FAN]
-		if h.avatar.visible and (far or h.state in [Hostile.State.WINDUP, Hostile.State.CROUCH, Hostile.State.SLAM, Hostile.State.SECOND]) \
-				and at.distance_to(player.view_position) < (55.0 if far else 10.0) and Vector3(sin(h.avatar.rotation.y), 0, cos(h.avatar.rotation.y)).dot((player.view_position - at).normalized()) > 0.5 \
-				and not rig.camera.is_position_in_frustum(at):
+		var reach := 55.0 if far else (20.0 if h.kind == "drifter" else 10.0)  # that one comes from above and further out
+		var facing := Vector3(sin(h.avatar.rotation.y), 0, cos(h.avatar.rotation.y))
+		var behind := (at - player.view_position).dot(Aim.direction(input.yaw, 0.0)) < -0.3
+		if h.avatar.visible and (far or h.state in [Hostile.State.WINDUP, Hostile.State.CROUCH, Hostile.State.LEAP, Hostile.State.SLAM, Hostile.State.SECOND]) \
+				and at.distance_to(player.view_position) < reach and facing.dot(Hostile._flat(player.view_position - at).normalized()) > 0.5 \
+				and (behind or not rig.camera.is_position_in_frustum(at)):
 			hud.threats.append(at)
 	hud.in_danger = false
 	for h: Dictionary in creatures.hostiles.values():
@@ -1968,7 +1983,11 @@ func _update_hud() -> void:
 	hud.prompt_at = Vector3.INF
 	if screens.is_open():
 		return
-	if _friend_down >= 0:
+	var helping := states.has(me) and int(states[me][9]) & 2048 != 0
+	_helping = _helping + get_process_delta_time() if helping else 0.0
+	if helping:
+		hud.seal_progress(minf(_helping / (Config.REVIVE_TICKS * float(Kit.of(m.who, "revive")) / Config.TICK_RATE), 1.0))
+	elif _friend_down >= 0:
 		hud.prompt = tr("Help %s up") % _name_of(_friend_down)
 		hud.prompt_at = avatars[_friend_down].position + Vector3.UP * 0.7
 	elif player.motor.mount != 0:
@@ -2031,7 +2050,7 @@ func _nearest_spot() -> String:
 		if key.begins_with("npc_") and suspects.has(key.trim_prefix("npc_")):
 			at = suspects[key.trim_prefix("npc_")].position
 		var d := player.motor.pos.distance_to(at)
-		if d < reach and WorldBuilder.can_reach(get_world_3d().direct_space_state, player.motor.pos, at, reach):
+		if d < reach and WorldBuilder.can_reach(get_world_3d().direct_space_state, player.motor.pos, at, reach, key.begins_with("npc_")):
 			reach = d
 			best = key
 	return best
@@ -2043,6 +2062,10 @@ func _on_ui(action: StringName) -> void:
 		return
 	if not _started or opening.visible:
 		return
+	if action == &"pages":  # one button of a controller for both: the map, then the notebook, then away
+		action = &"notebook" if screens.current == "map" else &"map"
+		if screens.current == "map":
+			screens.back()
 	if screens.is_open():
 		if action in [&"menu", &"notebook", &"map", &"back"] and not screens.current in ["ending", "vote", "lobby"]:
 			screens.back()
@@ -2069,6 +2092,8 @@ func _on_ui(action: StringName) -> void:
 				chatter.open()
 		&"interact":
 			if _friend_down >= 0:
+				if _helping > 0.0:
+					return
 				_act(str(_friend_down), "revive", "")
 				hud.toast("Stay close…", 2.5)
 				avatars[me].play_state("revive", 2.5)

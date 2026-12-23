@@ -1477,6 +1477,8 @@ func ending(e: Dictionary, mine: int) -> void:
 	again.size_flags_horizontal = SIZE_EXPAND_FILL
 	again.custom_minimum_size.y = 62 if touch else 52
 	actions.add_child(again)
+	if not touch:
+		again.grab_focus.call_deferred()
 	actions.add_child(Look.button("Leave", func() -> void: leave.emit()))
 	_centre(sheet)
 

@@ -29,6 +29,9 @@ var eye := Vector3.ZERO
 var downed_for := -1.0
 var watching := ""
 var watchable := 0  # how many there are to choose between
+var gate := -1.0  # seconds until the gate closes behind whoever has gone through
+var through := false
+var helper := ""  # who is helping you up
 var hold := 0.0
 var objective := ""
 var goal := ""
@@ -240,6 +243,11 @@ func remind() -> void:
 	_objective_age = 0.0
 
 
+## Keeps it up for as long as this is asked.
+func hold_objective() -> void:
+	_objective_age = minf(_objective_age, 4.0)
+
+
 ## Words spoken or remembered, held long enough to read and never in the way of play.
 func caption(text: String, seconds: float, by := "") -> void:
 	_caption = text
@@ -249,6 +257,8 @@ func caption(text: String, seconds: float, by := "") -> void:
 
 ## The name of a place, the first time somebody gets there.
 func arrive(place: String) -> void:
+	if in_danger:
+		return  # nobody reads that in a fight
 	_banner = place
 	_banner_age = 0.0
 
@@ -381,6 +391,10 @@ func _draw() -> void:
 		_prompt()
 	if downed_for >= 0.0:
 		_down(middle)
+	if gate >= 0.0 and hold <= 0.0:
+		var at := Vector2(middle.x, 128 + inset.y)
+		_band(at + Vector2(0, -6), 460, 46, 1.0)
+		_centred(at, tr("Waiting for the others, %d" if through else "The gate closes in %d") % ceili(gate), Look.serif, 27, Look.IVORY if gate > 15.0 or through else Look.AMBER)
 	if hold > 0.0:
 		var w := 320.0
 		var at := Vector2(middle.x, 128 + inset.y)
@@ -764,6 +778,8 @@ func _down(middle: Vector2) -> void:
 	var words := tr("In %d the cold takes you, and a flame goes out.") % ceili(downed_for)
 	if not near.is_empty():
 		words = tr("%s is %d m away. Without help the cold takes you in %d, and a flame goes out.") % [near.name, int(eye.distance_to(near.at)), ceili(downed_for)]
+	if helper != "":
+		words = tr("%s is helping you up") % helper
 	_centred(middle + Vector2(0, -12), words, Look.sans, 17, Look.IVORY)
 	if not near.is_empty():
 		_centred(middle + Vector2(0, 16), (tr("Watching %s. ") % watching if watching != "" else "") + (tr("Tap to look at someone else" if touch else "Fire to look at someone else") if watchable > 1 else ""), Look.sans, 14, Color(Look.IVORY, 0.85))
@@ -830,7 +846,7 @@ func _words() -> void:
 		var line := (w * 0.5 + 40) * minf(_banner_age / 1.2, 1.0)
 		draw_line(at + Vector2(-line, 16), at + Vector2(line, 16), Color(Look.AMBER, a * 0.8), 1.2, true)
 		Icons.diamond(self, at + Vector2(0, 16), 6, Color(Look.AMBER, a), true)
-	var y := 132.0 + inset.y + (22.0 if _flight > 0.0 else 0.0) + (44.0 if hold > 0.0 else 0.0)
+	var y := 132.0 + inset.y + (22.0 if _flight > 0.0 else 0.0) + (44.0 if hold > 0.0 or gate >= 0.0 else 0.0)
 	if named:
 		y = maxf(y, minf(140.0, size.y * 0.21) + 58.0)
 	if not signs.is_empty():

@@ -103,7 +103,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_end(event.index, event.canceled)
 		get_viewport().set_input_as_handled()
-	elif event is InputEventScreenDrag and _fingers.has(event.index):
+	elif event is InputEventScreenDrag and not _fingers.has(event.index):
+		# A page has closed, or they are on their feet again, and the thumb never left the glass: it holds the stick from here.
+		var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
+		if _side(at).x < size.x * 0.42 and not _on_button(at):
+			_begin(event.index, at)
+			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
 		var f: Dictionary = _fingers[event.index]
 		var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
 		if f.kind == "stick":
@@ -118,6 +124,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_look += (at - f.last) * scale.x  # only fire doubles as look, to keep tracking a target
 		f.last = at
 		get_viewport().set_input_as_handled()
+
+
+func _on_button(at: Vector2) -> bool:
+	return BUTTONS.any(func(b: Array) -> bool: return _available(b[0]) and at.distance_to(centre(b)) < b[2] + HIT_MARGIN)
 
 
 func _looking() -> bool:

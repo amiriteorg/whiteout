@@ -374,10 +374,10 @@ static func bloom_body(at: Vector3, yaw: float) -> StaticBody3D:
 
 ## Close enough to touch, and nothing solid in between: a clue on a desk can't be read through the wall.
 ## Both sides use this, so a prompt never appears for something the server would refuse.
-static func can_reach(space: PhysicsDirectSpaceState3D, feet: Vector3, at: Vector3, distance: float) -> bool:
+static func can_reach(space: PhysicsDirectSpaceState3D, feet: Vector3, at: Vector3, distance: float, person := false) -> bool:
 	if feet.distance_to(at) > distance:
 		return false
-	var goal := at + Vector3.UP * 0.35
+	var goal := at + Vector3.UP * (1.2 if person else 0.35)  # people are spoken to over a counter
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 1.4, goal, Config.LAYER_WORLD))
 	return hit.is_empty() or hit.position.distance_to(goal) < 0.7
 

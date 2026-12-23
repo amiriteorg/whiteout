@@ -145,8 +145,50 @@ func update(delta: float, tick: float, eye: Vector3, watcher := Vector3.INF) -> 
 	_heeds = maxf(_heeds - delta, 0.0)
 	for id: int in hostiles:
 		_update_hostile(id, hostiles[id], delta, tick, eye)
+		_part(hostiles[id], eye)
 	for a: Dictionary in animals.values():
 		_update_animal(a, delta, tick, eye)
+
+
+## Whoever stands between the eye and the hero is drawn in dots, or an attacker from behind would hide the one it attacks.
+func _part(h: Dictionary, eye: Vector3) -> void:
+	var thin := false
+	if h.avatar.visible and _watcher != Vector3.INF and not h.avatar is Titan:
+		var line := _watcher - eye
+		var way := line.length_squared()
+		if way > 0.5 and way < 400.0:
+			var middle: Vector3 = h.avatar.position + Vector3.UP * 1.2
+			var along := (middle - eye).dot(line) / way
+			thin = along > -0.15 and along < 0.86 and (eye + line * along).distance_to(middle) < (1.15 if h.get("thin", false) else 0.95)
+	if thin == h.get("thin", false):
+		return
+	h.thin = thin
+	for mesh: MeshInstance3D in h.avatar.find_children("*", "MeshInstance3D", true, false):
+		if thin and mesh.material_override is ShaderMaterial:
+			mesh.set_meta(&"whole", mesh.material_override)
+			mesh.material_override = thinned(mesh.material_override)
+		elif not thin and mesh.has_meta(&"whole"):
+			mesh.material_override = mesh.get_meta(&"whole")
+			mesh.remove_meta(&"whole")
+
+
+static var _thin_shaders := {}
+static var _thin_paints := {}
+
+
+## The same paint with three dots of four left out. Only what stands in the way wears it: a shader that leaves out dots costs a phone more.
+static func thinned(paint: ShaderMaterial) -> ShaderMaterial:
+	if not _thin_paints.has(paint):
+		if not _thin_shaders.has(paint.shader):
+			var shader := Shader.new()
+			var folder := paint.shader.resource_path.get_base_dir() + "/"
+			shader.code = paint.shader.code.replace('#include "', '#include "' + folder).replace("void fragment() {",
+				"void fragment() {\n\tif (mod(floor(FRAGCOORD.x), 2.0) + mod(floor(FRAGCOORD.y), 2.0) > 0.5) {\n\t\tdiscard;\n\t}")
+			_thin_shaders[paint.shader] = shader
+		var thin: ShaderMaterial = paint.duplicate()
+		thin.shader = _thin_shaders[paint.shader]
+		_thin_paints[paint] = thin
+	return _thin_paints[paint]
 
 
 func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vector3) -> void:

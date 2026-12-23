@@ -391,7 +391,7 @@ func _visit(a: App, key: String, verb: String, arg := "") -> void:
 	await _wait(5)
 	# A strolling resident can return to their post while the player settles.
 	for r in room.residents:
-		if r.key == key and not WorldBuilder.can_reach(room.get_world_3d().direct_space_state, room.seats[a.me].motor.pos, r.pos, Room.INTERACT_RANGE):
+		if r.key == key and not WorldBuilder.can_reach(room.get_world_3d().direct_space_state, room.seats[a.me].motor.pos, r.pos, Room.INTERACT_RANGE, true):
 			_near(a, r.pos)
 	await _act(a, key, verb, arg)
 	_close(a)

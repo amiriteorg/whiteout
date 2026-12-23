@@ -8,7 +8,6 @@ signal send(seat: Seat, text: String)
 const COMMAND_BURST := 30.0
 const NEUTRAL_AFTER := 15  # ticks without a command before the server steps the player itself
 const DOWNED_TICKS := 14 * Config.TICK_RATE
-const REVIVE_TICKS := 150
 const INTERACT_RANGE := 3.0
 const LOBBY_HOLD := 60 * Config.TICK_RATE  # a phone that falls asleep before the start finds its place and its hero again for a minute
 const UNHEARD := 40  # ticks; a client that got its welcome answers within a round trip
@@ -482,7 +481,7 @@ func _physics_process(_delta: float) -> void:
 
 func _step_seat(seat: Seat) -> void:
 	seat.budget = minf(seat.budget + 1.0, COMMAND_BURST)
-	if not seat.alive() and tick >= seat.downed_until:
+	if not seat.alive() and tick >= seat.downed_until and _helped(seat) == null:  # nobody is taken out of a friend's hands
 		seven.lose("snow", seat)
 		_spawn(seat)
 		seat.grace_until = tick + GRACE
@@ -602,6 +601,14 @@ func _free(seat: Seat, from: Vector3, wish: Vector2) -> void:
 	seat.snag = Vector3.INF
 
 
+## Whoever is helping this person up right now, or null.
+func _helped(seat: Seat) -> Seat:
+	for s in seats:
+		if s != null and s.connected and s.alive() and s.reviving == seat.id and s.motor.pos.distance_to(seat.motor.pos) <= INTERACT_RANGE:
+			return s
+	return null
+
+
 func _step_revive(seat: Seat) -> void:
 	if seat.reviving < 0:
 		return
@@ -662,6 +669,7 @@ func _step_hostiles() -> void:
 			if step.y < 0:
 				h.move_and_collide(Vector3.UP * step.y)
 			h.history[-1] = h.global_position
+			h.go_round()
 		for o: Array in out:
 			match o[0]:
 				"strike":
@@ -1182,7 +1190,7 @@ func _step_case() -> void:
 	if stage == "hold":
 		if tick >= _wave_at:
 			_wave_at = tick + 9 * Config.TICK_RATE
-			_send_wave(_spot("lift"), clampi(player_count(), 2, 4))
+			_send_wave(_spot("lift"), clampi(player_count(), 2, 4), clampi(player_count() + 1, 3, 6))
 	elif stage == "leave" and not ended and not first.over():
 		var here := 0
 		var living := 0
@@ -1196,29 +1204,58 @@ func _step_case() -> void:
 			here += int(s.escaped)
 		if here > 0 and _escape_deadline == 0:
 			_escape_deadline = tick + 45 * Config.TICK_RATE
+		elif _escape_deadline > 0 and first.state in [First.UP, First.KNEELING]:
+			_escape_deadline += 1  # the gate waits for whoever is still down on the ice with it
 		if living > 0 and (here == living or (_escape_deadline > 0 and tick > _escape_deadline)):
 			_finish()
 
 
-## Some of the farthest-from-view Still Ones arrive round a place, already awake.
-func _send_wave(to: Vector3, many: int) -> void:
-	var sent := 0
+## Still Ones nobody has anything to do with arrive round a place, already awake, where nobody is looking. Never more than `most` there at once.
+func _send_wave(to: Vector3, many: int, most := 6) -> void:
+	var free: Array[Hostile] = []
+	var fallen: Array[Hostile] = []
 	for h in hostiles:
-		if sent == many or h is Listener or h is Drifter or h.state == Hostile.State.AWAKE or h.observed:
+		if h is Listener or h is Drifter or h.figure:
 			continue
-		if h.home.distance_to(to) > 60.0 and h.state != Hostile.State.STILL:
-			continue
-		var angle := rng.randf() * TAU
-		var around := to + Vector3(cos(angle), 0, sin(angle)) * 24.0
-		var ground := _ground(around + Vector3.UP * 14.0)
-		if ground == Vector3.INF or absf(ground.y - to.y) > 7.0:
-			continue
+		if h.state == Hostile.State.DOWN:
+			if not h.observed and h.timer < Hostile.DOWN_TIME - 6.0:
+				fallen.append(h)
+		elif h.global_position.distance_to(to) < 40.0 and (h.awake or h.target_id >= 0):
+			most -= 1
+		elif not h.observed and h.target_id < 0 and h.state in [Hostile.State.STILL, Hostile.State.SEARCH, Hostile.State.STALK, Hostile.State.AWAKE]:
+			free.append(h)
+	# When there are not enough of them left, some that broke stand up again out there.
+	for h in free + fallen:
+		if many <= 0 or most <= 0:
+			return
+		var ground := _way_in(to)
+		if ground == Vector3.INF:
+			return
 		h.global_position = ground
 		h.home = ground
 		h.hp = h.full
 		h.history.clear()
+		if h.state == Hostile.State.DOWN:
+			h.awake = false
+			h._enter(Hostile.State.STILL)
 		h.wake()
-		sent += 1
+		many -= 1
+		most -= 1
+
+
+## Firm ground 24 m from a place: behind everybody's back if there is any.
+func _way_in(to: Vector3) -> Vector3:
+	var any := Vector3.INF
+	var from := rng.randf() * TAU
+	for i in 12:
+		var around := to + Vector3(24.0, 0, 0).rotated(Vector3.UP, from + i * TAU / 12.0 * 5.0)
+		var ground := _ground(around + Vector3.UP * 14.0)
+		if ground == Vector3.INF or absf(ground.y - to.y) > 7.0:
+			continue
+		if not seats.any(func(s: Seat) -> bool: return s != null and s.connected and Aim.direction(s.yaw, 0.0).dot(Hostile._flat(ground - s.motor.pos).normalized()) > 0.6):
+			return ground
+		any = ground
+	return any
 
 
 func _finish() -> void:
@@ -1323,8 +1360,10 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 				return "unknown"
 			if seat.motor.pos.distance_to(other.motor.pos) > INTERACT_RANGE:
 				return "range"
+			if seat.reviving == other.id:
+				return ""  # asked again, it doesn't begin again
 			seat.reviving = other.id
-			seat.revive_at = tick + roundi(REVIVE_TICKS * float(Kit.of(seat.look, "revive")))
+			seat.revive_at = tick + roundi(Config.REVIVE_TICKS * float(Kit.of(seat.look, "revive")))
 			return ""
 		"ride":
 			return _mount(seat, target)
@@ -1365,7 +1404,7 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 		return "unknown"
 	if seat.motor.mount != 0:
 		return "mounted"
-	if not WorldBuilder.can_reach(get_world_3d().direct_space_state, seat.motor.pos, place, INTERACT_RANGE):
+	if not WorldBuilder.can_reach(get_world_3d().direct_space_state, seat.motor.pos, place, INTERACT_RANGE, target.begins_with("npc_")):
 		return "range"
 	for r in residents:
 		if r.key == target:
@@ -1397,7 +1436,8 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 			if code == "":
 				_wave_at = tick
 				for h in hostiles:
-					h.wake()
+					if h.active:  # the others come in waves
+						h.wake()
 			return code
 	return "unknown"
 
@@ -1625,12 +1665,17 @@ func _snapshot() -> void:
 			if not rolling.is_empty():
 				out["b"] = rolling
 		if not s.alive():
-			out["dn"] = _r((s.downed_until - tick) / float(Config.TICK_RATE))
+			out["dn"] = _r(maxf(s.downed_until - tick, 1.0) / float(Config.TICK_RATE))
+			var friend := _helped(s)
+			if friend != null:
+				out["by"] = friend.id
 		var hunter := caller.row(s)
 		if not hunter.is_empty():
 			out["c"] = hunter
 		if case.hold_left > 0.0:
 			out["hold"] = snappedf(case.hold_left, 0.1)
+		if _escape_deadline > 0:
+			out["gate"] = ceili(maxf(_escape_deadline - tick, 0.0) / Config.TICK_RATE)
 		if wildlife:
 			out["f"] = fauna[i]
 			var people := []

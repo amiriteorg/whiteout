@@ -259,16 +259,29 @@ func rung(at: Vector3, reach: float) -> void:
 func _shut_in(seat: Room.Seat) -> bool:
 	var near := Hoard.ANCHORS.duplicate()
 	near.sort_custom(func(a: Array, b: Array) -> bool: return Vector2(a[0], a[1]).distance_squared_to(Vector2(seat.motor.pos.x, seat.motor.pos.z)) < Vector2(b[0], b[1]).distance_squared_to(Vector2(seat.motor.pos.x, seat.motor.pos.z)))
-	for a: Array in near:
-		var far := Vector2(a[0], a[1]).distance_to(Vector2(seat.motor.pos.x, seat.motor.pos.z))
-		if far < NEAREST or far > FARTHEST:
-			continue
-		var at := room.level_ground(a[0], a[1], 3.4)
-		if at == Vector3.INF or room.hoard.chests.any(func(c: Dictionary) -> bool: return c.pos.distance_to(at) < CLEAR) or not _roomy(at):
-			continue
-		_build(seat, at)
-		return true
+	for clear: bool in [true, false]:  # round a tree only where there is nothing better: its branches hide the signs
+		for a: Array in near:
+			var far := Vector2(a[0], a[1]).distance_to(Vector2(seat.motor.pos.x, seat.motor.pos.z))
+			if far < NEAREST or far > FARTHEST:
+				continue
+			var at := room.level_ground(a[0], a[1], 3.4)
+			if at == Vector3.INF or room.hoard.chests.any(func(c: Dictionary) -> bool: return c.pos.distance_to(at) < CLEAR) or not _roomy(at) or clear and _wooded(at):
+				continue
+			_build(seat, at)
+			return true
 	return false
+
+
+## Something grows inside the ring.
+func _wooded(at: Vector3) -> bool:
+	var inside := PhysicsShapeQueryParameters3D.new()
+	var round_ := CylinderShape3D.new()
+	round_.radius = 4.2
+	round_.height = 0.6
+	inside.shape = round_
+	inside.transform.origin = at + Vector3.UP * 2.6
+	inside.collision_mask = Config.LAYER_WORLD
+	return not room.get_world_3d().direct_space_state.intersect_shape(inside, 1).is_empty()
 
 
 ## Every stone has to stand on ground one can walk to.
@@ -311,7 +324,7 @@ func _dealt() -> Array:
 
 ## What everybody may know of the ring: where it is and which stone carries which sign. The order is told to nobody but the one inside.
 func shown() -> Array:
-	return [Room._r(ring.pos.x), Room._r(ring.pos.y), Room._r(ring.pos.z), ring.stones, ring.got]
+	return [Room._r(ring.pos.x), Room._r(ring.pos.y), Room._r(ring.pos.z), ring.stones, ring.got, ring.order.slice(0, ring.got).map(func(sign_: int) -> int: return ring.stones.find(sign_))]
 
 
 func welcome(seat: Room.Seat) -> Dictionary:

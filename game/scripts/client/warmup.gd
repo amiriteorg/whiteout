@@ -43,6 +43,12 @@ static func run(camera: Camera3D, fx: Fx, others: bool) -> void:
 		things.append(me._thing(paint, false, Vector3.LEFT * 2.0))
 	for paint: String in PLAIN_MANY:
 		things.append(me._thing(paint, true, Vector3.LEFT * 2.0))
+	for thing in things.filter(func(t: GeometryInstance3D) -> bool: return t.material_override == load(PAINT % "character.tres")):
+		var thin: GeometryInstance3D = thing.duplicate()
+		thin.material_override = Creatures.thinned(thing.material_override)
+		_held.append(thin.material_override)
+		me.add_child(thin)
+		things.append(thin)
 	fx.sample(me.global_position)
 	for i in things.size():
 		things[i].visible = true

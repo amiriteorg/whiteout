@@ -1,7 +1,7 @@
 class_name First
 ## The other way to end the night. Once a name has been said the party can leave over the pass, or go down on the ice to the First.
 ##
-## Striking one of the five bell stones wakes it. A stone somebody stays beside takes hold of it with a thread; three threads at once and it
+## Striking one of the five bell stones wakes it. A stone somebody stays beside takes hold of it with a thread, one stone after another; three threads and it
 ## kneels. It is blind and goes for whatever is loudest, so the work is: some are loud far off, some are quiet at a stone. With nothing to
 ## hear it goes and pulls the oldest thread out. On its knees there is a minute to choose how it ends, and the choice is everybody's:
 ##   sleep   all of them stand still beside it
@@ -13,11 +13,12 @@ enum { QUIET, UP, KNEELING, OVER }
 
 const NEED := 3
 const NEAR := 4.5  # this close to a struck stone it takes hold
-const TAKES := [3.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5]  # seconds, by the size of the party; two there are quicker than one
+const TAKES := [3.5, 3.5, 4.5, 6.0, 7.5, 8.5, 9.5]  # seconds, by the size of the party; two there are quicker than one, more than two are not
 const RESTS := 6 * Config.TICK_RATE  # a stone whose thread was pulled out
 const RINGS := 24.0  # how loud a stone is while it takes hold
 const KNEEL := 60 * Config.TICK_RATE
 const BESIDE := 9.0
+const WONDER := 6 * Config.TICK_RATE  # after it kneels, standing about means nothing yet
 const HUSH := 6.0  # seconds of everybody standing still
 const HAND := 7.0  # seconds with a hand on the stone
 const REACH := 3.4
@@ -35,6 +36,7 @@ var holder := -1
 var _who := ""  # who stayed, even if they have closed the game by the last page
 var how := ""
 var _until := 0
+var _knelt := 0
 var _order := 0
 var _alone := 0
 var _told := {}
@@ -184,13 +186,16 @@ func _hear_everybody() -> void:
 
 func _step_stones() -> void:
 	var here := _present()
+	var turn := _whose_turn(here)
 	for i in stones.size():
 		var s := stones[i]
 		if not s.struck or s.bound:
 			continue
 		var by := here.filter(func(p: Room.Seat) -> bool: return p.motor.pos.distance_to(s.pos) < NEAR).size()
+		if by > 0 and i != turn:
+			continue  # it has to wait until the one before has hold
 		if by > 0:
-			s.taken += Config.DT / float(TAKES[clampi(room.player_count(), 0, TAKES.size() - 1)]) * (1.0 + 0.5 * (by - 1))
+			s.taken += Config.DT / float(TAKES[clampi(room.player_count(), 0, TAKES.size() - 1)]) * (1.5 if by > 1 else 1.0)
 			body.mind(s.pos, RINGS)
 		else:
 			s.taken -= Config.DT * 0.12
@@ -201,13 +206,23 @@ func _step_stones() -> void:
 			room.events.append(["first", "bound", i, bound()])
 			if bound() < NEED:
 				body.call_out()
-				room._send_wave(body.global_position, clampi(room.player_count() - 1, 1, 3))
+				room._send_wave(body.global_position, clampi(room.player_count() - 1, 1, 3), clampi(room.player_count(), 2, 5))
 		elif s.taken < 0.0:
 			s.struck = false
 			s.taken = 0.0
 			room.events.append(["first", "loose", i, bound()])
 		elif room.tick % 6 == 0:
 			room.events.append(["first", "hold", i, snappedf(s.taken, 0.01)])
+
+
+## Only one stone takes hold at a time: the one that is furthest along of those with somebody beside them.
+func _whose_turn(here: Array) -> int:
+	var best := -1
+	for i in stones.size():
+		var s := stones[i]
+		if s.struck and not s.bound and (best < 0 or s.taken > stones[best].taken) and here.any(func(p: Room.Seat) -> bool: return p.motor.pos.distance_to(s.pos) < NEAR):
+			best = i
+	return best
 
 
 func _step_body() -> void:
@@ -224,6 +239,7 @@ func _step_body() -> void:
 		hand = 0.0
 		holder = -1
 		_until = room.tick + KNEEL
+		_knelt = room.tick
 		body.kneel()
 		room.rings.clear()
 		_hush(_until)
@@ -287,8 +303,8 @@ func _step_choice() -> void:
 		elif room.tick % 6 == 0:
 			_say("hand", [holder, snappedf(hand, 0.01)])
 		return
-	var living := room.seats.filter(func(s: Room.Seat) -> bool: return s != null and s.connected and s.alive() and not s.escaped)
-	var still := not living.is_empty() and living.all(func(s: Room.Seat) -> bool:
+	var living := room.seats.filter(func(s: Room.Seat) -> bool: return s != null and s.connected and s.alive() and not s.escaped and not s.below and not room.caller.holds(s))
+	var still := room.tick - _knelt > WONDER and not living.is_empty() and living.all(func(s: Room.Seat) -> bool:
 		return s.motor.pos.distance_to(body.global_position) < BESIDE and s.motor.vel.length() < 0.4 and not s.weapon.blocking() and room.tick - s.hurt_at > 30)
 	hush = clampf(hush + Config.DT / HUSH if still else hush - Config.DT * 0.4, 0.0, 1.0)
 	if hush >= 1.0:

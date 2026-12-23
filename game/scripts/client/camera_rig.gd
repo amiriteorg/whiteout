@@ -5,6 +5,7 @@ extends Node3D
 const FOV := 54.0
 
 var camera := Camera3D.new()
+var blade := false  # what is in the hand is swung, not aimed: the eye stays back, or the hero hides whoever they fight
 var steady := false  # reduced motion: no roll, no field-of-view kicks
 var shake := 1.0
 var _pivot := Vector3.ZERO
@@ -60,6 +61,9 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 		want = 7.0 + clampf((speed - 12.0) * 0.14, 0.0, 2.6)
 		fov += 9.0 * smoothstep(6.0, PlayerMotor.FLY_MAX, speed)
 		lift = 0.0 if aiming else 1.15  # look past the wing, not into it
+	elif aiming and blade:
+		want = 3.75
+		lift = 0.22
 	elif aiming:
 		want = 2.35
 		fov = 38.0 if input._buttons_now() & Config.B_AIM else 48.0
@@ -69,7 +73,7 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 	_lift = lerpf(_lift, lift, 1.0 - exp(-3.5 * delta))
 	var side := -Config.SHOULDER if input.left_shoulder else Config.SHOULDER
 	_side = lerpf(_side, side * (0.4 if m.flying else 1.0), 1.0 - exp(-10.0 * delta))
-	if steady and (m.flying or not aiming):
+	if steady and (m.flying or not aiming or blade):
 		fov = FOV
 	_fov = lerpf(_fov, fov, 1.0 - exp(-7.0 * delta))
 	var basis_ := Basis.from_euler(Vector3(input.pitch, input.yaw, 0))

@@ -14,6 +14,7 @@ var creatures: Creatures
 var state := QUIET
 var left := 0.0  # seconds on its knees
 var hush := 0.0
+var turn := -1  # the stone that is taking hold; the others wait for it
 var hand := 0.0
 var holder := -1
 var stones: Array[Dictionary] = []  # {pos, node, mark, halo, struck, bound, taken, glow, threads}
@@ -89,7 +90,7 @@ func body() -> Titan:
 func line() -> String:
 	match state:
 		UP:
-			return tr("Three stones have to hold it at once. It goes to whatever is loudest. Held by %d of 3") % held()
+			return tr("Three stones have to hold it, one after another. It goes to whatever is loudest. Held by %d of 3") % held()
 		KNEELING:
 			return tr("It kneels, for %d seconds. All stand still beside it, or one keeps a hand on its stone, or you break it") % ceili(left)
 	return ""
@@ -133,8 +134,9 @@ func heard(e: Array, me: int, called: Callable) -> String:
 				fx.puff(it.position + Vector3.UP * 2.0, 60, 4.0, 0.5, Color(0.92, 0.96, 1.0), 0.5, 0.4, 2.0)
 			return tr("The First has heard that")
 		"hold":
-			stones[int(e[2])].struck = true
-			stones[int(e[2])].taken = e[3]
+			turn = int(e[2])
+			stones[turn].struck = true
+			stones[turn].taken = e[3]
 		"bound":
 			_bind(int(e[2]))
 			sound.play("seal", top(int(e[2])), 8.0, 0.8)
@@ -190,7 +192,7 @@ func busy() -> Array:
 	var out := []
 	for i in stones.size():
 		if stones[i].struck and not stones[i].bound:
-			out.append([top(i), "Taking hold", stones[i].taken])
+			out.append([top(i), "Taking hold" if i == turn or turn < 0 or stones[turn].bound or not stones[turn].struck else "Waits its turn", stones[i].taken])
 	var it := body()
 	if state == KNEELING and it != null:
 		if holder >= 0:

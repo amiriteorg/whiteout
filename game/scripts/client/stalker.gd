@@ -316,6 +316,8 @@ func close(id: int, at: Array, at_once := false) -> void:
 	for i in Snare.STONES:
 		_ring.add_child(_stone(i))
 	_right.clear()
+	for i: Variant in at[5] if at.size() > 5 else []:
+		_right.append(int(i))  # touched before this screen came back
 	if not at_once:
 		sound.play("bloom", middle, 8.0, 0.7)
 		sound.play("breach", middle, 4.0, 0.8)
