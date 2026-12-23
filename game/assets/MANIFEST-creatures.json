@@ -774,6 +774,66 @@
    "triangles": 3444,
    "vertices": 10332
   },
+  "snowy_owl": {
+   "ankle": 0.0422,
+   "bones": 29,
+   "bytes": 725568,
+   "clips": {
+    "dive": {
+     "duration": 0.96,
+     "loop": true,
+     "speed": 17.0
+    },
+    "fly": {
+     "duration": 0.6160000000000001,
+     "loop": true,
+     "speed": 8.0
+    },
+    "land": {
+     "duration": 0.8400000000000001,
+     "loop": false
+    },
+    "look": {
+     "duration": 2.4000000000000004,
+     "loop": false
+    },
+    "perch": {
+     "duration": 4.800000000000001,
+     "loop": true
+    },
+    "ruffle": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "soar": {
+     "duration": 3.2,
+     "loop": true,
+     "speed": 10.0
+    },
+    "takeoff": {
+     "duration": 0.8400000000000001,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/snowy_owl.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 0.62,
+   "id": "snowy_owl",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "fold_l/r and wing_l/r_1 swap by scale when the wings open; the lower leg bends backwards at the hock",
+   "sha256": "c88a0a36c32b9d51c529f7b4ba8d69768618ebb81d1f26a98110d9d7fad66a79",
+   "speeds": {
+    "dive": 17.0,
+    "fly": 8.0,
+    "soar": 10.0
+   },
+   "triangles": 3265,
+   "vertices": 9795
+  },
   "spirit_wolf": {
    "ankle": {
     "front_foot_l": 0.096,

@@ -1,5 +1,6 @@
 """The moonfeather owl of docs/concept/turnaround-spirits.jpg: 2.2 m on its perch, 9 m across in the air. Its feathers lie as on the sheet, row by row (FOLDED, BACK, FRONT).
 Perched, the spread wings shrink into the body and the folded ones (bones fold_l/r) take their place."""
+from contextlib import contextmanager
 from chars.pose import two_bone
 from .quad import *
 from .bird import plate
@@ -16,32 +17,51 @@ MIR = np.diag([-1.0, 1, 1])
 A = [np.array(a, float) for a in ((.30, .10, .02), (1.28, .20, -.10), (2.42, .24, .16), (3.12, .22, .04), (3.70, .18, -.16))]     # shoulder, elbow, wrist, hand, end of the quills
 
 
+@contextmanager
+def dressed(**names):
+    """Another owl in this one's workshop: its colours, axis and place of the chest hold for a while."""
+    old = {k: globals()[k] for k in names}
+    globals().update(names)
+    try:
+        yield
+    finally:
+        globals().update(old)
+
+
 class Owl(Skel):
-    def __init__(self):
+    def __init__(self, joints=None, reach=1.0, seat=True, level=0.0, droop=0.0):
+        """joints: other places for some bones; reach: length of the wings; level, droop: degrees the body and the tail lie lower in the air."""
+        self.seat, self.level, self.droop = seat, level, droop
         J = {"root": (0, 0, 0), "body": (0, .92, -.12), "chest": C0, "neck": (0, 1.58, .12), "head": (0, 1.76, .16), "jaw": (0, 1.75, .44), "tail": (0, .76, -.44), "tail_l": (.05, .74, -.47), "tail_r": (-.05, .74, -.47),
              "seat": f2m(0, .56, .06)}
         b = [("root", None), ("body", "root"), ("chest", "body"), ("neck", "chest"), ("head", "neck"), ("jaw", "head"), ("tail", "body"), ("tail_l", "tail"), ("tail_r", "tail"), ("seat", "chest")]
         for s, q in ((1, "l"), (-1, "r")):
             for n, p, j in (("upper_leg", "body", (.187, .84, -.10)), ("lower_leg", "upper_leg", (.172, .50, -.125)), ("foot", "lower_leg", (.200, .15, -.02))):
                 b.append((n + "_" + q, p if p == "body" else p + "_" + q))
-                J[n + "_" + q] = np.array(j) * [s, 1, 1]
+                J[n + "_" + q] = np.array((joints or {}).get(n, j)) * [s, 1, 1]
             p = "chest"
             for i in range(4):
                 n = "wing_%s_%d" % (q, i + 1)
                 b.append((n, p))
-                J[n] = f2m(*(A[i] * [s, 1, 1]))
+                J[n] = f2m(*(A[i] * [s, 1, 1] * reach))
                 p = n
             for i, (x, z) in enumerate(((1.0, -.32), (2.1, -.20))):
                 n = "wing_%s_trail_%d" % (q, i + 1)
                 b.append((n, "wing_%s_%d" % (q, i + 1)))
-                J[n] = f2m(s * x, .16, z)
+                J[n] = f2m(s * x * reach, .16 * reach, z * reach)
             b.append(("fold_" + q, "chest"))
             J["fold_" + q] = f2m(s * .36, .10, .14)
+        J.update({n: j for n, j in (joints or {}).items() if n in J})
+        if not seat:
+            b.remove(("seat", "chest"))
+            del J["seat"]
         super().__init__(b, J)
 
     def solve(self, g, t, loop):
         """g(name) -> curve."""
         F = len(t)
+        given, off = g, {"body.pitch": -self.level, "head.pitch": self.level, "tail.pitch": -self.droop}
+        g = lambda n: given(n) + off[n] * np.clip(given("air"), 0, 1) if off.get(n) else given(n)
         r = {b: xf.ypr(g(b + ".yaw"), g(b + ".pitch"), g(b + ".roll")) for b in ("body", "chest", "neck", "head", "jaw", "tail")}
         r["root"] = np.broadcast_to(E3, (F, 3, 3))
         con = lambda m: M @ m @ M.T
@@ -80,8 +100,9 @@ class Owl(Skel):
             r["upper_leg_" + q] = xf.blend(xf.T(G) @ U, k1, w)
             r["lower_leg_" + q] = xf.blend(xf.T(U) @ L, k2, w)
             r["foot_" + q] = xf.blend(xf.T(L) @ Ff, k3, w)
-        r["seat"] = np.broadcast_to(E3, (F, 3, 3))
-        ride(self, c, "chest", "body", self.J["seat"], (0, .3, .55), 0.0, g("seat"), 1)
+        if self.seat:
+            r["seat"] = np.broadcast_to(E3, (F, 3, 3))
+            ride(self, c, "chest", "body", self.J["seat"], (0, .3, .55), 0.0, g("seat"), 1)
         c["reach"] = self.reach
         return c
 
@@ -152,8 +173,9 @@ def plume(S, V, up, tone, w, quill=.04, skirt=None, under=False, em=0.0, light=.
             _face(S, i, V, [(f, mix(m[k], TONES["D"][2], .45))], -o, e[k] * .8)
 
 
-def plumage(S, net, rows, H, w, inner=None):
-    """Lays feathers over the skin. Every corner is looked up on it, and every layer lies a little further out, so that no feather cuts another."""
+def plumage(S, net, rows, H, w, inner=None, quill=.04, step=.0052, tuck=0.0):
+    """Lays feathers over the skin. Every corner is looked up on it, and every layer lies a little further out, so that no feather cuts another.
+    step: how much further, in shares of the height; tuck: how much of that the roots and the thick edges reach back down to the skin."""
     def on(q, up):
         """The place on the skin over q, seen from the bird's axis."""
         A = AXIS * H
@@ -178,7 +200,7 @@ def plumage(S, net, rows, H, w, inner=None):
         skin_ = inner if inner is not None and l < 3 else net
         free = False
         R, T = place(v, r), place(v, t)
-        k = .0052 * l + .004
+        k = step * l + .004
         d = xf.unit(T - R)
         two = abs(r[0]) + abs(t[0]) > 1e-6 if v != "s" else True
         n = on(R + (T - R) * .45, 0)[1]
@@ -187,13 +209,14 @@ def plumage(S, net, rows, H, w, inner=None):
             g = Q([1.0, 0, 0])
         free = np.linalg.norm(on(T, 0)[0] - T) > .012 * H
         at = lambda t_, x, up: on(R + (T - R) * t_ + g * x * wd * H, k + up)[0]
-        V = [at(0, -.30, -.004), at(0, 0, .002), at(0, .30, -.004), at(.42, -.5, 0), at(.42, 0, .009), at(.42, .5, 0), at(.78, -.31, .003), at(.78, 0, .010), at(.78, .31, .003), at(1, 0, .008)]
-        sk = [at(.42, -.44, -.014), at(.78, -.24, -.012), at(.97, 0, -.008), at(.78, .24, -.012), at(.42, .44, -.014)]
+        t0 = tuck * k
+        V = [at(0, -.30, -.004 - t0), at(0, 0, .002 - t0), at(0, .30, -.004 - t0), at(.42, -.5, 0), at(.42, 0, .009), at(.42, .5, 0), at(.78, -.31, .003), at(.78, 0, .010), at(.78, .31, .003), at(1, 0, .008)]
+        sk = [at(.42, -.44, -.014 - t0), at(.78, -.24, -.012 - t0), at(.97, 0, -.008 - t0), at(.78, .24, -.012 - t0), at(.42, .44, -.014 - t0)]
         em = (0, .30, .55) if c == "M" else 0.0
         for s in (1, -1) if two else (1,):
             M_ = Q([s, 1.0, 1.0])
             i = S.mark()
-            plume(S, Q(V) * M_, n * M_, TONES[c], {} if callable(w) else w if s > 0 else flip(w), skirt=Q(sk) * M_, em=em)
+            plume(S, Q(V) * M_, n * M_, TONES[c], {} if callable(w) else w if s > 0 else flip(w), skirt=Q(sk) * M_, em=em, quill=quill)
             if callable(w):                                                              # a feather bends from the head over the neck to the back
                 S.w[i:] = [w(Q(v)) for v in S.v[i:]]
 
@@ -332,31 +355,31 @@ def talons(S, H, s, w):
     S.add(P, None, c * H)
 
 
-def tail(S, J, H):
+def tail(S, J, H, a=(0, .345, -.270), b=(0, .034, -.592), wide=.115, fan=10, quill=.04):
     """Five long feathers; folded they close to a wedge."""
-    a = Q([0, .345, -.270]) * H
-    b = Q([0, .034, -.592]) * H
+    a, b = Q(a) * H, Q(b) * H
     d = xf.unit(b - a)
     n = xf.unit(Q([0, .5, -.85]) - d * (Q([0, .5, -.85]) @ d))
     L = np.linalg.norm(b - a)
     for i in range(5):
         u = (i - 2) / 2
-        r = math.radians(10 * u)
+        r = math.radians(fan * u)
         e = d * math.cos(r) + Q([1.0, 0, 0]) * math.sin(r)
         g = np.cross(e, n)
         l = L * (1 - .07 * abs(u))
         q = a + Q([u * .035 * H, 0, 0]) - n * (.004 + .011 * abs(i - 2)) * H
-        wd = .115 * H
+        wd = wide * H
         V = []
         for t, k in ((0, .30), (.55, .5), (.84, .36)):
             c = q + e * l * t
             V += [c - g * wd * k, c + n * .006 * H, c + g * wd * k]
         w = {"tail": 1.0} if i == 2 else {"tail": 1 - .8 * abs(u), ("tail_l" if u > 0 else "tail_r"): .8 * abs(u)}
-        plume(S, V + [q + e * l], n, TONES["L"], w, under=True)
+        plume(S, V + [q + e * l], n, TONES["L"], w, under=True, quill=quill)
 
 
-def spread():
-    """The left wing in the flight frame: three rows of leaves over the flight feathers, blue at the root, pale at the tip, a patch of turquoise light at the wrist."""
+def spread(many=(9, 8, (9, 8, 7), 7), glow=((0, 6), (0, 5), (1, 5)), quills=True):
+    """many: primaries, secondaries, coverts row by row, lining. glow: which coverts shine.
+    The left wing in the flight frame: three rows of leaves over the flight feathers, blue at the root, pale at the tip, a patch of turquoise light at the wrist."""
     S = Sculpt()
 
     def along(t):
@@ -385,6 +408,7 @@ def spread():
     S.pole([along(t) if t >= 0 else A[0] - [.20, .02, 0] for t in ts], [(.14, .095), (.13, .085), (.105, .072), (.09, .060), (.08, .050), (.055, .036), (.025, .016)], [TONES["W"][1]] * 3 + [TONES["W"][2]] * 4, 6, [wt(t) for t in ts], up=(0, 1, 0))
 
     def feather(t, l, wd, ang, y, tone, back, drop=.05, under=True, em=0.0, quill=.045):
+        quill = quill if quills else 0
         b = along(t) + [0, y, -back]
         a = math.radians(ang)
         d, g = Q([math.sin(a), 0, -math.cos(a)]), Q([-math.cos(a), 0, -math.sin(a)])
@@ -401,23 +425,24 @@ def spread():
         T.w = W + [W[min(3 * k, 9)] for k in (1, 1, 1, 1, 2, 2, 3)][:n - 10]
         S.merge(T)
     mixt = lambda a, b, k: [mix(x, y, k) for x, y in zip(TONES[a], TONES[b])]
-    for i in range(9):                                                                 # primaries: a hand of separate fingers
-        u = i / 8
+    for i in range(many[0]):                                                           # primaries: a hand of separate fingers
+        u = i / (many[0] - 1)
         feather(2.0 + 1.92 * u ** .9, 1.44 - .10 * abs(u - .45) - .22 * u ** 4, .36 - .035 * u, 8 + 66 * u ** 1.15, .012 * (i % 2) - .010, mixt("L", "D", .12 * (i % 2)), .02)
-    for i in range(8):                                                                 # secondaries
-        u = i / 7
+    for i in range(many[1]):                                                           # secondaries
+        u = i / (many[1] - 1)
         feather(.08 + 1.80 * u, 1.14 + .12 * math.sin(u * 2.6), .43, -4 + 11 * u, .012 * (i % 2) - .012, mixt("L", "D", .12 * (i % 2)), .03, .08)
-    for row, (m, l, wd, y, bk, t1) in enumerate(((9, .76, .46, .045, .02, 2.95), (8, .50, .45, .080, .0, 2.75), (7, .30, .42, .105, -.05, 2.6))):
+    for row, (l, wd, y, bk, t1) in enumerate(((.76, .46, .045, .02, 2.95), (.50, .45, .080, .0, 2.75), (.30, .42, .105, -.05, 2.6))):
+        m = many[2][row]
         for i in range(m):
             u = (i + .5 * (row % 2)) / (m - .5)
             t = -.02 + t1 * u
             ang = -5 + 12 * u + (26 * max(0, t - 2.0))
-            glow = (row, i) in ((0, 6), (0, 5), (1, 5))
-            feather(t, l, wd, ang, y + .010 * (i % 2), TONES["M"] if glow else mixt("B", "L", .5) if row == 1 else TONES["L" if row == 0 else "W"], bk, .10, False, (.1, .35, .55) if glow else 0.0, .045 if row < 1 else 0)
-    for i in range(7):                                                                 # the lining underneath
-        t = .10 + 2.6 * i / 6
+            lit = (row, i) in glow
+            feather(t, l, wd, ang, y + .010 * (i % 2), TONES["M"] if lit else mixt("B", "L", .5) if row == 1 else TONES["L" if row == 0 else "W"], bk, .10, False, (.1, .35, .55) if lit else 0.0, .045 if row < 1 else 0)
+    for i in range(many[3]):                                                           # the lining underneath
+        t = .10 + 2.6 * i / (many[3] - 1)
         b = along(t) + [0, -.05, .02]
-        a = math.radians(-4 + 10 * i / 7 + 24 * max(0, t - 2))
+        a = math.radians(-4 + 10 * i / many[3] + 24 * max(0, t - 2))
         leaf(S, b, (math.sin(a), -.03, -math.cos(a)), .66, .47, (0, -1, 0), mix(TONES["C"][2], TONES["W"][1], .5 * (i % 2)), wmix(wt(t), flex(t, 1.0), .25), .08, back=False)
     return S
 
