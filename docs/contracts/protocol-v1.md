@@ -48,6 +48,8 @@ or the host's deadline, whichever comes first.
 On a case stage change the party may also receive `chapter` with `id` (the
 new stage), `title` and `text`. Only the chapter reached is sent. A private
 recording does not trigger a public chapter until the evidence is shared.
+The optional event `["windows"]` starts a seven-second local light and sound
+effect near the lodge. It carries no evidence and is never replayed on join.
 There is no replay on reconnect.
 
 Movement replay in `s.me` uses zero-based indices. Bit 5 of the flags at index 7 means

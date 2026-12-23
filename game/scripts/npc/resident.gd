@@ -17,6 +17,7 @@ var act := Act.WORK
 var timer := 0.0
 var goal := Vector3.ZERO
 var nerves := 0.0
+var _watch := 0.0
 var talk_with := -1
 var speed := 0.0
 var _rng: RandomNumberGenerator
@@ -48,10 +49,22 @@ func hear(stage: String, places: Dictionary, face := "") -> void:
 		timer = 5.0
 
 
+func watch_windows(board: Vector3) -> void:
+	goal = board
+	act = Act.STARE
+	speed = 0.0
+	_watch = 7.2
+	timer = _watch
+
+
 func think(s: Senses) -> void:
 	timer -= Senses.STEP
 	nerves = maxf(nerves - Senses.STEP * 0.004, 0.0)
 	speed = 0.0
+	if _watch > 0.0:
+		_watch -= Senses.STEP
+		_turn(goal - pos, 4.0)
+		return
 	var near := s.nearest_player(pos)
 	for n in s.noise:
 		if n.distance_to(pos) < 45.0 and act != Act.FLINCH:

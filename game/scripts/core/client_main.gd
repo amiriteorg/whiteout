@@ -636,6 +636,8 @@ func _on_snapshot(m: Dictionary) -> void:
 
 func _on_event(e: Array) -> void:
 	match e[0]:
+		"windows":
+			opening.windows(self)
 		"forced":
 			sound.play("thunk", _spot(e[1]), 3.0, 0.8)
 		"join":
@@ -1288,6 +1290,7 @@ func _process(delta: float) -> void:
 		if not opening.visible:
 			_update_hud()
 			opening.tell_chapter(self)
+			opening.step_windows(delta, self)
 		if input.bot != null:
 			input.bot.at = player.motor.pos
 			input.bot.flying = player.motor.flying
