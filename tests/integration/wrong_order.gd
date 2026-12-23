@@ -18,6 +18,8 @@ func _evening() -> String:
 		if room._last_page.outcome != "solved":
 			_fail("wrong outcome")
 		await _replay()
+		if apps[1].map.found.has("pass") or apps[1].map._known(room.world.landmarks["pass"]):
+			_fail("exploration carried into the next game")
 	return "wrong order, both cases solved"
 
 
@@ -87,6 +89,13 @@ func _treasure() -> void:
 	var history := a.screens.history.duplicate(true)
 	if notes.size() < 3 or notes[id].shared or goal.is_empty():
 		_fail("missing mixed journal or personal goal")
+	# Discover somewhere far away, then disconnect elsewhere. The marker alone
+	# cannot tell us whether exploration survived the socket break.
+	var pass_at: Vector3 = a.world.landmarks["pass"]
+	a.map.see(pass_at, false)
+	a.map.arrive(pass_at)
+	if not a.map.found.has("pass") or not a.map._known(pass_at):
+		_fail("missing explored pass before disconnect")
 	a.hud._toasts.clear()
 	await _resume_socket(a)
 	await _until(func() -> bool: return a.hud.goal != "" and a.screens.facts == notes, "restored notes and goal")
@@ -95,6 +104,8 @@ func _treasure() -> void:
 	for other in apps:
 		if other != a and other.screens.facts.has(id):
 			_fail("reserved clue leaked on a socket drop")
+	if not a.map.found.has("pass") or not a.map._known(pass_at):
+		_fail("reconnect erased discovered landmarks or map fog")
 	if a.screens.current == "read" or a.hud._toasts.any(func(t: Array) -> bool: return t[0].contains("showed you")):
 		_fail("restored facts played as new discoveries " + str(a.hud._toasts) + " screen=" + a.screens.current)
 		return

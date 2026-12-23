@@ -513,6 +513,7 @@ func _say(to: int, text: String) -> void:
 
 
 func _on_welcome(m: Dictionary) -> void:
+	var keep_map: bool = m.get("resumed", false) and me == int(m.id) and world.wilds != null and world.wilds.seed_ == int(m.wilds)
 	opening.cancel()
 	opening.chapters.clear()
 	me = int(m.id)
@@ -574,7 +575,8 @@ func _on_welcome(m: Dictionary) -> void:
 	_ways.clear()
 	for w: Array in m.get("ways", []):
 		_ways[int(w[0])] = Vector3(w[1], w[2], w[3])
-	map.forget()
+	if not keep_map:
+		map.forget()
 	# Somebody else began again: whoever is still on the last page may finish it.
 	if screens.current != "ending" or not _company.open:
 		screens.close()

@@ -319,12 +319,12 @@ func act(seat: Seat, req: int, target: String, action: String, arg: String) -> v
 	send.emit(seat, Protocol.encode("res", {"req": req, "ok": code == "", "code": code}))
 
 
-func welcome(seat: Seat) -> String:
+func welcome(seat: Seat, resumed := false) -> String:
 	var fauna := []
 	for a in animals:
 		fauna.append([a.id, a.kind])
 	return Protocol.encode("welcome", {
-		"story": case.data.id, "wilds": tonight,
+		"story": case.data.id, "wilds": tonight, "resumed": resumed,
 		"wind": spells.wind_events(), "skipping": skipping.state(),
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
 		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "first": first.welcome(), "bleeding": wounds.open.keys(), "relics": seat.relics,
