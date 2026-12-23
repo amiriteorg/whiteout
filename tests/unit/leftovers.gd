@@ -208,6 +208,13 @@ func _arrow() -> void:
 	creatures.update(1.0 / 60.0, 4.0, Vector3.ZERO)
 	await process_frame
 	check(not is_instance_valid(arrow), "when the body breaks up the arrow is gone")
+	var mine := 0
+	for i in Battle.STUCK + 4:
+		var next := Node3D.new()
+		battle.add_child(next)
+		battle._bolts[10] = {"node": next, "trail": battle.fx.lend(Color.WHITE), "vel": Vector3(0, 0, 30), "shaft": "arrow", "power": 1.0, "mine": true}
+		mine += int(battle.ended(["bolt_end", 10, 1, 0.0, 0.0, 0.0, -1]))
+	check(mine == Battle.STUCK + 4 and battle._stuck.size() == Battle.STUCK, "and those shot after it find their place (%d of %d, %d stay)" % [mine, Battle.STUCK + 4, battle._stuck.size()])
 
 
 func _mount() -> void:

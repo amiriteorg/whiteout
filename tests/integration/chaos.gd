@@ -36,6 +36,7 @@ var effects := 0
 var walked := 0
 var stages := 0
 var url := ""
+var _steps_up := false  # somebody thrown out of reach while they were asking steps up once more; refused within reach is a fault
 
 
 func _initialize() -> void:
@@ -149,18 +150,18 @@ func _watch() -> void:
 				_fail("seat %d cannot move for 20 seconds" % s.id)
 
 
-## `again`: somebody thrown out of reach while they were asking steps up once more. Refused within reach is a fault.
-func _act(a: App, target: String, verb: String, arg := "", again := false) -> void:
+func _act(a: App, target: String, verb: String, arg := "") -> void:
 	a._act(target, verb, arg)
 	var req := a._req
 	await _until(func() -> bool: return a.replies.has(req), "answer to " + verb)
 	if a.replies.get(req, "missing") != "":
 		var s := room.seats[a.me]
 		for r in room.residents:
-			if again and r.key == target and a.replies.get(req) == "range" and not WorldBuilder.can_reach(room.get_world_3d().direct_space_state, s.motor.pos, r.pos, Room.INTERACT_RANGE, true):
+			if _steps_up and r.key == target and a.replies.get(req) == "range" and not WorldBuilder.can_reach(room.get_world_3d().direct_space_state, s.motor.pos, r.pos, Room.INTERACT_RANGE, true):
 				var close := room.hostiles.filter(func(h: Hostile) -> bool: return h.global_position.distance_to(s.motor.pos) < 12.0).map(func(h: Hostile) -> Array: return [h.kind, h.state])
 				print("moved seat=%d tick=%d from %s, now at %s going %s, near %s" % [s.id, room.tick, target, s.motor.pos, s.motor.vel, close])
 				_near(a, r.pos)
+				_steps_up = false
 				await _act(a, target, verb, arg)
 				return
 		var there := room.residents.filter(func(r: Resident) -> bool: return r.key == target).map(func(r: Resident) -> Array: return [r.pos, r.act, r.goal])
@@ -401,7 +402,9 @@ func _visit(a: App, key: String, verb: String, arg := "") -> void:
 	for r in room.residents:
 		if r.key == key and not WorldBuilder.can_reach(room.get_world_3d().direct_space_state, room.seats[a.me].motor.pos, r.pos, Room.INTERACT_RANGE, true):
 			_near(a, r.pos)
-	await _act(a, key, verb, arg, true)
+	_steps_up = true
+	await _act(a, key, verb, arg)
+	_steps_up = false
 	_close(a)
 
 

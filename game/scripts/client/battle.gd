@@ -311,7 +311,7 @@ func ended(e: Array) -> bool:
 	node.add_to_group(&"stuck")
 	_stuck.append(node)
 	if _stuck.size() > STUCK:
-		var old: Node3D = _stuck.pop_front()
+		var old: Variant = _stuck.pop_front()  # gone already, if what it stuck in has broken up
 		if is_instance_valid(old):
 			old.queue_free()
 	return b.mine
