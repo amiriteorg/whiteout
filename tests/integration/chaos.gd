@@ -542,7 +542,10 @@ func _fieldwork() -> void:
 	_place(a, room._ground(seal + Vector3.BACK * 4 + Vector3.UP * 5))
 	a.driver.turn = 0.0
 	a.driver.tilt = 0.0
-	await _until(func() -> bool: return room._can_thread(s, "eyrie"), "face seal")
+	a.input.yaw = 0.0
+	a.input.pitch = 0.0
+	# The host turns whoever it places; what counts is where the client says it looks after that.
+	await _until(func() -> bool: return absf(s.yaw) < 0.01 and a.player.motor.pos.distance_to(s.motor.pos) < 1.0 and room._can_thread(s, "eyrie"), "face seal")
 	await _act(a, "eyrie", "thread", "on")
 	await _until(func() -> bool: return s.thread == "eyrie", "thread attached")
 	await _act(a, "eyrie", "thread", "off")
