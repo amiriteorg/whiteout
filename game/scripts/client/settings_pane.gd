@@ -169,9 +169,8 @@ func show_page(which: String) -> void:
 			_slider(list, "Music", &"note", "music", 0.0, 1.0)
 			_slider(list, "Sounds", &"voice", "sounds", 0.0, 1.0)
 			_slider(list, "Wind and forest", &"tree", "ambience", 0.0, 1.0)
-			_slider(list, "Voices of others", &"person", "voices", 0.0, 1.5)
-			_switch(list, "Voice chat", &"mic", "voice")
-			_say(list, "Those near you hear you, and the nearer the louder. The microphone is asked for the first time you turn this on. Nothing is recorded.")
+			if not others.is_empty():
+				_say(list, "Switch somebody off to hide what they write and point at.")
 			_people(list)
 		"Accessibility":
 			_slider(list, "Subtitle size", &"letters", "subtitles", 0.8, 1.5)
