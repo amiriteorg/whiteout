@@ -551,8 +551,12 @@ func drive(delta: float, m: Dictionary) -> void:
 		_sit()
 
 	# A small spring on height gives landings and jumps weight without touching the clips.
-	_squash_speed += (-_squash * 260.0 - _squash_speed * 20.0) * delta
-	_squash += _squash_speed * delta
+	# A long frame can otherwise turn the spring inside out and invert the skeleton.
+	var steps := maxi(1, ceili(delta * 60.0))
+	var dt := delta / steps
+	for i in steps:
+		_squash_speed += (-_squash * 260.0 - _squash_speed * 20.0) * dt
+		_squash += _squash_speed * dt
 	_pivot.scale = Vector3(1.0 - _squash * 0.5, 1.0 + _squash, 1.0 - _squash * 0.5)
 
 	if wings != null:
