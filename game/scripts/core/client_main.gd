@@ -1123,7 +1123,10 @@ func _on_event(e: Array) -> void:
 				fx.puff(a.node.position + Vector3.UP, 14, 2.5, 0.3)
 				sound.play("owl" if a.kind == "owl" else "elk", a.node.position, 3.0)
 				if int(e[1]) == me:
-					hud.toast(("Space to take off, C to get off" if a.kind == "owl" else "C to get off") if not input.touch_mode else ("Jump to take off" if a.kind == "owl" else "Slide button to get off"))
+					if input.pad_mode:
+						hud.toast(tr("%s to take off, %s to get off") % [PadNames.word("A"), PadNames.word("B")] if a.kind == "owl" else tr("%s to get off") % PadNames.word("B"))
+					else:
+						hud.toast(("Space to take off, C to get off" if a.kind == "owl" else "C to get off") if not input.touch_mode else ("Jump to take off" if a.kind == "owl" else "Slide button to get off"))
 		"unride":
 			creatures.release(int(e[1]))
 		"echo":
@@ -1471,6 +1474,10 @@ func _show_fx(a: Avatar, bits: int, at: Vector3, mine: bool) -> void:
 
 
 func _buzz(ms: int) -> void:
+	if Prefs.on("buzz") and input.pad_mode:
+		for pad in Input.get_connected_joypads():
+			Input.start_joy_vibration(pad, 0.35, clampf(ms / 120.0, 0.2, 0.8), ms / 1000.0 + 0.06)
+		return
 	if Prefs.on("buzz") and OS.has_feature("mobile"):
 		Input.vibrate_handheld(ms)
 
@@ -1536,9 +1543,12 @@ func _process(delta: float) -> void:
 	rig.shake = Prefs.num("shake")
 	sound.music_volume = Prefs.num("music")
 	sound.ambience_volume = Prefs.num("ambience")
-	touch.visible = _started and input.touch_mode and not opening.visible and input.enabled and not player.downed and not screens.is_open() and not chatter.writing
+	touch.visible = _started and input.touch_mode and not input.pad_mode and not opening.visible and input.enabled and not player.downed and not screens.is_open() and not chatter.writing
 	hud.set_process_input(not chatter.writing and (input.enabled or hud.connection != ""))
-	hud.touch = input.touch_mode
+	hud.touch = input.touch_mode and not input.pad_mode
+	hud.pad = input.pad_mode
+	hud.on_glass = input.touch_mode
+	input.at_hand = hud.prompt != ""
 	map.touch = input.touch_mode
 	chatter.touch = input.touch_mode
 	opening.touch = input.touch_mode
@@ -2035,7 +2045,7 @@ func _update_hud() -> void:
 	hud.watching = _name_of(_watching) if _watching >= 0 else ""
 	if player.downed:
 		hud.watchable = _to_watch().size()
-	if player.downed and not input.touch_mode and input.firing() and not _clicked:
+	if player.downed and (input.pad_mode or not input.touch_mode) and input.firing() and not _clicked:
 		_watch_next()
 	_clicked = input.firing()
 	_seen_in -= get_process_delta_time()
@@ -2067,6 +2077,10 @@ func _update_hud() -> void:
 	touch.aloft = not m.grounded
 	touch.flying = m.flying
 	touch.arm = hud.weapon.kind()
+	input.aloft = touch.aloft
+	input.flying = m.flying
+	input.mounted = m.mount != 0
+	input.draws = touch.arm.how == "draw"
 	touch.can_slide = m.sliding or (m.grounded and Vector2(m.vel.x, m.vel.z).length() > PlayerMotor.SLIDE_MIN_SPEED)
 	hud.threats.clear()
 	for h: Dictionary in creatures.hostiles.values():
@@ -2323,7 +2337,7 @@ func _resume() -> void:
 		return
 	input.enabled = true
 	input.capture_mouse(true)
-	touch.visible = input.touch_mode
+	touch.visible = input.touch_mode and not input.pad_mode
 
 
 func _farthest_friend() -> int:

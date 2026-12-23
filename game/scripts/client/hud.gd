@@ -47,6 +47,8 @@ var air: Array[Vector3] = []  # where the wind goes up
 var connection := ""
 var mates: Array[Dictionary] = []  # {"id", "name", "at", "hp" 0..1, "down", "face", "talking"}
 var touch := false
+var pad := false  # a controller is in use
+var on_glass := false  # a phone or a tablet, whatever it is played with: its words are larger
 var inset := Vector4.ZERO:
 	get: return inset / scale.x
 var on_target := false
@@ -159,31 +161,38 @@ func tip() -> String:
 	if not tips_on() or downed_for >= 0.0 or connection != "" or _caption_left > 0.0 or not signs.is_empty():
 		return ""
 	if _help_near and not _guide.has_section_key("tips", "help"):
-		return "Tap Help, then stay close" if touch else "Press E to help, then stay close"
+		return pressing("Press %s to help, then stay close", "X") if pad else "Tap Help, then stay close" if touch else "Press E to help, then stay close"
 	var blade: bool = weapon.kind().how == "melee"
 	if blade and weapon.blocking() and not _guide.has_section_key("tips", "counter"):
-		return "Tap fire to strike out of the guard" if touch else "Click to strike out of the guard"
+		return pressing("Press %s to strike out of the guard", "RT") if pad else "Tap fire to strike out of the guard" if touch else "Click to strike out of the guard"
 	if in_danger or aiming:
 		return ""
 	if prompt != "" and not _guide.has_section_key("tips", "interact"):
-		return "Tap the hand to interact" if touch else "Press E to interact"
+		return pressing("Press %s to interact", "X") if pad else "Tap the hand to interact" if touch else "Press E to interact"
 	if unshared > 0 and not mates.is_empty() and not _guide.has_section_key("tips", "share"):
-		return "Open the book to share a clue" if touch else "Press Tab to share a clue"
+		return "Open the book to share a clue" if touch or pad else "Press Tab to share a clue"
 	if not _guide.has_section_key("tips", "move"):
-		return "Drag the stick to move" if touch else "Move with W A S D"
+		return "Move with the left stick" if pad else "Drag the stick to move" if touch else "Move with W A S D"
 	if not _guide.has_section_key("tips", "look"):
+		if pad:
+			return "Look with the right stick"
 		if not touch:
 			return "Move the mouse to look around"
 		return "Swipe on the left to look" if Prefs.on("left_handed") else "Swipe on the right to look"
 	if blade and flying and not _riding and height > 6.0 and _guide.has_section_key("tips", "fly") and not _guide.has_section_key("tips", "dive"):
-		return "Tap fire to dive at the ground" if touch else "Click to dive at the ground"
+		return pressing("Press %s to dive at the ground", "RT") if pad else "Tap fire to dive at the ground" if touch else "Click to dive at the ground"
 	if _riding or flying or prompt != "":
 		return ""
 	if not _guide.has_section_key("tips", "jump"):
-		return "Tap the double arrow to jump" if touch else "Press Space to jump"
+		return pressing("Press %s to jump", "A") if pad else "Tap the double arrow to jump" if touch else "Press Space to jump"
 	if not _guide.has_section_key("tips", "fly"):
-		return "Hold jump to fly" if touch else "Press F to fly"
+		return pressing("Hold %s in the air to fly", "A") if pad else "Hold jump to fly" if touch else "Press F to fly"
 	return ""
+
+
+## A line that names a button of the controller in their hands.
+func pressing(words: String, button: String) -> String:
+	return tr(words) % PadNames.word(button)
 
 
 func _ready() -> void:
@@ -324,7 +333,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	Look.fit(self, Look.touch_scale(get_viewport_rect().size) if touch else Prefs.num("hud_scale"))
+	Look.fit(self, Look.touch_scale(get_viewport_rect().size) if on_glass else Prefs.num("hud_scale"))
 	modulate.a = Prefs.num("hud_opacity")
 	_hit = maxf(_hit - delta, 0.0)
 	_hurt = maxf(_hurt - delta * 0.9, 0.0)
@@ -582,7 +591,10 @@ func _vitals() -> void:
 		for i in 2:
 			spell(self, Vector2(x + 25 + i * 58, y - 6), 25, who, i == 1, cast, cast_of, breath, maxf(arms, 0.0 if wind < 1.0 else 0.6))
 			if arms > 0.0:
-				_key(Vector2(x + 25 + i * 58, y + 20), str(i + 1), arms)
+				if pad:
+					PadNames.key(self, Vector2(x + 25 + i * 58, y + 20), "RB" if i == 1 else "LB", arms)
+				else:
+					_key(Vector2(x + 25 + i * 58, y + 20), str(i + 1), arms)
 		x += slots
 	x += 16
 	if arms > 0.0:
@@ -656,7 +668,10 @@ func _prompt() -> void:
 	Icons.draw(self, &"hand", Vector2(x, c.y), 12, Look.IVORY)
 	x += 22
 	if not touch:
-		_key(Vector2(x + 13, c.y), "E", 1.0)
+		if pad:
+			PadNames.key(self, Vector2(x + 13, c.y), "X", 1.0)
+		else:
+			_key(Vector2(x + 13, c.y), "E", 1.0)
 		x += 32
 	_text(Vector2(x, c.y + 7), words, Look.serif_italic, 24, Look.IVORY, 0.0, false)
 

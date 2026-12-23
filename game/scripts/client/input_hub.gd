@@ -10,12 +10,14 @@ const KEYS := {
 	KEY_1: Config.B_SPELL_A, KEY_2: Config.B_SPELL_B, KEY_L: Config.B_LANTERN, KEY_B: Config.B_ANGEL,
 }
 const UI_KEYS := {KEY_E: &"interact", KEY_V: &"sight", KEY_TAB: &"notebook", KEY_ESCAPE: &"menu", KEY_J: &"notebook", KEY_M: &"map", KEY_ENTER: &"chat"}
+## The same few jobs as on glass. A goes up (held in the air: the wings), B gets out of the way, the two at the top are the spells.
 const PAD := {
-	JOY_BUTTON_A: Config.B_JUMP, JOY_BUTTON_B: Config.B_SLIDE, JOY_BUTTON_LEFT_SHOULDER: Config.B_DASH, JOY_BUTTON_Y: Config.B_SWAP,
-	JOY_BUTTON_LEFT_STICK: Config.B_SPRINT, JOY_BUTTON_RIGHT_SHOULDER: Config.B_WINGS,
-	JOY_BUTTON_DPAD_LEFT: Config.B_SPELL_A, JOY_BUTTON_DPAD_RIGHT: Config.B_SPELL_B, JOY_BUTTON_DPAD_DOWN: Config.B_LANTERN,
+	JOY_BUTTON_A: Config.B_JUMP, JOY_BUTTON_B: Config.B_DASH, JOY_BUTTON_Y: Config.B_SWAP, JOY_BUTTON_LEFT_STICK: Config.B_SLIDE,
+	JOY_BUTTON_LEFT_SHOULDER: Config.B_SPELL_A, JOY_BUTTON_RIGHT_SHOULDER: Config.B_SPELL_B,
 }
-const PAD_UI := {JOY_BUTTON_X: &"interact", JOY_BUTTON_DPAD_UP: &"sight", JOY_BUTTON_BACK: &"pages", JOY_BUTTON_RIGHT_STICK: &"ping_look", JOY_BUTTON_START: &"menu"}
+const PAD_UI := {JOY_BUTTON_DPAD_UP: &"sight", JOY_BUTTON_DPAD_LEFT: &"ping_danger", JOY_BUTTON_DPAD_RIGHT: &"ping_gather", JOY_BUTTON_RIGHT_STICK: &"ping_look",
+	JOY_BUTTON_BACK: &"pages", JOY_BUTTON_START: &"menu"}
+const LIE_DOWN := 0.5  # seconds of holding what lights the lantern
 const DEAD_ZONE := 0.18
 const POINT_HOLD := 0.28
 
@@ -34,6 +36,12 @@ var touch_mode := false:
 			var window := get_window().size
 			var tablet := float(maxi(window.x, window.y)) / maxf(mini(window.x, window.y), 1.0) < 1.6
 			get_window().content_scale_factor = 1.2 if v and not tablet else 1.0
+var pad_mode := false  # a controller was used last: the glass shows no buttons, and words name those of the controller
+var at_hand := false  # there is something to do here; otherwise the same button reloads
+var aloft := false
+var flying := false
+var mounted := false
+var draws := false  # a bow or a staff is in hand: drawing it aims it
 var left_shoulder := false
 var invert_y := false
 var mouse_speed := 0.0024
@@ -48,12 +56,15 @@ var point_at := Vector2.ZERO  # where the mouse has gone since
 var _held := 0
 var _latched := 0  # presses shorter than a tick still count
 var _mouse_fire := 0
+var _jump := {}  # {held, flew, done} while a controller's jump is down
+var _lamp := -1.0  # seconds its lantern button has been down, or -1
 
 
 func _ready() -> void:
 	Input.joy_connection_changed.connect(func(_pad: int, here: bool) -> void:
 		if not here:  # out of battery with the trigger down
-			release_all())
+			release_all()
+			pad_mode = pad_mode and not Input.get_connected_joypads().is_empty())
 	touch_mode = DisplayServer.is_touchscreen_available() and (OS.has_feature("web_ios") or OS.has_feature("web_android")
 		or OS.has_feature("mobile"))
 
@@ -69,6 +80,8 @@ func release_all() -> void:
 	_held = 0
 	_latched = 0
 	_mouse_fire = 0
+	_jump = {}
+	_lamp = -1.0
 	move = Vector2.ZERO
 	if touch != null:
 		touch.release_all()
@@ -78,6 +91,33 @@ func capture_mouse(on: bool) -> void:
 	if touch_mode or bot != null or DisplayServer.get_name() == "headless":
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
+
+
+## Whatever was used last is what the words on screen speak of.
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed:
+		_took_pad(event.device)
+	elif event is InputEventKey or event is InputEventScreenTouch or event is InputEventMouseButton:
+		if event.pressed and not event is InputEventMouseButton or event is InputEventMouseButton and not touch_mode:
+			pad_mode = false
+	if event is InputEventJoypadButton and enabled:  # in the valley the cross is a set of buttons, not a way round a page that has just closed
+		_joypad(event)
+		get_viewport().set_input_as_handled()
+
+
+func _joypad(event: InputEventJoypadButton) -> void:
+	if event.pressed and PAD_UI.has(event.button_index):
+		ui_action.emit(PAD_UI[event.button_index])
+	elif event.pressed and event.button_index == JOY_BUTTON_B and not enabled:
+		ui_action.emit(&"back")
+	else:
+		_on_pad(event.button_index, event.pressed)
+
+
+func _took_pad(device: int) -> void:
+	if not pad_mode:
+		pad_mode = true
+		PadNames.look_at(Input.get_joy_name(device))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -101,13 +141,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			left_shoulder = not left_shoulder
 		_button(KEYS.get(event.physical_keycode, 0), event.pressed)
 	elif event is InputEventJoypadButton:
-		if event.pressed and PAD_UI.has(event.button_index):
-			ui_action.emit(PAD_UI[event.button_index])
-			return
-		if event.pressed and event.button_index == JOY_BUTTON_B and not enabled:
-			ui_action.emit(&"back")
-			return
-		_button(PAD.get(event.button_index, 0), event.pressed)
+		_joypad(event)
 	if not enabled:
 		return
 	if event is InputEventMouseButton and not touch_mode:
@@ -129,6 +163,40 @@ func _unhandled_input(event: InputEvent) -> void:
 		point_at = (point_at + event.relative).limit_length(90.0)
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		look(event.relative * mouse_speed * (0.55 if _held & Config.B_AIM else 1.0))
+
+
+func _on_pad(button: JoyButton, down: bool) -> void:
+	if not enabled:
+		return
+	match button:
+		JOY_BUTTON_X:
+			if down and at_hand:
+				ui_action.emit(&"interact")
+			elif down:
+				_latched |= Config.B_RELOAD
+		JOY_BUTTON_B when mounted:
+			_button(Config.B_SLIDE, down)
+		JOY_BUTTON_DPAD_DOWN:
+			if down:
+				_lamp = 0.0
+			elif _lamp >= 0.0:
+				_latched |= Config.B_LANTERN if _lamp < LIE_DOWN else 0
+				_lamp = -1.0
+		_:
+			if button == JOY_BUTTON_A:
+				_jump = {"held": 0.0, "flew": flying, "done": false} if down else {}
+			_button(PAD.get(button, 0), down)
+			if button == JOY_BUTTON_B and not down:
+				_button(Config.B_SLIDE, false)  # they got off while it was held
+
+
+## Held in the air, jump opens the wings; held in flight, it puts them away. True once each time it is held.
+static func wings_by_jump(f: Dictionary, delta: float, in_air: bool, in_flight: bool) -> bool:
+	f.held = f.held + delta if in_air else 0.0
+	if f.done or bool(f.flew) != in_flight or f.held < (TouchPad.FOLD if f.flew else TouchPad.OPEN):
+		return false
+	f.done = true
+	return true
 
 
 ## A tap says "look here". Held, the mouse leans towards one of the three.
@@ -189,11 +257,25 @@ func _process(delta: float) -> void:
 		var left := Vector2(Input.get_joy_axis(pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y))
 		if left.length() > DEAD_ZONE:
 			stick = left
+			if left.length() > 0.5:
+				_took_pad(pad)
+			if left.length() > 0.96:  # as on glass: all the way is a sprint
+				_mouse_fire |= Config.B_SPRINT
 		var right := Vector2(Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X), Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y))
 		if right.length() > DEAD_ZONE:
-			look(right * right.length() * 3.2 * drag * delta)
+			look(right * right.length() * 3.2 * drag * (0.55 if _mouse_fire & Config.B_AIM or Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT) > 0.4 else 1.0) * delta)
+			if right.length() > 0.5:
+				_took_pad(pad)
 		_mouse_fire |= (Config.B_FIRE if Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > 0.4 else 0) \
 			| (Config.B_AIM if Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT) > 0.4 else 0)
+		if draws and _mouse_fire & Config.B_FIRE:
+			_mouse_fire |= Config.B_AIM
+	if not _jump.is_empty() and not mounted and wings_by_jump(_jump, delta, aloft, flying):
+		_latched |= Config.B_WINGS
+	if _lamp >= 0.0:
+		_lamp += delta
+		if _lamp >= LIE_DOWN and _lamp - delta < LIE_DOWN:
+			_latched |= Config.B_ANGEL
 	if touch != null:
 		look(touch.take_look() * touch_speed * drag * (0.55 if touch.buttons & Config.B_AIM else 1.0))
 	move = stick.limit_length()

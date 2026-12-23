@@ -240,11 +240,8 @@ func _process(delta: float) -> void:
 
 ## Everything that goes up is on one button: tap to jump, hold on in the air and the wings open, tap to beat them, hold to put them away.
 func _wings(f: Dictionary, delta: float) -> void:
-	f.held = f.held + delta if aloft else 0.0
-	if f.done or mounted or f.held < (FOLD if f.flew else OPEN) or bool(f.flew) != flying:
-		return
-	f.done = true
-	_taps |= Config.B_WINGS
+	if not mounted and InputHub.wings_by_jump(f, delta, aloft, flying):
+		_taps |= Config.B_WINGS
 
 
 func _refresh() -> void:

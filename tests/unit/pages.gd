@@ -110,6 +110,55 @@ func _pad(button: JoyButton) -> InputEventJoypadButton:
 	return e
 
 
+func _lift(button: JoyButton) -> void:
+	root.push_input(_pad(button), true)
+
+
+## The same few jobs as on glass, on a controller.
+func _controller(actions: Array[StringName]) -> void:
+	hub.release_all()
+	_check(hub.pad_mode, "words name the controller's buttons once one was pressed")
+	hub.mounted = true
+	_press(_pad(JOY_BUTTON_B))
+	_check(hub.take_buttons() == Config.B_SLIDE, "in the saddle the same button gets off")
+	hub.mounted = false
+	_lift(JOY_BUTTON_B)
+	_check(hub.take_buttons() == 0, "and nothing stays down")
+	_press(_pad(JOY_BUTTON_LEFT_SHOULDER))
+	_press(_pad(JOY_BUTTON_RIGHT_SHOULDER))
+	_check(hub.take_buttons() == Config.B_SPELL_A | Config.B_SPELL_B, "the two spells are at the shoulders")
+	hub.release_all()
+	hub.at_hand = false
+	_press(_pad(JOY_BUTTON_X))
+	_check(hub.take_buttons() == Config.B_RELOAD and actions.is_empty(), "with nothing to do here X reloads")
+	hub.at_hand = true
+	_press(_pad(JOY_BUTTON_X))
+	_check(hub.take_buttons() == 0 and actions == [&"interact"], "otherwise it does what the words say")
+	hub.aloft = true
+	_press(_pad(JOY_BUTTON_A))
+	hub.take_buttons()
+	hub._process(0.4)
+	_check(hub.take_buttons() == Config.B_JUMP | Config.B_WINGS, "jump held in the air opens the wings")
+	hub._process(0.4)
+	_check(hub.take_buttons() == Config.B_JUMP, "once")
+	hub.release_all()
+	hub.aloft = false
+	_press(_pad(JOY_BUTTON_DPAD_DOWN))
+	_lift(JOY_BUTTON_DPAD_DOWN)
+	_check(hub.take_buttons() == Config.B_LANTERN, "a tap down lights the lantern")
+	_press(_pad(JOY_BUTTON_DPAD_DOWN))
+	hub._process(0.6)
+	_lift(JOY_BUTTON_DPAD_DOWN)
+	_check(hub.take_buttons() == Config.B_ANGEL, "held, one lies down in the snow, and it stays dark")
+	_press(_key(KEY_W))
+	_check(not hub.pad_mode, "and a key brings the keyboard's words back")
+	PadNames.look_at("DualSense Wireless Controller")
+	_check(PadNames.word("A") == "Cross" and PadNames.word("LB") == "L1", "Sony's have names of their own")
+	PadNames.look_at("Xbox Wireless Controller")
+	_check(PadNames.word("A") == "A", "the others have letters")
+	hub.release_all()
+
+
 func _run() -> void:
 	Prefs.ephemeral = true
 	Prefs.choose("language", "en")
@@ -164,7 +213,8 @@ func _run() -> void:
 	hub.enabled = true
 	actions.clear()
 	_press(_pad(JOY_BUTTON_B))
-	_check(actions.is_empty() and hub.take_buttons() & Config.B_SLIDE != 0, "and slides while none is")
+	_check(actions.is_empty() and hub.take_buttons() & Config.B_DASH != 0, "and dashes while none is")
+	_controller(actions)
 	ui.read("Torn freight tag", "Forty drums.", "signal", "f1")
 	_tap_key(KEY_SPACE)
 	_check(ui.current == "read", "a jump already under way doesn't put away a page that has only just come")

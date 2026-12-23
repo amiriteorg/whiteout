@@ -308,6 +308,12 @@ func _help(list: Control) -> void:
 	if touch:
 		lines = [["Move", "Push the stick far to sprint"], ["Look", "Drag opposite the stick"], ["Fly", "Hold jump, then tap to flap"], ["Dash", "Hold on to wind-run"], ["Fire and track", "Hold fire and drag"], ["Strike out of the guard", "Fire while guarding"], ["Dive with a blade", "Fire high in the air"],
 			["Echo Sight", "Tap the eye"], ["Point, lantern, snow angel", "Hold the eye"], ["Get off a mount", "The slide button"], ["Map, evidence, chat", "Top left" if Prefs.on("left_handed") else "Top right"]]
+	if not Input.get_connected_joypads().is_empty():
+		lines = [["Move", "Left stick, all the way to sprint"], ["Jump, fly", "%s, hold it in the air", "A"], ["Beat the wings, fold them", "%s, hold it", "A"], ["Dash, get off a mount", "%s", "B"], ["Slide", "Press the left stick"],
+			["Fire, aim or guard", "%s, %s", "RT", "LT"], ["Your two spells", "%s, %s", "LB", "RB"], ["Examine, talk, ride, or reload", "%s", "X"], ["Swap weapon", "%s", "Y"],
+			["Echo Sight", "D-pad up"], ["Lantern, snow angel", "D-pad down, hold it"], ["Danger, gather here", "D-pad left, right"], ["Point at something", "Press the right stick"], ["Map, evidence", "View button"]]
+		for l: Array in lines:
+			l[1] = tr(l[1]) % l.slice(2).map(func(b: String) -> String: return PadNames.word(b)) if l.size() > 2 else l[1]
 	for l: Array in lines:
 		var r := Look.row(20)
 		var what := Look.label(l[0], Look.sans, 16, Color(Look.IVORY, 0.85))
