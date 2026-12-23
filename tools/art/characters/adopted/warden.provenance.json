@@ -80,6 +80,14 @@
    "output": "04_vertex_colour_trial/warden_vc.glb",
    "reference_credits": 0,
    "triangles": 12500
+  },
+  {
+   "n": 6,
+   "tool": "Blender 5.2.1, adopted/thin.py (own work), a second time, for the 6,000 triangles the contract allows with the cloth and the lance on",
+   "input": "adopted/warden.npz (9,499 triangles)",
+   "output": "adopted/warden.npz",
+   "reference_credits": 0,
+   "triangles": 3749
   }
  ],
  "exports": [

@@ -44,7 +44,18 @@ var _heeds_for := 0.0
 var _heeds_at := Vector3.ZERO
 var hostiles := {}  # id -> {kind, track, avatar, state, hp}
 var animals := {}  # id -> {kind, track, node, anim, clip}
-var _material: Material
+static var _hide: ShaderMaterial
+
+
+## What beasts and Still Ones are painted with. A material of their own, so that the blood on them can be switched off (see `drain`).
+static func hide_of() -> ShaderMaterial:
+	if _hide == null:
+		_hide = (load("res://assets/materials/character.tres") as ShaderMaterial).duplicate()
+	return _hide
+
+
+static func drain(on: bool) -> void:
+	hide_of().set_shader_parameter("drained", float(on))
 
 
 func reset(hostile_list: Array, fauna: Array) -> void:
@@ -54,10 +65,10 @@ func reset(hostile_list: Array, fauna: Array) -> void:
 		a.node.queue_free()
 	hostiles.clear()
 	animals.clear()
-	_material = load("res://assets/materials/character.tres")
 	for h: Array in hostile_list:
 		var avatar: Avatar = Titan.rise(h[1]) if h[1] in ["first", "drifter"] else Avatar.create(h[1], false)
 		avatar.visible = false
+		avatar.wear(hide_of())
 		add_child(avatar)
 		hostiles[int(h[0])] = {"kind": h[1], "track": Track.new(), "avatar": avatar, "state": -1, "hp": 100.0, "fade": 0.0, "clock": 0.0}
 	for f: Array in fauna:
@@ -72,7 +83,7 @@ func _add_animal(id: int, kind: String) -> void:
 	add_child(node)
 	node.visible = false
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = _material
+		mesh.material_override = hide_of()
 	var anim: AnimationPlayer = node.find_children("*", "AnimationPlayer", true, false)[0]
 	for clip in anim.get_animation_list():
 		anim.get_animation(clip).loop_mode = Animation.LOOP_NONE if String(clip) in ONCE else Animation.LOOP_LINEAR
@@ -127,6 +138,7 @@ func _turn_head(h: Dictionary, delta: float, yaw: float) -> bool:
 
 func update(delta: float, tick: float, eye: Vector3, watcher := Vector3.INF) -> void:
 	_watcher = watcher
+	_tick = tick
 	_heeds = maxf(_heeds - delta, 0.0)
 	for id: int in hostiles:
 		_update_hostile(id, hostiles[id], delta, tick, eye)
@@ -148,6 +160,10 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 	if state != h.state:
 		h.state = state
 		hostile_state.emit(id, h.kind, state, now[0])
+		if state == Hostile.State.DOWN:
+			for arrow in get_tree().get_nodes_in_group(&"stuck"):
+				if avatar.is_ancestor_of(arrow):
+					arrow.queue_free()  # it broke up; whole again, it stands there without them
 		if not (state == Hostile.State.STRIKE or state == Hostile.State.LEAP):  # those go on with what the one before began
 			h.clock = 0.0
 	h.clock += delta
@@ -185,6 +201,7 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 		avatar.pose(delta, now[1], "search" if state == Hostile.State.SEARCH else ("listen" if state == Hostile.State.STILL and id % 3 == 0 else "idle_look" if state == Hostile.State.RECOVER else "idle"))
 
 
+var _tick := 0.0
 var _watcher := Vector3.INF  # the local player's head: what curious animals look at
 
 
@@ -257,7 +274,7 @@ func _play(a: Dictionary, clip: String, speed: float, blend := 0.25) -> void:
 		a.anim.play(clip, blend)
 	var pace := 1.0
 	if clip in ["walk", "run", "prowl", "stalk"] and a.spec.has("walk"):
-		pace = clampf(speed / maxf(a.spec.run if clip == "run" else (0.7 if clip == "stalk" else a.spec.walk), 0.1), 0.45, 1.6)
+		pace = clampf(speed / maxf(a.spec.run if clip == "run" else (0.7 if clip == "stalk" else a.spec.walk), 0.1), 0.45, 2.1 if clip == "walk" else 1.6)
 	a.anim.speed_scale = pace
 
 
@@ -285,7 +302,13 @@ func release(rider: int) -> void:
 	for a: Dictionary in animals.values():
 		if a.rider == rider:
 			a.rider = -1
+			# What the host said while it was ridden is old. It stands where it was left until there is news, instead of being gone till then.
+			var last: Array = a.track.samples.pop_back() if not a.track.samples.is_empty() else []
 			a.track.samples.clear()
+			if not last.is_empty():
+				a.track.push(maxf(last[0], _tick - 8.0), a.node.position, a.node.rotation.y, last[3])
+			if a.footing != null:
+				a.footing.grounded = true
 
 
 ## A ridden animal goes exactly where its rider's motor goes.

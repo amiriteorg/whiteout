@@ -206,7 +206,7 @@ func _step_double(delta: float, eye: Vector3) -> void:
 	var from := _double.position - eye
 	var away := atan2(from.x, from.z)
 	_double_yaw = rotate_toward(_double_yaw, away, delta * 1.6)
-	_double.drive(delta, Avatar.motion(Vector3.ZERO, _double_yaw))
+	_double.drive(delta, _double.likeness(Vector3.ZERO, _double_yaw))
 	_double.footing.gaze = Vector3.INF
 	var near_ := smoothstep(15.0, 7.0, Vector2(from.x, from.z).length())
 	if near_ > 0.0 and _wring.turn < 0.02:

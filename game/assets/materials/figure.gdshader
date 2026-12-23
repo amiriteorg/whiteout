@@ -12,17 +12,21 @@ uniform float shade : hint_range(0.0, 1.0) = 0.62;    // how deep a cast shadow 
 uniform float grain = 0.15;                           // pigment, laid along the cloth (UV in metres on the bind pose)
 uniform float rim = 0.40;
 uniform float emission_strength = 1.0;
+uniform float drained : hint_range(0.0, 1.0) = 0.0;   // 1 = what is painted in blood is dark ice instead
 uniform sampler2D painted : hint_default_white, filter_linear_mipmap, repeat_disable;  // the heroes carry a picture, everybody else only vertex colours
 
 global uniform vec4 people_light;  // the sky's light as people take it (Atmosphere): rgb, a = how far warm colours keep it off
 
 varying float cloud;
+varying float blood;
 
 vec3 to_screen(vec3 c) {
 	return mix(1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308))));
 }
 
 void vertex() {
+	// The reds of blood lean towards blue; rust, leather and bone lean towards yellow.
+	blood = drained * smoothstep(1.8, 2.6, COLOR.r / max(max(COLOR.g, COLOR.b), 0.0005)) * smoothstep(0.85, 1.05, COLOR.b / max(COLOR.g, 0.0005));
 	if (OUTPUT_IS_SRGB) {
 		COLOR.rgb = to_screen(COLOR.rgb);
 	}
@@ -36,7 +40,9 @@ void fragment() {
 	NORMAL = normalize(mix(NORMAL, plane, facets));
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	float sky = 0.5 + 0.5 * dot(NORMAL, up);
-	vec3 c = pigment(COLOR.rgb * texture(painted, UV).rgb, brush_at(UV * 2.6, length(VERTEX)), grain * (1.0 - glow));
+	vec3 base = COLOR.rgb * texture(painted, UV).rgb;
+	base = mix(base, vec3(0.32, 0.50, 0.72) * base.r, blood);
+	vec3 c = pigment(base, brush_at(UV * 2.6, length(VERTEX)), grain * (1.0 - glow));
 	// Under the chin, the arm, the hem: a little deeper and a little warmer, as a painter would.
 	c *= mix(vec3(0.80, 0.72, 0.68), vec3(1.05, 1.06, 0.98), smoothstep(0.05, 0.95, sky));
 	float light = max(c.r, max(c.g, c.b));

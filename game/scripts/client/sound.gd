@@ -9,6 +9,10 @@ const AFAR := {
 	"alone": ["behind", "behind", "breath", "weep", "howl", "ice_creak"], "room": ["knock", "ice_creak", "weep"],
 }
 const VOICES := 20
+const HEARD := 130.0  # metres; further off there is nothing to hear
+const LOUDEST := 3.0  # dB, for something right beside the listener
+## Files that were made louder than the rest, in dB. Measured, not heard: integrated loudness by ebur128.
+const TRIM := {"relay_tone": -10.5, "veil": -4.0, "rush": -2.0}
 
 var _streams := {}
 var _voices: Array[AudioStreamPlayer3D] = []
@@ -30,7 +34,7 @@ func _ready() -> void:
 	for i in VOICES:
 		var v := AudioStreamPlayer3D.new()
 		v.unit_size = 7.0
-		v.max_distance = 130.0
+		v.max_distance = HEARD
 		v.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		add_child(v)
 		_voices.append(v)
@@ -54,11 +58,21 @@ func _ready() -> void:
 func play(clip: String, at: Vector3, volume := 0.0, pitch := 1.0) -> void:
 	if not _streams.has(clip):
 		return
+	var ear := get_viewport().get_camera_3d()
+	if ear != null and ear.global_position.distance_to(at) > HEARD:
+		return
+	# The oldest voice gives way, but only when all of them are busy.
+	for i in VOICES:
+		if not _voices[(_next + i) % VOICES].playing:
+			_next = (_next + i) % VOICES
+			break
 	var v := _voices[_next]
 	_next = (_next + 1) % VOICES
+	var level: float = TRIM.get(clip, 0.0) + linear_to_db(maxf(effects_volume, 0.001))
 	v.stream = _streams[clip]
 	v.global_position = at
-	v.volume_db = volume + linear_to_db(maxf(effects_volume, 0.001))
+	v.volume_db = volume + level
+	v.max_db = LOUDEST + level
 	v.pitch_scale = pitch * randf_range(0.95, 1.05)
 	v.play()
 
@@ -69,7 +83,7 @@ func ui(clip: String, volume := 0.0, pitch := 1.0) -> void:
 	var f := _flat[_next_flat]
 	_next_flat = (_next_flat + 1) % _flat.size()
 	f.stream = _streams[clip]
-	f.volume_db = volume + linear_to_db(maxf(effects_volume, 0.001))
+	f.volume_db = volume + float(TRIM.get(clip, 0.0)) + linear_to_db(maxf(effects_volume, 0.001))
 	f.pitch_scale = pitch
 	f.play()
 
@@ -82,7 +96,7 @@ func update(delta: float, targets: Dictionary, listener: Vector3, mood: String, 
 		_levels[bed] = move_toward(_levels[bed], goal, delta * rate)
 		var p: AudioStreamPlayer = _beds[bed]
 		if _levels[bed] > 0.002:
-			p.volume_db = linear_to_db(_levels[bed])
+			p.volume_db = linear_to_db(_levels[bed]) + float(TRIM.get(bed, 0.0))
 			if not p.playing:
 				p.play()
 		elif p.playing:

@@ -4,6 +4,7 @@ extends Node3D
 
 const RIBBON := "res://assets/materials/ribbon.gdshader"
 const MODEL := "res://assets/models/%s.glb"
+const HEEL := 0.85  # metres a dog walks beside and behind its master, in a memory
 const MOTHS := 46
 
 var world: WorldBuilder.World
@@ -282,13 +283,14 @@ func echo(key: String, actors: Array) -> void:
 			var anim: AnimationPlayer = node.find_children("*", "AnimationPlayer", true, false)[0]
 			anim.get_animation("walk").loop_mode = Animation.LOOP_LINEAR
 			anim.play("walk")
+			for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+				mesh.material_override = material
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
 			node = Avatar.create(who, false)
-		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-			mesh.material_override = material
-			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			(node as Avatar).wear(material, false)
 		add_child(node)
-		node.position = _along(line, a.from)
+		node.position = _walked(line, a.from, a)
 		_ghosts.append({"node": node, "material": material, "line": line, "a": a, "age": -0.6, "at": float(a.from), "turned": 0.0, "end": -1.0})
 	if not line.is_empty():
 		sound.play("echo", line[0], 6.0)
@@ -305,6 +307,15 @@ static func _along(line: Array[Vector3], t: float) -> Vector3:
 			return line[i].lerp(line[i + 1], want / part)
 		want -= part
 	return line[-1] if not line.is_empty() else Vector3.ZERO
+
+
+## Where on its way a ghost is. A dog keeps at its master's heel: the two walk the same line at the same pace.
+static func _walked(line: Array[Vector3], t: float, a: Dictionary) -> Vector3:
+	var at := _along(line, t)
+	if a.look != "dog":
+		return at
+	var way := (_along(line, t + 0.05) - _along(line, t - 0.05)).normalized()
+	return at + way.cross(Vector3.UP) * HEEL - way * HEEL
 
 
 func _step_ghost(g: Dictionary, delta: float) -> bool:
@@ -324,7 +335,7 @@ func _step_ghost(g: Dictionary, delta: float) -> bool:
 		g.turned = 1.0
 	var before: Vector3 = g.node.position
 	g.at = move_toward(g.at, goal, float(a.pace) * delta / maxf(total, 1.0))
-	var there := _along(line, g.at)
+	var there := _walked(line, g.at, a)
 	var ground := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(there + Vector3.UP * 2.0, there + Vector3.DOWN * 4.0, Config.LAYER_WORLD))
 	if not ground.is_empty():
 		there = ground.position
@@ -465,10 +476,13 @@ func update(delta: float, hands: Callable, flying: bool) -> void:
 			v.node.queue_free()
 			v.storm.queue_free()
 			_veils.erase(v)
-	for id: int in _threads:
+	for id: int in _threads.keys():
 		var t: Dictionary = _threads[id]
 		t.age += delta
 		var hand: Vector3 = hands.call(id)
+		if hand == Vector3.ZERO:  # they left for good with the thread in their hand
+			thread(id, "")
+			continue
 		var at: Vector3 = world.seals[t.seal].pos + Vector3.UP * 1.7
 		for i in t.nodes.size():
 			var m: ShaderMaterial = t.nodes[i].material_override

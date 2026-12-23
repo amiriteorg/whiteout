@@ -28,6 +28,7 @@ const INSTEAD := {"idle_free": "idle", "walk_free": "walk", "run_free": "run", "
 	"stalk": "walk", "chase": "run", "search": "idle_look", "listen": "idle", "wake": "idle", "cut_a": "strike", "get_up": "idle", "sidestep_l": "strafe_l", "sidestep_r": "strafe_r"}
 ## A weapon nobody uses goes on the back after this many seconds, and both arms are free to swing.
 const KEEP_OUT := 4.0
+const RISING := 0.6  # seconds to get up from being down
 const REACH_BACK := 0.17  # seconds until the hand is over the shoulder and lets go
 ## How far each leans into a run, and how loosely the trunk follows the hips.
 const CARRIAGE := {"scout": Vector2(0.20, 1.2), "tracker": Vector2(0.17, 1.0), "courier": Vector2(0.19, 0.7), "ranger": Vector2(0.14, 0.8), "freya": Vector2(0.17, 1.0)}
@@ -72,7 +73,10 @@ var _wing_anim: AnimationPlayer
 var _flight_pose := Vector2.ZERO
 var _has_flight_poses := false
 var _aim_weight := 0.0
+var _change: AnimationNodeTransition
+var _worn: Material  # see `wear`
 var _loco := Vector2.ZERO
+var _idles := 1.0  # how many times longer the idle is than one cycle of the walk
 var _bank := 0.0
 var _tilt := 0.0
 var _last_facing := 0.0
@@ -84,6 +88,7 @@ var _squash_speed := 0.0
 var _hold := 0.0  # seconds the current one-shot state still owns the body
 var _wing_scale := 0.0
 var _stride := 0.0
+var _fell := 1.0  # the foot that came down last, 1 the right, -1 the left
 var footing: Footing
 var steed: Node3D  # what carries this person; has a bone `seat`
 var _seat: Array = []  # [skeleton, bone] of the steed
@@ -187,6 +192,7 @@ func _build_tree(player: AnimationPlayer) -> void:
 			["strafe_r", 2.6, 0]]:
 		loco.add_blend_point(_clip(p[0]), Vector2(p[1], p[2]), -1, p[0])
 	graph.add_node("loco", loco)
+	_idles = player.get_animation(_clip("idle").animation).length / player.get_animation(_clip("walk").animation).length
 	var free := AnimationNodeBlendSpace1D.new()
 	free.min_space = 0.0
 	free.max_space = 7.0
@@ -206,7 +212,7 @@ func _build_tree(player: AnimationPlayer) -> void:
 	graph.connect_node("pace", 0, "arms")
 
 	var pick := AnimationNodeTransition.new()
-	pick.xfade_time = 0.13
+	_change = pick
 	var states: Array = STATES + (["lean", "lift_lamp"] if has.has("lift_lamp") else [])
 	pick.input_count = states.size()
 	graph.add_node("state", pick)
@@ -461,14 +467,35 @@ func _tool(model: String, side: int, how: String, size := 1.0) -> Node3D:
 		node.scale = Vector3.ONE * size
 	_catch(node).add(node, _hands[side], how)
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = _material
+		mesh.material_override = _worn if _worn != null else _material
 	return node
+
+
+## Everything about this one in one material, weapons still to be drawn included: ghosts and doubles. `shadow` false: none falls either.
+func wear(material: Material, shadow := true) -> void:
+	_worn = material
+	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			mesh.visible = shadow
+			continue
+		mesh.material_override = material
+		if not shadow:
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Motion facts for somebody who only stands or walks.
 static func motion(vel: Vector3, facing: float) -> Dictionary:
 	return {"vel": vel, "facing": facing, "grounded": true, "sliding": false, "flying": false, "windrun": false, "dash": false, "aiming": false,
 		"downed": false, "pitch": 0.0, "weapon": 0, "drawn": 0.0, "guard": false, "turn": 0.0, "reload": false, "mount": 0, "thread": false, "spare": -1}
+
+
+## The same for whoever only looks like one of the players: with that player's own weapons, not the first in the list.
+func likeness(vel: Vector3, facing: float) -> Dictionary:
+	var m := motion(vel, facing)
+	var own: Array = Kit.of(Kit.by_model(character), "weapons")
+	m.weapon = own[0]
+	m.spare = own[1]
+	return m
 
 
 ## `m` keys: see `motion`.
@@ -482,12 +509,20 @@ func drive(delta: float, m: Dictionary) -> void:
 
 	var local := flat.rotated(Vector3.UP, -m.facing)
 	var want := Vector2(-local.x, local.z)
-	var top := maxf(want.length(), 0.001)
-	_loco = _loco.lerp(want * minf(1.0, 6.5 / top), 1.0 - exp(-14.0 * delta))
-	tree.set("parameters/loco/blend_position", _loco)
-	tree.set("parameters/free/blend_position", clampf(_loco.y, 0.0, 6.5))
-	# Above sprint speed the legs turn over faster instead of sliding.
-	tree.set("parameters/pace/scale", clampf(speed / 6.5, 1.0, 1.7) * speed_scale)
+	# How far past the fastest clip for this direction: there the legs turn over faster instead of sliding.
+	var past := maxf(absf(want.x) / 2.6 + maxf(want.y / 6.5, want.y / -2.6), 1.0)
+	_loco = _loco.lerp(want / past, 1.0 - exp(-14.0 * delta))
+	var gait := _loco
+	var pace := clampf(past, 1.0, 1.7)
+	var walks := absf(_loco.x) / 2.6 + maxf(_loco.y / PlayerMotor.WALK, _loco.y / -2.6)
+	if walks < 1.0:
+		# Mixed with standing the cycle grows as long as the idle's, and the feet would creep. Short steps in a walk's own time instead.
+		var share := sqrt(walks)
+		gait *= share / maxf(walks, 0.001)
+		pace = maxf(share * lerpf(_idles, 1.0, share), 1.0)
+	tree.set("parameters/loco/blend_position", gait)
+	tree.set("parameters/free/blend_position", clampf(gait.y, 0.0, 6.5))
+	tree.set("parameters/pace/scale", pace * speed_scale)
 
 	var next := "loco"
 	if m.downed:
@@ -700,6 +735,7 @@ func play_state(next: String, hold := 0.0) -> void:
 	if hold > 0.0:
 		_hold = hold
 	if next != state or hold > 0.0:
+		_change.xfade_time = RISING if state == "downed" else 0.13
 		state = next
 		tree.set("parameters/state/transition_request", next)
 
@@ -788,6 +824,8 @@ func _steps(delta: float, speed: float, on_foot: bool) -> void:
 	_stride += speed * delta
 	if _stride >= length:
 		_stride -= length
+		_fell = -_fell
+		Fx.foot = _fell
 		footstep.emit(global_position, speed > 3.6)
 
 

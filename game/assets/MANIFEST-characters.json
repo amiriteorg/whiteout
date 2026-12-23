@@ -691,7 +691,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/courier.provenance.json",
-   "sha256": "74f029abb6b2565bc0b2f2788213651169ff813e8478af64ba70021aaf6df71b",
+   "sha256": "50cb8f36789f58382dbfcc504e5dc8929aeaf426c2936e65dae2ea9931c200be",
    "shapes": [
     "blink",
     "talk"
@@ -2280,7 +2280,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/orm.provenance.json",
-   "sha256": "bfd930a7fe7f53faf7b5e0cac2db9b808b5253230bd32866907f5231b251888d",
+   "sha256": "593b669f33495d0ed5f7fc639b93640b1d0a8ad6f676f33750a815cd44bc9ad8",
    "shapes": [
     "blink",
     "talk"
@@ -3401,7 +3401,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/scout.provenance.json",
-   "sha256": "1121cc3a99401ed24ebaa951b584ae815c0bcaa08ac1e28ad67fc07fd6ed754d",
+   "sha256": "a726695679c6465945389448a024997f79460a5e7be6e219781b0da7014b89c2",
    "shapes": [
     "blink",
     "talk"
@@ -4629,7 +4629,7 @@
   },
   "warden": {
    "bones": 46,
-   "bytes": 3061080,
+   "bytes": 2060576,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -4663,7 +4663,7 @@
     "fan": {
      "duration": 1.3,
      "loop": false,
-     "reach": 2.3,
+     "reach": 2.5,
      "strike": 0.9,
      "sweep": [
       0.78,
@@ -4864,9 +4864,9 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/warden.provenance.json",
-   "sha256": "1fba54a51473f55f669eaa61c48dc43395db9a69bc98b519604274f2415d3138",
-   "triangles": 11749,
-   "vertices": 35247
+   "sha256": "75334cf298b2f41c7ddec370341ec6b71e9b77011fbabc1547cbc6ff01eccc9d",
+   "triangles": 5999,
+   "vertices": 17997
   },
   "wings": {
    "bones": 19,

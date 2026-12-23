@@ -16,7 +16,12 @@ const SNOW := Color("ece8e0")
 const WOOD := Color("7a5a41")
 const FROST := Color(0.55, 0.9, 1.0)
 
-var blood := 2  # 2 full, 1 less, 0 none: dark ice and powder instead
+var blood := 2:  # 2 full, 1 less, 0 none: dark ice and powder instead
+	set(value):
+		if value == 0 and blood > 0 and _stains != null:
+			_wash()
+		blood = value
+		Creatures.drain(value == 0)
 var fx: Fx
 var sound: Sound
 var creatures: Creatures
@@ -32,6 +37,7 @@ var _next_shard := 0
 var _stains: MultiMesh
 var _stain_paint: ShaderMaterial
 var _next_stain := 0
+var _bloody: PackedByteArray  # which stains are blood
 var _loose: Array[Dictionary] = []
 var _chunks: Array[Dictionary] = []
 var _helpers := {}  # id -> {kind, track, node, act}
@@ -66,6 +72,7 @@ func setup(built: WorldBuilder.World, effects: Fx, sounds: Sound, beasts: Creatu
 	flat.size = Vector2(2, 2)
 	_stains.mesh = flat
 	_stains.instance_count = STAINS
+	_bloody.resize(STAINS)
 	for i in STAINS:
 		_stains.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.0001), Vector3(0, -500, 0)))
 	_stain_paint = ShaderMaterial.new()
@@ -134,7 +141,9 @@ func reset(moved: Array) -> void:
 		w.node.queue_free()
 	_waves.clear()
 	for i in STAINS:
-		_stains.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.0001), Vector3(0, -500, 0)))
+		_lift(i)
+	_sweep()
+	fx.clear()
 	for l in _loose:
 		l.node.transform = l.home
 		l.pos = l.home.origin
@@ -252,20 +261,41 @@ func ended(e: Array) -> void:
 	b.trail.queue_free()
 	var node: Node3D = b.node
 	if int(e[2]) == 2 and creatures.hostiles.has(int(e[6])):
-		var body: Node3D = creatures.hostiles[int(e[6])].avatar
+		var limb := _limb(creatures.hostiles[int(e[6])].avatar, at)
 		remove_child(node)
-		body.add_child(node)
+		limb.add_child(node)
 		sound.play("hit_stone", at, 0.0, 1.3)
 	else:
 		sound.play("thunk", at, -2.0)
 		fx.puff(at, 6, 2.0, 0.12, Color(0.95, 0.95, 1.0), 0.6)
 	node.global_position = at + dir * 0.12
 	_point(node, dir)
+	node.add_to_group(&"stuck")
 	_stuck.append(node)
 	if _stuck.size() > STUCK:
 		var old: Node3D = _stuck.pop_front()
 		if is_instance_valid(old):
 			old.queue_free()
+
+
+## The bone nearest to `at`, to hang an arrow on: it goes wherever that part of the body goes.
+func _limb(body: Avatar, at: Vector3) -> Node3D:
+	var s := body.skeleton
+	var near := 0
+	var least := INF
+	for i in s.get_bone_count():
+		var d := (s.global_transform * s.get_bone_global_pose(i).origin).distance_squared_to(at)
+		if d < least:
+			least = d
+			near = i
+	var key := StringName("Limb%d" % near)
+	if not s.has_node(NodePath(key)):
+		var hold := BoneAttachment3D.new()
+		hold.name = key
+		s.add_child(hold)
+		hold.bone_idx = near
+		hold.global_transform = s.global_transform * s.get_bone_global_pose(near)
+	return s.get_node(NodePath(key))
 
 
 func _drop(b: Dictionary) -> void:
@@ -371,7 +401,33 @@ func mark(at: Vector3, size: float, what: int, strength := 1.0) -> void:
 	var side := up.cross(Vector3.FORWARD.rotated(Vector3.UP, _rng.randf() * TAU)).normalized()
 	_stains.set_instance_transform(_next_stain, Transform3D(Basis(side, up, side.cross(up)).scaled_local(Vector3.ONE * size), hit.position + up * (0.018 + 0.0002 * (_next_stain % 40))))
 	_stains.set_instance_custom_data(_next_stain, Color(_clock, _rng.randf() * 90.0, what, strength))
+	_bloody[_next_stain] = int(what == 0)
 	_next_stain = (_next_stain + 1) % STAINS
+
+
+func _lift(i: int) -> void:
+	_bloody[i] = 0
+	_stains.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.0001), Vector3(0, -500, 0)))
+
+
+## Pieces lying about, small and large.
+func _sweep() -> void:
+	for i in SHARDS:
+		if _live[i].on:
+			_live[i].on = false
+			_shards.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.0001), Vector3(0, -500, 0)))
+	for c in _chunks:
+		c.node.queue_free()
+	_chunks.clear()
+
+
+## Blood is switched off in the middle of a game: what already lies there goes too. Cracks and scuffed snow stay.
+func _wash() -> void:
+	for i in STAINS:
+		if _bloody[i]:
+			_lift(i)
+	_sweep()
+	fx.wash()
 
 
 ## Somebody living is hurt: chips fly the way the blow went, and the snow behind keeps it.
@@ -494,6 +550,7 @@ func _helper(kind: String, owner: int) -> Dictionary:
 	var node: Node3D
 	if kind == "double":
 		node = Avatar.create(look_of.call(owner), true)
+		(node as Avatar).wear(material)
 		material.set_shader_parameter("strength", 0.92)
 	else:
 		var path := Creatures.CREATURE % "spirit_wolf"
@@ -502,8 +559,8 @@ func _helper(kind: String, owner: int) -> Dictionary:
 		for clip in (node.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_list():
 			if clip in ["run", "idle", "walk"]:
 				(node.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = material if kind == "double" else load("res://assets/materials/character.tres")
+		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			mesh.material_override = load("res://assets/materials/character.tres")
 	add_child(node)
 	return {"kind": kind, "track": Track.new(), "node": node, "act": -1}
 
@@ -702,7 +759,7 @@ func update(delta: float, tick: float) -> void:
 			continue
 		h.node.position = now[0]
 		if h.kind == "double":
-			(h.node as Avatar).drive(delta, Avatar.motion(now[3], now[1]))
+			(h.node as Avatar).drive(delta, (h.node as Avatar).likeness(now[3], now[1]))
 			continue
 		h.node.rotation.y = now[1]
 		if now[2][0] != h.act:
