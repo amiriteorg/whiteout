@@ -82,7 +82,43 @@ def hall():
     sheet("hall-pieces", sh, "3x", [660, 560])
 
 
-SHEETS = {"relics": relics, "hall": hall}
+def cam(pos, target, fov=55):
+    return dict(pos=list(pos), target=list(target), fov=fov)
+
+
+def line():
+    """Each place as you come to it, by day, at dusk and by night, and what it is like indoors."""
+    tower = [P("watchtower", hide=["BridgeRail"]), P("footbridge", (-10.04, 6.133, -3.435), 90), person((2.6, 0, 5.6), 200), person((-7, 5.55, -3.435), 80, "tracker")]
+    dock = [P("cable_station"), P("cable_car", (0, 4.5, 4.2)), P("pylon", (-1.9, -4.5, 22)), person((3.9, 0, 4.4), 250)]
+    line_ = [P("rail_straight", (0, 0, 6 * i)) for i in range(-1, 7)] + [P("signal_box", (-6.5, 0, 14), 60), person((1.7, .12, 11), 200)]
+    train = [P("carriage"), P("locomotive", (0, 0, 10.4)), P("rail_straight", (0, 0, 18)), P("rail_straight", (0, 0, 24)), person((4.6, 0, 4.6), 230)]
+    S = [("clear", tower, cam((-9, 1.7, 17), (-3.2, 6.2, -1), 56)), ("night", tower, cam((9, 1.7, 14), (0, 7.4, 0), 56)), ("dusk", tower, cam((-1.9, 10.9, 2.3), (1, 10.1, -1.5), 72)),
+         ("clear", dock, cam((11, 1.8, 13), (0, 3.2, 0), 52)), ("night", dock, cam((12, 1.8, 6), (1, 3.0, -.5), 55)), ("night", dock, cam((1.7, 1.95, -.1), (-.9, 1.3, -4.5), 76)),
+         ("clear", train, cam((10, 1.8, 17), (0, 1.9, 6), 55)), ("night", train, cam((9.5, 1.8, -5.5), (0, 1.9, 1.5), 58)), ("night", train, cam((.2, 2.4, 3.7), (-.1, 1.7, -3), 72)),
+         ("clear", line_, cam((5.5, 1.8, 3), (-3.2, 2.7, 14), 56)), ("night", line_, cam((2.5, 1.8, 24), (-5.6, 3.0, 13), 56)), ("dusk", [P("signal_box")], cam((1.45, 4.25, 1.7), (-.8, 3.3, -1.8), 74))]
+    sheet("line", [dict(mood=m, items=i, cam=c) for m, i, c in S], "3x", [860, 560])
+    air = [dict(mood=m, ground="none" if n == "footbridge" else "snow", items=i, cam=c) for n, m, i, c in (
+        ("footbridge", "clear", [P("footbridge"), person((0, -.62, 2.7), 180)], cam((5.6, 1.0, 9.5), (0, -.2, 0), 50)), ("pylon", "clear", [P("pylon"), P("cable_car", (1.9, 9.14, 3)), person((2, 0, 4), 230)], cam((9, 1.7, 12), (0, 5.2, 0), 52)),
+        ("car", "night", [P("cable_car", (0, 4.0, 0)), person((2.6, 0, 1.4), 240)], cam((4.8, 1.7, 3.6), (0, 1.9, 0), 55)), ("rail", "dusk", [P("rail_straight"), P("rail_straight", (0, 0, 6)), person((0, .12, 1), 180)], cam((3.4, 1.7, 8), (0, .3, 1), 55)),
+        ("carriage", "dusk", [P("carriage"), person((3.6, .1, 4.2), 240)], cam((-8, 1.8, 8), (0, 1.9, 0), 52)), ("locomotive", "dusk", [P("locomotive"), person((-3.6, 0, 4.4), 120)], cam((-7, 1.8, 9), (0, 2.1, .8), 50)))]
+    sheet("line-pieces", air, "3x", [860, 560])
+
+
+def drowned():
+    A, B, C, T_ = "drowned_house_a", "drowned_house_b", "drowned_house_c", "drowned_spire"
+    street = [P(A, (-7.0, 0, -3), 62), P(C, (7.2, 0, -6), -58), P(B, (-7.5, 0, -14), 74), P(T_, (2.5, 0, -24), 20), P(A, (8.5, 0, -17), -75), P("street_lamp", (-2.6, 0, 1.0), 30), P("street_lamp", (3.0, 0, -7.5), 200), P("street_lamp", (-2.4, 0, -15), 80), person((.6, 0, 2.2), 175), person((1.9, 0, .8), 200, "ranger")]
+    sh = [dict(mood=m, ground="ice", items=street, cam=c) for m, c in (("clear", cam((-.6, 1.7, 9), (.3, 2.6, -8), 58)), ("night", cam((1.8, 1.7, 8), (-.6, 2.7, -8), 58)))]
+    sh += [dict(mood="dusk", ground="ice", items=street, cam=cam((13, 2.2, 6), (0, 2.8, -10), 55))]
+    sh += [dict(mood="clear", ground="ice", items=[P(A), person((3.8, 0, 5.2), 215)], cam=cam((-6.5, 1.7, 9.5), (-.6, 2.0, 0), 50)),
+           dict(mood="dusk", ground="ice", items=[P(B), person((.1, .3, 4.3), 180)], cam=cam((6.2, 1.8, 8.2), (0, 1.9, 0), 52)),
+           dict(mood="night", ground="ice", items=[P(B), person((-.75, .52, -.9), 200)], cam=cam((.5, 2.25, 1.8), (-1.6, 1.3, -1.2), 78)),
+           dict(mood="clear", ground="ice", items=[P(C), person((-3.4, 0, 5.4), 150)], cam=cam((5.8, 1.7, 9.6), (0, 2.5, 0), 52)),
+           dict(mood="dusk", ground="ice", items=[P(T_), person((3.4, 0, 4.6), 215)], cam=cam((-7, 1.7, 14), (0, 5.4, 0), 56)),
+           dict(mood="night", ground="ice", items=[P("street_lamp"), person((-1.1, 0, .5), 110)], cam=cam((1.6, 1.6, 3.6), (-.2, 1.4, 0), 50))]
+    sheet("drowned", sh, "3x", [860, 560])
+
+
+SHEETS = {"relics": relics, "hall": hall, "line": line, "drowned": drowned}
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for w in sys.argv[1:] or SHEETS:
