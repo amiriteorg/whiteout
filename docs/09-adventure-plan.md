@@ -85,8 +85,8 @@ stilled, relay off) · *Somebody has to listen* (one player takes the First's pl
 
 Six people, one for each seat. The first four are built; Edda and Tor come with the next art delivery, and until then two players may pick the same person.
 
-Everyone runs, jumps, slides, glides, dashes, rides, uses Echo Sight and holds an Aurora Thread. Everything else differs. Each has four
-attributes for d20 rolls (Might, Grace, Wits, Spirit), a starting weapon pair, one trait in how they move, one in what they notice, and two
+Everyone runs, jumps, slides, glides, dashes, rides, uses Echo Sight and holds an Aurora Thread. Everything else differs. Each has a kind
+of chest they open better than anybody, a starting weapon pair, one trait in how they move, one in what they notice, and two
 spells of their own.
 
 | | **Kira**, scout | **Eli**, cartographer | **Boden**, mechanic | **Silva**, guide |
@@ -153,8 +153,11 @@ the number of players (section 3).
 
 - **The valley** (400 m) is hand-made and the case lives there. **The country beyond the rim** (1.4 km) grows anew every game: camps, stone
   circles, arches, lone houses, herds, and processions that move when you look away.
-- **Caches.** Old chests at ruins and camps. Opening one is a d20 roll you see on screen, plus your attribute, against 10–16. Success is a
-  relic or weapon; more is better. A 20 is the best thing there. A 1 is company. A failure still opens it, slowly and loudly.
+- **Caches.** Old chests at ruins and camps. No dice: each is shut in one of four ways, and the party works out how to open it. *Frozen*:
+  five seconds of warmth beside it (a burning lantern, Freya's hearth), or blows. *Locked*: Kira's fingers, or blows. *Runes*: Echo Sight
+  close by, a clear bell, or Eli. *Humming*: two people touching it together, anything cold, or Silva. Anybody can force any of them in seven
+  seconds (Boden in three; two at it take half as long), which is loud, and forcing one that hums calls the nearest of them. Opened quietly,
+  a chest offers two things; opened loudly, one.
 - **Relics**, three carried, each changes how you play: *Owl feather* (sink less), *Ember heart* (mend while warm), *Rime ring* (cold lasts
   longer), *Wolf tooth* (more to what is staggered), *Moth lantern* (secrets glow), *Railway spike* (first shot after a dash), *Stone eye*
   (they stay frozen a moment after you look away), *Listener's bell* (hear them through walls).

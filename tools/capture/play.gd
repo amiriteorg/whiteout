@@ -89,12 +89,12 @@ func _run() -> void:
 		_at_spot("npc_runa", 2.0)
 		await _wait(0.4)
 		client._on_ui(&"interact"))
-	# A chest: shut, the die above it, and what was in it.
+	# A chest: shut, being forced, and what was in it.
 	await _scene("chest", 1.0, func() -> void:
 		client.screens.close()
 		client.sky.change("clear", true)
 		_chest(0))
-	await _scene("chest_roll", 2.1, func() -> void:
+	await _scene("chest_forced", 1.6, func() -> void:
 		_chest(1)
 		await _wait(0.6)
 		client._on_ui(&"interact"))
@@ -102,7 +102,7 @@ func _run() -> void:
 		_chest(2)
 		await _wait(0.6)
 		room.hoard.chests[2].offer = ["owl_feather", "stone_eye", "moth_lantern"]
-		room.hoard.chests[2].merge({"state": Hoard.TURNING, "until": room.tick + 2, "by": 0, "good": true}, true))
+		room.hoard._open(room.hoard.chests[2], seat, true))
 	await _scene("chest_after", 1.0, func() -> void:
 		client.screens.close()
 		_chest(2)
