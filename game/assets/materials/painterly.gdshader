@@ -56,6 +56,8 @@ void vertex() {
 	// Windows seen from the room (wo/build.py paints the sky in them lilac) go dark with the sky outside.
 	float pane = (1.0 - baked_sun) * step(COLOR.a, 0.04) * step(0.006, min(COLOR.r, COLOR.b) - COLOR.g);
 	COLOR.rgb *= mix(vec3(1.0), vec3(0.15, 0.26, 0.46), pane * to_sun_dark.w);
+	// Rock is slate: what leans to plum in the dark pigments is brought back to grey. Painted glass is left alone.
+	COLOR.g += 0.75 * max(min(COLOR.r, COLOR.b) - COLOR.g, 0.0) * (1.0 - thin) * (1.0 - pane);
 	sun_vis = mix(1.0, COLOR.a, baked_sun);
 	up_facing = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
