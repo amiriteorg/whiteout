@@ -98,7 +98,7 @@ func _notice() -> void:
 
 
 func _may() -> bool:
-	return not room.ended and room.first.state == First.QUIET and not room.case.stage_id() in ["hold", "leave"] \
+	return not room.ended and not room.lost.on and room.first.state == First.QUIET and not room.case.stage_id() in ["hold", "leave"] \
 		and room.caller.state == Caller.AWAY and room.caller.ring.is_empty() and room.blind.state == Blind.AWAY \
 		and not room.seats.any(func(s: Room.Seat) -> bool: return s != null and s.connected and s.downed_until > 0)
 

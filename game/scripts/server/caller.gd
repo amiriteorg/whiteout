@@ -95,7 +95,7 @@ func step() -> void:
 
 ## Not while the story needs everybody in one place.
 func _may() -> bool:
-	return not room.ended and room.first.state == First.QUIET and not room.case.stage_id() in ["hold", "leave"] and not room.pace.busy()
+	return not room.ended and room.first.state == First.QUIET and not room.case.stage_id() in ["hold", "leave"] and not room.pace.busy() and not room.lost.on
 
 
 ## One fear at a time: it doesn't come for somebody who is being fought over already.

@@ -165,6 +165,7 @@ var skipping := Skipping.new(self)
 var caller := Caller.new(self)
 var blind := Blind.new(self)
 var pace := Pace.new(self)
+var lost := Lost.new(self)
 var seven := Seven.new(self)
 var first := First.new(self)
 var wounds := Wounds.new(self)
@@ -367,7 +368,7 @@ func welcome(seat: Seat, resumed := false) -> String:
 		"story": case.data.id, "wilds": tonight, "resumed": resumed,
 		"wind": spells.wind_events(), "skipping": skipping.state(),
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
-		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "first": first.welcome(), "bleeding": wounds.open.keys(), "relics": seat.relics,
+		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "lost": (2 if lost.shown else 1) if lost.on else 0, "first": first.welcome(), "bleeding": wounds.open.keys(), "relics": seat.relics,
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
 			func(h: Hostile) -> Array: return [h.id, h.kind]),
@@ -468,6 +469,7 @@ func _physics_process(_delta: float) -> void:
 	caller.step()
 	blind.step()
 	pace.step()
+	lost.step()
 	seven.step()
 	first.step()
 	wounds.step()
@@ -907,6 +909,7 @@ func _populate_spirits(n: int) -> void:
 	caller.reset()
 	blind.reset()
 	pace.reset()
+	lost.reset()
 	seven.reset()
 	wounds.reset()
 	threads.clear()
@@ -1764,6 +1767,7 @@ func begin() -> void:
 				s.watching_until = tick + 36 * Config.TICK_RATE
 				tell(s, "opening", {"until": s.watching_until, "lines": case.data.opening, "name": case.data.guide.name.title})
 			events.append(["respawn", s.id])
+	lost.scatter()
 
 
 ## Somebody chose to be another of the travellers.

@@ -50,6 +50,7 @@ var pings: Array[Dictionary] = []  # {"at", "kind", "name", "left"}
 var clue_marks: Array[Array] = []  # [where, seconds left]
 var air: Array[Vector3] = []  # where the wind goes up
 var connection := ""
+var lost := false  # nobody knows where the others are; whoever isn't near isn't shown
 var mates: Array[Dictionary] = []  # {"id", "name", "at", "hp" 0..1, "down", "face", "talking"}
 var touch := false
 var pad := false  # a controller is in use
@@ -271,6 +272,7 @@ func set_objective(text: String) -> void:
 
 ## Marks and words of a room that has been left.
 func forget() -> void:
+	lost = false
 	for shown: Array in [pings, waypoints, clue_marks, _toasts, _blows, threats, foes, _losses, _dealt]:
 		shown.clear()
 	struck.clear()
@@ -478,6 +480,11 @@ func _draw() -> void:
 		_pill(Vector2(middle.x, middle.y - 90), tr(connection), Look.IVORY, Look.AMBER)
 
 
+## Whether somebody's whereabouts are known.
+func found(mate: Dictionary) -> bool:
+	return not lost or eye.distance_to(mate.at) < 45.0
+
+
 # --- top of the view ----------------------------------------------------------------------------------------------
 
 func _strip() -> void:
@@ -488,7 +495,7 @@ func _strip() -> void:
 				marks.append({"at": Compass.bearing(eye, a), "kind": &"air", "colour": Color(Look.IVORY, 0.9), "icon": &"rising"})
 	for c in clue_marks:
 		marks.append({"at": Compass.bearing(eye, c[0]), "kind": &"clue", "colour": Color(Look.IVORY, minf(c[1], 1.0)), "icon": &"sight"})
-	for m in mates:
+	for m in mates.filter(found):
 		marks.append({"at": Compass.bearing(eye, m.at), "kind": &"mate", "colour": Look.BLOOD if m.down else Look.GLACIER})
 	for w in waypoints:
 		marks.append({"at": Compass.bearing(eye, w.at), "kind": &"ping", "colour": Look.IVORY if w.mine else Look.GLACIER, "icon": &"flag"})
@@ -793,7 +800,7 @@ func _places(middle: Vector2) -> void:
 	if not _toasts.is_empty():
 		var y := 110 + inset.y
 		occupied.append(Rect2(middle.x - 210, y, 420, maxf(_heard.end.y - y, _toasts.size() * 44)))
-	for m in mates:
+	for m in mates.filter(found):
 		var at := _see(m.at)
 		if not bounds.has_point(at):
 			continue

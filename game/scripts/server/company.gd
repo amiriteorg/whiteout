@@ -231,7 +231,7 @@ func _mark(seat: Room.Seat, kind: String) -> String:
 	var dir := Aim.direction(seat.yaw, seat.pitch)
 	var hit := room.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * MARK_REACH, Config.LAYER_WORLD | Config.LAYER_NPCS))
 	var at := seat.motor.pos
-	if kind != "gather" or not hit.is_empty():
+	if (kind != "gather" or not hit.is_empty()) and not (kind == "gather" and room.lost.on):
 		at = hit.position if not hit.is_empty() else from + dir * 60.0
 	room.events.append(["mark", seat.id, kind, Room._r(at.x), Room._r(at.y), Room._r(at.z)])
 	return ""
