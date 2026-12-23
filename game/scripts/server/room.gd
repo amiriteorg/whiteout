@@ -12,6 +12,8 @@ const REVIVE_TICKS := 150
 const INTERACT_RANGE := 3.0
 const SIGHT_COOLDOWN := 9 * Config.TICK_RATE
 const SIGHT_RANGE := 60.0
+const COLD := 6  # what open water takes, this often
+const COLD_EVERY := 45
 const REGEN_DELAY := 6 * Config.TICK_RATE
 const NPC_RANGE := 110.0
 const GIANT_RANGE := 430.0
@@ -74,6 +76,7 @@ class Seat:
 	var unseen_until := 0  # nobody looks for them before this tick
 	var lang := "en"
 	var ready := false  # in the lobby
+	var watching_until := 0  # protected only while the opening is playing
 	var lines := Company.BURST
 	var marked_at := -1000
 	var way := Vector3.INF
@@ -142,6 +145,7 @@ var hoard := Hoard.new(self)
 var caller := Caller.new(self)
 var seven := Seven.new(self)
 var first := First.new(self)
+var wounds := Wounds.new(self)
 var loose: Loose
 var rings: Array[Dictionary] = []  # frost running over the ground: {pos, r, hit}
 
@@ -287,6 +291,9 @@ func commands(seat: Seat, cmds: Array, render_tick: float) -> void:
 		if c[0] <= seat.last_queued:
 			continue  # duplicate or out of order
 		seat.last_queued = c[0]
+		if tick < seat.watching_until:
+			seat.last_seq = c[0]
+			continue
 		seat.queue.append(c)
 	while seat.queue.size() > int(COMMAND_BURST):
 		seat.last_seq = seat.queue.pop_front()[0]
@@ -305,7 +312,7 @@ func welcome(seat: Seat) -> String:
 		"wilds": tonight,
 		"wind": spells.wind_events(),
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
-		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "first": first.welcome(), "relics": seat.relics,
+		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "first": first.welcome(), "bleeding": wounds.open.keys(), "relics": seat.relics,
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
 			func(h: Hostile) -> Array: return [h.id, h.kind]),
@@ -396,6 +403,7 @@ func _physics_process(_delta: float) -> void:
 	caller.step()
 	seven.step()
 	first.step()
+	wounds.step()
 	if profiling:
 		step_probe.call(&"systems")
 	if tick % ANIMAL_EVERY == 0:
@@ -420,8 +428,11 @@ func _step_seat(seat: Seat) -> void:
 		_spawn(seat)
 		events.append(["respawn", seat.id])
 	var warm := seat.relics.has("ember_heart") and lit(seat)
-	if seat.alive() and seat.hp < seat.full() and tick - seat.hurt_at > (REGEN_DELAY / 2 if warm else REGEN_DELAY) and tick % (3 if warm else 6) == 0:
+	if seat.alive() and seat.hp < wounds.ceiling(seat) and tick - seat.hurt_at > (REGEN_DELAY / 2 if warm else REGEN_DELAY) and tick % (3 if warm else 6) == 0:
 		seat.hp = mini(seat.hp + 1, seat.full())
+	if (tick + seat.id * 7) % COLD_EVERY == 0 and seat.alive() and seat.motor.grounded and WorldBuilder.wet(world, seat.motor.pos):
+		_hurt(seat, COLD)
+		events.append(["splash", seat.id])
 	_step_revive(seat)
 	var fx := 0
 	if seat.queue.is_empty():
@@ -499,7 +510,7 @@ func _step_hostiles() -> void:
 	for seat in seats:
 		if seat != null and seat.connected:
 			eyes.append(seat)
-			if seat.alive() and not seat.escaped and not seat.hidden and not seat.below and tick >= seat.unseen_until and not caller.holds(seat):
+			if seat.alive() and not seat.escaped and not seat.hidden and not seat.below and tick >= maxi(seat.unseen_until, seat.watching_until) and not caller.holds(seat):
 				targets[seat.id] = seat.motor.pos
 	targets.merge(spells.bait())
 	var views := {}
@@ -702,6 +713,8 @@ func _step_animals() -> void:
 				continue  # A Drifter cannot see them anyway. No roof ray needed.
 			# The lodge's seven flames and a hearth keep it off as well as a roof does.
 			Drifter.roofed[s.id] = s.motor.pos.distance_to(world.landmarks.get("refuge", Vector3.INF)) < 24.0 or spells.warms(s.motor.pos) or not senses.space.intersect_ray(PhysicsRayQueryParameters3D.create(s.motor.pos + Vector3.UP * 1.8, s.motor.pos + Vector3.UP * 12.0, Config.LAYER_WORLD)).is_empty()
+	senses.dread = caller.pos if caller.state != Caller.AWAY else Vector3.INF
+	senses.dread_moves = caller.state == Caller.COMING
 	senses.storm = weather in ["storm", "whiteout"]
 	senses.animals = animals
 	senses.index()
@@ -740,6 +753,7 @@ func _populate_spirits(n: int) -> void:
 	hoard.reset()
 	caller.reset()
 	seven.reset()
+	wounds.reset()
 	threads.clear()
 	remembered.clear()
 	secrets.clear()
@@ -1058,12 +1072,13 @@ func _close(fields: Dictionary) -> void:
 		party.append({"id": s.id, "name": s.name, "character": Kit.of(s.look, "model"), "stats": s.stats, "goal": s.personal.text,
 			"done": done, "title": s.personal.title if done else ""})
 	fields["party"] = party
+	fields["night"] = case.night(fields)
 	_broadcast_as("end", fields)
 
 
 ## Returns true when a shield turned the blow at the last moment.
 func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO) -> bool:
-	if seat == null or not seat.alive() or seat.escaped or first.over():
+	if seat == null or not seat.alive() or seat.escaped or first.over() or tick < seat.watching_until:
 		return false
 	seat.hurt_at = tick
 	if from != Vector3.INF and seat.weapon.blocking():
@@ -1080,6 +1095,7 @@ func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO) -
 	if push != Vector3.ZERO and seat.motor.mount == PlayerMotor.NO_MOUNT:
 		PlayerMotor.push(seat.motor, push)
 	events.append(["hit", seat.id, seat.hp, amount, _r(from.x) if from != Vector3.INF else 0.0, _r(from.z) if from != Vector3.INF else 0.0])
+	wounds.struck(seat)
 	if seat.hp == 0:
 		seat.stats.falls += 1
 		# Alone, nobody can help you up, so don't make a solo player wait for it.
@@ -1099,7 +1115,10 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 		return ""
 	if target == "self" and action in ["lang", "mark", "way", "ready", "look", "begin"]:
 		return company.act(seat, action, arg)
-	if company.lobby:
+	if target == "self" and action == "skip" and seat.watching_until > tick:
+		seat.watching_until = 0
+		return ""
+	if company.lobby or tick < seat.watching_until:
 		return "too_early"
 	if not seat.alive():
 		return "downed"
@@ -1170,7 +1189,7 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 			seat.stats.found += case.facts.size() - before
 			return code
 		"talk":
-			return case.talk(seat.id, target.trim_prefix("npc_"))
+			return case.talk(seat.id, target.trim_prefix("npc_"), first.state in [First.UP, First.KNEELING])
 		"ask":
 			var before := case.facts.size()
 			var code := case.ask(seat.id, target.trim_prefix("npc_"), arg)
@@ -1288,6 +1307,7 @@ func _spawn(seat: Seat) -> void:
 
 
 func _attach(seat: Seat) -> void:
+	seat.watching_until = 0
 	seat.connected = true
 	seat.token = Crypto.new().generate_random_bytes(16).hex_encode()
 	seat.queue.clear()
@@ -1426,6 +1446,9 @@ func tell(seat: Seat, type: String, fields: Dictionary) -> void:
 
 ## One message for everybody, written once for each language somebody here reads.
 func _broadcast_as(type: String, fields: Dictionary) -> void:
+	if type == "chapter":
+		for r in residents:
+			r.hear(fields.id, world.landmarks)
 	var written := {}
 	for s in seats:
 		if s != null and s.connected:
@@ -1436,6 +1459,13 @@ func _broadcast_as(type: String, fields: Dictionary) -> void:
 
 func _tell_events() -> void:
 	if not events.is_empty():
+		for e: Array in events:
+			if e[0] == "revive":
+				case.last_return = {"how": "helped", "names": [seats[e[2]].name, seats[e[1]].name]}
+			elif e[0] == "freed" and e[2] != "lost":
+				case.last_return = {"how": "ice", "names": [seats[e[1]].name]}
+			elif e[0] == "flame" and e[2] == "snow" and e[1] > 0:
+				case.last_return = {"how": "snow", "names": [seats[e[3]].name]}
 		_broadcast_as("ev", {"k": tick, "e": events})
 		events.clear()
 
@@ -1447,6 +1477,9 @@ func begin() -> void:
 	for s in seats:
 		if s != null:
 			_spawn(s)
+			if s.connected and case.data.has("opening"):
+				s.watching_until = tick + 36 * Config.TICK_RATE
+				tell(s, "opening", {"until": s.watching_until, "lines": case.data.opening, "name": case.data.guide.name.title})
 			events.append(["respawn", s.id])
 
 

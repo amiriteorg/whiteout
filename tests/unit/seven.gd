@@ -74,6 +74,7 @@ func _run() -> void:
 	one.motor.pos = spot + Vector3(70, 0, 0)
 	room.caller._shut_in(one)
 	await _ticks(60)
+	room.caller.ring.hits = Caller.ICE
 	room.caller.struck(room.caller.ring.body, Caller.ICE)
 	check(room.caller.ring.is_empty() and c.lit == 6, "breaking the ice frees them and lights nothing")
 

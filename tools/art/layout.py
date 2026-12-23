@@ -5,6 +5,7 @@ import os
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+import floes
 import placement as PL
 import verge as VG
 import wilds
@@ -106,7 +107,7 @@ def build(models, path):
            "updrafts": [[R3(x), R3(ground(x, z)), R3(z), r, h] for x, z, r, h in PL.UPDRAFTS],
            "wildlife": {k: [[R3(x), R3(ground(x, z)), R3(z), r] for x, z, r in v_] for k, v_ in PL.WILDLIFE.items()},
            "routes": {n: [[R3(p[0]), R3(ground(p[0], p[1])), R3(p[1])] for p in W.route(n, 4.0)] for n in W.ROUTES},
-           **wilds.build(ground), "static": static, "lamps": {"lantern": props["lantern"]}, "props": props, "scatter": sc}
+           **wilds.build(ground), "static": static, "lamps": {"lantern": props["lantern"]}, "lead": {"y": floes.LEAD_Y, "outline": floes.LEAD}, "props": props, "scatter": sc}
     with open(path, "w") as fh:
         fh.write(dump(out))
     n = {k: len(s["items"]) for k, s in sc.items()}
@@ -117,7 +118,7 @@ def build(models, path):
 def dump(o):
     """Compact JSON with one placement per line-group, stable for diffs."""
     s = json.dumps(o, separators=(",", ":"))
-    for k in ("landmarks", "spots", "enemies", "updrafts", "wildlife", "routes", "revision", "seals", "guardian", "nest", "perches", "memories", "secrets", "manta_path", "walker_path", "serpent_path", "moth_trails", "wildlife_new", "static", "lamps", "props", "scatter"):
+    for k in ("landmarks", "spots", "enemies", "updrafts", "wildlife", "routes", "revision", "seals", "guardian", "nest", "perches", "memories", "secrets", "manta_path", "walker_path", "serpent_path", "moth_trails", "wildlife_new", "static", "lamps", "lead", "props", "scatter"):
         s = s.replace('"%s":' % k, '\n"%s":' % k, 1)
     for k in o["scatter"]:
         s = s.replace('"%s":{"collider"' % k, '\n"%s":{"collider"' % k, 1)

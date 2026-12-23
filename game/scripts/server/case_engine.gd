@@ -20,6 +20,7 @@ var hold_left := 0.0
 var outcome := ""
 var party_size := 1
 var traces := {}  # floor positions of extra props, never their contents
+var last_return := {}  # the last traveller brought back this night
 var pinned := {}  # shared comparisons on the lodge board
 
 
@@ -126,21 +127,25 @@ func console(which: String, value: int) -> String:
 	return ""
 
 
-func talk(player: int, npc: String) -> String:
+func talk(player: int, npc: String, first_up := false) -> String:
 	if not data.npcs.has(npc):
 		return "unknown"
 	for g: Dictionary in data.npcs[npc].greeting:
-		if _met(g.requires, player):
+		if (first_up or not g.get("first_up", false)) and _met(g.requires, player):
 			_dialogue(player, npc, g.text)
 			return ""
 	return "unknown"
+
+
+func _can_ask(t: Dictionary, player: int) -> bool:
+	return not tokens.has(t.get("until", "")) and _met(t.requires, player)
 
 
 func ask(player: int, npc: String, topic: String) -> String:
 	if not data.npcs.has(npc):
 		return "unknown"
 	for t: Dictionary in data.npcs[npc].topics:
-		if t.id == topic and _met(t.requires, player):
+		if t.id == topic and _can_ask(t, player):
 			_mark("asked:%s.%s" % [npc, topic])
 			for token: String in t.get("sets", []):
 				_mark(token)
@@ -262,6 +267,33 @@ func escape() -> Dictionary:
 		"culprit": data.suspects[data.resolution.culprit]}
 
 
+## After the last page is earned. Only count what was missed, never send its title or contents.
+func night(ending: Dictionary) -> Array:
+	var words: Dictionary = data.get("night", {})
+	if words.is_empty():
+		return []
+	var lines := []
+	if not last_return.is_empty():
+		lines.append({"text": words[last_return.how].text, "args": last_return.names})
+	var way: String = ending.outcome
+	var names := []
+	if way in ["solved", "unsolved"]:
+		way = "pass"
+	elif way == "listen":
+		names.append(ending.who)
+	elif way == "lost" and not ending.out.is_empty():
+		names.append(ending.out.back()[2])
+	if way != "lost" or not names.is_empty():
+		lines.append({"text": words[way].text, "args": names})
+	var missing := 0
+	for id: String in data.facts:
+		if data.facts[id].category == "memory" and not facts.has(id):
+			missing += 1
+	if missing < words.missed.size():
+		lines.append({"text": words.missed[missing].text, "args": []})
+	return lines
+
+
 func stage_id() -> String:
 	return data.stages[stage].id
 
@@ -315,7 +347,7 @@ func _public_proposal() -> Dictionary:
 func _dialogue(player: int, npc: String, text: String) -> void:
 	var topics := []
 	for t: Dictionary in data.npcs[npc].topics:
-		if _met(t.requires, player):
+		if _can_ask(t, player):
 			topics.append([t.id, t.label, tokens.has("asked:%s.%s" % [npc, t.id])])
 	private.emit(player, "dlg", {"npc": npc, "name": data.suspects[npc], "text": text, "topics": topics})
 
@@ -367,6 +399,9 @@ func _advance() -> void:
 		stage += 1
 	if stage != before:
 		public.emit("obj", objective())
+		var chapter: Dictionary = data.get("chapters", {}).get(stage_id(), {})
+		if not chapter.is_empty():
+			public.emit("chapter", {"id": stage_id(), "title": chapter.title, "text": chapter.text})
 
 
 func _stage_done(done: Dictionary) -> bool:

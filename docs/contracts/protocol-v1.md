@@ -26,6 +26,19 @@ Buttons: 1 jump, 2 slide, 4 aim, 8 fire, 16 walk, 32 sprint, 64 reload.
 | `pong` | `n`, `k` |
 | `err` | `code`: `bad_room`, `room_full`, `version`, `bad_join`, `bad_msg`, `replaced`, `rate` |
 
+On departure from the lobby each connected seat receives one `opening` with
+`name`, four localized `lines` of `{text}`, and `until` (server tick). Neither
+`welcome` nor the reconnect baseline replays it. The client sends `act` with
+`target: self`, `action: skip` on a skip or at the end of the sequence. While
+watching, movement is acknowledged and discarded, interactions are blocked and
+damage is ignored. Protection ends separately for each viewer on skip, rejoin
+or the host's deadline, whichever comes first.
+
+On a case stage change the party may also receive `chapter` with `id` (the
+new stage), `title` and `text`. Only the chapter reached is sent. A private
+recording does not trigger a public chapter until the evidence is shared.
+There is no replay on reconnect.
+
 Movement replay in `s.me` uses zero-based indices. Bit 5 of the flags at index 7 means
 releasing Jump can still shorten this ground jump. Optional index 23 is the remaining
 slide buffer in ticks. Missing bits and fields default to zero. The public player flags
@@ -53,11 +66,14 @@ Added since, for what hunts the party and for the chests. Who is told is part of
 | `ev` `held` | everybody | `[id, x, y, z, stones, got]`: which sign each of the six stones carries, never the order |
 | `ev` `sign` / `cracks` / `freed` | everybody | `[stone, got, right]` / `[share]` / `[id, how]`, how: `signs`, `broken`, `thawed`, `lost` |
 | `welcome.flames` / `ev` `flame` | everybody | how many of the seven burn / `[burning, why, id]`, why: `snow` (left lying), `ice` (left in the ring), `chest`, `signs` |
+| `end.night` | everybody on the last page | Optional array of localized `{text, args}` sentences. Format in order with the supplied names. Only the number of uncollected memories is disclosed. |
 | `end` with `outcome` `lost` | everybody | the seventh is out: `chain` is empty, no `culprit`, `out` is `[why, id, name]` for each flame lost |
 | `act` `stone_0`…`stone_4` `strike`; `first` `listen` | client | strike a bell stone on the lake; put a hand on the First's stone, or take it away again. Refusals: `too_early` (no name said yet), `range`, `resting`, `taken` |
 | `welcome.first` | everybody | `{state, struck, bound, left}`; state 0 listening, 1 up, 2 on its knees, 3 over |
 | `ev` `first` | everybody | `wake id`, `ring stone id`, `hold stone 0..1`, `bound stone count`, `loose stone count`, `kneel seconds`, `hush 0..1`, `hand id 0..1` (-1: nobody), `rise`, `quiet`, `end how id` |
 | `ev` `snuffed` | everybody | `[id, seconds]`: a Drifter has taken this player's light |
+| `ev` `bleed` | everybody | `[id, open, by]`: a deep wound has opened (1) or is no longer open (0). `by`: the friend who helped, -1 nobody, -2 there was nothing left to bind |
+| `ev` `bind` | everybody | `[id, fifths]`: how far the wound has been bound |
 | `end` with `outcome` `sleep`, `listen`, `broken` | everybody | the First's three endings: also `after` (what became of the case) and `who` (the name for the `%s` in `text`) |
 | `act` `sign_0..5` `touch` | from a client | refused with `range` from inside the ring |
 | `ev` `chest_at` / `chest_open` | everybody | state of a chest being worked on / `[id, quiet]` |

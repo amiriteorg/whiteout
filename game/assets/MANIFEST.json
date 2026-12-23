@@ -24,7 +24,7 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "16428b19f0301685c2860a1b08a9673d41e1f03712cecd5af665ee4830feeb36",
+   "sha256": "0c8516b5b85f57b0ca6918b38e91b19ed74c3857c86a27c48b84351949b98b81",
    "bytes": 929904,
    "triangles": 24499,
    "materials": 1,
@@ -76,9 +76,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "122ac55bf6817732bb6abebf4c1a40a6abbc0f0a115e4712fc520e120a4c4f73",
-   "bytes": 632596,
-   "triangles": 9325,
+   "sha256": "b8bfdd9b13a5b44829c190908d5fb1ddd0657f0d179b33c622b50a3f0bfff3d4",
+   "bytes": 641396,
+   "triangles": 9485,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
   },
@@ -92,19 +92,6 @@
    "sha256": "a4e503842ce3ec9a1edc82156bd752f60297df24f61c5bb2b51c66ce39fc28bb",
    "bytes": 455720,
    "triangles": 9852,
-   "materials": 1,
-   "material_override": "res://assets/materials/paint.tres"
-  },
-  {
-   "id": "lone",
-   "path": "game/assets/models/lone.glb",
-   "generator": "tools/art/roadside.py",
-   "creator": "WHITEOUT world_art, procedural geometry written for this project",
-   "licence": "Original work, owned by the project",
-   "source": null,
-   "sha256": "e155a126cd34b5d041c7d8d9db6b3f191e216c69c910b55aea2b1cd4eae481bd",
-   "bytes": 536804,
-   "triangles": 7306,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
   },
@@ -144,6 +131,32 @@
    "sha256": "0fb58b2d8e1bc6c478427acf51694fe9bd8ae43e815085f608ed0d3b8e87d58f",
    "bytes": 212112,
    "triangles": 2398,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "viaduct",
+   "path": "game/assets/models/viaduct.glb",
+   "generator": "tools/art/viaduct.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "8712ae4c9ccf0d9d16abd0e88d5cbb966a396a07c3f652585d1dbf068b07fc4e",
+   "bytes": 265112,
+   "triangles": 3532,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "floes",
+   "path": "game/assets/models/floes.glb",
+   "generator": "tools/art/floes.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "e186e9ecc00fb40e59da3caa7bd2cdbef7aed3789fdb4867600bd9a0543e358f",
+   "bytes": 195888,
+   "triangles": 2054,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
   },
@@ -1380,8 +1393,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "84a137b99963e21a3b94ac4f2ef355aa7b689c200d5b42e0765a15192550ad97",
-   "bytes": 234037
+   "sha256": "0619a130e5397dab3cfec331d0b3b5628692b7b792473f0431dc1db74c8495e9",
+   "bytes": 233034
   }
  ]
 }

@@ -151,7 +151,7 @@ it stood, jaw fallen open, chest forced apart round red ice, long torn ears, fin
   friend's voice. Whoever goes there alone, or stays alone, it comes for: slowly over backwards, down on its hands (1.8 s), then faster than a run and
   slower than a sprint. *What sends it off:* a friend within 11 m, a hearth, a clear bell, thunder, the White Veil, eight seconds of getting away.
   *Being taken:* you wake in a ring of ice, still playing, with three signs before you. Outside stand six stones; the others touch those three in your
-  order. A hearth thaws the ring too, and blows break it from either side, loudly. Playing alone it only strikes (34). Not in the first four minutes, nor
+  order. A hearth thaws the ring too, and blows break it from either side, loudly, in about half a minute whatever strikes it. Playing alone it only strikes (34). Not in the first four minutes, nor
   during the last stand.
 
 Fairness: every attack has a wind-up of at least 0.6 s with its own sound; no more than two strike at one person at a time; difficulty follows

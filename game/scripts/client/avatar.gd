@@ -121,6 +121,7 @@ func _build(armed: bool) -> void:
 	_pivot.add_child(_model)
 	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = paint(mesh)
+		_cast(mesh)
 	skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
 	var player: AnimationPlayer = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	for clip in player.get_animation_list():
@@ -135,6 +136,17 @@ func _build(armed: bool) -> void:
 	_hips = skeleton.find_bone("hips")
 	if armed:
 		_attach_gear()
+
+
+## Half of what a person costs to draw is their shadow, and nobody counts the locks of hair in it: a much coarser body casts it.
+static func _cast(mesh: MeshInstance3D) -> void:
+	var twin := mesh.duplicate() as MeshInstance3D
+	twin.name = "Shade"
+	twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	twin.lod_bias = 0.03
+	mesh.lod_bias = 0.5
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.get_parent().add_child(twin)
 
 
 func _clip(clip: String) -> AnimationNodeAnimation:

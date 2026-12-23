@@ -21,6 +21,7 @@ func _run() -> void:
 	root.add_child(Camera3D.new())
 	var hud := Markers.new()
 	root.add_child(hud)
+	hud.size = root.get_visible_rect().size
 	hud.mates.append({"at": Vector3(0, 0, -20), "down": false, "name": "Near"})
 	hud.mates.append({"at": Vector3(300, 90, -0.1), "down": false, "name": "Far"})
 	for i in 4:

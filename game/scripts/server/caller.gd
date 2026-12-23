@@ -28,7 +28,9 @@ const SPEED := 7.6  # a sprint gets away from it, a run doesn't
 const TOUCH := 1.5
 const BLOW := 34
 const SEEN := 110.0
-const ICE := 300  # what blows have to add up to
+const ICE := 300.0  # what blows have to add up to
+const GIVES := 9.0  # and how much of that the ice takes in a second, however hard it is hit: about half a minute alone
+const GIVES_MOST := 20.0  # at one blow
 const THAW := 6 * Config.TICK_RATE
 const SIGNS := 3
 const CHILL := 8  # what a wrong stone costs whoever is inside
@@ -273,7 +275,7 @@ func _build(seat: Room.Seat, at: Vector3) -> void:
 	at = at.snappedf(0.01)
 	var stones := _dealt()
 	var order := _dealt()
-	ring = {"id": seat.id, "pos": at, "body": Snare.body(at), "stones": stones, "order": order.slice(0, SIGNS), "got": 0, "hits": 0, "thaw": 0}
+	ring = {"id": seat.id, "pos": at, "body": Snare.body(at), "stones": stones, "order": order.slice(0, SIGNS), "got": 0, "hits": 0.0, "soak": GIVES_MOST, "thaw": 0}
 	room.add_child(ring.body)
 	room._unseat(seat)
 	seat.thread = ""
@@ -316,6 +318,7 @@ func _step_ring() -> void:
 	if seat == null or not seat.connected or seat.motor.pos.distance_to(ring.pos + Vector3.UP * 2.0) > 6.0:
 		_free("lost")
 		return
+	ring.soak = minf(ring.soak + GIVES * Config.DT, GIVES_MOST)
 	ring.thaw = maxi(ring.thaw + (1 if room.spells.warms(ring.pos + Vector3.UP * 0.5) else -1), 0)
 	if ring.thaw >= THAW:
 		_free("thawed")
@@ -366,13 +369,15 @@ func act(seat: Room.Seat, target: String, action: String) -> String:
 func struck(body: Object, amount: int) -> void:
 	if ring.is_empty() or body != ring.body:
 		return
-	var before: int = ring.hits
-	ring.hits += amount
+	var before: float = ring.hits
+	var gave := minf(amount, ring.soak)
+	ring.soak -= gave
+	ring.hits += gave
 	room.arms._heard(ring.pos, LOUD)
 	if ring.hits >= ICE:
 		_free("broken")
-	elif before * 4 / ICE != ring.hits * 4 / ICE:
-		room.events.append(["cracks", snappedf(float(ring.hits) / ICE, 0.01)])
+	elif floori(before * 4 / ICE) != floori(ring.hits * 4 / ICE):
+		room.events.append(["cracks", snappedf(ring.hits / ICE, 0.01)])
 
 
 ## Who sees it, and where. While it only watches or calls, nobody sees it but the one it is after.

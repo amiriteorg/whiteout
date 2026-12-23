@@ -33,6 +33,12 @@ static func solid(alpha: float) -> float:
 	return maxf(alpha, 0.94) if Prefs.on("contrast") else alpha
 
 
+## The phone viewport is 600 units high (60 units are 44 pt). Keep the top row clear of the ping wheel.
+static func touch_scale(window: Vector2) -> float:
+	var phone := window.y <= 640.0
+	return clampf(Prefs.num("hud_scale"), 1.0 if phone else 0.8, 1.03 if phone else 1.1)
+
+
 ## Gives an overlay the player's interface scale: laid out smaller or larger, drawn back to the full window.
 static func fit(c: Control, k: float) -> void:
 	var window := c.get_viewport_rect().size
@@ -41,6 +47,37 @@ static func fit(c: Control, k: float) -> void:
 		c.position = Vector2.ZERO
 		c.scale = Vector2.ONE * k
 		c.size = window / k
+
+
+## Keep labels near their pins even when the whole party is standing on the same spot.
+static func tag_rect(at: Vector2, extent: Vector2, bounds: Rect2, used: Array[Rect2], above: bool) -> Rect2:
+	var x := clampf(at.x - extent.x * 0.5, bounds.position.x, bounds.end.x - extent.x)
+	for row in 8:
+		for side: int in ([0, -1, 1] if above else [1, -1, 0]):
+			var pos := Vector2(x, at.y - extent.y * 0.5)
+			if above:
+				pos.x += side * extent.x * 0.38
+				pos.y -= (row + 1) * (extent.y + 5.0)
+			else:
+				pos.x += side * (extent.x * 0.5 + 22)
+				if row > 0 or side == 0:
+					pos.y += (row / 2 + 1) * (extent.y + 5.0) * (1 if row % 2 == 0 else -1)
+			var box := Rect2(pos, extent)
+			if not bounds.encloses(box):
+				continue
+			var free := true
+			for occupied in used:
+				if occupied.intersects(box):
+					free = false
+					break
+			if free:
+				used.append(box.grow(3))
+				return box
+	return Rect2()
+
+
+static func room_code(code: String) -> String:
+	return code.left(4) + " " + code.right(4) if RoomCode.address(code) != "" else code
 
 
 static func label(text: String, font: Font, size: int, colour: Color) -> Label:

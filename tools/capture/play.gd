@@ -18,6 +18,11 @@ func _run() -> void:
 	var o := Args.parse()
 	out = o.get("out", "/tmp")
 	only = String(o.get("only", "")).split(",", false)
+	if "five" in only and o.has("tablet"):
+		# macOS caps a decorated window to the desktop height at launch.
+		root.borderless = true
+		root.size = Vector2i(2752, 2064)
+		await process_frame
 	client = (load("res://scripts/core/client_main.gd") as GDScript).new()
 	root.add_child(client)
 	if _wants("title"):
@@ -36,6 +41,10 @@ func _run() -> void:
 	room = client._host.room
 	seat = room.seats[0]
 	await _wait(1.0)
+	if "five" in only:
+		await _five()
+		quit()
+		return
 	await _scene("start", 1.0, func() -> void: pass)
 	await _scene("run", 1.2, func() -> void:
 		_put("lake", Vector3(60, 0, 30), 2.4)
@@ -198,6 +207,18 @@ func _run() -> void:
 		client._on_ui(&"sight"))
 	await _scene("menu", 0.6, func() -> void: client._on_ui(&"menu"))
 	await _interface()
+	for thing: Array in [["satchel", "clue_satchel"], ["drawer", "clue_relay_b"], ["tape", "clue_archive_b"]]:
+		await _scene(thing[0], 0.8, func() -> void:
+			client.screens.close()
+			room.case._mark("relay_on")
+			_at_spot(thing[1], 2.2)
+			await _wait(0.8))
+		await _scene(thing[0] + "_open", 0.8, func() -> void:
+			client.screens.close()
+			room.case._mark("relay_on")
+			_at_spot(thing[1], 1.8)
+			await _wait(0.4)
+			client._on_ui(&"interact"))
 	await _scene("evidence", 0.8, func() -> void:
 		client.screens.close()
 		room.case._mark("relay_on")
@@ -229,6 +250,20 @@ func _run() -> void:
 		_put("pass", Vector3(-10, 0, 14), -0.9)
 		room.case._mark("winch")
 		room.case.hold_left = 41.0)
+	await _scene("hold", 1.6, func() -> void:
+		client.sky.change("whiteout", true)
+		_put("pass", Vector3(-6, 0, 12), 0.2)
+		client.screens.close()
+		_friends(3)
+		room.case._mark("winch")
+		room.case.hold_left = 33.0
+		await _wait(0.5)
+		for i in 5:
+			var h: Hostile = room.hostiles[i]
+			h.global_position = room._ground(seat.motor.pos + Vector3(-7 + i * 3.6, 6, -9 - (i % 2) * 4))
+			h.home = h.global_position
+			h.wake()
+		_hold(Vector2.ZERO, Config.B_AIM))
 	await _scene("ending", 1.2, func() -> void:
 		room.case.hold_left = 0.0
 		room.case._mark("gate_open")
@@ -238,6 +273,78 @@ func _run() -> void:
 		room._hurt(seat, 100))
 	print("done")
 	quit()
+
+
+## --only=five [--touch] [--tablet] [--danish] [--left] stages the same five seats from joining to the last page.
+func _five() -> void:
+	if Args.parse().has("left"):
+		Prefs.choose("left_handed", true)
+	if Args.parse().has("danish"):
+		Prefs.choose("language", "da")
+		room.company.act(seat, "lang", "da")
+	var screen := root.get_visible_rect().size
+	var safe := Vector4.ZERO
+	if client.input.touch_mode:
+		safe = Vector4(62, 0, 62, 21) * (screen.y / 440.0) if screen.aspect() > 1.6 else Vector4(0, 24, 0, 20) * (screen.y / 1032.0)
+	for layer in [client.hud, client.touch, client.map, client.chatter, client.screens]:
+		layer.inset = safe
+	print("layout ", root.size, " logical ", screen, " safe ", safe)
+	var code := RoomCode.make("192.168.1.23", 1305)
+	client._release_for_ui()
+	client.screens.title(seat.name, code, client.ERRORS.unreachable, Kit.PEOPLE.size() - 1)
+	await _keep("five_join", 0.6)
+	if client.input.touch_mode:
+		client.screens.find_children("*", "LineEdit", true, false).back().grab_focus()
+		await _keep("five_keys", 0.5)
+	for i in range(1, 5):
+		room.join(["", "Margrethe", "Bjørn", "Silje", "Alexander Otto"][i], "", i)
+	await _wait(0.5)
+	client.hosting = true
+	client.net.room = code
+	room.company.lobby = true
+	for i in range(1, 4):
+		room.seats[i].ready = true
+	room.company.tell_lobby()
+	await _keep("five_lobby", 1.4)
+	client.screens.menu(code, true, true)
+	await _keep("five_controls", 0.5)
+	client.screens._root.get_child(-1).show_page("Help")
+	await _keep("five_code", 0.5)
+	client.screens.close()
+	room.company.act(room.seats[4], "ready", "1")
+	room.company.act(seat, "begin", "")
+	await _keep("five_opening", 3.6)
+	client.opening.cancel()
+	client.opening.finished.emit()
+	for i in range(1, 5):
+		room.seats[i].watching_until = 0
+	await _wait(1.3)
+	_put("lake", Vector3(66, 0, 34), 1.2)
+	for i in range(1, 5):
+		var p := seat.motor.pos + Vector3((i - 2.5) * 2.1, 5, -8 - i).rotated(Vector3.UP, 1.2)
+		room.seats[i].motor.pos = room._ground(p)
+	client.hud.remind()
+	await _keep("five_party", 1.1)
+	room._hurt(room.seats[4], 500)
+	await _keep("five_help", 0.6)
+	if client.input.touch_mode:
+		for b: Array in TouchPad.BUTTONS:
+			if b[0] == &"ping":
+				client.touch._begin(8, client.touch.centre(b))
+		await _keep("five_ping", 0.6)
+		client.touch.release_all()
+	for key: String in ["refuge", "cabin", "hamlet", "woods", "lake"]:
+		client.map.see(client.world.landmarks[key], true)
+		client.map.found[key] = true
+	client._on_ui(&"map")
+	await _keep("five_map", 0.6)
+	client.screens.close()
+	room.seats[4].motor.pos = seat.motor.pos + Vector3(1.0, 0, -1.5).rotated(Vector3.UP, 1.2)
+	await _keep("five_revive", 0.8)
+	room.case.stage = room.case.data.stages.find_custom(func(stage: Dictionary) -> bool: return stage.id == "leave")
+	room.case.outcome = "solved"
+	room._finish()
+	await _keep("five_ending", 0.6)
 
 
 ## The interface with other people in it. They are seats without a socket.
@@ -559,6 +666,10 @@ func _fights() -> void:
 		await stand.call("Kira")
 		var h := _foe("warden", 9.0)
 		h._enter(Hostile.State.SLAM, Hostile.SLAM_RELEASE + 0.1))
+	await _scene("water", 1.0, func() -> void:
+		await stand.call("Kira")
+		_place(Vector3(80.5, 0.5, -7), 1.75)
+		await _wait(0.6))
 	await _scene("wounded", 1.3, func() -> void:
 		await stand.call("Kira")
 		room._hurt(seat, 40, seat.motor.pos + Vector3(3, 0, 1), Vector3.ZERO)
@@ -1095,6 +1206,9 @@ func _keep(called: String, after: float) -> void:
 	await _wait(after)
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out.path_join("play_%s.png" % called))
+	if Args.parse().has("cost") and called in ["five_party", "five_lobby"]:
+		print("fps= whole ", await _count())
+		await _cost()
 	print(called)
 
 
@@ -1193,6 +1307,74 @@ func _shot(label: String) -> void:
 	print("%s fps=%d draws=%d tris=%d" % [label, Engine.get_frames_per_second(),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+	if Args.parse().has("beds"):  # what one hears there
+		var beds := {}
+		for bed: String in client.sound._levels:
+			if client.sound._levels[bed] > 0.02:
+				beds[bed] = snappedf(client.sound._levels[bed], 0.01)
+		print("   beds fps= ", beds)
+	if Args.parse().has("cost"):
+		await _cost()
+
+
+## Where the triangles go: hides one part at a time and counts what is missing.
+func _cost() -> void:
+	var bodies := []
+	for a: Avatar in client.avatars.values():
+		bodies.append_array(a.find_children("*", "MeshInstance3D", true, false))
+	var beasts: Array = client.creatures.find_children("*", "MeshInstance3D", true, false)
+	var parts := {"shadow of people": bodies, "layer people": bodies.duplicate(), "layer beasts": beasts, "trees near": Array(client.world.near_nodes), "trees far": Array(client.world.far_nodes), "grass": Array(client.world.grass_nodes),
+		"shadows": [client.sky.sun]}
+	var counted: Array = parts["trees near"] + parts["trees far"] + parts["grass"]
+	for node in client.world.root.get_children():
+		if node is Node3D and not counted.has(node) and not node is OmniLight3D:
+			parts["world " + String(node.name).rstrip("0123456789")] = parts.get("world " + String(node.name).rstrip("0123456789"), []) + [node]
+	print("   cost threshold is ", root.mesh_lod_threshold)
+	for t: float in [1.0, 2.0, 3.0, 4.0, 6.0]:
+		root.mesh_lod_threshold = t
+		print("   cost at a mesh threshold of %.0f: " % t, await _count())
+		root.get_texture().get_image().save_png(out.path_join("lod_%d.png" % t))
+	root.mesh_lod_threshold = 2.0
+	for t: float in [1.0, 0.5, 0.25, 0.12, 0.06, 0.03, 1.0]:
+		for m: MeshInstance3D in bodies:
+			m.lod_bias = t
+		print("   cost with people at a bias of %.2f: " % t, await _count())
+	var whole := await _count()
+	var rows := []
+	for node in client.world.root.find_children("*", "GeometryInstance3D", true, false):
+		if node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			parts.get_or_add("shadow of " + String(node.get_parent().name if node is MeshInstance3D else node.name).rstrip("0123456789"), []).append(node)
+	for part: String in parts:
+		var hidden := []
+		for node: Node in parts[part]:
+			if node is DirectionalLight3D:
+				node.shadow_enabled = false
+			elif part.begins_with("layer"):
+				node.layers = 0
+			elif part.begins_with("shadow of"):
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif node is Node3D and node.visible:
+				node.visible = false
+				hidden.append(node)
+		var now := await _count()
+		rows.append([whole[0] - now[0], whole[1] - now[1], part])
+		for node: Node in parts[part]:
+			if part.begins_with("layer"):
+				node.layers = 1
+			elif part.begins_with("shadow of"):
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for node: Node3D in hidden:
+			node.visible = true
+		client.sky.sun.shadow_enabled = true
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for r: Array in rows.slice(0, 14):
+		print("   cost %7d tris %4d draws  %s" % r)
+
+
+func _count() -> Array:
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	return [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
 
 
 func _wait(seconds: float) -> void:

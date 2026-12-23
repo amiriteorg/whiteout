@@ -10,13 +10,14 @@ const SEAT_FILE := "user://seat.json"
 const SEAT_AGE := 900.0  # seconds; the host decides whether the seat is still there
 const PROPS := {
 	"clue_satchel": "satchel",
+	"clue_kindling": "journal", "clue_ticket": "map_note", "clue_sketch": "map_note", "clue_wind": "tape",
 	"clue_cabin": "journal", "clue_refuge": "map_note", "clue_relay_a": "ledger", "clue_relay_b": "radio", "clue_storage": "ledger",
 	"clue_woods": "map_note", "clue_archive_a": "ledger", "clue_archive_b": "tape", "clue_ridge": "radio", "clue_pass": "map_note",
 }
 const ERRORS := {
 	"bad_room": "There is no room with that code.", "room_full": "That party is full.",
 	"version": "This game and the host are different versions.", "replaced": "You joined from another window.",
-	"unreachable": "The host didn't answer. Check the address and try again.",
+	"unreachable": "Can't reach the host. Use the same Wi-Fi. On iPhone or iPad, allow Local Network access.",
 }
 
 var world: WorldBuilder.World
@@ -38,6 +39,7 @@ var quality := Quality.new()
 var hud := Hud.new()
 var touch := TouchPad.new()
 var screens := Screens.new()
+var opening := Opening.new()
 var chatter := Chatter.new()
 var map := MapView.new()
 var round_map := MapView.Round.new(map)
@@ -115,8 +117,12 @@ func _ready() -> void:
 	veil.color = Color(Look.INK, 0.0)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [hud, round_map, touch, chatter, veil, screens]:
+	for c: Control in [hud, round_map, touch, chatter, opening, veil, screens]:
 		layer.add_child(c)
+	opening.finished.connect(func() -> void:
+		sky.change(options.get("sky", case_state.get("weather", "clear")))
+		_act("self", "skip", "")
+		_resume())
 	map.setup(world)
 	screens.map = map
 	map.waypoint.connect(func(at: Vector3) -> void:
@@ -204,6 +210,7 @@ func _case_path() -> String:
 
 
 func _title(message := "") -> void:
+	opening.cancel()
 	_started = false
 	hud.visible = false
 	touch.visible = false
@@ -217,8 +224,9 @@ func _start_host(who: String, look: int, bind: String) -> void:
 	_host = (load("res://scripts/server/server_main.gd") as GDScript).new()
 	var port := PORT if bind == "*" else 20000 + randi() % 20000
 	_host.options = {"port": str(port), "bind": bind, "case": _case_path()}
-	if bind == "*":
+	if bind == "*" or not options.has("solo"):
 		_host.options["lobby"] = ""
+	if bind == "*":
 		var code := RoomCode.make(RoomCode.local_address(), Crypto.new().generate_random_bytes(2).decode_u16(0))
 		if code == "":
 			_stop_host()
@@ -255,7 +263,7 @@ func _join(who: String, look: int, code: String, address := "") -> void:
 	elif url == "":
 		url = code.get_slice("@", 1) if "@" in code else RoomCode.address(code)
 		if url == "":
-			screens.set_status("That isn't a room code. It has eight letters and numbers; the host finds it in their menu.")
+			screens.set_status("Check the eight characters in the host’s room code.")
 			return
 	if not url.begins_with("ws"):
 		url = "ws://%s" % url if ":" in url else "ws://%s:%d" % [url, PORT]
@@ -327,14 +335,21 @@ func _leave() -> void:
 
 
 func _on_status(state: NetClient.State, detail: String) -> void:
+	var retrying := state == NetClient.State.RETRYING
+	screens.reconnecting(retrying and net.token != "" and (screens.is_open() or not _started))
+	hud.connection = "Connection lost. Rejoining…" if retrying and _started else ""
 	match state:
 		NetClient.State.JOINED:
-			hud.connection = ""
 			_remember_seat()
 		NetClient.State.RETRYING:
-			hud.connection = "Lost the others. Finding them again…" if _started else ""
-			input.release_all()
+			if net.token == "" and _host == null:
+				net.leave()
+				_title(ERRORS.unreachable)
+			else:
+				input.enabled = false
+				touch.visible = false
 		NetClient.State.FAILED:
+			net.token = ""
 			_forget_seat()
 			_title(ERRORS.get(detail, "The connection was lost."))
 
@@ -359,6 +374,11 @@ func _on_message(m: Dictionary) -> void:
 		"found":
 			if int(m.player) != me:
 				hud.toast(tr("%s found something") % _name_of(int(m.player)))
+		"chapter":
+			opening.chapters.append(m)
+		"opening":
+			_release_for_ui()
+			opening.begin(m)
 		"lobby":
 			_on_lobby(m)
 		"said":
@@ -403,6 +423,7 @@ func _on_message(m: Dictionary) -> void:
 			for a: Avatar in avatars.values():
 				a.play_state("victory", 4.0)
 		"res":
+			hud.answered(int(m.req), m.ok)
 			if not m.ok:
 				_on_refused(m.code)
 
@@ -462,8 +483,12 @@ func _say(to: int, text: String) -> void:
 
 
 func _on_welcome(m: Dictionary) -> void:
+	opening.cancel()
+	opening.chapters.clear()
 	me = int(m.id)
 	screens.me = me
+	hud._pending_tip.clear()
+	hud.unshared = 0
 	_company = m.get("lobby", {"open": false})
 	roster.clear()
 	for r: Array in m.roster:
@@ -499,6 +524,10 @@ func _on_welcome(m: Dictionary) -> void:
 	if ritual.body() != null:
 		ritual.body().stepped.connect(_on_giant_step)
 	hud.flames = flames.lit
+	_bleeds.clear()
+	for id: float in m.get("bleeding", []):
+		_bleeds[int(id)] = true
+	hud.bound = 0 if _bleeds.has(me) else -1
 	hud._flame_left = 0.0
 	_carry(m.get("relics", []))
 	for b: Array in m.get("blooms", []):
@@ -515,7 +544,9 @@ func _on_welcome(m: Dictionary) -> void:
 		_ways[int(w[0])] = Vector3(w[1], w[2], w[3])
 	map.forget()
 	screens.close()
-	if _company.open:
+	if _company.open and _host != null and not hosting:
+		_act("self", "begin", "")  # Play alone sets out straight away.
+	elif _company.open:
 		_on_lobby(_company)
 	else:
 		_arrive()
@@ -638,7 +669,21 @@ func _on_event(e: Array) -> void:
 			if int(e[1]) != me:
 				hud.toast(tr("%s is down") % _name_of(int(e[1])))
 		"revive":
+			if int(e[2]) == me:
+				Hud.remember("help")
 			hud.toast(tr("%s is back up") % _name_of(int(e[1])))
+		"splash":
+			var wet := _where(int(e[1]))
+			fx.puff(wet, 14, 2.4, 0.2, Color(0.72, 0.88, 0.95), 0.4, 0.3, 0.7)
+			sound.play("land", wet, -2.0, 1.5)
+			if int(e[1]) == me:
+				hud.toast(tr("The water is killing you. Get out"), 2.5)
+		"bleed":
+			_bleed(int(e[1]), int(e[2]) == 1, int(e[3]))
+		"bind":
+			if int(e[1]) == me:
+				hud.bound = int(e[2])
+			_bind_sound(int(e[1]))
 		"respawn":
 			if int(e[1]) == me:
 				rig.snap()
@@ -944,8 +989,6 @@ func _on_objective(m: Dictionary) -> void:
 		sound.ui("bell", -6.0)
 	if screens.current == "console" and m.relay:
 		screens.close()
-		hud.toast("The relay wakes. Far off, something answers.")
-		sound.ui("wake", -2.0)
 
 
 ## What somebody finds goes into their rucksack, and everybody sees it go. Without a model it is a folded paper.
@@ -983,7 +1026,7 @@ func _on_fact(m: Dictionary) -> void:
 	if fresh and (int(m.finder) == me or not m.shared) and Time.get_ticks_msec() - _boot_ms > 0 and _recent_act("examine", "ask"):
 		_release_for_ui()
 		screens.read(m.title, m.text, m.category, "" if m.shared else m.id)
-		sound.ui("clue", -4.0)
+		sound.ui("echo" if m.category == "corroboration" else "clue", -4.0)
 	elif fresh and m.shared:
 		hud.toast(tr("%s showed you: %s") % [_name_of(int(m.finder)), m.title])
 		sound.ui("clue", -8.0)
@@ -1107,6 +1150,10 @@ func _on_hostile_state(_id: int, kind: String, state: int, at: Vector3) -> void:
 # --- local player -------------------------------------------------------------------------------------------------
 
 func _on_local_fx(bits: int) -> void:
+	if bits & PlayerMotor.FX_JUMP:
+		Hud.remember("jump")
+	if bits & PlayerMotor.FX_WINGS:
+		Hud.remember("fly")
 	if avatars.has(me):
 		_show_fx(avatars[me], bits, player.motor.pos, true)
 
@@ -1197,13 +1244,13 @@ func _process(delta: float) -> void:
 	rig.shake = Prefs.num("shake")
 	sound.music_volume = Prefs.num("music")
 	sound.ambience_volume = Prefs.num("ambience")
-	if input.touch_mode != touch.visible and _started:
-		touch.visible = input.touch_mode and not screens.is_open() and not chatter.writing
+	touch.visible = _started and input.touch_mode and not opening.visible and input.enabled and not player.downed and not screens.is_open() and not chatter.writing
+	hud.set_process_input(not chatter.writing and input.enabled)
 	hud.touch = input.touch_mode
 	map.touch = input.touch_mode
 	chatter.touch = input.touch_mode
-	hud.visible = _started and not screens.is_open()
-	chatter.visible = _started and (not screens.is_open() or screens.current == "dialogue")
+	hud.visible = _started and not opening.visible and not screens.is_open()
+	chatter.visible = _started and not opening.visible and (not screens.is_open() or screens.current == "dialogue")
 	screens.touch = input.touch_mode
 	_update_safe_area()
 
@@ -1214,8 +1261,12 @@ func _process(delta: float) -> void:
 		player.update_view(delta)
 		_aim_assist(delta)
 		_look_on(delta)
+		if opening.visible:
+			opening.frame(delta, self)
 		_update_avatars(delta)
-		_update_hud()
+		if not opening.visible:
+			_update_hud()
+			opening.tell_chapter(self)
 		if input.bot != null:
 			input.bot.at = player.motor.pos
 			input.bot.flying = player.motor.flying
@@ -1255,6 +1306,8 @@ func _process(delta: float) -> void:
 	var voice := stalker.update(delta, _render_tick(), rig.camera)
 	if voice != "" and not hud.mates.is_empty():
 		hud.caption(tr(voice), 3.5, hud.mates[0].name)  # in the voice of somebody you know
+	sky.fear = move_toward(sky.fear, 0.0 if screens.current == "ending" else stalker.fear(), delta * 0.45)
+	sky.fear_at = stalker.whereabouts()
 	hud.held_at = stalker.middle if stalker.held >= 0 and stalker.held != me else Vector3.INF
 	hud.held_name = _name_of(stalker.held) if stalker.held >= 0 else ""
 	hud.signs = stalker.order
@@ -1312,7 +1365,7 @@ func _gather(delta: float) -> void:
 		a.footing.gaze = rig.camera.global_position
 		a.lantern(delta, i == 0, 1.0)
 	var window := get_viewport().get_visible_rect().size
-	rig.regard(at.origin + ahead * 5.6 * maxf(1.0, 1.75 * window.y / window.x) - side * (0.9 + sin(_clock * 0.17) * 0.3) + Vector3.UP * 1.5, at.origin + Vector3.UP * 0.62 - side * 0.9, 42.0)
+	rig.regard(at.origin + ahead * (7.2 if here.size() == 5 else 5.6) * maxf(1.0, 1.85 * window.y / window.x) - side * (0.9 + sin(_clock * 0.17) * 0.3) + Vector3.UP * 1.5, at.origin + Vector3.UP * 0.62 - side * 0.9, 42.0)
 
 
 func _on_setting(key: String) -> void:
@@ -1336,10 +1389,38 @@ var _drawing := false
 var _drip := {}
 
 
+var _bleeds := {}
+
+
+## A deep wound has opened, or been bound; `by` is the friend who helped, or -1.
+func _bleed(id: int, on: bool, by: int) -> void:
+	if on:
+		_bleeds[id] = true
+		if id == me:
+			hud.bound = 0
+			hud.toast(tr("You are bleeding, and they follow it. Stand still to bind it"), 7.0)
+			sound.play("hurt", player.motor.pos, 0.0, 0.7)
+			_buzz(90)
+		else:
+			hud.toast(tr("%s is bleeding. Stand beside them") % _name_of(id), 5.0)
+	elif _bleeds.erase(id):
+		if id == me:
+			hud.bound = -1
+			if by > -2:
+				hud.toast(tr("%s has bound your wound") % _name_of(by) if by >= 0 else tr("The wound is bound"))
+		elif by == me:
+			hud.toast(tr("You have bound the wound"))
+
+
+func _bind_sound(id: int) -> void:
+	if id == me or _where(id).distance_to(player.motor.pos) < 6.0:
+		sound.play("draw", _where(id), -8.0, 0.7)
+
+
 ## Someone badly hurt leaves a trail as they go, and it is theirs to be followed by.
 func _bleeding(id: int, at: Vector3, hp: float, who: int) -> void:
 	avatars[id].wounded = clampf(1.0 - hp / (float(Kit.of(who, "hp")) * 0.45), 0.0, 1.0) if hp > 0.0 else 0.0
-	if hp <= 0.0 or hp > float(Kit.of(who, "hp")) * 0.4:
+	if hp <= 0.0 or not _bleeds.has(id):
 		return
 	var last: Vector3 = _drip.get(id, Vector3.INF)
 	if last == Vector3.INF or last.distance_to(at) > 1.1 + hp * 0.03:
@@ -1506,7 +1587,7 @@ func _update_hud() -> void:
 		touch.set(key, hud.get(key))
 	hud.sight_wait = maxf(hud.sight_wait - get_process_delta_time(), 0.0)
 	hud.watching = _name_of(_watching) if _watching >= 0 else ""
-	if player.downed and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _clicked:
+	if player.downed and not input.touch_mode and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _clicked:
 		_watch_next()
 	_clicked = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	_seen_in -= get_process_delta_time()
@@ -1533,7 +1614,7 @@ func _update_hud() -> void:
 		if roster.has(id):
 			hud.waypoints.append({"at": _ways[id], "name": _name_of(id), "mine": id == me})
 	map.waypoints = hud.waypoints
-	touch.wings_out = player.motor.flying or (not player.motor.grounded and player.motor.air_jumps == 0)
+	touch.can_slide = m.sliding or (m.grounded and Vector2(m.vel.x, m.vel.z).length() > PlayerMotor.SLIDE_MIN_SPEED)
 	hud.threats.clear()
 	for h: Dictionary in creatures.hostiles.values():
 		var at: Vector3 = h.avatar.position + Vector3.UP * 1.3
@@ -1552,11 +1633,12 @@ func _update_hud() -> void:
 		if not avatars.has(id) or not states.has(id):
 			continue
 		var down: bool = int(states[id][9]) & 16 != 0
-		hud.mates.append({"id": id, "name": _name_of(id), "at": avatars[id].position + Vector3.UP * 2.1, "down": down, "face": avatars[id].character, "talking": false,
+		hud.mates.append({"id": id, "name": _name_of(id), "at": avatars[id].position + Vector3.UP * 2.1, "down": down, "face": avatars[id].character, "talking": false, "bleeds": _bleeds.has(id),
 			"hp": float(states[id][10]) / float(Kit.of(Kit.by_model(avatars[id].character), "hp"))})
 		if down and avatars[id].position.distance_to(player.motor.pos) < 2.8:
 			_friend_down = id
 	map.mates = hud.mates
+	touch.in_party = not hud.mates.is_empty()
 	var near := _nearest_spot()
 	_seal_near = _nearest_seal()
 	_deep_near = cavern.nearest(player.motor.pos) if player.motor.mount == 0 else ""
@@ -1566,6 +1648,7 @@ func _update_hud() -> void:
 	_beside_it = player.motor.mount == 0 and ritual.beside(player.motor.pos)
 	_steed_near = creatures.rideable(player.motor.pos, 4.4) if player.motor.mount == 0 else {}
 	touch.mounted = player.motor.mount != 0
+	hud.guide(input, _friend_down >= 0, touch.mounted)
 	hud.prompt = ""
 	hud.prompt_at = Vector3.INF
 	if screens.is_open():
@@ -1640,7 +1723,7 @@ func _nearest_spot() -> String:
 
 
 func _on_ui(action: StringName) -> void:
-	if not _started:
+	if not _started or opening.visible:
 		return
 	if screens.is_open():
 		if action in [&"menu", &"notebook", &"map"] and not screens.current in ["ending", "vote", "lobby"]:
@@ -1707,6 +1790,7 @@ func _on_ui(action: StringName) -> void:
 				_act(key, "talk", "")
 			elif key.begins_with("console"):
 				_release_for_ui()
+				Hud.remember("interact")
 				screens.console(key, int(case_state.consoles["channel" if key == "console_a" else "bearing"]))
 			elif key == "board":
 				_act(key, "board", "")
@@ -1743,6 +1827,7 @@ func _carry(relics: Array) -> void:
 
 func _act(target: String, action: String, arg: String) -> void:
 	_req += 1
+	hud.tried(_req, action)
 	_last_act = action
 	_last_act_at = Time.get_ticks_msec()
 	net.send("act", {"req": _req, "target": target, "action": action, "arg": arg})
@@ -1760,7 +1845,7 @@ func _release_for_ui() -> void:
 
 
 func _resume() -> void:
-	if not _started or screens.is_open() or chatter.writing:
+	if not _started or net.state != NetClient.State.JOINED or opening.visible or screens.is_open() or chatter.writing:
 		return
 	input.enabled = true
 	input.capture_mouse(true)
@@ -1841,6 +1926,12 @@ func _place_prop(key: String) -> void:
 		add_child(prop)
 		prop.position = _spot(key)
 		prop.rotation.y = world.spots[key][3]
+		if key in case_state.get("traces", {}):
+			var ray := PhysicsRayQueryParameters3D.create(prop.position + Vector3.UP, prop.position + Vector3.DOWN, Config.LAYER_WORLD)
+			var floor_ := get_world_3d().direct_space_state.intersect_ray(ray)
+			if not floor_.is_empty():
+				prop.basis = Basis(Quaternion(Vector3.UP, floor_.normal)) * prop.basis
+				prop.position += floor_.normal * 0.012
 		spot_nodes[key] = prop
 
 
@@ -1921,8 +2012,12 @@ func _update_suspects(delta: float) -> void:
 
 
 func _ensure_avatar(id: int) -> void:
-	if avatars.has(id) or not roster.has(id):
+	if not roster.has(id):
 		return
+	if avatars.has(id):
+		if avatars[id].character == roster[id][1]:
+			return
+		avatars[id].queue_free()
 	var a := Avatar.create(roster[id][1], true)
 	add_child(a)
 	a.footstep.connect(_on_footstep.bind(a, id == me))
@@ -1945,6 +2040,9 @@ func _on_footstep(at: Vector3, running: bool, a: Avatar, mine: bool) -> void:
 		PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.5, Config.LAYER_WORLD))
 	if hit.is_empty():
 		return
+	if WorldBuilder.wet(world, hit.position):
+		fx.puff(hit.position, 6, 1.4, 0.16, Color(0.72, 0.88, 0.95), 0.4, 0.25, 0.6)
+		return
 	var ice := (hit.collider as Node).is_in_group(&"ice")
 	fx.print_at(hit.position, hit.normal, a.rotation.y, ice, a.wounded if battle.blood > 0 else 0.0)
 	sound.play(("step_ice_%d" % (randi() % 3)) if ice else ("step_snow_%d" % (randi() % 4)), at, (-9.0 if running else -14.0) - (0.0 if mine else 3.0))
@@ -1962,9 +2060,24 @@ func _update_sound(delta: float) -> void:
 	var stage: String = case_state.get("stage", "")
 	var dread := stage in ["observatory", "accuse", "pass", "hold"]
 	var danger := stalker.near
+	var fight := 0.0
 	for h: Dictionary in creatures.hostiles.values():
 		if h.avatar.visible and not h.state in [Hostile.State.STILL, Hostile.State.DOWN, Hostile.State.SEARCH, Hostile.State.KNEEL, Hostile.State.HUSHED]:
-			danger = maxf(danger, 1.0 - h.avatar.position.distance_to(player.view_position) / 50.0)
+			var away: float = h.avatar.position.distance_to(player.view_position)
+			danger = maxf(danger, 1.0 - away / 50.0)
+			if h.state != Hostile.State.STALK:
+				fight = maxf(fight, clampf(1.6 - away / 22.0, 0.0, 1.0))
+	var rite := ritual.state in [Ritual.UP, Ritual.KNEELING]
+	var dawn: bool = stage == "leave" or screens.current == "ending"
+	var tense := dread or danger > 0.2
+	var weak := clampf(1.0 - hud.hp / (hud.full * 0.4), 0.0, 1.0) if hud.hp > 0 else 0.0
+	var alone := true
+	for id: int in avatars:
+		if id != me and avatars[id].position.distance_to(player.view_position) < 22.0:
+			alone = false
+	var stands := "room" if sky.roof > 0.5 and tense else ("alone" if alone and sky.darkness() > 0.4 and not sky.under else ("dread" if tense else "calm"))
+	if fight > 0.3 or dawn or rite:
+		stands = "dread" if not dawn else "calm"
 	var relay := 0.0
 	if case_state.get("relay", false):
 		relay = clampf(1.0 - player.view_position.distance_to(world.landmarks.relay) / 190.0, 0.06, 0.6)
@@ -1972,8 +2085,10 @@ func _update_sound(delta: float) -> void:
 		"wind": 0.10 if sky.under else (0.28 if sky.wind.length() < 6.0 else 0.12), "storm": clampf((sky.wind.length() - 5.0) / 9.0, 0.0, 0.55),
 		"rush": clampf((speed - 10.0) / 18.0, 0.0, 0.6) if m.flying or m.windrun else 0.0,
 		"slide": clampf(speed / 14.0, 0.0, 0.4) if m.sliding and m.grounded else 0.0, "relay_tone": relay,
-		"music_calm": 0.0 if dread or danger > 0.2 else 0.34, "music_dread": 0.42 if dread or danger > 0.2 else 0.0,
-	}, rig.camera.global_position, not dread)
+		"music_calm": 0.0 if tense or rite or dawn else 0.34, "music_dread": 0.0 if rite or dawn or not tense else 0.42 - 0.22 * fight,
+		"music_fight": 0.0 if rite or dawn else 0.5 * fight, "music_rite": 0.5 if rite and not dawn else 0.0, "music_dawn": 0.42 if dawn else 0.0,
+		"heart": maxf(weak * 0.75, 0.6 * smoothstep(0.35, 1.0, stalker.near)) if not dawn else 0.0,
+	}, rig.camera.global_position, stands, rig.camera.global_position + rig.camera.global_basis.z * 1.8 + Vector3.DOWN * 0.8)
 
 
 ## It is heavy, and the ice carries it.
@@ -1989,6 +2104,7 @@ func _on_quality(level: int) -> void:
 	fx.detail = [1.0, 0.8, 0.6, 0.5, 0.4, 0.3][level]
 	Footing.reach = [34.0, 26.0, 18.0, 12.0, 8.0, 5.0][level]
 	WorldBuilder.set_detail(world, [1.0, 0.85, 0.72, 0.62, 0.55, 0.5][level])
+	get_viewport().mesh_lod_threshold = [2.0, 3.0, 4.0, 5.0, 6.0, 8.0][level]
 	sky.lamps_lit = [7, 6, 5, 4, 3, 2][level]
 	sky.sun.directional_shadow_max_distance = [90.0, 60.0, 45.0, 36.0, 28.0, 22.0][level]
 
@@ -2046,12 +2162,12 @@ func _keep(s: Dictionary) -> void:
 
 func _update_safe_area() -> void:
 	if OS.has_feature("ios") or OS.has_feature("android"):
-		if Engine.get_process_frames() % 60 == 0:
+		if _frames == 1 or Engine.get_process_frames() % 60 == 0:
 			var window := Vector2(DisplayServer.window_get_size())
 			var safe := DisplayServer.get_display_safe_area()
 			var scale_ := get_viewport().get_visible_rect().size.x / maxf(window.x, 1.0)
 			hud.inset = Vector4(safe.position.x, safe.position.y, window.x - safe.end.x, window.y - safe.end.y).max(Vector4.ZERO) * scale_
-			for c: Control in [touch, map, chatter]:
+			for c: Control in [touch, map, chatter, screens]:
 				c.set("inset", hud.inset)
 		return
 	if not OS.has_feature("web") or Engine.get_process_frames() % 60 != 0:
@@ -2061,7 +2177,7 @@ func _update_safe_area() -> void:
 		var p: PackedStringArray = raw.split(",")
 		var k := get_viewport().get_visible_rect().size.x / maxf(float(p[4]), 1.0)
 		hud.inset = Vector4(float(p[0]), float(p[1]), float(p[2]), float(p[3])) * k
-		for c: Control in [touch, map, chatter]:
+		for c: Control in [touch, map, chatter, screens]:
 			c.set("inset", hud.inset)
 
 

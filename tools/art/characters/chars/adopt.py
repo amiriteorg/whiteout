@@ -563,7 +563,7 @@ def adopt(name, st, wear=None, sim=None, **more):
     S.rest = dict(piece=piece, joints=J)
     if wear:
         c = Sculpt()
-        trunk = ~np.any((isarm[F] > .3) | isleg[F], 1) & ~np.isin(piece, ("hair", "head", "hands", "hat", "beard"))
+        trunk = ~np.any((isarm[F] > .3) | isleg[F], 1) & ~np.isin(piece, ("hair", "head", "hands", "hat", "beard", "scarf_front", "scarf_back"))
         c.v, c.w, c.f = S.v[:nV], S.w[:nV], [f for f, t in zip(S.f, trunk) if t]
         wear(S, rig, Cast(c), js["scale"])
     return rig, S, st
@@ -607,3 +607,32 @@ def scout():
               gait=dict(pace=.84, walk=dict(bob=.046, lift=(.16, .20, .04), arm=(2, 30), roll=4.5, hyaw=13), run=dict(arm=(0, 46), elbow=(74, 20), bob=-.092, lift=(.42, .42, .08)), sprint=dict(bob=-.080)),
               free=dict(walk=dict(arm=(2, 36), elbow=(38, 18), cyaw=13), run=dict(arm=(-8, 50), elbow=(94, 18), cyaw=20, abd=15), sprint=dict(arm=(-6, 66), elbow=(98, 20), cyaw=22, abd=13)))
     return adopt("scout", st, wear, hair_sim=dict(k=90.0, k2=40.0, damp=5.0, grav=9.8, drag=2.0, flut=.5))
+
+
+# ================================================================== ELI
+def tracker():
+    """1.72 m, an even athletic build in a long coat. The bag for maps hangs behind on one strap over the left shoulder: both ends of the scarf are on the right."""
+    LEATH, SAT, POU, PAP, TRIM, STEEL = sh("#5E4C42"), sh("#907658"), sh("#6E5848"), sh("#EED4B4"), sh("#DCC2A6"), sh("#A9A6A4")
+
+    def wear(S, rig, cast, k):
+        q = lambda *v: tuple(x * k for x in v)
+        m = Sculpt()
+        # over the shoulder it goes in under the scarf, and in front it comes out from under the collar
+        strap(m, cast, [(a, y * k) for a, y in ((44, 1.284), (30, 1.225), (4, 1.145), (-46, 1.066))], .030, .008, LEATH, .009, edge=lt(LEATH, .12))
+        strap(m, cast, [(a, y * k) for a, y in ((76, 1.370), (88, 1.352), (104, 1.340), (118, 1.319), (131, 1.288), (145, 1.215), (153, 1.120), (159, .900))], .030, .008, SAT, .015, edge=lt(SAT, .12))
+        S.add(m)
+        p = rig.J["back_socket"]
+        soft.catch(S, p, p[2] + .034, STEEL, {"chest": 1.0}, pad=LEATH)
+        bag = {"hips": .75, "coat_b_1": .25}
+        c = cast.ring(180, .850 * k, 0)[0]
+        R = xf.ry(4) @ xf.rz(-6)
+        soft.knapsack(S, (.030 * k, .815 * k, c[2] - .026), q(.236, .212, .066), SAT, lt(SAT, .06), TRIM, bag, LEATH, pockets=False, xs=.27, M=R, plain=True)
+        for x, l, a in ((-.112, .150, -5), (-.132, .180, -13)):
+            t = xf.unit([math.sin(math.radians(a)), math.cos(math.radians(a)), -.06])
+            p0 = np.array([x * k, .800 * k, c[2] - .012])
+            soft.roll(S, p0, p0 + t * l * k, .0215 * k, bag, PAP, 6)
+        soft.belt_bag(S, cast, -36, .940 * k, q(.112, .146, .044), POU, lt(POU, .25), {"hips": .84, "coat_r_1": .16}, 4, -.008)
+    st = dict(hold="one", glider=1, shrug=30, shield=.05, cross=.4, step=.05, tempo=1.06, stance={"h.y": -.006, "aB.abd": 8, "head.pitch": 0}, idle={"h.x": -.055, "h.roll": -4, "aR.ik": 0, "aL.elbow": 22, "aL.swing": 2, "fL.x": .03, "fL.z": .09, "head.yaw": 3},
+              gait=dict(walk=dict(roll=3.5, arm=(0, 28), bob=.026), run=dict(arm=(2, 44), bob=-.070), sprint=dict(arm=(4, 60))),
+              free=dict(walk=dict(arm=(0, 30), cyaw=12), run=dict(arm=(-6, 50), elbow=(84, 20), cyaw=19), sprint=dict(arm=(-4, 66), elbow=(92, 24), cyaw=21)))
+    return adopt("tracker", st, wear, reach=.6, scarf_sim=dict(k=9.0, k2=5.0, damp=2.6, grav=9.8, drag=1.0, quad=1.5, flut=.9))

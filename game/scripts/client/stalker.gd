@@ -111,6 +111,15 @@ func _step_figure(delta: float, tick: float, eye: Vector3) -> void:
 	_figure.skin().set_shader_parameter("strength", _shown)
 
 
+## How much of it is in the air, and where it is.
+func fear() -> float:
+	return maxf(smoothstep(0.25, 1.0, near), 0.45 if held == me and held >= 0 else 0.0)
+
+
+func whereabouts() -> Vector3:
+	return _figure.position if _figure != null and _figure.visible else (middle if held >= 0 else Vector3.INF)
+
+
 func comes(at: Vector3, after: int) -> void:
 	_after_me = after == me
 	fx.puff(at + Vector3.UP * 0.4, 24, 2.4, 0.4, Color(0.80, 0.86, 0.96), 0.4, 0.8, 1.2)
