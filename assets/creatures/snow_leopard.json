@@ -7,7 +7,7 @@
   "blender": "5.2.1 LTS",
   "bones": 28,
   "build": "blender -b --python-exit-code 1 -P tools/art/creatures/build.py -- --only snow_leopard --out assets",
-  "bytes": 1136244,
+  "bytes": 1156420,
   "chains": {
     "tail": [
       "tail_1",
@@ -29,12 +29,17 @@
       "loop": false
     },
     "run": {
-      "duration": 0.36666666666666664,
+      "duration": 0.43333333333333335,
       "loop": true,
       "speed": 7.5
     },
+    "trot": {
+      "duration": 0.5,
+      "loop": true,
+      "speed": 2.85
+    },
     "walk": {
-      "duration": 0.7,
+      "duration": 0.7666666666666667,
       "loop": true,
       "speed": 1.05
     }
@@ -51,10 +56,11 @@
   "licence": "project-owned original work",
   "materials": 1,
   "notes": "Height measured at the shoulder. +Y up, +Z forward. Linear COLOR_0 with ambient occlusion, bind-pose projected TEXCOORD_0. Use a vertex-colour material. Set loops on import. Speeds are in metres per second. The stationary root leaves travel to the controller. Jump height is animated on the hips.",
-  "sha256": "e3c974ce09b932a1c7ccf65ad8d06fafcc096c7190c3044115819f756cd0dc56",
+  "sha256": "1752d57eca506b194b5ebf065e646b01b661b826370b4e8fabafd4f83c60efeb",
   "source": "tools/art/creatures/beasts/snow_leopard.py",
   "speeds": {
     "run": 7.5,
+    "trot": 2.85,
     "walk": 1.05
   },
   "triangles": 5984,

@@ -10,6 +10,7 @@ from mathutils.bvhtree import BVHTree
 from .clay import Clay
 from .hunter import Beast, geometry, moves
 from .kit import fk, skin, smooth, xf
+from .stride import clear_paws, land, travel
 
 H = 0.64
 FUR, WHITE, SHADE, SPOT, INK = map(lin, ("#E4D9CF", "#FFF4E4", "#B6ABA8", "#626472", "#24212B"))
@@ -121,7 +122,7 @@ def face(S):
         center = q(0.086, 0.059, 0.165)
 
         def lid(outline, color, lift, center=center, u=u, n=n):
-            rim = [center + u * x + [0, y, 0] + n * lift for x, y in outline]
+            rim = [center + u * (1.055 * x) + [0, 1.115 * y - 0.048 * x, 0] + n * lift for x, y in outline]
             c = np.mean(rim, axis=0)
             detail(head, rim, c, c - n * (0.034 - lift * 2), n, color)
 
@@ -161,8 +162,8 @@ def face(S):
         def disc(x, y, r):
             return [(x + np.cos(a) * r, y + np.sin(a) * r) for a in np.arange(10) * np.pi / 5]
 
-        lid(disc(-0.003, 0.005, 0.0125), INK, 0.0042)
-        lid(disc(-0.010, 0.011, 0.0046), WHITE, 0.0063)
+        lid(disc(-0.003, 0.005, 0.014), INK, 0.0042)
+        lid(disc(-0.010, 0.011, 0.0049), WHITE, 0.0063)
         # Down-turned cheek tufts and a split line between the chin and pads.
         # Two swept planes taper into each ruff. The upper fold extends
         # back past the zygoma, while the lower tuft frames the chin.
@@ -226,17 +227,26 @@ def face(S):
         (0, -0.069, 0.278),
         (-0.038, -0.049, 0.276),
     ]
-    nose = np.array(nose) * [0.94, 1, 1] + [0, 0, 0.009]
+    nose = np.array(nose) * [0.91, 0.94, 1] + [0, 0, 0.009]
     detail(
         head,
         nose,
         np.array([0, -0.036, 0.31]),
         (0, -0.042, 0.24),
         (0, 0, 1),
-        [lin("#A37263") if i in (1, 2, 3) else INK for i in range(7)],
+        [lin("#BB8076") if i in (1, 2, 3) else INK for i in range(7)],
     )
     head.pole([(0, -0.057, 0.287), (0, -0.073, 0.272), (0, -0.09, 0.26)], [0.006, 0.004, 0.005], INK, 5, HEAD)
-    S.merge(head, np.diag([1.055, 1.055, 1.09]), (0, 1.11, 0.575))
+    # Keep the round cranium and the width between the eyes. Draw in
+    # the jaw under the cheekbones, shorten the bridge and taper the pads.
+    for p in head.v:
+        x, y, z = p
+        pad = xf.sm(0.132, 0.24, z)
+        low = 1 - xf.sm(-0.086, 0.053, y)
+        p[0] *= 1 - 0.075 * low - 0.08 * pad
+        p[1] += 0.019 * low + 0.006 * pad
+        p[2] -= 0.025 * pad
+    S.merge(head, np.diag([1.06, 1.06, 1.08]), (0, 1.11, 0.575))
 
 
 def remove_mirror_faces(S):
@@ -511,13 +521,9 @@ def tail_balance(sk, S, name, clip):
     if name in ("idle", "look"):
         rot["tail_2"] = rot["tail_2"] @ xf.ry(5 * wave(0))
         rot["tail_3"] = rot["tail_3"] @ xf.ry(11 * wave(0.16))
-    if name == "run":
-        rot["tail_1"] = xf.rx(32 + 11 * wave(0.12))
-        rot["tail_2"] = xf.rx(6 + 8 * wave(0.25))
-        rot["tail_3"] = xf.rx(-6 + 7 * wave(0.38))
     if name == "jump":
         rot["tail_1"] = xf.rx(xf.pchip([0, 0.18, 0.38, 0.62, 0.85, 1], [4, 32, 41, 12, 24, 4], t))
-    target = {"idle": 0.012, "look": 0.012, "walk": 0.04, "run": 0.06, "jump": 0.025}[name]
+    target = {"idle": 0.012, "look": 0.012, "walk": 0.04, "trot": 0.06, "run": 0.06, "jump": 0.025}[name]
     tail = [i for i, w in enumerate(S.w) if all(b.startswith("tail_") for b in w)]
     pts = np.array([S.v[i] for i in tail])
     R, X = fk(sk, clip)
@@ -552,37 +558,21 @@ def build():
     sk = Beast(g)
     S = Sculpt()
     coat(S)
+    # A lighter shoulder and a tucked flank without narrowing the paws.
+    for p in S.v:
+        _, y, z = p
+        p[0] *= 1 - 0.115 * xf.sm(0.26, 0.8, y) * xf.sm(-0.45, 0.16, z)
+        p[1] += 0.044 * xf.sm(-0.5, -0.17, z) * (1 - xf.sm(-0.17, 0.23, z)) * (1 - xf.sm(0.48, 0.84, y))
     face(S)
     S.v = [p * H for p in S.v]
     clips, _, _ = moves(sk, H, 1.05, 7.5, 21, 22, head=3, duty=(0.53, 0.53), gallop=(0.093, 0.093), want=("jump",))
+    speeds = {"walk": 1.05, "trot": 2.85, "run": 7.5}
+    for name, frames in (("walk", 46), ("trot", 30), ("run", 26)):
+        clips[name] = travel(sk, H, speeds[name], frames, name, head=3)
+        clear_paws(sk, S, clips[name])
     for name, clip in clips.items():
         tail_balance(sk, S, name, clip)
     # The broad heel lands before the toe. Let the body rise the last few
     # millimetres at contact, keeping the root stationary for gameplay.
-    jump = clips["jump"]
-    # Sample contact at twice the playback rate. Even between corrected
-    # keys a bent limb extends slightly as its joints interpolate.
-    times = np.linspace(0, jump["t"][-1], round(jump["t"][-1] * 120) + 1)
-    i = np.clip(np.searchsorted(jump["t"], times) - 1, 0, len(jump["t"]) - 2)
-    u = (times - jump["t"][i]) / (jump["t"][i + 1] - jump["t"][i])
-    jump["rot"] = {k: xf.blend(r[i], r[i + 1], u) for k, r in jump["rot"].items()}
-    jump["pos"] = {k: mix(p[i], p[i + 1], u[:, None]) for k, p in jump["pos"].items()}
-    jump["t"] = times
-    rotations, positions = fk(sk, jump)
-    minimum = np.zeros(len(jump["t"]))
-    for end in ("front", "hind"):
-        for side in "lr":
-            bone = end + "_foot_" + side
-            sole = np.array([p for p, w in zip(S.v, S.w) if w.get(bone, 0) > 0.99])
-            y = (sole - sk.J[bone]) @ rotations[bone][:, 1, :].T + positions[bone][:, 1]
-            minimum = np.minimum(minimum, y.min(0))
-    # Share the midpoint correction with both neighbours so a 60 Hz
-    # import still clears the floor when its keys are interpolated.
-    lift = -minimum[::2]
-    extra = np.maximum(0, -minimum[1::2] - (lift[:-1] + lift[1:]) * 0.5)
-    lift += np.maximum(np.r_[0, extra], np.r_[extra, 0])
-    jump["t"] = times[::2]
-    for group in ("rot", "pos"):
-        jump[group] = {k: v[::2].copy() for k, v in jump[group].items()}
-    jump["pos"]["hips"][:, 1] += lift
-    return sk, S, clips, {"walk": 1.05, "run": 7.5}
+    land(sk, S, clips["jump"])
+    return sk, S, clips, speeds
