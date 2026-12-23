@@ -42,9 +42,13 @@ try {
   launcher.kill("SIGINT");
   assert.equal((await closed)[0], 0);
   await assert.rejects(fetch(link));
+  const stranger = new WebSocket("ws://127.0.0.1:9080");
+  await once(stranger, "open");
+  stranger.send(JSON.stringify({ v: 1, t: "join", room: code, build: "0.2.0", name: "Player" }));
+  assert.equal(JSON.parse((await once(stranger, "message"))[0].data).code, "version", "an install built from another game folder is told so");
   const game = new WebSocket("ws://127.0.0.1:9080");
   await once(game, "open");
-  game.send(JSON.stringify({ v: 1, t: "join", room: code, build: "0.2.0", name: "Player" }));
+  game.send(JSON.stringify({ v: 1, t: "join", room: code, build: `0.2.0+${JSON.parse(readFileSync("build/macos/build.json", "utf8")).game}`, name: "Player" }));
   const welcome = JSON.parse((await once(game, "message"))[0].data);
   assert.ok(welcome.t === "welcome" && welcome.id === 1 && welcome.lobby.open);
   game.close();
