@@ -73,6 +73,7 @@ var _flight_pose := Vector2.ZERO
 var _has_flight_poses := false
 var _aim_weight := 0.0
 var _loco := Vector2.ZERO
+var _idles := 1.0  # how many times longer the idle is than one cycle of the walk
 var _bank := 0.0
 var _tilt := 0.0
 var _last_facing := 0.0
@@ -187,6 +188,7 @@ func _build_tree(player: AnimationPlayer) -> void:
 			["strafe_r", 2.6, 0]]:
 		loco.add_blend_point(_clip(p[0]), Vector2(p[1], p[2]), -1, p[0])
 	graph.add_node("loco", loco)
+	_idles = player.get_animation(_clip("idle").animation).length / player.get_animation(_clip("walk").animation).length
 	var free := AnimationNodeBlendSpace1D.new()
 	free.min_space = 0.0
 	free.max_space = 7.0
@@ -482,12 +484,20 @@ func drive(delta: float, m: Dictionary) -> void:
 
 	var local := flat.rotated(Vector3.UP, -m.facing)
 	var want := Vector2(-local.x, local.z)
-	var top := maxf(want.length(), 0.001)
-	_loco = _loco.lerp(want * minf(1.0, 6.5 / top), 1.0 - exp(-14.0 * delta))
-	tree.set("parameters/loco/blend_position", _loco)
-	tree.set("parameters/free/blend_position", clampf(_loco.y, 0.0, 6.5))
-	# Above sprint speed the legs turn over faster instead of sliding.
-	tree.set("parameters/pace/scale", clampf(speed / 6.5, 1.0, 1.7) * speed_scale)
+	# How far past the fastest clip for this direction: there the legs turn over faster instead of sliding.
+	var past := maxf(absf(want.x) / 2.6 + maxf(want.y / 6.5, want.y / -2.6), 1.0)
+	_loco = _loco.lerp(want / past, 1.0 - exp(-14.0 * delta))
+	var gait := _loco
+	var pace := clampf(past, 1.0, 1.7)
+	var walks := absf(_loco.x) / 2.6 + maxf(_loco.y / PlayerMotor.WALK, _loco.y / -2.6)
+	if walks < 1.0:
+		# Mixed with standing the cycle grows as long as the idle's, and the feet would creep. Short steps in a walk's own time instead.
+		var share := sqrt(walks)
+		gait *= share / maxf(walks, 0.001)
+		pace = maxf(share * lerpf(_idles, 1.0, share), 1.0)
+	tree.set("parameters/loco/blend_position", gait)
+	tree.set("parameters/free/blend_position", clampf(gait.y, 0.0, 6.5))
+	tree.set("parameters/pace/scale", pace * speed_scale)
 
 	var next := "loco"
 	if m.downed:
