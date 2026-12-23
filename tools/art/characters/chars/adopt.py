@@ -103,6 +103,15 @@ def measures(folder):
     return {a: v if a in PLAIN else grown(v) for a, v in js.items()}
 
 
+def mouth(folder):
+    """Height and depth of the lips, from the face that faces.py moves."""
+    p = os.path.join(folder, "face.json")
+    if not os.path.exists(p):
+        return None
+    m = json.load(open(p))["mouth"]
+    return float(np.mean([y for _, y in m["line"]])), m["chin"][2] + .012
+
+
 def white_spot(pic, uv, tri, side=2048):
     """Paints a white square where no triangle of the figure looks at the picture; what we build ourselves is coloured by its corners and reads that.
     Returns (picture bytes, mime type, uv of the spot)."""
@@ -502,6 +511,7 @@ def adopt(name, st, wear=None, sim=None, **more):
              (heel, ball, toe, js.get("toe_y", .012)), tuple(cth), sc, belt, hem, js.get("coat_r", float(sk.X(hem))), js.get("body_r", .12),
              **dict(dict(coat_open=1, twist=1, hand_s=hs, headz=float(J["head"][2]), calm=.30, thin=.022, trails=sk.trails() + [a_, b_] + locks + [wander.lamp_trail(hk, .56)], thigh_r=.088, shin_r=.078), **more))
     rig = Human(d)
+    rig.mouth = mouth(folder)
 
     # ---------------- who goes with what, where the mesh stands
     gw = soft.coat_w(rig, garment_w(rig, belt - .03, hem, split=True), belt, js.get("coat_leg", .30))
@@ -697,7 +707,7 @@ def freya():
         p = rig.J["back_socket"]
         soft.catch(S, p, cast.ring(180, p[1], 0)[0][2] + .012, STEEL, {"chest": 1.0}, pad=LEATH)
         soft.belt_bag(S, cast, 40, .955 * k, (.108 * k, .136 * k, .044 * k), POU, lt(POU, .22), {"hips": .84, "coat_l_1": .16}, 4, -.008)
-    st = dict(hold="one", glider=1, shrug=30, shield=.05, cross=.4, step=.035, press=14, deep=.5, tempo=.98, stance={"h.y": -.008, "aB.abd": 7, "head.pitch": 1}, idle={"h.x": -.045, "h.roll": -3.5, "aR.ik": 0, "aL.elbow": 20, "aL.swing": 3, "fL.x": .025, "fL.z": .07, "head.yaw": 4, "head.roll": 2},
+    st = dict(bow=dict(x=-.044, z=.012), hold="one", glider=1, shrug=30, shield=.05, cross=.4, step=.035, press=14, deep=.5, tempo=.98, stance={"h.y": -.008, "aB.abd": 7, "head.pitch": 1}, idle={"h.x": -.045, "h.roll": -3.5, "aR.ik": 0, "aL.elbow": 20, "aL.swing": 3, "fL.x": .025, "fL.z": .07, "head.yaw": 4, "head.roll": 2},
               gait=dict(walk=dict(roll=4, arm=(0, 26), bob=.026), run=dict(arm=(2, 42), bob=-.072), sprint=dict(arm=(4, 58))),
               free=dict(walk=dict(arm=(0, 28), cyaw=11), run=dict(arm=(-6, 48), elbow=(82, 20), cyaw=18), sprint=dict(arm=(-4, 62), elbow=(90, 24), cyaw=20)))
     return adopt("freya", st, wear, reach=.6, sim=dict(cape=dict(k=34.0, k2=30.0, damp=4.5, drag=1.2, quad=1.15, flut=.5, limit=56)))
@@ -723,7 +733,7 @@ def scout():
         soft.catch(S, p, -.180 * k, STEEL, {"chest": 1.0}, pad=LEATH)
         soft.bedroll(S, q(0, .775, -.168), .064 * k, .118 * k, ROLLC, LEATH, bw, mid=.68)
         soft.belt_bag(S, cast, -34, .846 * k, q(.104, .126, .044), POU, lt(POU, .25), {"hips": .84, "coat_r_1": .16}, 4, -.008)
-    st = dict(hold="one", glider=1, shrug=42, tempo=1.0, stance={"h.y": -.014}, gaze=2,
+    st = dict(bow=dict(x=-.065, z=-.02, up=5, turn=18), hold="one", glider=1, shrug=42, tempo=1.0, stance={"h.y": -.014}, gaze=2,
               gait=dict(pace=.84, walk=dict(bob=.046, lift=(.16, .20, .04), arm=(2, 30), roll=4.5, hyaw=13), run=dict(arm=(0, 46), elbow=(74, 20), bob=-.092, lift=(.42, .42, .08)), sprint=dict(bob=-.080)),
               free=dict(walk=dict(arm=(2, 36), elbow=(38, 18), cyaw=13), run=dict(arm=(-8, 50), elbow=(94, 18), cyaw=20, abd=15), sprint=dict(arm=(-6, 66), elbow=(98, 20), cyaw=22, abd=13)))
     return adopt("scout", st, wear, hair_sim=dict(k=90.0, k2=40.0, damp=5.0, grav=9.8, drag=2.0, flut=.5))
@@ -752,7 +762,7 @@ def tracker():
             p0 = np.array([x * k, .800 * k, c[2] - .012])
             soft.roll(S, p0, p0 + t * l * k, .0215 * k, bag, PAP, 6)
         soft.belt_bag(S, cast, -36, .940 * k, q(.112, .146, .044), POU, lt(POU, .25), {"hips": .84, "coat_r_1": .16}, 4, -.008)
-    st = dict(hold="one", glider=1, shrug=30, shield=.05, cross=.4, step=.05, tempo=1.06, stance={"h.y": -.006, "aB.abd": 8, "head.pitch": 0}, idle={"h.x": -.055, "h.roll": -4, "aR.ik": 0, "aL.elbow": 22, "aL.swing": 2, "fL.x": .03, "fL.z": .09, "head.yaw": 3},
+    st = dict(bow=dict(x=-.02), hold="one", glider=1, shrug=30, shield=.05, cross=.4, step=.05, tempo=1.06, stance={"h.y": -.006, "aB.abd": 8, "head.pitch": 0}, idle={"h.x": -.055, "h.roll": -4, "aR.ik": 0, "aL.elbow": 22, "aL.swing": 2, "fL.x": .03, "fL.z": .09, "head.yaw": 3},
               gait=dict(walk=dict(roll=3.5, arm=(0, 28), bob=.026), run=dict(arm=(2, 44), bob=-.070), sprint=dict(arm=(4, 60))),
               free=dict(walk=dict(arm=(0, 30), cyaw=12), run=dict(arm=(-6, 50), elbow=(84, 20), cyaw=19), sprint=dict(arm=(-4, 66), elbow=(92, 24), cyaw=21)))
     return adopt("tracker", st, wear, reach=.6, scarf_sim=dict(k=9.0, k2=5.0, damp=2.6, grav=9.8, drag=1.0, quad=1.5, flut=.9))
@@ -778,7 +788,7 @@ def courier():
         p = rig.J["back_socket"]
         soft.catch(S, p, p[2] + .028, STEEL, {"chest": 1.0}, pad=LEATH)
     pk = [((-.110, 1.300, -.235), (.090, 1.300, -.235), .100), ((-.110, 1.200, -.235), (.090, 1.200, -.235), .100), ((-.150, 1.457, -.250), (.130, 1.457, -.250), .085)]
-    st = dict(hold="one", glider=1, tempo=1.12, heavy=1.0, leg_r=.08, cross=.4, step=.12, stance={"fB.x": .02, "aB.abd": 21, "h.y": -.014, "aB.twist": 4}, idle={"aL.abd": 23, "aR.abd": 21, "h.x": -.045, "fL.x": .02, "fL.z": .06},
+    st = dict(bow=dict(x=-.03), hold="one", glider=1, tempo=1.12, heavy=1.0, leg_r=.08, cross=.4, step=.12, stance={"fB.x": .02, "aB.abd": 21, "h.y": -.014, "aB.twist": 4}, idle={"aL.abd": 23, "aR.abd": 21, "h.x": -.045, "fL.x": .02, "fL.z": .06},
               gait=dict(walk=dict(sway=.055, roll=5, abd=23, arm=(3, 22), track=.25, bob=.030, hcross=2), run=dict(abd=26, roll=6, sway=.04, track=.35, arm=(6, 34), hcross=6, elbow=(66, 20)),
                         sprint=dict(abd=26, roll=6, sway=.03, track=.4, arm=(8, 48), hcross=8, elbow=(74, 22))),
               free=dict(walk=dict(arm=(2, 26), elbow=(24, 12), abd=24, cyaw=13), run=dict(arm=(-4, 40), elbow=(74, 20), abd=28, cyaw=20), sprint=dict(arm=(-4, 54), elbow=(82, 22), abd=27, cyaw=22)),

@@ -36,7 +36,10 @@ func _string(w: Workings) -> Vector3:
 func _run() -> void:
 	await _bow()
 	await _crossbow()
+	await _guns()
+	await _staff()
 	await _sidearms()
+	await _tends()
 	_falls()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
@@ -123,6 +126,121 @@ func _crossbow() -> void:
 	await _go(a, facts, 10)
 	check(w.spent and not w._shaft.visible, "a reload that was broken off leaves nothing on the rail")
 	a.queue_free()
+
+
+func _part(w: Workings, bone: String) -> Vector3:
+	var s: Skeleton3D = w.node.find_children("*", "Skeleton3D", true, false)[0]
+	return s.global_transform * s.get_bone_global_pose(s.find_bone(bone)).origin
+
+
+## The hand that works a part of a gun goes with it, by the clock the clips were made to.
+func _guns() -> void:
+	for p: Array in [["ranger", 1, "r", "handle"], ["tracker", 0, "l", "charge"]]:
+		var a := Avatar.create(p[0], true)
+		root.add_child(a)
+		var facts := Avatar.motion(Vector3.ZERO, 0.0)
+		facts.weapon = p[1]
+		facts.spare = 4 if p[1] == 0 else 0
+		facts.aiming = true
+		await _go(a, facts, 40)
+		var w: Workings = a.works[p[1]]
+		var clicks: Array[Vector3] = []
+		a.worked.connect(func(at: Vector3) -> void: clicks.append(at))
+		var name_: String = Weapon.KINDS[p[1]].name
+		var into := func() -> Vector3: return w.node.global_transform.affine_inverse() * _part(w, p[3])
+		var shut: Vector3 = into.call()
+		if p[1] == 1:
+			a.attack(1)
+			var most := 0.0
+			var near := INF
+			for i in 50:
+				await _go(a, facts, 1)
+				most = maxf(most, into.call().distance_to(shut))
+				if i in range(17, 38):
+					near = minf(near, _finger(a, p[2]).distance_to(_part(w, p[3])))
+			check(most > 0.04 and into.call().distance_to(shut) < 0.005, "%s: every shot works the bolt, %.0f cm and back" % [name_, most * 100.0])
+			check(near < 0.10, "and the hand is on it (%.1f cm)" % (near * 100.0))
+		facts.reload = true
+		var least := INF
+		var moved := 0.0
+		for i in int(Weapon.KINDS[p[1]].reload):
+			await _go(a, facts, 1)
+			moved = maxf(moved, into.call().distance_to(shut))
+			least = minf(least, _finger(a, p[2]).distance_to(_part(w, p[3])))
+		facts.reload = false
+		await _go(a, facts, 10)
+		check(clicks.size() == (6 if p[1] == 1 else 3), "%s: heard whenever a part meets another (%d)" % [name_, clicks.size()])
+		check(moved > 0.04 and least < 0.12 and into.call().distance_to(shut) < 0.005, "%s: a reload moves its %s %.0f cm by hand (%.1f cm) and leaves it shut" % [name_, p[3], moved * 100.0, least * 100.0])
+		facts.reload = true
+		await _go(a, facts, 25)
+		facts.reload = false
+		await _go(a, facts, 10)
+		check(into.call().distance_to(shut) < 0.005, "and so does one that is broken off")
+		a.queue_free()
+
+
+## The staff goes up as the cold gathers, and stays where it is when the hold does.
+func _staff() -> void:
+	var a := Avatar.create("tracker", true)
+	root.add_child(a)
+	var facts := Avatar.motion(Vector3.ZERO, 0.0)
+	facts.weapon = 4
+	facts.spare = 0
+	facts.aiming = true
+	await _go(a, facts, 60)
+	var heights: Array[float] = []
+	for drawn: float in [0.25, 0.5, 0.75]:
+		facts.drawn = drawn
+		await _go(a, facts, 25)
+		heights.append(a.muzzle_position().y)
+	check(heights[1] > heights[0] + 0.03 and heights[2] > heights[1] + 0.03, "the staff rises with the charge (%.2f, %.2f, %.2f m)" % heights)
+	a.queue_free()
+
+
+## Whoever helps is seen to: they go round to the shoulder and kneel, and are back where they stand when it is over.
+func _tends() -> void:
+	for side: Vector3 in [Vector3(-1.4, 0, 1.0), Vector3(1.6, 0, -1.0), Vector3(0.2, 0, -2.0)]:
+		var a := Avatar.create("scout", true)
+		var b := Avatar.create("freya", true)
+		root.add_child(a)
+		root.add_child(b)
+		var hurt := b.likeness(Vector3.ZERO, 0.8)
+		hurt.downed = true
+		var facts := a.likeness(Vector3.ZERO, 0.0)
+		await _go(b, hurt, 40)
+		var tending := Tending.new()
+		var closest := INF
+		var knelt := -1
+		var jumps := 0.0
+		var last := side
+		for i in 160:
+			var r := tending.place(1, side, 0.0, Vector3.ZERO, b, DT)
+			jumps = maxf(jumps, last.distance_to(r[0]))
+			last = r[0]
+			closest = minf(closest, last.distance_to(b.position))
+			a.position = r[0]
+			facts.facing = r[1]
+			facts.vel = r[2]
+			facts.helps = r[3]
+			a.drive(DT, facts)
+			b.drive(DT, hurt)
+			await process_frame
+			if knelt < 0 and r[3]:
+				knelt = i
+		var hand := a.skeleton.global_transform * a.skeleton.get_bone_global_pose(a.skeleton.find_bone("hand_r")).origin
+		var other := a.skeleton.global_transform * a.skeleton.get_bone_global_pose(a.skeleton.find_bone("hand_l")).origin
+		var gap := INF
+		for bone: String in ["upper_arm_l", "upper_arm_r", "chest", "spine"]:
+			var at := b.skeleton.global_transform * b.skeleton.get_bone_global_pose(b.skeleton.find_bone(bone)).origin
+			gap = minf(gap, minf(hand.distance_to(at), other.distance_to(at)))
+		check(a.state == "revive" and knelt >= 0 and knelt < 110 and gap < 0.3, "from %s they kneel after %.1f s with a hand on their friend (%.0f cm from the bone)" % [side, knelt / 60.0, gap * 100.0])
+		check(closest > 0.5 and jumps < 0.08, "having gone round them, not over them (%.2f m at the nearest, %.0f cm a frame)" % [closest, jumps * 100.0])
+		for i in 90:
+			var r := tending.place(1, side, 0.0, Vector3.ZERO, null, DT)
+			last = r[0]
+		check(last == side and tending._who.is_empty() and tending._yaw.is_empty(), "and back again")
+		a.queue_free()
+		b.queue_free()
 
 
 func _sidearms() -> void:

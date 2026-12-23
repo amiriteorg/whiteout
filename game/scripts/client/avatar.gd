@@ -4,6 +4,7 @@ extends Node3D
 ## computer-controlled people all move by the same rules.
 
 signal footstep(foot_position: Vector3, running: bool)
+signal worked(at: Vector3)  # a part of a weapon clicked into place
 signal snapped(at: Vector3, on_back: bool)  # a weapon met the catch on the back, or the palm
 
 const LOOPS := ["idle", "idle_look", "walk", "run", "sprint", "walk_back", "strafe_l", "strafe_r", "fall", "slide", "glide", "aim_idle", "talk",
@@ -13,11 +14,13 @@ const STATES := ["loco", "idle", "idle_look", "jump", "double_jump", "fall", "sl
 	"revive", "victory", "land_hard", "ride", "ride_fast", "cast_hold", "mount", "mantle", "slam", "stagger", "knockdown", "crouch", "lunge", "cut_b", "fan", "ground_slam", "horn", "sidestep", "stalk",
 	"chase", "search", "listen", "wake", "cut_a", "get_up", "sidestep_l", "sidestep_r", "plunge", "plunge_land"]
 ## What the arms hold ready, by weapon, and what they do once. All of it runs through one blend each, whichever clip is picked.
-const STOOD := ["bow_draw"]  # not played: stood at the point the weapon is at (Workings)
-const HOLDS := ["aim_idle", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready", "shield_up", "bow_draw", "staff_charge", "lantern", "sword_ready", "sword_guard"]
+const STOOD := ["bow_draw", "staff_gather"]  # not played: stood at the point the weapon is at (Workings)
+const HOLDS := ["aim_idle", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready", "shield_up", "bow_draw", "staff_gather", "staff_charge", "lantern", "sword_ready", "sword_guard"]
 const ACTS := ["fire", "reload", "interact", "cast", "veil", "bow_loose", "crossbow_fire", "crossbow_reload", "staff_bolt", "staff_orb", "axe_a", "axe_b", "axe_c", "shield_hit",
-	"shield_parry", "slam", "call", "plant", "shield_bash", "sword_a", "sword_b", "sword_c", "sword_thrust", "sword_parry"]
-const QUICK := ["fire", "bow_loose", "crossbow_fire", "staff_bolt", "axe_a", "axe_b", "axe_c", "shield_hit", "shield_parry", "shield_bash", "sword_a", "sword_b", "sword_c", "sword_thrust", "sword_parry"]
+	"shield_parry", "slam", "call", "plant", "shield_bash", "sword_a", "sword_b", "sword_c", "sword_thrust", "sword_parry",
+	"rifle_cycle", "rifle_reload", "launcher_reload"]
+const LEFT := ["call", "cast", "interact"]  # done with the open left hand, so a bow has to go over the shoulder first
+const QUICK := ["fire", "rifle_cycle", "bow_loose", "crossbow_fire", "staff_bolt", "axe_a", "axe_b", "axe_c", "shield_hit", "shield_parry", "shield_bash", "sword_a", "sword_b", "sword_c", "sword_thrust", "sword_parry"]
 const UPPER := ["spine", "chest", "neck", "head", "shoulder_l", "shoulder_r", "upper_arm_l", "upper_arm_r", "lower_arm_l", "lower_arm_r", "hand_l", "hand_r",
 	"hand_socket_r", "hand_socket_l", "finger_l_1", "finger_l_2", "finger_r_1", "finger_r_2", "upper_arm_twist_l", "lower_arm_twist_l", "upper_arm_twist_r", "lower_arm_twist_r"]
 const INSTEAD := {"idle_free": "idle", "walk_free": "walk", "run_free": "run", "sprint_free": "sprint", "jump": "fall", "double_jump": "fall", "glide": "fall", "ride": "sit", "ride_fast": "ride", "cast_hold": "aim_idle", "cast": "interact",
@@ -28,7 +31,7 @@ const INSTEAD := {"idle_free": "idle", "walk_free": "walk", "run_free": "run", "
 	"call": "interact", "plant": "interact", "glide_l": "glide", "glide_r": "glide", "glide_dive": "glide", "glide_flare": "glide",
 	"stalk": "walk", "chase": "run", "search": "idle_look", "listen": "idle", "wake": "idle", "cut_a": "strike", "get_up": "idle", "sidestep_l": "strafe_l", "sidestep_r": "strafe_r",
 	"sword_ready": "axe_ready", "sword_guard": "shield_up", "shield_bash": "shield_parry", "plunge": "fall", "plunge_land": "land_hard", "sword_a": "axe_a", "sword_b": "axe_b", "sword_c": "axe_c", "sword_thrust": "axe_c",
-	"sword_parry": "shield_parry"}
+	"sword_parry": "shield_parry", "rifle_cycle": "fire", "rifle_reload": "reload", "launcher_reload": "reload", "staff_gather": "staff_charge"}
 ## A weapon nobody uses goes on the back after this many seconds, and both arms are free to swing.
 const KEEP_OUT := 4.0
 const RISING := 0.6  # seconds to get up from being down
@@ -75,7 +78,8 @@ var _stowed := 1.0  # 0 in the hand, 1 on the back
 var _holding := ""
 var _loads := false
 var _pulls := false
-var _bow_time := 0.0  # how long the clip of the hand on the string is
+var _stands := {}  # how long each clip of STOOD is
+var _free := 0.0  # seconds the left hand is wanted for something else than a bow
 var muzzle := Vector3.ZERO
 var state := ""
 var frozen := false
@@ -213,7 +217,8 @@ func _clip(clip: String) -> AnimationNodeAnimation:
 
 
 func _build_tree(player: AnimationPlayer) -> void:
-	_bow_time = player.get_animation("bow_draw").length if has.has("bow_draw") else 0.0
+	for clip: String in STOOD:
+		_stands[clip] = player.get_animation(clip).length if has.has(clip) else 0.0
 	var graph := AnimationNodeBlendTree.new()
 	var loco := AnimationNodeBlendSpace2D.new()
 	loco.min_space = Vector2(-7, -7)
@@ -373,6 +378,7 @@ func _make(id: int) -> Array:
 			var moving := Workings.of(weapons[id][0], kind, _hands[0 if _left(id) else 1], _worn if _worn != null else _material)
 			if moving != null:
 				works[id] = moving
+				moving.clicked.connect(worked.emit)
 	return weapons[id]
 
 
@@ -435,6 +441,10 @@ func _shape_of(where: String, fixed: Array, at: Vector3, basis_: Basis) -> Dicti
 
 ## What is in use is in the hand; what nobody has used for a while goes over the shoulder and onto the catch.
 func _carry(delta: float, busy: bool) -> void:
+	_free = maxf(_free - delta, 0.0)
+	if _free > 0.0:
+		busy = false
+		_out = 0.0
 	_out = KEEP_OUT if busy else maxf(_out - delta, 0.0)
 	_stowed = move_toward(_stowed, 0.0 if _out > 0.0 else 1.0, delta * (9.0 if _out > 0.0 else 2.6))
 	tree.set("parameters/arms/blend_amount", smoothstep(0.3, 1.0, _stowed))
@@ -525,7 +535,7 @@ func wear(material: Material, shadow := true) -> void:
 ## Motion facts for somebody who only stands or walks.
 static func motion(vel: Vector3, facing: float) -> Dictionary:
 	return {"vel": vel, "facing": facing, "grounded": true, "sliding": false, "flying": false, "windrun": false, "dash": false, "aiming": false,
-		"downed": false, "pitch": 0.0, "weapon": 0, "drawn": 0.0, "guard": false, "turn": 0.0, "reload": false, "mount": 0, "thread": false, "spare": -1}
+		"downed": false, "pitch": 0.0, "weapon": 0, "drawn": 0.0, "guard": false, "turn": 0.0, "reload": false, "mount": 0, "thread": false, "spare": -1, "helps": false}
 
 
 ## The same for whoever only looks like one of the players: with that player's own weapons, not the first in the list.
@@ -571,6 +581,8 @@ func drive(delta: float, m: Dictionary) -> void:
 		next = "downed"
 	elif m.mount != 0:
 		next = "ride_fast" if speed > 9.0 else "ride"
+	elif m.get("helps", false):
+		next = "revive"
 	elif m.thread and speed < 0.6:
 		next = "cast_hold"
 	elif _diving > 0.0:
@@ -594,7 +606,7 @@ func drive(delta: float, m: Dictionary) -> void:
 	if m.guard:
 		hold = "shield_up" if Weapon.covers(kind) else "sword_guard"
 	elif m.drawn > 0.02 and has.has("bow_draw"):
-		hold = "bow_draw" if hold == "bow_aim" else "staff_charge"
+		hold = "bow_draw" if hold == "bow_aim" else ("staff_gather" if m.drawn < 1.0 else "staff_charge")
 	if m.reload and not _loads:
 		var own: String = kind.model + "_reload"
 		shot(own if has.has(own) else ("rifle_reload" if kind.model == "longbow_rifle" and has.has("rifle_reload") else "reload"))
@@ -609,7 +621,9 @@ func drive(delta: float, m: Dictionary) -> void:
 	if hold == "bow_aim" and has.has("bow_draw"):
 		hold = "bow_draw"  # the hand is where the string is
 	if hold == "bow_draw" and works.has(m.weapon):
-		tree.set("parameters/seek_bow_draw/seek_request", works[m.weapon].arms * _bow_time)
+		tree.set("parameters/seek_bow_draw/seek_request", works[m.weapon].arms * _stands.bow_draw)
+	elif hold == "staff_gather":
+		tree.set("parameters/seek_staff_gather/seek_request", m.drawn * _stands.staff_gather)
 	if hold != _holding:
 		_holding = hold
 		tree.set("parameters/hold/transition_request", hold)
@@ -846,6 +860,8 @@ func _land_dive() -> void:
 
 
 func shot(which: String) -> void:
+	if which in LEFT and _held >= 0 and _left(_held) and not _pulls:
+		_free = 0.8
 	if which != "hit":
 		tree.set("parameters/acts/transition_request", which)
 		which = "act"

@@ -33,6 +33,7 @@ var recoil := Recoil.new()
 var rig := CameraRig.new()
 var fx := Fx.new()
 var trail := Trail.new()
+var tending := Tending.new()
 var sky := Atmosphere.new()
 var sound := Sound.new()
 var creatures := Creatures.new()
@@ -448,6 +449,7 @@ func _clear_room() -> void:
 	for id: int in avatars.keys():
 		avatars[id].queue_free()
 	avatars.clear()
+	tending.forget()
 	tracks.clear()
 	states.clear()
 	me = -1
@@ -653,6 +655,7 @@ func _on_welcome(m: Dictionary) -> void:
 	for id: int in avatars.keys():
 		avatars[id].queue_free()
 	avatars.clear()
+	tending.forget()
 	tracks.clear()
 	states.clear()
 	for id: int in roster:
@@ -1698,7 +1701,6 @@ func _on_setting(key: String) -> void:
 			_act("self", "lang", Prefs.language())
 
 
-var _reloading := 0
 var _drawing := false
 var _drip := {}
 
@@ -1742,19 +1744,30 @@ func _bleeding(id: int, at: Vector3, hp: float, who: int) -> void:
 		battle.drip(at)
 
 
+## The friend `id` is helping up, or null: the nearest one who is down, as long as the helper stands still.
+func _tended(id: int, at: Vector3, vel: Vector3) -> Avatar:
+	if not states.has(id) or int(states[id][9]) & 2048 == 0 or Vector2(vel.x, vel.z).length() > 0.6:
+		return null
+	var best: Avatar = null
+	for other: int in avatars:
+		if other != id and states.has(other) and int(states[other][9]) & 16 and avatars[other].visible:
+			if best == null or avatars[other].position.distance_to(at) < best.position.distance_to(at):
+				best = avatars[other]
+	return best if best != null and best.position.distance_to(at) < 4.0 else null
+
+
 func _update_avatars(delta: float) -> void:
 	var m := player.motor
 	if avatars.has(me):
 		var a: Avatar = avatars[me]
 		a.position = player.view_position
+		var tends := tending.place(me, a.position, player.view_facing, m.vel, _tended(me, a.position, m.vel), delta)
+		a.position = tends[0]
 		_seat(a, me, m.mount, delta, a.position, m.vel, player.view_facing, m.grounded, m.flying)
 		magic.skim(me, a.position, m.vel, m.skim, sky.darkness())
-		a.drive(delta, {"vel": m.vel, "facing": player.view_facing, "turn": m.turn, "grounded": m.grounded or m.coyote > 3, "sliding": m.sliding, "flying": m.flying,
+		a.drive(delta, {"vel": tends[2], "facing": tends[1], "helps": tends[3], "turn": m.turn, "grounded": m.grounded or m.coyote > 3, "sliding": m.sliding, "flying": m.flying,
 			"windrun": m.windrun, "dash": m.dash > 0, "aiming": input.aiming(), "downed": player.downed, "pitch": input.pitch, "flaring": m.flaring,
 			"weapon": player.weapon.id(), "spare": player.weapon.ids[1 - player.weapon.slot], "drawn": player.weapon.drawn(), "guard": player.weapon.blocking(), "reload": player.weapon.reload > 0, "mount": m.mount, "thread": magic.threading(me) != "", "talking": _talking != ""})
-		if player.weapon.reload > 0 and _reloading == 0:
-			sound.play("reload", a.position, -6.0)
-		_reloading = player.weapon.reload
 		if player.weapon.drawn() > 0.0 and not _drawing:
 			sound.play("draw" if player.weapon.id() == 2 else "thread", a.position + Vector3.UP, -8.0, 1.0 if player.weapon.id() == 2 else 1.8)
 		_drawing = player.weapon.drawn() > 0.0
@@ -1777,10 +1790,12 @@ func _update_avatars(delta: float) -> void:
 		a.position = now[0]
 		var bits: int = now[2][2]
 		a.visible = a.position.distance_to(rig.camera.global_position) < PLAYER_VIEW
+		var tends := tending.place(id, a.position, now[1], now[2][0], _tended(id, a.position, now[2][0]), delta)
+		a.position = tends[0]
 		_seat(a, id, bits >> 13 & 3, delta, a.position, now[2][0], now[1], bits & 1 != 0, bits & 128 != 0)
 		if a.position.distance_squared_to(rig.camera.global_position) < 60.0 * 60.0:
 			magic.skim(id, a.position, now[2][0], bits >> 19 & 15, sky.darkness())
-		a.drive(delta, {"vel": now[2][0], "facing": now[1], "grounded": bits & 1 != 0, "sliding": bits & 4 != 0, "flying": bits & 128 != 0,
+		a.drive(delta, {"vel": tends[2], "facing": tends[1], "helps": tends[3], "grounded": bits & 1 != 0, "sliding": bits & 4 != 0, "flying": bits & 128 != 0,
 			"windrun": bits & 256 != 0, "dash": bits & 512 != 0, "aiming": bits & 8 != 0, "downed": bits & 16 != 0, "pitch": now[2][1],
 			"weapon": now[2][3], "drawn": now[2][4], "turn": now[2][5], "guard": bits >> 17 & 1 != 0, "reload": bits & 64 != 0, "mount": bits >> 13 & 3,
 			"thread": bits >> 16 & 1 != 0, "flaring": bits >> 23 & 1 != 0})
@@ -2012,7 +2027,7 @@ func _update_hud() -> void:
 	_beside_it = player.motor.mount == 0 and ritual.beside(player.motor.pos)
 	_steed_near = creatures.rideable(player.motor.pos, 4.4) if player.motor.mount == 0 else {}
 	touch.mounted = player.motor.mount != 0
-	hud.guide(input, _friend_down >= 0, touch.mounted)
+	hud.guide(input, _friend_down >= 0 and _helping == 0.0, touch.mounted)
 	hud.prompt = ""
 	hud.prompt_at = Vector3.INF
 	if screens.is_open():
@@ -2130,7 +2145,6 @@ func _on_ui(action: StringName) -> void:
 					return
 				_act(str(_friend_down), "revive", "")
 				hud.toast("Stay close…", 2.5)
-				avatars[me].play_state("revive", 2.5)
 				return
 			if player.motor.mount != 0:
 				return
@@ -2417,6 +2431,7 @@ func _ensure_avatar(id: int) -> void:
 	add_child(a)
 	a.footstep.connect(_on_footstep.bind(a, id == me))
 	a.snapped.connect(_on_snapped.bind(id == me))
+	a.worked.connect(func(at: Vector3) -> void: sound.play("snap", at, -7.0 if id == me else -4.0, 1.7))
 	avatars[id] = a
 	if id != me and not tracks.has(id):
 		tracks[id] = Track.new()

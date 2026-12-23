@@ -9,7 +9,7 @@ from . import arsenal as W
 from .pose import SEAT
 
 LOOPS = {"bow_aim": 2.4, "crossbow_aim": 2.4, "staff_aim": 2.4, "staff_charge": 1.2, "axe_ready": 2.4, "shield_up": 2.4, "lantern": 2.4, "sword_ready": 2.4, "sword_guard": 2.4}
-SHOTS = {"bow_draw": W.BOW_T, "bow_loose": .35, "crossbow_fire": .4, "crossbow_reload": W.XB_T, "staff_bolt": .35, "staff_orb": .5, "axe_a": .45, "axe_b": .45, "axe_c": .7,
+SHOTS = {"staff_gather": 26 / 30.0, "bow_draw": W.BOW_T, "bow_loose": .35, "crossbow_fire": .4, "crossbow_reload": W.XB_T, "staff_bolt": .35, "staff_orb": .5, "axe_a": .45, "axe_b": .45, "axe_c": .7,
          "shield_hit": .3, "shield_parry": .35, "shield_bash": .65, "sword_a": .45, "sword_b": .45, "sword_c": .7, "sword_thrust": .55, "sword_parry": .35}
 UPPER = list(LOOPS) + list(SHOTS)
 F_ = 1 / 30.0
@@ -61,19 +61,23 @@ def upper(rig, st, B, add, keyed):
     U = dict(B, **{"head.stab": .95, "gaze.pitch": 2, "gaze.yaw": 0, "gaze.roll": 0, "cloth.calm": .8, "neck.yaw": 0, "head.yaw": 0, "head.roll": 0})
 
     # ---- short bow. Left fist on the grip, three fingers on the string; the draw is linear, so the game can hold it anywhere
-    side = -.098 - .022 * big
-    full = m(side, .190 + .030 * big, .500 + .095 * big)
-    bh, be = xf.unit([-.10, .99, .04]), a_([0, 0, 1.0])
+    # The string at full draw is a straight line from each limb's tip to the fingers, and it has to pass the face and the chest. Where a hero's own build is in
+    # its way, bow says how: x to the left, z ahead (metres; less than nothing is to the right), up more upright (degrees), turn the chest further side-on, that shoulder with it
+    bw = dict(dict(x=0, z=0, up=0, turn=0), **st.get("bow", {}))
+    turn = -58 - bw["turn"]
+    side = -.098 - .022 * big + bw["x"]
+    full = m(side, .190 + .030 * big, .500 + .095 * big + bw["z"])
+    bh, be = xf.unit([-.99 * np.tan(np.radians(5.8 - bw["up"])), .99, .04]), a_([0, 0, 1.0])
     low = m(.010, .030, .335 + .05 * big)
     string = dict(cx=.014, cy=0, cz=.026)
     bow = dict(U, **at("l", full, bh, be, w=1), **at("r", h=(.05, 1, 0), e=(-.10, 0, 1), o=(0, W.NOCK_Y, -W.bow_nock(9)), w=1, on=1, auto=.45, **string),
-               **{"fing_l.curl": 1, "fing_r.curl": .62, **pole("r", -58, .75, .30, 1), **pole("l", -58, .5, .8, 0),
-                  "arm_r.shfwd": -20, "arm_l.shfwd": 12, "arm_r.shup": 6, "arm_l.shup": 0, "gaze.roll": 5, "neck.pitch": 3}, **twist(-58, 1))
+               **{"fing_l.curl": 1, "fing_r.curl": .62, **pole("r", turn, .75, .30, 1), **pole("l", turn, .5, .8, 0),
+                  "arm_r.shfwd": -20, "arm_l.shfwd": 12 + bw["turn"], "arm_r.shup": 6, "arm_l.shup": 0, "gaze.roll": 5, "neck.pitch": 3}, **twist(turn, 1))
     ready = dict(at("l", low, xf.unit([-.42, .90, -.05]), xf.unit([-.12, -.42, .90])), **twist(-14, 7), **{"arm_r.shfwd": 6, "arm_l.shfwd": 6, "arm_r.shup": 1, "arm_l.shup": 1, "gaze.roll": 0, "gaze.pitch": 5,
                  "arm_r.pout": .9, "arm_r.pdown": .8, "arm_r.pback": .5, "grip_r.auto": .75})
     aim = {k: bow[k] for k in ready}
-    r = keyed(W.BOW_T, [(0, ready), (.24, dict(at("l", low * .35 + full * .65 + m(0, .035, .015), xf.unit([-.24, .97, -.02]), xf.unit([-.03, .02, 1])), **twist(-36, 1), **{"arm_r.pdown": .5, "gaze.pitch": 2})),
-                        (.46, dict(at("l", full + m(0, .012, .004), bh, be), **twist(-54, -1), **{"arm_r.shup": 9})), (W.BOW_T, aim)], bow, lag=.5)
+    r = keyed(W.BOW_T, [(0, ready), (.24, dict(at("l", low * .35 + full * .65 + m(0, .035, .015), xf.unit([-.24, .97, -.02]), xf.unit([-.03, .02, 1])), **twist(-36 - .6 * bw["turn"], 1), **{"arm_r.pdown": .5, "gaze.pitch": 2})),
+                        (.46, dict(at("l", full + m(0, .012, .004), bh, be), **twist(turn + 4, -1), **{"arm_r.shup": 9})), (W.BOW_T, aim)], bow, lag=.5)
     r[0]["grip_r.oz"] = -W.bow_nock(r[1])
     add("bow_draw", r)
     s_ = lambda dx, dy: at("l", full + m(dx, dy, 0))
@@ -83,8 +87,8 @@ def upper(rig, st, B, add, keyed):
     nock = lambda z, x=0.0, y=0.0: {"grip_r.ox": x, "grip_r.oy": W.NOCK_Y + y, "grip_r.oz": -z}
     add("bow_loose", keyed(.35, [      # the hand goes straight back past the ear as the bow jumps forward and tips; then both come down to the next arrow
         (0, dict(aim, **nock(D), **{"fing_r.curl": .55})),
-        (.05, dict(at("l", full + m(.004, .004, .030), xf.unit([-.12, .97, .22]), be), **nock(D + .080, -.045, -.030), **twist(-64, -2), **{"fing_r.curl": .05, "arm_r.shfwd": -24, "gaze.roll": 4})),
-        (.12, dict(at("l", full + m(.004, -.010, .018), xf.unit([-.16, .86, .46]), xf.unit([0, -.22, 1])), **nock(D + .065, -.085, -.055), **twist(-62, -1), **{"fing_r.curl": .15})),
+        (.05, dict(at("l", full + m(.004, .004, .030), xf.unit([-.12, .97, .22]), be), **nock(D + .080, -.045, -.030), **twist(turn - 6, -2), **{"fing_r.curl": .05, "arm_r.shfwd": -24, "gaze.roll": 4})),
+        (.12, dict(at("l", full + m(.004, -.010, .018), xf.unit([-.16, .86, .46 - .30 * short]), xf.unit([0, -.22 + .10 * short, 1])), **nock(D + .065, -.085, -.055), **twist(turn - 4, -1), **{"fing_r.curl": .15})),
         (.22, dict(at("l", (full + low) / 2 + m(0, 0, .02), xf.unit([-.30, .92, .18]), xf.unit([-.05, -.34, .93])), **nock(.33, -.055, -.015), **twist(-34, 3), **{"fing_r.curl": .4, "arm_r.pdown": .3})),
         (.35, dict(ready, **nock(W.BRACE), **{"fing_r.curl": .62}))], bow, lag=.25))
 
@@ -175,9 +179,20 @@ def upper(rig, st, B, add, keyed):
                 "arm_l.swing": 40, "arm_l.abd": 10, "arm_l.elbow": 70})
     stc = dict(stf, **c0)
     sh_ = lambda x, y, z=0: dict(at("r", ch + [x, y, z], xf.unit(chh + a_([x, 0, z]) * 1.2)))
+    # from the ready pose to the raised one, evenly, so that the game can stand it anywhere between: bent over the staff, the other hand comes to it close under
+    # the first and slides down as it goes up, both heave it against something that does not want to come, the shoulders rise, and the back opens last
+    aside = {"arm_l.swing": 40, "arm_l.abd": 10, "arm_l.elbow": 70, "arm_l.pout": .8, "arm_l.pdown": .7}
+    low = lambda y: {"grip_l.oy": y}
+    add("staff_gather", keyed(SHOTS["staff_gather"], [
+        (0, dict({k: stf.get(k, 0) for k in c0} | s0, **low(-.13), **{"arm_r.pout": .8, "arm_r.pdown": 1.0})),
+        (5 * F_, dict(at("r", [-.42, .06, .66], xf.unit([.22, .80, .54]), xf.unit([.13, -.45, .87])), **twist(1, 15), **aside, **{"grip_l.w": .6, "fing_l.curl": .35, "arm_r.shup": -4, "arm_l.shup": -3, "arm_l.shfwd": 14, "arm_r.shfwd": 10, "gaze.pitch": 7})),
+        (9 * F_, dict(at("r", [-.36, .15, .60], xf.unit([.16, .92, .34]), xf.unit([.18, -.25, .92])), **twist(-4, 18), **low(-.14), **{"grip_l.w": 1, "fing_l.curl": 1, "arm_r.shup": -4, "arm_l.shup": -4, "arm_l.shfwd": 20, "arm_r.shfwd": 9, "gaze.pitch": 8})),
+        (15 * F_, dict(at("r", [-.30, .34, .55], xf.unit([.10, .98, .12]), xf.unit([.22, -.05, .95])), **twist(-11, 11), **low(-.23), **{"arm_r.shup": 5, "arm_l.shup": 0, "arm_l.shfwd": 19, "arm_r.shfwd": 3, "gaze.pitch": 4, "arm_r.pout": 1.0, "arm_r.pdown": .75})),
+        (21 * F_, dict(at("r", [-.26, .54, .49], xf.unit([.06, .99, -.05]), xf.unit([.24, .05, .95])), **twist(-17, 1), **low(-.32), **{"grip_l.w": 1, "fing_l.curl": 1, "arm_r.shup": 13, "arm_l.shup": 4, "gaze.pitch": 0})),
+        (SHOTS["staff_gather"], dict(c0, **low(W.STAFF_LOW)))], stc, lag=.1))
     add("staff_charge", keyed(1.2, [      # gathers: the staff shivers, the back arches and gives
-        (0, c0), (.15, sh_(.010, .012)), (.3, dict(sh_(-.008, .020), **twist(-24, -11))), (.45, sh_(.012, .022)), (.6, dict(sh_(-.010, .028), **twist(-25, -12), **{"arm_r.shup": 17})), (.75, sh_(.010, .022)),
-        (.9, dict(sh_(-.010, .014), **twist(-23, -10))), (1.05, sh_(.006, .006)), (1.2, c0)], stc, True, .3))
+        (0, c0), (.12, sh_(.014, .014)), (.24, dict(sh_(-.012, .024), **twist(-23, -11))), (.36, sh_(.016, .030)), (.48, dict(sh_(-.014, .040), **twist(-26, -14), **{"arm_l.shup": 7})), (.6, dict(sh_(.014, .044), **twist(-26, -15), **{"arm_r.shup": 20})), (.72, sh_(-.014, .038)),
+        (.84, dict(sh_(.012, .026), **twist(-24, -12))), (.96, sh_(-.010, .014)), (1.08, sh_(.006, .006)), (1.2, c0)], stc, True, .3))
     add("staff_orb", keyed(.5, [
         (0, c0),
         (3 * F_, dict(at("r", ch + [-.10, .10, -.22], xf.unit([.18, .86, -.52]), xf.unit([.2, .5, .85])), **twist(-34, -15), **{"arm_r.shup": 20})),

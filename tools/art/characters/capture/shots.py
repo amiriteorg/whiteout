@@ -75,6 +75,8 @@ def held(clip, t, who=""):
         k = {"crossbow_aim": 1.8, "crossbow_reload": t}.get(clip, 1.8 if t < .01 else 0)
         b = clip == "crossbow_aim" or (clip == "crossbow_reload" and t > 1.36) or (clip == "crossbow_fire" and t < .01)
         return [R("crossbow", clip="reload", time=k, attach=[dict(model=ch("bolt"), bone="string")] if b else [])]
+    if clip in ("rifle_cycle", "rifle_reload", "launcher_reload"):
+        return [R("longbow_rifle" if p == "rifle" else "launcher", clip=clip.split("_")[1], time=t)]
     if p == "staff":
         return [R("frost_staff")]
     if p == "sword" or p == "plunge" and who == "scout":
@@ -177,6 +179,9 @@ for s in SETS:
                     if c == "open":
                         lid = 62 * (.06 * smooth(.30, .58, t) + .94 * smooth(.58, .84, t))
                         it.append(dict(model=ch("chest"), pos=[x + math.sin(r) * .64, y0, math.cos(r) * .64], yaw=yaw + 180, turn=dict(node="Lid", x=-lid)))
+                    if c == "revive" and a not in ("orm", "sentinel", "warden"):      # a friend who kneels where feats.PATHS says, one's own size
+                        X, Z = -.20, .74
+                        it.append(dict(model=ch(a), pos=[x + math.cos(r) * X + math.sin(r) * Z, y0, -math.sin(r) * X + math.cos(r) * Z], yaw=yaw + 90, clip="downed", time=t))
                     if c in ("ride", "ride_fast") or (c == "mount" and i == n - 1):
                         pr.append(dict(kind="barrel", pos=[x, y0 + .80 - .115 - .43, 0], size=[.70, .86, .80], yaw=yaw))
                     if c in ("sit", "sit_fire"):

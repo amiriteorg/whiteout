@@ -3,7 +3,7 @@ steer the glider. LEDGE and LID give the game the heights and the path these wer
 import numpy as np
 from . import xf
 from .combat import at, twist, F_
-from .pose import SEAT
+from .pose import SEAT, evaluate
 
 SHOTS = {"slam": .7, "call": .9, "plant": .6, "mantle": .5, "stagger": .6, "open": 1.0, "plunge": 2.0, "plunge_land": .7}
 LOOPS = {"glide_l": 2.4, "glide_r": 2.4, "glide_dive": 1.6, "glide_flare": 2.4}
@@ -13,6 +13,8 @@ LEDGE = (1.6, .36)            # metres: height of the ledge, and how far its edg
 LID = dict(front=.36, rim=.36, depth=.56)     # chest: its front face this far ahead of the root, the rim this high
 # what the game has to move along with a clip: a smoothstep from the first second to the last
 PATHS = {"mantle": {"root": {"up": [1.6, .04, .35], "forward": [.56, .20, .47], "ledge_ahead": .36}},
+         # where the friend kneels for the hands to lie on them, from the root of who helps: metres to the left and ahead, and turned to the left by yaw. Made for `downed`
+         "revive": {"patient": {"at": [-.20, .74], "yaw": 90, "shoulder": [.055, .820, .615], "chest": [.135, .610, .665]}},
          "open": {"lid": {"degrees": 62.0, "gives": [.06, .30, .58], "flies": [.94, .58, .84], "chest_ahead": .64}}}
 LET_GO = .70                  # the hands leave the lid here, it flies on by itself
 
@@ -27,6 +29,24 @@ def lid(t):
     """Angle of the chest's lid in degrees while `open` lifts it."""
     p = PATHS["open"]["lid"]
     return p["degrees"] * sum(a * xf.sm(b, c, t) for a, b, c in (p["gives"], p["flies"]))
+
+
+def tend(rig, st, rv, B, add, keyed):
+    """revive: down on one knee beside a friend who kneels (PATHS["revive"]), the right hand on the near shoulder, the left under the chest, holding them up as they
+    breathe. rv: the kneeling pose."""
+    short = float(np.clip((.50 - rig.arm) / .18, 0, 1)) ** 2     # short arms: closer, with the whole trunk
+    p = dict(rv, **{"h.pitch": 20 + 16 * short, "h.z": -.02 + .32 * short, "spine.pitch": 13 + 5 * short, "chest.pitch": 9 + 5 * short, "head.pitch": 2, "gaze.pitch": 20, "aB.ik": 0, "aB.shfwd": 8 + 10 * short, "aB.shup": 2})
+    top, front = (np.array(PATHS["revive"]["patient"][k]) - [0, .013, 0] for k in ("shoulder", "chest"))      # clips.settle lifts them all by about as much, off the snow
+    top = top - [0, .10 * short, 0]                              # Kira gets no higher than the upper arm
+    hands = lambda dy=0.0, dx=0.0: dict(at("r", top + [dx, dy, 0], xf.unit([.98, .05, -.15]), xf.unit([.15, -.22, .96])), **at("l", front + [0, dy, 0], xf.unit([.60, .78, -.10]), xf.unit([-.06, .10, .99])))
+    add("revive", keyed(1.2, [
+        (0, dict(p, **hands())),
+        (.3, dict(hands(-.010, .012), **{"chest.pitch": p["chest.pitch"] + 2, "h.y": rv["h.y"] - .008, "aB.shup": -1})),
+        (.6, dict(hands(.004), **{"chest.pitch": p["chest.pitch"] - 1, "h.y": rv["h.y"], "head.pitch": 5, "aB.shup": 4})),
+        (.9, dict(hands(-.008, -.012), **{"chest.pitch": p["chest.pitch"] + 1, "h.y": rv["h.y"] - .006, "aB.shup": 0})),
+        (1.2, dict(p, **hands()))],
+        dict(B, **{"head.stab": .6, "grip_l.w": 1, "grip_r.w": 1, "grip_l.world": 1, "grip_r.world": 1, "grip_l.auto": .25, "grip_r.auto": .25, "fing_l.curl": .15, "fing_r.curl": .30, "grip_r.cx": .020, "grip_l.cx": -.020, "grip_l.cy": 0, "grip_r.cy": 0,
+                   "grip_l.cz": .010, "grip_r.cz": .010, "arm_l.pout": .9, "arm_r.pout": 1.1, "arm_l.pdown": 1.0, "arm_r.pdown": .6, "arm_l.pback": .2, "arm_r.pback": .1}), True, .6))
 
 
 def moves(rig, st, B, air, add, keyed):
@@ -92,34 +112,54 @@ def moves(rig, st, B, air, add, keyed):
         (.7, dict({k: v for k, v in stand.items()}, **R(rest_r, xf.unit([0, .35, .94])), **{"grip_r.w": 0, "grip_l.w": 0, "wind.y": BREEZE_Y, "fR.yaw": B["fR.yaw"], "neck.pitch": 0}))],
         dict(pb, **{"coat.lift": 0, "wind.z": -1.0, "lB.ik": 0}), lag=.1))
 
-    # ---- call: a breath, then the hand to the mouth and the whole chest behind it
+    # ---- call: a breath, then the hollow hand beside the mouth and the whole chest behind it. The hand is set by the face, wherever the head goes
+    my, mz = getattr(rig, "mouth", None) or (rig.J["head"][1] + .040, .125)
     m = np.array([.072, rig.J["head"][1] - rig.J["chest"][1] + .012, .150]) / A
-    lm = lambda dy=0.0, dz=0.0: at("l", m + [0, dy, dz], xf.unit([-.30, .15, -.94]), xf.unit([-.35, .93, .10]))
+    lm = lambda dy=0.0, dz=0.0: at("l", m + [0, dy, dz], xf.unit([-.20, .70, -.60]), xf.unit([-.15, .62, .77]))
     lo = lambda: at("l", (.52, -.55, .30), xf.unit([0, .4, .9]), xf.unit([0, -.9, .4]))
-    add("call", keyed(.9, [
-        (0, dict(stand, **lo(), **{"grip_l.w": 0, "head.pitch": -1})),
-        (.22, dict(lm(-.12, .06), **twist(-7, -12), **{"grip_l.w": .8, "h.z": -.06, "h.y": B["h.y"] - .01, "aB.shup": 10, "h.pitch": -2, "head.pitch": -4, "aR.swing": -10, "fL.z": .02, "fL.y": .05})),
+    r = keyed(.9, [
+        (0, dict(stand, **lo(), **{"grip_l.w": 0, "head.pitch": -1, "fing_l.curl": .5})),
+        (.22, dict(lm(-.12, .06), **twist(-7, -12), **{"grip_l.w": .8, "h.z": -.06, "h.y": B["h.y"] - .01, "aB.shup": 10, "h.pitch": -2, "head.pitch": -4, "aR.swing": -10, "fL.z": .02, "fL.y": .05, "fing_l.curl": .30})),
         (.33, dict(lm(), **{"grip_l.w": 1, "fL.z": .22, "fL.y": 0, "h.z": .03})),
         (11 * F_, dict(lm(.01, .02), **twist(8, 9), **{"h.z": .10, "h.y": -.055, "h.pitch": 5, "head.pitch": -13, "aB.shup": 3, "aR.swing": -26, "aR.abd": 20, "aR.elbow": 34, "fR.pitch": -10})),
         (.55, dict(lm(.01, .02), **twist(9, 11), **{"h.z": .11, "h.y": -.06, "head.pitch": -14, "aR.swing": -28})),
-        (.66, dict(lm(-.01, .01), **twist(7, 7), **{"grip_l.w": 1, "head.pitch": -9, "h.z": .09, "fL.z": .22, "fR.pitch": -8, "fL.y": 0})),
+        (.66, dict(lm(-.01, .01), **twist(7, 7), **{"grip_l.w": 1, "head.pitch": -9, "h.z": .09, "fL.z": .22, "fR.pitch": -8, "fL.y": 0, "fing_l.curl": .30})),
         (.80, {"grip_l.w": .25, "fL.y": .04, "fL.z": .08, "head.pitch": -3, "h.z": .02, "fR.pitch": 0}),
-        (.9, dict(stand, **lo(), **{"grip_l.w": 0, "head.pitch": -1}))],
-        dict(U, **{"head.stab": 0, "arm_l.pout": 1.2, "arm_l.pdown": .7, "arm_l.pback": 0, "grip_l.cx": -.02, "grip_l.cy": 0, "grip_l.cz": .03, "fing_l.curl": .28}), lag=.5))
+        (.9, dict(stand, **lo(), **{"grip_l.w": 0, "head.pitch": -1, "fing_l.curl": .5}))],
+        dict(U, **{"head.stab": 0, "arm_l.pout": 1.2, "arm_l.pdown": .7, "arm_l.pback": 0, "grip_l.cx": -.02, "grip_l.cy": 0, "grip_l.cz": .03}), lag=.5)
+    P, t, _ = r
+    _, _, _, G, X = evaluate(rig, P)
+    H = G["head"]
+    q = X["head"] + xf.mv(H, np.array([.052 + .032 * wide, my - .022 - .022 * wide, mz + .022]) - rig.J["head"])
+    u = xf.sm(.18, .31, t) * (1 - xf.sm(.66, .78, t))
+    for n, v in (("", (q - X["chest"]) / A), ("h", xf.mv(H, xf.unit([-.20, .70, -.60]))), ("e", xf.mv(H, xf.unit([-.15, .62, .77])))):
+        for i, c in enumerate("xyz"):
+            P["grip_l." + n + c] = P["grip_l." + n + c] * (1 - u) + v[:, i] * u
+    add("call", r)
 
-    # ---- plant: down on one knee's worth of bend, both hands put it on the snow and let go
-    gz = .44 * L + .15
+    # ---- plant: down on one knee's worth of bend, both hands bring it to the snow, and then lie flat on the snow to either side of it, with the weight of the body on them
+    gz, short = .44 * L + .15, float(np.clip((.50 - rig.arm) / .18, 0, 1))
     both = lambda y, z, x=.10: dict(at("l", (x, y, z), xf.unit([-.25, .95, .1]), xf.unit([-.45, -.25, .86]), world=1), **at("r", (-x, y, z), xf.unit([.25, .95, .1]), xf.unit([.45, -.25, .86]), world=1))
-    add("plant", keyed(.6, [
-        (0, dict(stand, **both(rig.J["hips"][1] + .02, .26, .13), **g0(0))),
-        (.10, dict(both(rig.J["hips"][1] + .06, .32, .11), **g0(.9), **{"h.y": -.10, "h.pitch": 12, "spine.pitch": 8, "chest.pitch": 6, "gaze.pitch": 16, "fL.y": .05, "fL.z": .12})),
-        (.17, {"fL.y": 0, "fL.z": .24, "grip_l.w": 1, "grip_r.w": 1}),
-        (.30, dict(both(.165, gz), **g0(1), **{"h.y": -.54, "h.pitch": 46, "h.z": -.05, "spine.pitch": 28, "chest.pitch": 24, "gaze.pitch": 34, "fL.z": .24, "fR.z": -.18, "fR.pitch": -34, "aB.shfwd": 14, "aB.shup": -4})),
-        (.37, dict(both(.155, gz + .005, .105), **g0(1), **{"h.y": -.55, "h.pitch": 47, "fing_l.curl": .6, "fing_r.curl": .6})),
-        (.45, dict(both(.24, gz - .06, .19), **g0(.9), **{"h.y": -.33, "h.pitch": 28, "spine.pitch": 14, "chest.pitch": 10, "gaze.pitch": 26, "fR.pitch": -22, "fL.z": .24, "fL.y": 0})),
-        (.53, {"fL.y": .05, "fL.z": .10, "grip_l.w": .3, "grip_r.w": .3, "h.y": -.09, "h.pitch": 9, "fR.pitch": -6}),
-        (.6, dict(stand, **both(rig.J["hips"][1] - .05, .16, .22), **g0(0), **{"fing_l.curl": .5, "fing_r.curl": .88}))],
-        dict(U, **{"grip_l.world": 1, "grip_r.world": 1, "arm_l.pout": .9, "arm_r.pout": .9, "fing_l.curl": .6, "fing_r.curl": .6, "grip_l.auto": .3, "grip_r.auto": .3}), lag=.3))
+    flat = lambda y, z, x=.165 - .03 * short: dict(at("l", (x, y, z), xf.unit([-.98, .06, -.17]), xf.unit([-.17, -.02, .98])), **at("r", (-x, y, z), xf.unit([.98, .06, -.17]), xf.unit([.17, -.02, .98])))
+    palm = lambda u: {"grip_l.cx": -.012 - .010 * u, "grip_r.cx": .012 + .010 * u, "grip_l.cz": -.012 + .022 * u, "grip_r.cz": -.012 + .022 * u, "grip_l.auto": .3 * (1 - u), "grip_r.auto": .3 * (1 - u), "fing_l.curl": .6 * (1 - u), "fing_r.curl": .6 * (1 - u)}
+    down_ = lambda dp: keyed(.6, [
+        (0, dict(stand, **both(rig.J["hips"][1] + .02, .26, .13), **g0(0), **dict(palm(0), **{"fing_l.curl": .5, "fing_r.curl": .88}))),
+        (.10, {"fing_l.curl": .6, "fing_r.curl": .6}),
+        (.09, dict(both(rig.J["hips"][1] + .04, .32, .11), **g0(.9), **{"h.y": -.13, "h.pitch": 15, "spine.pitch": 10, "chest.pitch": 7, "gaze.pitch": 18, "fL.y": .05, "fL.z": .13})),
+        (.15, {"fL.y": 0, "fL.z": .24, "grip_l.w": 1, "grip_r.w": 1}),
+        (.22, dict(both(.19, gz - .01, .11), **g0(1), **palm(0), **{"h.y": -.48, "h.pitch": 42, "spine.pitch": 26, "chest.pitch": 22, "gaze.pitch": 32, "aB.shfwd": 12, "aB.shup": -3})),
+        (.30, dict(flat(.004, gz - .13 * short), **g0(1), **palm(1), **{"h.y": -.58 - dp, "h.pitch": 52, "h.z": -.04, "spine.pitch": 30 + 45 * max(dp, 0), "chest.pitch": 26 + 45 * max(dp, 0), "gaze.pitch": 32, "fL.z": .24, "fR.z": -.18, "fR.pitch": -38, "aB.shfwd": 16, "aB.shup": -2})),
+        (.36, {"wind.y": 0}),
+        (.40, dict(flat(.004, gz - .13 * short), **g0(1), **palm(1), **{"h.y": -.59 - dp, "h.pitch": 53, "aB.shup": 4})),
+        (.47, dict(flat(.20, gz - .10, .17), **g0(.9), **palm(.5), **{"h.y": -.34, "h.pitch": 24, "spine.pitch": 14, "chest.pitch": 10, "gaze.pitch": 26, "fR.pitch": -22, "fL.z": .24, "fL.y": 0, "aB.shup": 0, "wind.y": -14})),
+        (.54, {"fL.y": .05, "fL.z": .10, "grip_l.w": .3, "grip_r.w": .3, "h.y": -.09, "h.pitch": 7, "fR.pitch": -6, "wind.y": -18}),      # the wind keeps the coat down as they come up
+        (.6, dict(stand, **both(rig.J["hips"][1] - .05, .16, .22), **g0(0), **dict(palm(0), **{"fing_l.curl": .5, "fing_r.curl": .88})))],
+        dict(U, **{"grip_l.world": 1, "grip_r.world": 1, "arm_l.pout": .9, "arm_r.pout": .9, "grip_l.cy": 0, "grip_r.cy": 0, "cloth.heavy": 0}), lag=.3)
+    for dp in np.arange(-.10, .19, .02):          # as deep as it takes for both arms to get there
+        r = down_(float(dp))
+        if evaluate(rig, r[0])[4]["hand_socket_l"][9:13, 1].max() < .030:
+            break
+    add("plant", r)
 
     # ---- mantle: hanging from the ledge at the start, standing on it at the end. The palms stay where they are on the stone while the root moves
     c = lambda s: {"cx": -.022 * s, "cy": 0, "cz": -.01}

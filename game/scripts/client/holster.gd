@@ -6,7 +6,8 @@ extends RefCounted
 signal snapped(at: Vector3, on_back: bool)
 
 const TO_BACK := 0.20
-const GRIP := 0.09  # the handle behind a shield goes between the straps, not on top of them
+const GRIP := 0.07  # the handle behind a shield goes between the straps, not on top of them
+const FOLDS := 0.5  # and folds down against it there: half as deep
 const TO_HAND := 0.13
 ## How a weapon lies on the back: what turns its flat side to the pack, and how far it leans. The second one leans the other way.
 static var LIES := {"hit": [Basis(Vector3.UP, PI / 2) * Basis(Vector3.RIGHT, -PI / 2), 0.62], "bolt": [Basis(Vector3.RIGHT, -PI / 2), 0.5],
@@ -129,12 +130,13 @@ func _home(node: Node3D, to: Node3D, at: Transform3D) -> void:
 	node.transform = at * _scaled(node, to != back)
 
 
-func _size(node: Node3D, in_hand := false) -> float:
-	return node.get_meta("held" if in_hand else "size", 1.0)
+func _size(node: Node3D, in_hand := false) -> Vector3:
+	var size: Vector3 = Vector3.ONE * node.get_meta("held" if in_hand else "size", 1.0)
+	return size * Vector3(FOLDS, 1, 1) if not in_hand and _pieces[node].how == "off" else size
 
 
 func _scaled(node: Node3D, in_hand := false) -> Transform3D:
-	return Transform3D(Basis.from_scale(Vector3.ONE * _size(node, in_hand)), Vector3.ZERO)
+	return Transform3D(Basis.from_scale(_size(node, in_hand)), Vector3.ZERO)
 
 
 ## Over the shoulder, not through it. A magnet pulls harder the nearer it is, so most of the way is covered in the last moment.
@@ -151,8 +153,8 @@ func _fly(node: Node3D, p: Dictionary) -> void:
 		half += node.get_parent().global_basis.orthonormalized().inverse() * (back.global_basis.orthonormalized() * Vector3(0, over.y, 0))
 	var at := from.origin.lerp(half, u).lerp(half.lerp(to.origin, u), u)
 	var turn := from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), smoothstep(0.0, 1.0, minf(u * 1.25, 1.0)))
-	var size := lerpf(_size(node, to_back), _size(node, not to_back), u)
-	node.transform = Transform3D(Basis(turn).scaled(Vector3.ONE * size), at) if t < 1.0 else to * _scaled(node, not to_back)
+	var size := _size(node, to_back).lerp(_size(node, not to_back), u)
+	node.transform = Transform3D(Basis(turn).scaled_local(size), at) if t < 1.0 else to * _scaled(node, not to_back)
 
 
 ## Each lies against what is already there and touches it; two long ones cross.

@@ -327,7 +327,7 @@ def edda():
     S.add(A)
     hd, o, H = head(S, rig, lin("#D79E80"), lin("#BE7058"), lin("#A39E9B"), H=.238, ear=.74, earup=15, brow_t=1.1, frown=.35, wide=1.02, jaw=1.04, lids=.35, mouth=.15, eye=lin("#4A5560"), neck_r=.054)
     edda_hair(S, hd, o, H, d)
-    st = dict(hold="one", glider=1, tempo=1.14, stance={"h.y": -.012, "aB.abd": 13, "fB.x": .055, "chest.pitch": 1}, idle={"h.x": .050, "h.roll": 3, "spine.roll": -2, "aL.swing": 2, "aL.abd": 14, "aR.abd": 12, "head.yaw": -4, "head.roll": 2, "fR.x": .10, "fR.z": .06},
+    st = dict(bow=dict(x=-.03), hold="one", glider=1, tempo=1.14, stance={"h.y": -.012, "aB.abd": 13, "fB.x": .055, "chest.pitch": 1}, idle={"h.x": .050, "h.roll": 3, "spine.roll": -2, "aL.swing": 2, "aL.abd": 14, "aR.abd": 12, "head.yaw": -4, "head.roll": 2, "fR.x": .10, "fR.z": .06},
               gait=dict(walk=dict(arm=(0, 24), roll=4, bob=.026, sway=.030, lean=4), run=dict(arm=(4, 40), lean=10, clean=5, roll=4), sprint=dict(lean=17)))
     return rig, S, st
 

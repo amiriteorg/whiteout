@@ -1,7 +1,7 @@
 """Every human clip. Gaits are computed from speed; everything else is keyed poses with overlap.
 Shorthand in key dicts: aL aR aB = arm left/right/both, lL.. = leg, fL.. = foot, hL.. = hand target, h = hips."""
 import numpy as np
-from . import xf, combat, feats, elder
+from . import xf, combat, feats, elder, works
 from .pose import Curves, evaluate
 
 RIDE_H = .80          # metres: the hips bone in every riding clip, straight above the root, whoever rides
@@ -439,8 +439,8 @@ def make(rig, st):
         (.92, {"gun.fx": 0, "gun.fy": 0, "gun.fz": fz, "gun.pitch": 10, "gun.roll": 4, "gun.yaw": 4, "gun.y": am["gun.y"] - .05, "gaze.pitch": 8, "gun.z": gz - .04}),
         (1.1, {"gun.pitch": 0, "gun.roll": 0, "gun.yaw": 0, "gun.z": gz, "gun.y": am["gun.y"], "gun.x": am["gun.x"], "gaze.pitch": 3, "gaze.yaw": -3, "chest.pitch": 5})], ab, lag=.4))
 
-    # ---- hands and people
-    add("interact", keyed(.8, [
+    # ---- hands and people. Whoever carries a weapon has it in the right hand: they reach out with the left one, open until it is there, and close it on what they came for
+    reach = [
         (0, {"h.y": -.012, "h.pitch": 0, "aR.ik": 0, "hR.x": .1, "hR.y": -.75, "hR.z": .3, "fL.z": 0}),
         (.14, {"h.y": -.03, "h.pitch": -2, "chest.yaw": -10, "aR.swing": -14, "aR.elbow": 50}),
         (.34, {"h.y": -.13, "h.pitch": 16, "spine.pitch": 10, "chest.pitch": 6, "chest.yaw": 16, "aR.ik": 1, "hR.x": -.12, "hR.y": -.42, "hR.z": .84, "hR.pitch": 78, "hR.roll": 10, "aL.swing": -20, "aL.abd": 20,
@@ -448,7 +448,11 @@ def make(rig, st):
         (.46, {"hR.x": -.02, "hR.y": -.38, "hR.z": .86, "hR.roll": 48, "chest.yaw": 14}),
         (.56, {"hR.x": -.02, "hR.y": -.42, "hR.z": .80, "hR.roll": 48, "aR.ik": 1}),
         (.8, {"h.y": -.012, "h.pitch": 0, "spine.pitch": 0, "chest.pitch": 0, "chest.yaw": 0, "aR.ik": 0, "aR.swing": -2, "aR.elbow": 20, "aL.swing": -2, "aL.abd": 9, "head.pitch": -1, "h.z": 0, "fL.z": 0, "fR.z": 0,
-              "fR.pitch": 0, "hR.y": -.75, "hR.z": .3})], B))
+              "fR.pitch": 0, "hR.y": -.75, "hR.z": .3})]
+    if st.get("glider"):
+        shut = {.0: .5, .14: .25, .34: .04, .46: .8, .56: .85, .8: .5}
+        reach = [(t_, dict(mirror(ex(k)), **{"fing_l.curl": shut[t_]})) for t_, k in reach]
+    add("interact", keyed(.8, reach, B))
     tb = dict(B, **a)
     add("talk", keyed(3.6, [
         (0, {"aR.swing": 18, "aR.elbow": 72, "aR.abd": 14, "aR.pron": 10, "aR.hflex": 6, "aL.swing": 0, "aL.elbow": 26, "head.pitch": -2, "head.yaw": 0, "chest.yaw": 4, "h.x": -.08}),
@@ -515,6 +519,8 @@ def make(rig, st):
         (0, rv), (.3, {"spine.pitch": 28, "chest.pitch": 23, "hB.y": -.90, "h.y": ky(8) - .015, "head.pitch": 2, "aB.shup": -4}),
         (.6, {"spine.pitch": 20, "chest.pitch": 15, "hB.y": -.76, "h.y": ky(8), "head.pitch": 8, "aB.shup": 6}),
         (.9, {"spine.pitch": 28, "chest.pitch": 24, "hB.y": -.90, "h.y": ky(8) - .015, "head.pitch": -4, "aB.shup": -4}), (1.2, rv)], B, True, .6))
+    if st.get("glider"):
+        feats.tend(rig, st, dict(rv, **{"h.y": ky(8)}), B, add, keyed)
     add("victory", keyed(1.6, [
         (0, {"h.y": -.012, "lB.ik": 1}),
         (.22, {"h.y": -.24, "h.pitch": 18, "spine.pitch": 12, "chest.pitch": 8, "aB.swing": -34, "aB.elbow": 40, "aB.abd": 16, "head.pitch": 8, "fB.y": 0, "fB.pitch": 0}),
@@ -533,6 +539,7 @@ def make(rig, st):
 
     if st.get("glider"):
         extras(rig, st, B, air, rise, add)
+        works.guns(rig, st, C["aim_idle"][0], add, keyed)
         combat.upper(rig, st, B, add, keyed)
         feats.moves(rig, st, B, air, add, keyed)
 
@@ -545,6 +552,7 @@ def make(rig, st):
         (.30, {"fR.z": -.24, "fR.y": 0, "fR.x": .10}),
         (.52, dict(WU)),
         (.8, {"h.z": -.15, "h.y": -.125, "chest.yaw": -26, "chest.pitch": -12, "aR.swing": 156, "aR.elbow": 82, "fL.pitch": 18, "aL.swing": 68})], B))
+    armed = bool(st.get("glider"))                # their fists are closed: this one opens and lets fly
     we = dict(WU, **{"h.z": -.15, "h.y": -.125, "chest.yaw": -26, "chest.pitch": -12, "aR.swing": 156, "aR.elbow": 82, "fL.pitch": 18, "aL.swing": 68})
     add("strike", keyed(.35, [
         (0, we),
@@ -556,11 +564,11 @@ def make(rig, st):
     add("throw", keyed(.9, [
         (0, {"h.y": -.012}),
         (.24, {"h.yaw": -40, "spine.yaw": -12, "chest.yaw": -20, "h.z": -.14, "h.y": -.12, "h.pitch": -4, "chest.pitch": -8, "aR.swing": -20, "aR.abd": 62, "aR.elbow": 70, "aL.swing": 64, "aL.abd": 10, "aL.elbow": 16, "fR.z": -.20, "fR.yaw": 50, "fL.z": .10, "fL.pitch": 0,
-               "head.stab": .9}),
+               "head.stab": .9, "fing_r.curl": .7 if armed else 0}),
         (.44, {"h.yaw": -46, "chest.yaw": -28, "h.z": -.18, "h.y": -.13, "chest.pitch": -13, "aR.swing": 20, "aR.abd": 98, "aR.elbow": 96, "aR.shup": 12, "aL.swing": 76, "fL.y": .10, "fL.z": .26}),
         (.52, {"h.yaw": -14, "h.z": .02, "chest.yaw": -20, "fL.y": 0, "fL.z": .42, "aR.swing": 70, "aR.abd": 78, "aR.elbow": 104}),
-        (.60, {"h.yaw": 18, "h.z": .14, "h.y": -.16, "h.pitch": 10, "spine.yaw": 10, "chest.yaw": 16, "spine.pitch": 8, "chest.pitch": 8, "aR.swing": 128, "aR.abd": 16, "aR.elbow": 22, "aR.hflex": 0, "aL.swing": 6, "aL.abd": 24, "aL.elbow": 60, "fR.pitch": -34}),
-        (.70, {"h.yaw": 28, "h.z": .19, "h.y": -.20, "h.pitch": 22, "chest.yaw": 26, "chest.pitch": 16, "aR.swing": 34, "aR.abd": -14, "aR.elbow": 20, "aR.hflex": 40, "aL.swing": -30, "fR.pitch": -46}),
+        (.60, {"h.yaw": 18, "h.z": .14, "h.y": -.16, "h.pitch": 10, "spine.yaw": 10, "chest.yaw": 16, "spine.pitch": 8, "chest.pitch": 8, "aR.swing": 128, "aR.abd": 16, "aR.elbow": 22, "aR.hflex": 0, "aL.swing": 6, "aL.abd": 24, "aL.elbow": 60, "fR.pitch": -34, "fing_r.curl": .6 if armed else 0}),
+        (.70, {"fing_r.curl": .05 if armed else 0, "h.yaw": 28, "h.z": .19, "h.y": -.20, "h.pitch": 22, "chest.yaw": 26, "chest.pitch": 16, "aR.swing": 34, "aR.abd": -14, "aR.elbow": 20, "aR.hflex": 40, "aL.swing": -30, "fR.pitch": -46}),
         (.9, {"h.yaw": 8, "h.z": .10, "h.y": -.10, "h.pitch": 8, "spine.yaw": 2, "chest.yaw": 6, "spine.pitch": 3, "chest.pitch": 4, "aR.swing": 8, "aR.abd": 8, "aR.elbow": 28, "aR.hflex": 14, "aR.shup": 0, "aL.swing": -8, "aL.abd": 12, "aL.elbow": 30, "fR.pitch": -28})],
         B, lag=.5))
     # a long rifle is carried across the body in both hands; it follows the chest, late and softened
@@ -698,20 +706,23 @@ def extras(rig, st, B, air, rise, add):
         (.51, {"h.y": hh(RIDE_H - .018), "h.pitch": 1, "spine.pitch": 9, "chest.pitch": 8, "h.roll": 0, "h.yaw": 0}),
         (.6, rd)], dict(rb, **{"lB.ik": 0, "coat.lap": 1, "coat.back": 38, "coat.back2": 20, "aB.world": 1, "wind.z": -1.5, "head.stab": .6, "cloth.calm": .8}), lag=.3), False)
 
-    # ---- magic. The right hand speaks, the left keeps the balance.
+    # ---- magic. The left hand speaks, open, because the right one has the weapon; the poses below are written for the right and mirrored
     push = {"aR.ik": 1, "hR.pitch": 172, "hR.yaw": -84, "hR.turn": 0, "aR.pout": 1.0, "aR.pdown": .8, "aR.pback": .2}
     base = {"h.y": -.012, "h.z": 0, "h.yaw": 0, "h.pitch": 0, "spine.yaw": 0, "chest.yaw": 0, "chest.pitch": 0, "spine.pitch": 0, "aR.ik": 0, "hR.x": .05, "hR.y": -.55, "hR.z": .35, "aL.swing": -2, "aL.abd": 9, "aL.elbow": 20, "aR.shfwd": 0, "aL.hflex": 14,
             "fL.z": 0, "fR.z": 0, "fR.pitch": 0, "head.pitch": -1}
     cb = dict(B, **{"head.stab": .8, "gaze.pitch": 2, "cloth.calm": .7})
     out = dict(push, **{"h.z": .11, "h.y": -.085, "h.yaw": 8, "h.pitch": 5, "spine.yaw": 6, "spine.pitch": 3, "chest.yaw": 17, "chest.pitch": 4, "hR.x": -.02, "hR.y": .02, "hR.z": .90, "aR.shfwd": 14, "aR.shup": 4,
                         "aL.swing": -34, "aL.abd": 30, "aL.elbow": 34, "aL.hflex": -24, "fL.z": .24, "fR.z": -.16, "fR.pitch": -16, "head.pitch": 1})
-    add("cast", keyed(.6, [
+    palm = {0: .5, .12: .55, .25: -.12, .36: -.08, .6: .5}      # half shut as it is drawn back, flung open
+    cast = [
         (0, base),
         (.12, dict(push, **{"h.z": -.07, "h.y": -.06, "h.yaw": -14, "spine.yaw": -6, "chest.yaw": -18, "chest.pitch": -5, "hR.x": .20, "hR.y": -.16, "hR.z": .26, "aR.shfwd": -12, "aL.swing": 40, "aL.abd": 14, "aL.elbow": 40, "fL.z": .12, "fR.z": -.12})),
         (.25, out),
         (.36, {"hR.z": .84, "hR.y": .06, "chest.yaw": 14, "h.z": .10, "aL.swing": -30, "aR.ik": 1}),
-        (.6, base)], cb, lag=.25))
+        (.6, base)]
+    add("cast", keyed(.6, [(t_, dict(mirror(ex(k)), **{"fing_l.curl": palm[t_]})) for t_, k in cast], cb, lag=.25))
     hold = dict(out, **{"h.z": .07, "h.y": -.11, "h.pitch": 7, "chest.yaw": 13, "hR.z": .84, "hR.y": .05, "fL.z": .27, "fL.x": .06, "fR.z": -.24, "fR.x": .09, "fR.yaw": 34, "fR.pitch": 0, "aL.swing": -26, "aL.abd": 34, "aL.elbow": 40})
+    hold.update({"hR.pitch": 98, "hR.yaw": 0, "hR.roll": 0, "fing_r.curl": 1, "fing_l.curl": .2})        # the fist is round the thread, thumb up
     add("cast_hold", keyed(1.6, [       # leans into a pull that comes and goes
         (0, hold),
         (.4, {"h.z": .095, "h.y": -.122, "hR.z": .87, "hR.y": .035, "hR.x": .0, "chest.yaw": 15, "chest.pitch": 6, "aL.abd": 38, "aL.elbow": 34, "aR.shup": 7}),
@@ -719,12 +730,12 @@ def extras(rig, st, B, air, rise, add):
         (1.2, {"h.z": .085, "h.y": -.117, "hR.z": .855, "hR.y": .045, "hR.x": -.01, "chest.yaw": 14, "chest.pitch": 5, "aL.abd": 36, "aL.elbow": 44, "aR.shup": 6}),
         (1.6, hold)], cb, True, .8))
     add("veil", keyed(.7, [            # gathers low on the right, sweeps both arms round and up, and lets go
-        (0, {"h.y": -.012, "aB.swing": -2, "aB.abd": 9, "aB.elbow": 20}),
-        (.15, {"h.y": -.17, "h.yaw": -30, "h.pitch": 12, "spine.yaw": -12, "chest.yaw": -22, "spine.pitch": 8, "chest.pitch": 8, "aR.swing": 6, "aR.abd": 40, "aR.elbow": 28, "aL.swing": 46, "aL.abd": -26, "aL.elbow": 30, "aB.hflex": 20, "fL.x": .10, "fR.x": .12,
+        (0, {"h.y": -.012, "aB.swing": -2, "aB.abd": 9, "aB.elbow": 20, "fing_l.curl": .5}),
+        (.15, {"fing_l.curl": .3, "h.y": -.17, "h.yaw": -30, "h.pitch": 12, "spine.yaw": -12, "chest.yaw": -22, "spine.pitch": 8, "chest.pitch": 8, "aR.swing": 6, "aR.abd": 40, "aR.elbow": 28, "aL.swing": 46, "aL.abd": -26, "aL.elbow": 30, "aB.hflex": 20, "fL.x": .10, "fR.x": .12,
                "fL.pitch": 0, "head.pitch": 6}),
         (.30, {"h.y": -.08, "h.yaw": 8, "chest.yaw": 8, "spine.yaw": 4, "h.pitch": 2, "chest.pitch": -6, "spine.pitch": -2, "aR.swing": 62, "aR.abd": 52, "aR.elbow": 14, "aL.swing": 50, "aL.abd": 62, "aL.elbow": 16, "aB.shup": 10, "aB.hflex": -16}),
-        (.44, {"h.y": -.02, "h.yaw": 30, "chest.yaw": 24, "spine.yaw": 12, "chest.pitch": -12, "aR.swing": 116, "aR.abd": 34, "aR.elbow": 24, "aL.swing": 40, "aL.abd": 104, "aL.elbow": 14, "aB.shup": 14, "head.pitch": -8}),
-        (.7, {"h.y": -.012, "h.yaw": 0, "h.pitch": 0, "spine.yaw": 0, "chest.yaw": 0, "spine.pitch": 0, "chest.pitch": 0, "aB.swing": -2, "aB.abd": 9, "aB.elbow": 20, "aB.shup": 0, "aB.hflex": 14, "fB.x": .05, "head.pitch": -1})], cb, lag=.45))
+        (.44, {"fing_l.curl": -.1, "h.y": -.02, "h.yaw": 30, "chest.yaw": 24, "spine.yaw": 12, "chest.pitch": -12, "aR.swing": 116, "aR.abd": 34, "aR.elbow": 24, "aL.swing": 40, "aL.abd": 104, "aL.elbow": 14, "aB.shup": 14, "head.pitch": -8}),
+        (.7, {"h.y": -.012, "h.yaw": 0, "h.pitch": 0, "spine.yaw": 0, "chest.yaw": 0, "spine.pitch": 0, "chest.pitch": 0, "aB.swing": -2, "aB.abd": 9, "aB.elbow": 20, "aB.shup": 0, "aB.hflex": 14, "fB.x": .05, "head.pitch": -1, "fing_l.curl": .5})], cb, lag=.45))
 
 
 GROUND_SPEED = {"walk": 2.8, "run": 4.7, "sprint": 6.5, "walk_free": 2.8, "run_free": 4.7, "sprint_free": 6.5, "walk_back": 2.6, "strafe_l": 2.6, "strafe_r": 2.6}
@@ -737,6 +748,8 @@ def bake(rig, st, only=None):
             continue
         rots, hips, rep, G, X = evaluate(rig, P, FPS, loop, None, autodrop=drop)
         out[name] = dict(t=t, rot=rots, hips=hips, loop=loop, rep=rep, X=X, G=G, wind=np.stack([P.g("wind." + a) for a in "xyz"], -1), calm=float(P.g("cloth.calm", rig.d.get("calm", 0)).max()))
+        if "grip_r.gun" in P:                 # the right hand works the weapon and the weapon stays where it is: its socket leaves the palm
+            out[name]["pos"] = {"hand_socket_r": xf.mv(xf.T(G["hand_r"]), X["hand_socket_r"] - X["hand_r"])}
     return out
 
 

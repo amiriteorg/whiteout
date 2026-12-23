@@ -3,9 +3,14 @@ extends RefCounted
 ## What moves on a weapon while it is used: the string that comes back with the hand and bends the limbs, the arrow on it, the bolt on its rail.
 ## The weapon's own clips are made to be stood at any point (tools/art/characters/chars/arsenal.py), so the string is always where the hand is.
 
+signal clicked(at: Vector3)  # a part met another: a bolt shut, a string caught
+
+## Seconds into a shot and into a reload at which that happens, as the clips have it (MANIFEST-characters.json).
+const CLICKS := {"longbow_rifle": [[0.24, 0.30, 0.68], [0.40, 1.20, 1.52]], "launcher": [[], [0.28, 0.82, 0.92]], "crossbow": [[], [0.90, 1.33]]}
 const READY := 0.3  # how far a bow is drawn while it is only being aimed
 const NOCKS := Vector2(0.18, 0.34)  # seconds after a shot between which the next arrow travels from the hand to the string
 const LOADS := Vector2(1.16, 1.33)  # the same for a bolt, seconds into the reload: from the belt to the rail
+const SHOTS := ["cycle", "fire"]  # what a gun does by itself when it goes off
 const REST := {"arrow": Vector3(0, 0.042, 0.02)}  # where the shaft lies on the bow, beside the grip
 const RAIL := Vector3(0, 0.074, 0.078)  # and where a bolt lies when it is ready
 
@@ -59,19 +64,23 @@ func loosed() -> void:
 	_loading = -1.0
 	if kind.how == "bolt":
 		spent = true
-	if _player.has_animation("cycle"):
-		_begin("cycle")
+	for clip: String in SHOTS:
+		if _player.has_animation(clip):
+			_begin(clip)
 
 
 func loads() -> void:
 	_loading = 0.0
+	_since = 9.0
 	spent = true
 
 
 ## `drawn`: 0..1, how far the hold has brought it. `held`: it is in the hand, not on the catch.
 func step(delta: float, drawn: float, aiming: bool, reloading: bool, held: bool) -> void:
+	_click(0, _since, _since + delta)
 	_since += delta
 	if _loading >= 0.0:
+		_click(1, _loading, _loading + delta)
 		_loading += delta
 		if not reloading:
 			spent = _loading < kind.reload / 60.0 - 0.1  # broken off, or done
@@ -85,6 +94,13 @@ func step(delta: float, drawn: float, aiming: bool, reloading: bool, held: bool)
 	_stand()
 	if _shaft != null:
 		_lay(aiming or drawn > 0.0 or _ready > 0.0, held)
+
+
+func _click(which: int, before: float, now: float) -> void:
+	if CLICKS.has(kind.model):
+		for at: float in CLICKS[kind.model][which]:
+			if before < at and now >= at:
+				clicked.emit(node.global_position)
 
 
 ## A string that has been let go hums for a moment before it is still.
@@ -103,8 +119,12 @@ func _stand() -> void:
 			_seek("reload", length if not spent else (0.5 + _hum() if _since < 0.4 else 0.0))
 	elif _loading >= 0.0 and _player.has_animation("reload"):
 		_seek("reload", minf(_loading, _player.get_animation("reload").length))
-	elif _clip == "cycle":
-		_seek("cycle", minf(_since, _player.get_animation("cycle").length))
+	elif _clip == "reload":
+		_seek("reload", 0.0 if spent else _player.get_animation("reload").length)
+	elif _clip in SHOTS:
+		_seek(_clip, minf(_since, _player.get_animation(_clip).length))
+	else:
+		_begin("cycle" if _player.has_animation("cycle") else _player.get_animation_list()[0])
 
 
 func _begin(clip: String) -> void:
