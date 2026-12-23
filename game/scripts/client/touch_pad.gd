@@ -4,30 +4,34 @@ extends Control
 
 signal ui_action(action: StringName)
 
-const STICK_RADIUS := 82.0
+const STICK_RADIUS := 76.0
+const HIT_MARGIN := 4.0
 
 # name, offset from the bottom-right corner, radius, button bit (0 = interface action)
 const BUTTONS := [
-	[&"fire", Vector2(-122, -150), 66.0, Config.B_FIRE],
-	[&"jump", Vector2(-262, -88), 50.0, Config.B_JUMP],
-	[&"dash", Vector2(-264, -206), 42.0, Config.B_DASH],
-	[&"aim", Vector2(-168, -290), 40.0, Config.B_AIM],
-	[&"slide", Vector2(-372, -66), 36.0, Config.B_SLIDE],
-	[&"swap", Vector2(-62, -296), 34.0, Config.B_SWAP],
-	[&"spell_a", Vector2(-366, -164), 38.0, Config.B_SPELL_A],
-	[&"spell_b", Vector2(-346, -262), 38.0, Config.B_SPELL_B],
-	[&"sight", Vector2(-62, -384), 34.0, 0],
-	[&"ping", Vector2(-154, -384), 34.0, 0],
-	[&"lantern", Vector2(-246, -368), 30.0, Config.B_LANTERN],
+	[&"fire", Vector2(-105, -140), 61.0, Config.B_FIRE],
+	[&"jump", Vector2(-223, -72), 48.0, Config.B_JUMP],
+	[&"dash", Vector2(-237, -184), 41.0, Config.B_DASH],
+	[&"aim", Vector2(-130, -258), 38.0, Config.B_AIM],
+	[&"slide", Vector2(-334, -60), 35.0, Config.B_SLIDE],
+	[&"swap", Vector2(-43, -250), 35.0, Config.B_SWAP],
+	[&"spell_a", Vector2(-335, -151), 37.0, Config.B_SPELL_A],
+	[&"spell_b", Vector2(-334, -241), 37.0, Config.B_SPELL_B],
+	[&"wings", Vector2(-229, -283), 39.0, Config.B_WINGS],
+	[&"sight", Vector2(-44, -340), 35.0, 0],
+	[&"ping", Vector2(-158, -342), 34.0, 0],
+	[&"lantern", Vector2(-304, -335), 32.0, Config.B_LANTERN],
 ]
 const HOLD := 0.28  # seconds: tapping the ping button says "look here", holding it opens the choice
-const CHOICES := [[&"danger", Vector2(-86, -36)], [&"look", Vector2(0, -92)], [&"gather", Vector2(-86, 48)]]
+const CHOICES := [[&"danger", Vector2(-108, 8)], [&"look", Vector2(0, -90)], [&"gather", Vector2(100, 8)]]
 
 var stick := Vector2.ZERO
 var buttons := 0
-var inset := Vector4.ZERO  # left, top, right, bottom safe area
+var inset := Vector4.ZERO:
+	get: return inset / scale.x
 var aim_toggle := true
-var wings_out := false
+var can_slide := false
+var in_party := false
 var mounted := false
 var who := -1
 var cast := 0
@@ -42,6 +46,7 @@ var _aim_on := false
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
+	hidden.connect(release_all)
 
 
 func release_all() -> void:
@@ -75,15 +80,28 @@ func centre(b: Array) -> Vector2:
 	return _side(size + b[1] - Vector2(inset.x if Prefs.on("left_handed") else inset.z, inset.w))
 
 
+func _available(key: StringName) -> bool:
+	match key:
+		&"wings", &"dash":
+			return not mounted
+		&"slide":
+			return mounted or can_slide
+		&"spell_a":
+			return not mounted or Kit.spell_id(who, false) != "frostline"
+		&"ping":
+			return in_party
+	return true
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event is InputEventScreenTouch:
 		var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
-		if event.pressed:
+		if event.pressed and not event.canceled:
 			_begin(event.index, at)
 		else:
-			_end(event.index)
+			_end(event.index, event.canceled)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag and _fingers.has(event.index):
 		var f: Dictionary = _fingers[event.index]
@@ -96,19 +114,34 @@ func _unhandled_input(event: InputEvent) -> void:
 			stick = (off / STICK_RADIUS).limit_length()
 			if stick.length() < 0.14:
 				stick = Vector2.ZERO
-		elif f.kind != "ping":
-			_look += (at - f.last) * scale.x  # dragging from a button also turns the view, so you can fire and track at once
+		elif f.kind == "look" or (f.name == &"fire" and not _looking()):
+			_look += (at - f.last) * scale.x  # only fire doubles as look, to keep tracking a target
 		f.last = at
+		get_viewport().set_input_as_handled()
+
+
+func _looking() -> bool:
+	for f: Dictionary in _fingers.values():
+		if f.kind == "look":
+			return true
+	return false
 
 
 func _begin(index: int, at: Vector2) -> void:
+	for f: Dictionary in _fingers.values():
+		if f.kind == "ping" and f.held >= HOLD and _side(at).x > size.x * 0.42:
+			return
 	for b: Array in BUTTONS:
-		if at.distance_to(centre(b)) < b[2] + 9.0:
+		if _available(b[0]) and at.distance_to(centre(b)) < b[2] + HIT_MARGIN:
+			for f: Dictionary in _fingers.values():
+				if f.name == b[0]:
+					return
 			if b[0] == &"ping":
 				_fingers[index] = {"kind": "ping", "origin": centre(b), "last": at, "bit": 0, "name": b[0], "held": 0.0}
 				return
 			if b[3] == 0:
-				ui_action.emit(b[0])
+				if sight_wait <= 0.0:
+					ui_action.emit(b[0])
 				return
 			if b[0] == &"aim" and aim_toggle:
 				_aim_on = not _aim_on
@@ -122,15 +155,18 @@ func _begin(index: int, at: Vector2) -> void:
 				return
 		_fingers[index] = {"kind": "stick", "origin": at, "last": at, "bit": 0, "name": &""}
 	else:
+		for f: Dictionary in _fingers.values():
+			if f.kind == "look" or f.name == &"fire":
+				return
 		_fingers[index] = {"kind": "look", "origin": at, "last": at, "bit": 0, "name": &""}
 
 
-func _end(index: int) -> void:
+func _end(index: int, canceled := false) -> void:
 	if _fingers.has(index):
 		var f: Dictionary = _fingers[index]
 		if f.kind == "stick":
 			stick = Vector2.ZERO
-		elif f.kind == "ping":
+		elif f.kind == "ping" and not canceled:
 			var kind := _chosen(f)
 			if kind != &"":
 				ui_action.emit(StringName("ping_" + kind))
@@ -155,8 +191,7 @@ func _flip(v: Vector2) -> Vector2:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	# A thumb reaches so far: past this the top row would leave the screen.
-	Look.fit(self, clampf(Prefs.num("hud_scale"), 0.85, get_viewport_rect().size.y / 470.0))
+	Look.fit(self, Look.touch_scale(get_viewport_rect().size))
 	modulate.a = maxf(Prefs.num("hud_opacity"), 0.35)
 	for f: Dictionary in _fingers.values():
 		if f.kind == "ping":
@@ -175,12 +210,15 @@ func _refresh() -> void:
 
 func _draw() -> void:
 	var held := {}
+	var choosing := false
 	for f: Dictionary in _fingers.values():
 		if f.kind == "stick":
 			held = f
+		elif f.kind == "ping" and f.held >= HOLD:
+			choosing = true
 	var base: Vector2 = held.origin if not held.is_empty() else _side(Vector2(150 + (inset.z if Prefs.on("left_handed") else inset.x), size.y - 150 - inset.w))
 	var a := 1.0 if not held.is_empty() else 0.6
-	draw_circle(base, STICK_RADIUS, Color(Look.INK, 0.24 * a))
+	draw_circle(base, STICK_RADIUS, Color(Look.INK, 0.5 * a))
 	draw_arc(base, STICK_RADIUS, 0, TAU, 64, Color(Look.IVORY, 0.55 * a), 1.5, true)
 	for i in 4:
 		var d := Vector2.UP.rotated(i * PI * 0.5)
@@ -190,6 +228,8 @@ func _draw() -> void:
 	if stick.length() > 0.96:
 		draw_arc(base, STICK_RADIUS + 5.0, stick.angle() - 0.5, stick.angle() + 0.5, 20, Look.AMBER, 3.0, true)
 	for b: Array in BUTTONS:
+		if not _available(b[0]) or (choosing and b[1].y <= -240 and b[0] != &"ping"):
+			continue
 		var down: bool = b[3] != 0 and buttons & b[3] != 0
 		var at := centre(b)
 		var r: float = b[2]
@@ -205,9 +245,7 @@ func _draw() -> void:
 			draw_arc(at, r, 0, TAU, 48, Look.AMBER if down else Color(Look.IVORY, 0.5), 1.5, true)
 		var icon: StringName = b[0]
 		var ink := Look.IVORY
-		if icon == &"jump" and wings_out:
-			icon = &"wings"
-		elif icon == &"slide" and mounted:
+		if icon == &"slide" and mounted:
 			icon = &"dismount"
 		elif icon == &"ping":
 			icon = &"flag"

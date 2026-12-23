@@ -16,7 +16,7 @@ const PROPS := {
 const ERRORS := {
 	"bad_room": "There is no room with that code.", "room_full": "That party is full.",
 	"version": "This game and the host are different versions.", "replaced": "You joined from another window.",
-	"unreachable": "The host didn't answer. Check the address and try again.",
+	"unreachable": "Can't reach the host. Use the same Wi-Fi. On iPhone or iPad, allow Local Network access.",
 }
 
 var world: WorldBuilder.World
@@ -255,7 +255,7 @@ func _join(who: String, look: int, code: String, address := "") -> void:
 	elif url == "":
 		url = code.get_slice("@", 1) if "@" in code else RoomCode.address(code)
 		if url == "":
-			screens.set_status("That isn't a room code. It has eight letters and numbers; the host finds it in their menu.")
+			screens.set_status("Check the eight characters in the host’s room code.")
 			return
 	if not url.begins_with("ws"):
 		url = "ws://%s" % url if ":" in url else "ws://%s:%d" % [url, PORT]
@@ -324,14 +324,21 @@ func _leave() -> void:
 
 
 func _on_status(state: NetClient.State, detail: String) -> void:
+	var retrying := state == NetClient.State.RETRYING
+	screens.reconnecting(retrying and net.token != "" and (screens.is_open() or not _started))
+	hud.connection = "Connection lost. Rejoining…" if retrying and _started else ""
 	match state:
 		NetClient.State.JOINED:
-			hud.connection = ""
 			_remember_seat()
 		NetClient.State.RETRYING:
-			hud.connection = "Lost the others. Finding them again…" if _started else ""
-			input.release_all()
+			if net.token == "" and _host == null:
+				net.leave()
+				_title(ERRORS.unreachable)
+			else:
+				input.enabled = false
+				touch.visible = false
 		NetClient.State.FAILED:
+			net.token = ""
 			_forget_seat()
 			_title(ERRORS.get(detail, "The connection was lost."))
 
@@ -400,6 +407,7 @@ func _on_message(m: Dictionary) -> void:
 			for a: Avatar in avatars.values():
 				a.play_state("victory", 4.0)
 		"res":
+			hud.answered(int(m.req), m.ok)
 			if not m.ok:
 				_on_refused(m.code)
 
@@ -461,6 +469,8 @@ func _say(to: int, text: String) -> void:
 func _on_welcome(m: Dictionary) -> void:
 	me = int(m.id)
 	screens.me = me
+	hud._pending_tip.clear()
+	hud.unshared = 0
 	_company = m.get("lobby", {"open": false})
 	roster.clear()
 	for r: Array in m.roster:
@@ -632,6 +642,8 @@ func _on_event(e: Array) -> void:
 			if int(e[1]) != me:
 				hud.toast(tr("%s is down") % _name_of(int(e[1])))
 		"revive":
+			if int(e[2]) == me:
+				Hud.remember("help")
 			hud.toast(tr("%s is back up") % _name_of(int(e[1])))
 		"respawn":
 			if int(e[1]) == me:
@@ -1101,6 +1113,10 @@ func _on_hostile_state(_id: int, kind: String, state: int, at: Vector3) -> void:
 # --- local player -------------------------------------------------------------------------------------------------
 
 func _on_local_fx(bits: int) -> void:
+	if bits & PlayerMotor.FX_JUMP:
+		Hud.remember("jump")
+	if bits & PlayerMotor.FX_WINGS:
+		Hud.remember("fly")
 	if avatars.has(me):
 		_show_fx(avatars[me], bits, player.motor.pos, true)
 
@@ -1191,8 +1207,8 @@ func _process(delta: float) -> void:
 	rig.shake = Prefs.num("shake")
 	sound.music_volume = Prefs.num("music")
 	sound.ambience_volume = Prefs.num("ambience")
-	if input.touch_mode != touch.visible and _started:
-		touch.visible = input.touch_mode and not screens.is_open() and not chatter.writing
+	touch.visible = _started and input.touch_mode and input.enabled and not player.downed and not screens.is_open() and not chatter.writing
+	hud.set_process_input(not chatter.writing and input.enabled)
 	hud.touch = input.touch_mode
 	map.touch = input.touch_mode
 	chatter.touch = input.touch_mode
@@ -1306,7 +1322,7 @@ func _gather(delta: float) -> void:
 		a.footing.gaze = rig.camera.global_position
 		a.lantern(delta, i == 0, 1.0)
 	var window := get_viewport().get_visible_rect().size
-	rig.regard(at.origin + ahead * 5.6 * maxf(1.0, 1.75 * window.y / window.x) - side * (0.9 + sin(_clock * 0.17) * 0.3) + Vector3.UP * 1.5, at.origin + Vector3.UP * 0.62 - side * 0.9, 42.0)
+	rig.regard(at.origin + ahead * (7.2 if here.size() == 5 else 5.6) * maxf(1.0, 1.85 * window.y / window.x) - side * (0.9 + sin(_clock * 0.17) * 0.3) + Vector3.UP * 1.5, at.origin + Vector3.UP * 0.62 - side * 0.9, 42.0)
 
 
 func _on_setting(key: String) -> void:
@@ -1500,7 +1516,7 @@ func _update_hud() -> void:
 		touch.set(key, hud.get(key))
 	hud.sight_wait = maxf(hud.sight_wait - get_process_delta_time(), 0.0)
 	hud.watching = _name_of(_watching) if _watching >= 0 else ""
-	if player.downed and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _clicked:
+	if player.downed and not input.touch_mode and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _clicked:
 		_watch_next()
 	_clicked = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	_seen_in -= get_process_delta_time()
@@ -1527,7 +1543,7 @@ func _update_hud() -> void:
 		if roster.has(id):
 			hud.waypoints.append({"at": _ways[id], "name": _name_of(id), "mine": id == me})
 	map.waypoints = hud.waypoints
-	touch.wings_out = player.motor.flying or (not player.motor.grounded and player.motor.air_jumps == 0)
+	touch.can_slide = m.sliding or (m.grounded and Vector2(m.vel.x, m.vel.z).length() > PlayerMotor.SLIDE_MIN_SPEED)
 	hud.threats.clear()
 	for h: Dictionary in creatures.hostiles.values():
 		var at: Vector3 = h.avatar.position + Vector3.UP * 1.3
@@ -1551,6 +1567,7 @@ func _update_hud() -> void:
 		if down and avatars[id].position.distance_to(player.motor.pos) < 2.8:
 			_friend_down = id
 	map.mates = hud.mates
+	touch.in_party = not hud.mates.is_empty()
 	var near := _nearest_spot()
 	_seal_near = _nearest_seal()
 	_deep_near = cavern.nearest(player.motor.pos) if player.motor.mount == 0 else ""
@@ -1560,6 +1577,7 @@ func _update_hud() -> void:
 	_beside_it = player.motor.mount == 0 and ritual.beside(player.motor.pos)
 	_steed_near = creatures.rideable(player.motor.pos, 4.4) if player.motor.mount == 0 else {}
 	touch.mounted = player.motor.mount != 0
+	hud.guide(input, _friend_down >= 0, touch.mounted)
 	hud.prompt = ""
 	hud.prompt_at = Vector3.INF
 	if screens.is_open():
@@ -1701,6 +1719,7 @@ func _on_ui(action: StringName) -> void:
 				_act(key, "talk", "")
 			elif key.begins_with("console"):
 				_release_for_ui()
+				Hud.remember("interact")
 				screens.console(key, int(case_state.consoles["channel" if key == "console_a" else "bearing"]))
 			elif key == "board":
 				_act(key, "board", "")
@@ -1737,6 +1756,7 @@ func _carry(relics: Array) -> void:
 
 func _act(target: String, action: String, arg: String) -> void:
 	_req += 1
+	hud.tried(_req, action)
 	_last_act = action
 	_last_act_at = Time.get_ticks_msec()
 	net.send("act", {"req": _req, "target": target, "action": action, "arg": arg})
@@ -1754,7 +1774,7 @@ func _release_for_ui() -> void:
 
 
 func _resume() -> void:
-	if not _started or screens.is_open() or chatter.writing:
+	if not _started or net.state != NetClient.State.JOINED or screens.is_open() or chatter.writing:
 		return
 	input.enabled = true
 	input.capture_mouse(true)
@@ -1915,8 +1935,12 @@ func _update_suspects(delta: float) -> void:
 
 
 func _ensure_avatar(id: int) -> void:
-	if avatars.has(id) or not roster.has(id):
+	if not roster.has(id):
 		return
+	if avatars.has(id):
+		if avatars[id].character == roster[id][1]:
+			return
+		avatars[id].queue_free()
 	var a := Avatar.create(roster[id][1], true)
 	add_child(a)
 	a.footstep.connect(_on_footstep.bind(a, id == me))
@@ -2040,12 +2064,12 @@ func _keep(s: Dictionary) -> void:
 
 func _update_safe_area() -> void:
 	if OS.has_feature("ios") or OS.has_feature("android"):
-		if Engine.get_process_frames() % 60 == 0:
+		if _frames == 1 or Engine.get_process_frames() % 60 == 0:
 			var window := Vector2(DisplayServer.window_get_size())
 			var safe := DisplayServer.get_display_safe_area()
 			var scale_ := get_viewport().get_visible_rect().size.x / maxf(window.x, 1.0)
 			hud.inset = Vector4(safe.position.x, safe.position.y, window.x - safe.end.x, window.y - safe.end.y).max(Vector4.ZERO) * scale_
-			for c: Control in [touch, map, chatter]:
+			for c: Control in [touch, map, chatter, screens]:
 				c.set("inset", hud.inset)
 		return
 	if not OS.has_feature("web") or Engine.get_process_frames() % 60 != 0:
@@ -2055,7 +2079,7 @@ func _update_safe_area() -> void:
 		var p: PackedStringArray = raw.split(",")
 		var k := get_viewport().get_visible_rect().size.x / maxf(float(p[4]), 1.0)
 		hud.inset = Vector4(float(p[0]), float(p[1]), float(p[2]), float(p[3])) * k
-		for c: Control in [touch, map, chatter]:
+		for c: Control in [touch, map, chatter, screens]:
 			c.set("inset", hud.inset)
 
 

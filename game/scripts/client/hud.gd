@@ -38,7 +38,8 @@ var air: Array[Vector3] = []  # where the wind goes up
 var connection := ""
 var mates: Array[Dictionary] = []  # {"id", "name", "at", "hp" 0..1, "down", "face", "talking"}
 var touch := false
-var inset := Vector4.ZERO
+var inset := Vector4.ZERO:
+	get: return inset / scale.x
 var on_target := false
 var unshared := 0
 var unread := 0
@@ -78,6 +79,85 @@ var _blows: Array[Array] = []  # [where it came from, seconds left]
 var _spread := 0.0
 var _prompt_box := Rect2()
 var _red: GradientTexture2D
+
+
+## Only local teaching progress lives here. No names, case data or room identifiers.
+const GUIDE_FILE := "user://first_steps.cfg"
+static var _guide: ConfigFile
+var _help_near := false
+var _riding := false
+var _pending_tip := {}
+
+
+static func tips_on() -> bool:
+	if _guide == null:
+		_guide = ConfigFile.new()
+		if not Prefs.ephemeral and FileAccess.file_exists(GUIDE_FILE):
+			_guide.load(GUIDE_FILE)
+	return _guide.get_value("tips", "enabled", true)
+
+
+static func remember(key: String, value := true) -> void:
+	if not tips_on() and key != "enabled":
+		return
+	if _guide.get_value("tips", key, key == "enabled") == value:
+		return
+	_guide.set_value("tips", key, value)
+	if not Prefs.ephemeral:
+		_guide.save(GUIDE_FILE)
+
+
+func guide(input: InputHub, help_near: bool, riding: bool) -> void:
+	_help_near = help_near
+	_riding = riding
+	if not input.enabled or downed_for >= 0.0:
+		return
+	if input.move.length() > 0.25:
+		remember("move")
+	if input.look_travel > 0.15:
+		remember("look")
+
+
+func tried(req: int, action: String) -> void:
+	if not tips_on():
+		return
+	if action == "share":
+		_pending_tip[req] = "share"
+	elif action in ["examine", "talk", "open", "touch", "pass", "kindle", "take", "ride", "thread", "board", "winch"]:
+		_pending_tip[req] = "interact"
+
+
+func answered(req: int, ok: bool) -> void:
+	if _pending_tip.has(req):
+		if ok:
+			remember(_pending_tip[req])
+		_pending_tip.erase(req)
+
+
+func tip() -> String:
+	if not tips_on() or downed_for >= 0.0 or connection != "" or _caption_left > 0.0 or not signs.is_empty():
+		return ""
+	if _help_near and not _guide.has_section_key("tips", "help"):
+		return "Tap Help, then stay close" if touch else "Press E to help, then stay close"
+	if in_danger or aiming:
+		return ""
+	if prompt != "" and not _guide.has_section_key("tips", "interact"):
+		return "Tap the hand to interact" if touch else "Press E to interact"
+	if unshared > 0 and not mates.is_empty() and not _guide.has_section_key("tips", "share"):
+		return "Open the book to share a clue" if touch else "Press Tab to share a clue"
+	if not _guide.has_section_key("tips", "move"):
+		return "Drag the stick to move" if touch else "Move with W A S D"
+	if not _guide.has_section_key("tips", "look"):
+		if not touch:
+			return "Move the mouse to look around"
+		return "Swipe on the left to look" if Prefs.on("left_handed") else "Swipe on the right to look"
+	if _riding or flying or prompt != "":
+		return ""
+	if not _guide.has_section_key("tips", "jump"):
+		return "Tap the double arrow to jump" if touch else "Press Space to jump"
+	if not _guide.has_section_key("tips", "fly"):
+		return "Tap the wings to fly" if touch else "Press F to fly"
+	return ""
 
 
 func _ready() -> void:
@@ -166,30 +246,33 @@ func flame(now: int, words: String) -> void:
 
 
 func corner(i: int) -> Vector2:
-	return Vector2(size.x - 46 - i * 62 - inset.z, 44 + inset.y)
+	if touch and Prefs.on("left_handed"):
+		return Vector2(inset.x + 46 + i * 66, 44 + inset.y)
+	return Vector2(size.x - 46 - i * 66 - inset.z, 44 + inset.y)
 
 
 func _gui_action(at: Vector2) -> StringName:
-	for i in 4:
-		if at.distance_to(corner(i)) < 30.0:
+	for i in (4 if Prefs.on("chat") and not mates.is_empty() else 3):
+		if at.distance_to(corner(i)) < 31.0:
 			return [&"menu", &"map", &"notebook", &"chat"][i]
-	if prompt != "" and _prompt_box.grow(8.0).has_point(at):
+	if downed_for < 0 and prompt != "" and _prompt_box.has_point(at):
 		return &"interact"
 	return &""
 
 
 func _input(event: InputEvent) -> void:
-	if touch and visible and event is InputEventScreenTouch and event.pressed:
+	if touch and visible and connection == "" and event is InputEventScreenTouch and event.pressed and not event.canceled:
 		var action := _gui_action(get_global_transform_with_canvas().affine_inverse() * event.position)
 		if action != &"":
 			get_viewport().set_input_as_handled()
 			ui_action.emit(action)
 		elif downed_for >= 0.0:
+			get_viewport().set_input_as_handled()
 			watch.emit()
 
 
 func _process(delta: float) -> void:
-	Look.fit(self, Prefs.num("hud_scale"))
+	Look.fit(self, Look.touch_scale(get_viewport_rect().size) if touch else Prefs.num("hud_scale"))
 	modulate.a = Prefs.num("hud_opacity")
 	_hit = maxf(_hit - delta, 0.0)
 	_hurt = maxf(_hurt - delta * 0.9, 0.0)
@@ -268,8 +351,11 @@ func _draw() -> void:
 		draw_circle(c, 24.0, Color(Look.INK, 0.45))
 		draw_arc(c, 22, -PI * 0.5, -PI * 0.5 + TAU * _progress, 48, Look.GLACIER, 4.0, true)
 	_words()
+	var hint := tip()
+	if hint != "":
+		_pill(_base() - Vector2(0, 76), tr(hint), Look.IVORY, Look.AMBER)
 	if connection != "":
-		_pill(Vector2(middle.x, middle.y - 90), connection, Look.IVORY, Look.AMBER)
+		_pill(Vector2(middle.x, middle.y - 90), tr(connection), Look.IVORY, Look.AMBER)
 
 
 # --- top of the view ----------------------------------------------------------------------------------------------
@@ -304,10 +390,11 @@ func _strip() -> void:
 
 
 func _party() -> void:
-	var at := Vector2(28 + inset.x, 40 + inset.y)
+	var flipped := touch and Prefs.on("left_handed")
+	var at := Vector2(size.x - inset.z - 290 if flipped else 28 + inset.x, 40 + inset.y)
 	for m in mates:
 		var c := at + Vector2(PORTRAIT, 0)
-		_band_from(Vector2(0, at.y), at.x + 210, 42, 0.8)
+		_band(at + Vector2(105, 0), 360, 48, 0.95)
 		var ring: Color = Look.BLOOD if m.down else Color(Look.IVORY, 0.85)
 		draw_circle(c, PORTRAIT, Look.SLATE)
 		var face := Look.portrait(m.face)
@@ -321,7 +408,12 @@ func _party() -> void:
 		if m.talking:
 			Icons.draw(self, &"voice", Vector2(x + Look.sans_bold.get_string_size(m.name, 0, -1, 15).x + 16, c.y - 7), 7, Look.GLACIER)
 		if m.down:
-			_text(Vector2(x, c.y + 16), tr("needs help"), Look.sans_bold, 13, Look.BLOOD.lightened(0.25))
+			# Bearing relative to the camera. This stays visible even when the friend is behind us.
+			var feet: Vector3 = m.at - Vector3.UP * 2.1
+			var turn := deg_to_rad(Compass.bearing(eye, feet)) + yaw
+			var distance := "%d m" % roundi(eye.distance_to(feet))
+			MapView.arrow(self, Vector2(x + 9, c.y + 11), -turn, 8)
+			_text(Vector2(x + 26, c.y + 16), distance + "  " + tr("needs help"), Look.sans_bold, 14, Look.IVORY)
 		else:
 			_segments(Vector2(x, c.y + 7), 92, 4, 4.0, m.hp, Look.BLOOD if m.hp < 0.35 else Look.IVORY, 1.0)
 		at.y += PORTRAIT * 2.0 + 10
@@ -330,9 +422,11 @@ func _party() -> void:
 	if objective == "" or a <= 0.0:
 		return
 	at.y += 6.0 if not mates.is_empty() else -8.0
+	if flipped:
+		at.x = size.x - inset.z - 418
 	var words := tr(objective)
 	var tall := Look.serif.get_multiline_string_size(words, 0, 380, 23).y
-	_band_from(Vector2(0, at.y + tall * 0.5 - 2 + (11 if goal != "" else 0)), at.x + 540, tall + 20 + (24 if goal != "" else 0), a)
+	_band(at + Vector2(210, tall * 0.5 - 2 + (11 if goal != "" else 0)), 680, tall + 20 + (24 if goal != "" else 0), a)
 	Icons.diamond(self, at + Vector2(12, 8), 9.0, Color(Look.AMBER, a), true)
 	_text(at + Vector2(34, 15), words, Look.serif, 23, Color(Look.IVORY, a), 380.0)
 	if goal != "":
@@ -345,7 +439,7 @@ func _corner_buttons() -> void:
 			Icons.draw(self, &"chat", corner(0), 11, Look.GLACIER)
 			_text(corner(0) + Vector2(-54, 5), tr("Enter"), Look.sans, 13, Look.IVORY)
 		return
-	for i in 4:
+	for i in (4 if Prefs.on("chat") and not mates.is_empty() else 3):
 		var c := corner(i)
 		draw_circle(c, 24, Color(Look.INK, Look.solid(0.52)))
 		draw_arc(c, 24, 0, TAU, 40, Color(Look.IVORY, 0.45), 1.5, true)
@@ -358,7 +452,10 @@ func _corner_buttons() -> void:
 
 ## Middle of the free space along the bottom edge: between the stick and the buttons on glass, the centre otherwise.
 func _base() -> Vector2:
-	return Vector2(lerpf(240 + inset.x, size.x - 424 - inset.z, 0.5) if touch else size.x * 0.5, size.y - 30 - inset.w)
+	var x := size.x * 0.5
+	if touch:
+		x += (inset.x - inset.z) * 0.5 + (76.0 if Prefs.on("left_handed") else -76.0)
+	return Vector2(x, size.y - 30 - inset.w)
 
 
 func _vitals() -> void:
@@ -452,18 +549,22 @@ func _prompt() -> void:
 		at = Vector2(size.x * 0.5, size.y * 0.66)
 	var c := at + Vector2(0, -38)
 	var low := Vector2(wide * 0.5 + 30 + inset.x, 130 + inset.y)
-	var high := Vector2(size.x - wide * 0.5 - (430 + inset.z if touch else 30.0), size.y - 110 - inset.w)
+	var high := Vector2(size.x - wide * 0.5 - 30 - inset.z, size.y - 152 - inset.w)
+	if touch:
+		low.x += 360 if Prefs.on("left_handed") else 220
+		high.x -= 220 if Prefs.on("left_handed") else 360
 	c = c.clamp(low, high.max(low))
 	# Never over the middle, where the aim is.
 	var gap := Rect2(size * 0.5 - Vector2(wide * 0.5 + 26, 58), Vector2(wide + 52, 116))
 	if gap.has_point(c):
 		c.y = gap.end.y
 	pointing = pointing and absf(at.x - c.x) < wide * 0.4 and at.y > c.y
-	var box := Rect2(c - Vector2(wide * 0.5, 23), Vector2(wide, 46))
+	var half := Vector2(wide * 0.5, 31 if touch else 23)
+	var box := Rect2(c - half, half * 2)
 	_prompt_box = box
 	draw_style_box(Look.plate(Color(Look.INK, 0.8), 23, Look.AMBER, 2), box)
 	if pointing:
-		draw_polyline(PackedVector2Array([c + Vector2(-9, 27), c + Vector2(0, 35), c + Vector2(9, 27)]), Look.AMBER, 2.5, true)
+		draw_polyline(PackedVector2Array([c + Vector2(-9, half.y + 4), c + Vector2(0, half.y + 12), c + Vector2(9, half.y + 4)]), Look.AMBER, 2.5, true)
 	var x := box.position.x + 28
 	Icons.draw(self, &"hand", Vector2(x, c.y), 12, Look.IVORY)
 	x += 22
@@ -474,15 +575,34 @@ func _prompt() -> void:
 
 
 func _places(middle: Vector2) -> void:
+	var bounds := Rect2(inset.x + 16, inset.y + 80, size.x - inset.x - inset.z - 32, size.y - inset.y - inset.w - 170)
+	var occupied: Array[Rect2] = [Rect2(middle - Vector2.ONE * 24, Vector2.ONE * 48)]
+	var flipped := touch and Prefs.on("left_handed")
+	var party_x := size.x - inset.z - 300 if flipped else inset.x
+	occupied.append(Rect2(party_x, inset.y, 300, 30 + mates.size() * 56))
+	if _objective_age < 10 and objective != "":
+		occupied.append(Rect2(size.x - inset.z - 430 if flipped else inset.x, inset.y + 26 + mates.size() * 56, 430, 105))
+	if touch:
+		occupied.append(Rect2(inset.x if flipped else size.x - inset.z - 380, size.y - inset.w - 390, 380, 390))
+	if _banner_age < 5.0 and _toasts.is_empty():
+		occupied.append(Rect2(middle.x - 250, minf(140.0, size.y * 0.21) - 42, 500, 70))
+	if not _toasts.is_empty():
+		var y := 110 + inset.y
+		occupied.append(Rect2(middle.x - 210, y, 420, _toasts.size() * 44))
 	for m in mates:
 		var at := _see(m.at)
-		var far: float = eye.distance_to(m.at)
-		if at == Vector2.INF or far < 5.0:
+		if not bounds.has_point(at):
 			continue
-		var a := clampf((far - 5.0) / 8.0, 0.0, 0.95)
-		var colour := Color(Look.BLOOD.lightened(0.2) if m.down else Look.GLACIER, a)
-		Icons.diamond(self, at + Vector2(0, -8), 7.0, colour, m.down)
-		_text(at + Vector2(14, -3), m.name + ("  " + tr("needs help") if m.down else ""), Look.sans_bold, 14, Color(Look.IVORY, a))
+		var w := Look.sans_bold.get_string_size(m.name, 0, -1, 15).x
+		var box := Look.tag_rect(at, Vector2(w + 30, 24), bounds, occupied, true)
+		if not box.has_area():
+			continue
+		var colour := Look.BLOOD.lightened(0.25) if m.down else Look.GLACIER
+		if box.get_center().distance_to(at) > 34:
+			draw_line(at, box.get_center(), Color(Look.INK, 0.65), 1.5, true)
+		draw_style_box(Look.plate(Color(Look.INK, 0.72), 10), box)
+		Icons.diamond(self, box.position + Vector2(12, 12), 6, colour, true)
+		_text(box.position + Vector2(21, 17), m.name, Look.sans_bold, 15, Look.IVORY, 0.0, false)
 	for w in waypoints:
 		_pin(w.at + Vector3.UP * 3.0, &"flag", w.name, Look.IVORY if w.mine else Look.GLACIER, 0.9, middle)
 	for p in pings:
@@ -619,10 +739,10 @@ func _working() -> void:
 
 
 func _words() -> void:
-	var named := _banner_age < 5.0 and signs.is_empty()  # the captive's signs stand where a place gives its name
+	var named := _banner_age < 5.0 and _toasts.is_empty() and signs.is_empty()  # the captive's signs stand where a place gives its name
 	if named:
 		var a := minf(_banner_age / 0.9, 1.0) * clampf(5.0 - _banner_age, 0.0, 1.0)
-		var at := Vector2(size.x * 0.5, size.y * 0.27)
+		var at := Vector2(size.x * 0.5, minf(140.0, size.y * 0.21))
 		var said := tr(_banner).to_upper()
 		var w := Look.spaced().get_string_size(said, 0, -1, 40).x
 		_band(at + Vector2(0, -12), w + 260, 66, a * 0.45)
@@ -632,7 +752,7 @@ func _words() -> void:
 		Icons.diamond(self, at + Vector2(0, 16), 6, Color(Look.AMBER, a), true)
 	var y := 132.0 + inset.y + (22.0 if _flight > 0.0 else 0.0) + (44.0 if hold > 0.0 else 0.0)
 	if named:
-		y = maxf(y, size.y * 0.27 + 58.0)
+		y = maxf(y, minf(140.0, size.y * 0.21) + 58.0)
 	if not signs.is_empty():
 		y = maxf(y, 176.0 + inset.y + 98.0)
 	if downed_for > 0.0:  # never across the words that say how long it takes
@@ -679,12 +799,6 @@ static func subtitle(on: CanvasItem, at: Vector2, by: String, words: String, poi
 func _band(c: Vector2, width: float, tall: float, a: float) -> void:
 	var area := Vector2(width * 1.1, tall * 2.1)
 	Look.smoke(self, Rect2(c - area * 0.5, area), Look.solid(0.62) * a)
-
-
-## Shade that comes in from the left edge of the screen.
-func _band_from(at: Vector2, width: float, tall: float, a: float) -> void:
-	var area := Vector2(width * 1.75, tall * 1.9)
-	Look.smoke(self, Rect2(at + Vector2(-width * 0.62, -area.y * 0.5), area), Look.solid(0.50) * a)
 
 
 func _segments(at: Vector2, width: float, n: int, tall: float, amount: float, colour: Color, a: float) -> void:

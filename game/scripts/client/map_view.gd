@@ -37,9 +37,10 @@ var _middle := Vector2(0.5, 0.5)  # what the view is centred on, in the picture'
 var _fingers := {}
 var _moved := 0.0
 var _side: PanelContainer
-var _places: VBoxContainer
+var _places: GridContainer
 var _clues: VBoxContainer
 var _aim: Label
+var _labels: Array[Rect2] = []
 
 
 func _ready() -> void:
@@ -73,7 +74,7 @@ func setup(of: WorldBuilder.World) -> void:
 	add_child(zoom)
 	for b: Array in [[&"plus", func() -> void: _zoom_at(1.4, size * 0.5)], [&"minus", func() -> void: _zoom_at(1.0 / 1.4, size * 0.5)], [&"aim", func() -> void: _look_at_me()]]:
 		var button := Look.button("", b[1])
-		button.custom_minimum_size = Vector2(50, 50)
+		button.custom_minimum_size = Vector2(62, 62)
 		Look.dress(button, false, Vector2(4, 4))
 		button.draw.connect(func() -> void: Icons.draw(button, b[0], button.size * 0.5, 11, Look.IVORY))
 		zoom.add_child(button)
@@ -156,6 +157,7 @@ func arrive(at: Vector3) -> String:
 # --- the open map -------------------------------------------------------------------------------------------------
 
 func opened(facts: Dictionary, order: Array[String]) -> void:
+	_fingers.clear()
 	_look_at_me()
 	_paint.set_shader_parameter("steady", float(Prefs.on("steady")))
 	for c in _places.get_children() + _clues.get_children():
@@ -164,8 +166,7 @@ func opened(facts: Dictionary, order: Array[String]) -> void:
 	for id in order.slice(-5):
 		var r := Look.row(10)
 		r.add_child(Look.icon(&"check" if facts[id].shared else &"diamond", 14, Look.IVORY if facts[id].shared else Look.AMBER))
-		var l := Look.label(facts[id].title, Look.sans, 15, Look.IVORY)
-		l.clip_text = true
+		var l := Look.paragraph(facts[id].title, Look.sans, 15, Look.IVORY)
 		l.size_flags_horizontal = SIZE_EXPAND_FILL
 		r.add_child(l)
 		_clues.add_child(r)
@@ -173,17 +174,16 @@ func opened(facts: Dictionary, order: Array[String]) -> void:
 		_clues.add_child(Look.label("Nothing yet", Look.sans, 15, Color(Look.IVORY, 0.75)))
 	var known: Array = found.keys()
 	known.sort_custom(func(a: String, b: String) -> bool: return world.landmarks[a].distance_to(me) < world.landmarks[b].distance_to(me))
+	_places.columns = 2 if touch else 1
 	for key: String in known.slice(0, 5):
-		var b := Look.button(NAMES[key][0], func() -> void: waypoint.emit(world.landmarks[key]))
-		Look.dress(b, false, Vector2(14, 3))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size.y = 40
-		b.add_theme_font_override("font", Look.sans)
-		b.add_theme_font_size_override("font_size", 15)
 		var far := int(world.landmarks[key].distance_to(me))
-		b.draw.connect(func() -> void:
-			var words := "%d m" % far
-			b.draw_string(Look.sans, Vector2(b.size.x - 14 - Look.sans.get_string_size(words, 0, -1, 14).x, b.size.y * 0.5 + 5), words, 0, -1, 14, Color(Look.IVORY, 0.8)))
+		var words := tr(NAMES[key][0]) + ("\n" if touch else "     ") + "%d m" % far
+		var b := Look.button(words, func() -> void: waypoint.emit(world.landmarks[key]))
+		Look.dress(b, false, Vector2(4, 3))
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 62 if touch else 44
+		b.add_theme_font_override("font", Look.sans)
+		b.add_theme_font_size_override("font_size", 14 if touch else 15)
 		_places.add_child(b)
 
 
@@ -195,8 +195,13 @@ func _build_side() -> void:
 	_side.offset_right = 326
 	_side.offset_bottom = -62
 	add_child(_side)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	_side.add_child(scroll)
 	var col := Look.column(8)
-	_side.add_child(col)
+	col.size_flags_horizontal = SIZE_EXPAND_FILL
+	scroll.add_child(col)
 	col.add_child(Look.heading("Map", 24))
 	col.add_child(_small("Objective"))
 	_aim = Look.paragraph("", Look.serif, 20, Look.IVORY, 250)
@@ -205,7 +210,7 @@ func _build_side() -> void:
 	_clues = Look.column(4)
 	col.add_child(_clues)
 	col.add_child(_small("Places found"))
-	_places = Look.column(5)
+	_places = GridContainer.new()
 	col.add_child(_places)
 
 
@@ -246,10 +251,9 @@ func _gui_input(event: InputEvent) -> void:
 		var i: int = event.index if event is InputEventScreenTouch else 0
 		if event.pressed:
 			_fingers[i] = event.position
-			_moved = 0.0
-		else:
-			_fingers.erase(i)
-			if _moved < 9.0 and _fingers.is_empty():
+			_moved = 0.0 if _fingers.size() == 1 else INF
+		elif _fingers.erase(i):
+			if not event.canceled and _moved < 9.0 and _fingers.is_empty():
 				_tap(event.position)
 	elif event is InputEventScreenDrag or (event is InputEventMouseMotion and _fingers.has(0) and not touch):
 		var i: int = event.index if event is InputEventScreenDrag else 0
@@ -284,6 +288,14 @@ func _tap(at: Vector2) -> void:
 func _draw_over(on: Control) -> void:
 	# Straight to where you are going, in dashes.
 	var here := _screen(at_picture(me))
+	_labels.clear()
+	_labels.append(Rect2(here - Vector2.ONE * 18, Vector2.ONE * 36))
+	if goal != Vector3.INF:
+		_labels.append(Rect2(_screen(at_picture(goal)) - Vector2(19, 44), Vector2(38, 48)))
+	for p in waypoints + pings:
+		_labels.append(Rect2(_screen(at_picture(p.at)) - Vector2(19, 44), Vector2(38, 48)))
+	for m in mates:
+		_labels.append(Rect2(_screen(at_picture(m.at)) - Vector2.ONE * 9, Vector2.ONE * 18))
 	for w in waypoints:
 		if w.mine:
 			on.draw_dashed_line(here, _screen(at_picture(w.at)), Color(Look.INK, 0.6), 6.0, 13.0, true, true)
@@ -301,8 +313,17 @@ func _draw_over(on: Control) -> void:
 		_pin(on, _screen(at_picture(p.at)), Look.BLOOD if p.kind == &"danger" else Look.GLACIER, StringName(Hud.PINGS[p.kind][0]))
 	for m in mates:
 		var at := _screen(at_picture(m.at))
-		Icons.diamond(on, at, 10.0, Look.BLOOD if m.down else Look.GLACIER, true)
-		_word(on, at + Vector2(0, 28), m.name, 14)
+		if not _label_area().has_point(at):
+			continue
+		var colour := Look.BLOOD.lightened(0.25) if m.down else Look.GLACIER
+		var width := Look.sans_bold.get_string_size(m.name, 0, -1, 15).x + 36
+		var box := Look.tag_rect(at, Vector2(width, 25), _label_area(), _labels, false)
+		if box.has_area():
+			on.draw_line(at, box.get_center(), Color(Look.INK, 0.7), 2, true)
+			on.draw_style_box(Look.plate(Color(Look.INK, 0.88), 6, colour), box)
+			Icons.diamond(on, box.position + Vector2(13, 12), 6, colour, true)
+			on.draw_string(Look.sans_bold, box.position + Vector2(24, 18), m.name, 0, -1, 15, Look.IVORY)
+		Icons.diamond(on, at, 7.0, colour, true)
 	arrow(on, here, yaw, 14.0)
 	# Legend.
 	var y := size.y - 28.0
@@ -344,17 +365,20 @@ func _sign(on: Control, at: Vector2, words: String, icon: StringName) -> void:
 		return
 	var said := on.tr(words)
 	var w := Look.sans_bold.get_string_size(said, 0, -1, 14).x
-	var box := Rect2(at + Vector2(-w * 0.5 - 18, 8), Vector2(w + 42, 26))
+	if not _label_area().has_point(at):
+		return
+	var box := Look.tag_rect(at, Vector2(w + 42, 26), _label_area(), _labels, false)
+	if not box.has_area():
+		return
+	on.draw_line(at, box.get_center(), Color(Look.IVORY, 0.7), 2.0, true)
 	on.draw_style_box(Look.plate(Color(Look.IVORY, 0.94), 5), box)
 	Icons.draw(on, icon, box.position + Vector2(15, 13), 7, Look.INK)
 	on.draw_string(Look.sans_bold, box.position + Vector2(30, 18), said, 0, -1, 14, Look.INK)
 	on.draw_circle(at, 3.5, Look.IVORY)
 
 
-func _word(on: Control, at: Vector2, words: String, points: int) -> void:
-	var p := at - Vector2(Look.sans_bold.get_string_size(words, 0, -1, points).x * 0.5, 0)
-	on.draw_string_outline(Look.sans_bold, p, words, 0, -1, points, 6, Color(Look.INK, 0.85))
-	on.draw_string(Look.sans_bold, p, words, 0, -1, points, Look.IVORY)
+func _label_area() -> Rect2:
+	return Rect2(332, 8, size.x - 430, size.y - 66)
 
 
 # --- the round one ------------------------------------------------------------------------------------------------
@@ -366,7 +390,6 @@ class Round:
 	const SHOWN := 130.0  # metres from the middle to the rim
 
 	var chart: MapView
-	var _glass := ColorRect.new()
 	var _picture := TextureRect.new()
 	var _paint := ShaderMaterial.new()
 

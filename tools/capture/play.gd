@@ -18,6 +18,11 @@ func _run() -> void:
 	var o := Args.parse()
 	out = o.get("out", "/tmp")
 	only = String(o.get("only", "")).split(",", false)
+	if "five" in only and o.has("tablet"):
+		# macOS caps a decorated window to the desktop height at launch.
+		root.borderless = true
+		root.size = Vector2i(2752, 2064)
+		await process_frame
 	client = (load("res://scripts/core/client_main.gd") as GDScript).new()
 	root.add_child(client)
 	if _wants("title"):
@@ -36,6 +41,10 @@ func _run() -> void:
 	room = client._host.room
 	seat = room.seats[0]
 	await _wait(1.0)
+	if "five" in only:
+		await _five()
+		quit()
+		return
 	await _scene("start", 1.0, func() -> void: pass)
 	await _scene("run", 1.2, func() -> void:
 		_put("lake", Vector3(60, 0, 30), 2.4)
@@ -250,6 +259,73 @@ func _run() -> void:
 		room._hurt(seat, 100))
 	print("done")
 	quit()
+
+
+## --only=five [--touch] [--tablet] [--danish] [--left] stages the same five seats from joining to the last page.
+func _five() -> void:
+	if Args.parse().has("left"):
+		Prefs.choose("left_handed", true)
+	if Args.parse().has("danish"):
+		Prefs.choose("language", "da")
+		room.company.act(seat, "lang", "da")
+	var screen := root.get_visible_rect().size
+	var safe := Vector4.ZERO
+	if client.input.touch_mode:
+		safe = Vector4(62, 0, 62, 21) * (screen.y / 440.0) if screen.aspect() > 1.6 else Vector4(0, 24, 0, 20) * (screen.y / 1032.0)
+	for layer in [client.hud, client.touch, client.map, client.chatter, client.screens]:
+		layer.inset = safe
+	print("layout ", root.size, " logical ", screen, " safe ", safe)
+	var code := RoomCode.make("192.168.1.23", 1305)
+	client._release_for_ui()
+	client.screens.title(seat.name, code, client.ERRORS.unreachable, Kit.PEOPLE.size() - 1)
+	await _keep("five_join", 0.6)
+	if client.input.touch_mode:
+		client.screens.find_children("*", "LineEdit", true, false).back().grab_focus()
+		await _keep("five_keys", 0.5)
+	for i in range(1, 5):
+		room.join(["", "Margrethe", "Bjørn", "Silje", "Alexander Otto"][i], "", i)
+	await _wait(0.5)
+	client.hosting = true
+	client.net.room = code
+	room.company.lobby = true
+	for i in range(1, 4):
+		room.seats[i].ready = true
+	room.company.tell_lobby()
+	await _keep("five_lobby", 1.4)
+	client.screens.menu(code, true, true)
+	await _keep("five_controls", 0.5)
+	client.screens._root.get_child(-1).show_page("Help")
+	await _keep("five_code", 0.5)
+	client.screens.close()
+	room.company.act(room.seats[4], "ready", "1")
+	room.company.act(seat, "begin", "")
+	await _wait(1.3)
+	_put("lake", Vector3(66, 0, 34), 1.2)
+	for i in range(1, 5):
+		var p := seat.motor.pos + Vector3((i - 2.5) * 2.1, 5, -8 - i).rotated(Vector3.UP, 1.2)
+		room.seats[i].motor.pos = room._ground(p)
+	client.hud.remind()
+	await _keep("five_party", 1.1)
+	room._hurt(room.seats[4], 500)
+	await _keep("five_help", 0.6)
+	if client.input.touch_mode:
+		for b: Array in TouchPad.BUTTONS:
+			if b[0] == &"ping":
+				client.touch._begin(8, client.touch.centre(b))
+		await _keep("five_ping", 0.6)
+		client.touch.release_all()
+	for key: String in ["refuge", "cabin", "hamlet", "woods", "lake"]:
+		client.map.see(client.world.landmarks[key], true)
+		client.map.found[key] = true
+	client._on_ui(&"map")
+	await _keep("five_map", 0.6)
+	client.screens.close()
+	room.seats[4].motor.pos = seat.motor.pos + Vector3(1.0, 0, -1.5).rotated(Vector3.UP, 1.2)
+	await _keep("five_revive", 0.8)
+	room.case.stage = room.case.data.stages.find_custom(func(stage: Dictionary) -> bool: return stage.id == "leave")
+	room.case.outcome = "solved"
+	room._finish()
+	await _keep("five_ending", 0.6)
 
 
 ## The interface with other people in it. They are seats without a socket.
