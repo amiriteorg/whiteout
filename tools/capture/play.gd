@@ -364,6 +364,12 @@ func _vistas() -> void:
 			await _strides(gait[0], gait[1], gait[2])
 	if _wants("holster"):
 		await _holsters()
+	if _wants("foes"):
+		await _foes()
+	if _wants("faces"):
+		await _faces()
+	if _wants("bodies"):
+		await _bodies()
 	# Walk on, then look back at what was left in the snow.
 	for hurt: bool in [false, true]:
 		await _scene("vista_trail_" + ("red" if hurt else "clean"), 0.5, func() -> void:
@@ -788,6 +794,129 @@ func _strides(label: String, pace: float, step: int) -> void:
 		a.queue_free()
 		row += 1
 	sheet.save_png(out.path_join("play_stride_%s.png" % label))
+	lens.queue_free()
+
+
+## The heads of the four, turned the way the cast sheet has them, and straight on.
+func _faces() -> void:
+	_become("Kira")
+	client.sky.change("clear", true)
+	var spot := room._ground(room.world.landmarks["lake"] + Vector3(40, 6, 30))
+	_place(spot + Vector3(40, 12, 40), 0.0)
+	for layer in client.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+	var sun: Vector3 = (client.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).global_basis.z
+	var front := Vector3(sun.x, 0, sun.z).normalized().rotated(Vector3.UP, -0.75)
+	var lens := Camera3D.new()
+	lens.fov = 12.0
+	client.add_child(lens)
+	lens.make_current()
+	var sheet: Image
+	var n := 0
+	for who: Dictionary in Kit.PEOPLE.slice(0, 4):
+		for turn: float in [0.0, 0.42]:
+			var a := Avatar.create(who.model, false)
+			client.add_child(a)
+			a.position = spot
+			for i in 40:
+				await process_frame
+				a.drive(1.0 / 60.0, Avatar.motion(Vector3.ZERO, atan2(front.x, front.z) + turn))
+				var head := (a.skeleton.global_transform * a.skeleton.get_bone_global_pose(a.skeleton.find_bone("head"))).origin
+				lens.global_position = head + front * 3.0 + Vector3.UP * 0.12
+				lens.look_at(head + Vector3.UP * 0.10)
+			await RenderingServer.frame_post_draw
+			var taken := root.get_texture().get_image()
+			var tall := taken.get_height()
+			if sheet == null:
+				sheet = Image.create(tall * 4, tall * 2, false, taken.get_format())
+			sheet.blit_rect(taken, Rect2i((taken.get_width() - tall) / 2, 0, tall, tall), Vector2i(tall * (n / 2), tall * (n % 2)))
+			n += 1
+			a.queue_free()
+	sheet.save_png(out.path_join("play_faces.png"))
+	lens.queue_free()
+
+
+## The whole of each of the four from the front, the left, the back and the right, as the turnaround sheet has them. Nothing in their hands.
+func _bodies() -> void:
+	_become("Kira")
+	client.sky.change("clear", true)
+	var spot := room._ground(room.world.landmarks["lake"] + Vector3(40, 6, 30))
+	_place(spot + Vector3(40, 12, 40), 0.0)
+	for layer in client.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+	var sun: Vector3 = (client.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).global_basis.z
+	var front := Vector3(sun.x, 0, sun.z).normalized().rotated(Vector3.UP, -0.75)
+	var lens := Camera3D.new()
+	lens.fov = 9.0
+	client.add_child(lens)
+	lens.make_current()
+	var sheet: Image
+	var n := 0
+	for who: Dictionary in Kit.PEOPLE.slice(0, 4):
+		for turn: float in [0.0, -PI / 2, PI, PI / 2]:
+			var a := Avatar.create(who.model, false)
+			client.add_child(a)
+			a.position = spot
+			for i in 40:
+				await process_frame
+				a.drive(1.0 / 60.0, Avatar.motion(Vector3.ZERO, atan2(front.x, front.z) + turn))
+				lens.global_position = spot + front * 14.0 + Vector3.UP * 1.0
+				lens.look_at(spot + Vector3.UP * 0.98)
+			await RenderingServer.frame_post_draw
+			var taken := root.get_texture().get_image()
+			var tall := taken.get_height()
+			var cut := Vector2i(int(tall * 0.62), tall)
+			if sheet == null:
+				sheet = Image.create(cut.x * 8, cut.y * 2, false, taken.get_format())
+			sheet.blit_rect(taken, Rect2i((taken.get_width() - cut.x) / 2, 0, cut.x, cut.y), Vector2i(cut.x * (n % 8), cut.y * (n / 8)))
+			n += 1
+			a.queue_free()
+	sheet.save_png(out.path_join("play_bodies.png"))
+	lens.queue_free()
+
+
+## Whoever hunts, seen from the front, from behind and in the middle of what they do. --foe=warden --clips=idle,strike
+func _foes() -> void:
+	var args := Args.parse()
+	var who := String(args.get("foe", "warden"))
+	_become("Kira")
+	client.sky.change(String(args.get("sky", "dusk")), true)
+	var spot := room._ground(room.world.landmarks["lake"] + Vector3(40, 6, 30))
+	_place(spot + Vector3(40, 12, 40), 0.0)
+	for layer in client.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+	var sun: Vector3 = (client.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).global_basis.z
+	var front := Vector3(sun.x, 0, sun.z).normalized().rotated(Vector3.UP, 0.5)
+	var lens := Camera3D.new()
+	lens.fov = 24.0
+	client.add_child(lens)
+	lens.make_current()
+	var sheet: Image
+	var n := 0
+	var shots: Array = [["idle", 0.4, 0.5], ["idle", 0.4, -0.9], ["idle", 0.4, PI + 0.4]]
+	for clip: String in String(args.get("clips", "")).split(",", false):
+		for at: float in [0.35, 0.7]:
+			shots.append([clip, at, 0.7])
+	for shot: Array in shots:
+		var a := Avatar.create(who, false)
+		client.add_child(a)
+		a.position = spot
+		var length: float = (a.tree.get_node(a.tree.anim_player) as AnimationPlayer).get_animation(shot[0]).length if a.has.has(shot[0]) else 1.0
+		for i in maxi(int(length * shot[1] * 60.0), 20):
+			await process_frame
+			a.pose(1.0 / 60.0, atan2(front.x, front.z) + shot[2], shot[0])
+			lens.global_position = spot + front * 8.6 + Vector3.UP * 1.2
+			lens.look_at(spot + Vector3.UP * 1.25)
+		await RenderingServer.frame_post_draw
+		var taken := root.get_texture().get_image()
+		var tall := taken.get_height()
+		var cut := Vector2i(int(tall * 0.8), tall)
+		if sheet == null:
+			sheet = Image.create(cut.x * shots.size(), cut.y, false, taken.get_format())
+		sheet.blit_rect(taken, Rect2i((taken.get_width() - cut.x) / 2, 0, cut.x, cut.y), Vector2i(cut.x * n, 0))
+		n += 1
+		a.queue_free()
+	sheet.save_png(out.path_join("play_foes.png"))
 	lens.queue_free()
 
 

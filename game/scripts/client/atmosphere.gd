@@ -270,6 +270,8 @@ func _apply() -> void:
 	RenderingServer.global_shader_parameter_set("air_sun", Vector4(warm.r, warm.g, warm.b, now.toward))
 	RenderingServer.global_shader_parameter_set("air_range", Vector4(now.fog_begin, now.fog_end, now.mist, now.mist_top))
 	RenderingServer.global_shader_parameter_set("to_sun_dark", Vector4(TO_SUN.x, TO_SUN.y, TO_SUN.z, now.night))
+	var fill: Color = now.ambient * now.ambient_energy
+	RenderingServer.global_shader_parameter_set("people_light", Vector4(fill.r, fill.g, fill.b, 1.0 - 0.45 * now.night))
 	sun.light_color = now.sun
 	sun.light_energy = now.sun_energy
 	var day: Color = MOODS.clear.ambient * MOODS.clear.ambient_energy
