@@ -1,6 +1,7 @@
 {
  "external_sources": [
   "tools/art/creatures/adopted/bear.provenance.json",
+  "tools/art/creatures/adopted/elk.provenance.json",
   "tools/art/creatures/adopted/guardian.provenance.json",
   "tools/art/creatures/adopted/lynx.provenance.json",
   "tools/art/creatures/adopted/manta.provenance.json",
@@ -194,11 +195,11 @@
   },
   "elk": {
    "ankle": {
-    "front_foot_l": 0.2,
-    "hind_foot_l": 0.2
+    "front_foot_l": 0.27,
+    "hind_foot_l": 0.27
    },
    "bones": 32,
-   "bytes": 714788,
+   "bytes": 884148,
    "chains": {
     "mane": [
      "mane_1",
@@ -251,27 +252,28 @@
      "speed": 2.0
     }
    },
-   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "creator": "WHITEOUT creature_art, on a base mesh generated with Tripo Studio",
    "face_axis": "+Z",
    "file": "models/creatures/elk.glb",
    "generator": "tools/art/creatures/build.py",
    "height": 2.6,
    "id": "elk",
    "kind": "creature",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
+   "provenance": "tools/art/creatures/adopted/elk.provenance.json",
    "seat": [
     0.0,
     2.6,
     -0.12
    ],
-   "sha256": "c70a4266306e6d97fd048f5c96e7f0c2523fcde61a1b52e53b7f2c589363ce2a",
+   "sha256": "e6e33eaec8de6d0b14a060a2648028e0e37b3b5945f3371719f56495c34a0065",
    "speeds": {
     "run": 14.0,
     "walk": 2.0
    },
-   "triangles": 3446,
-   "vertices": 10338
+   "triangles": 7678,
+   "vertices": 7040
   },
   "guardian": {
    "ankle": 0.8,
