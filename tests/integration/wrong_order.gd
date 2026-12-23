@@ -71,3 +71,32 @@ func _lost_votes(second: bool) -> void:
 	await _resume_socket(a)
 	if not room.case.proposal.is_empty() or room.case.wrong != 2:
 		_fail("unattended ballot after the proposer left")
+
+
+func _treasure() -> void:
+	await super()
+	var a := apps[1]
+	var id := "b14" if room.case.data.id == "borrowed_light" else "m01"
+	await _act(a, "self", "way", "90,90")
+	await _visit(a, room.case.data.facts[id].spot, "examine")
+	await _until(func() -> bool: return not a.hud.relics.is_empty() and a._ways.has(a.me), "carrying a relic and waypoint")
+	var notes := a.screens.facts.duplicate(true)
+	var goal := a._goal.duplicate()
+	var relics := a.hud.relics.duplicate()
+	var way: Vector3 = a._ways[a.me]
+	var history := a.screens.history.duplicate(true)
+	if notes.size() < 3 or notes[id].shared or goal.is_empty():
+		_fail("missing mixed journal or personal goal")
+	a.hud._toasts.clear()
+	await _resume_socket(a)
+	await _until(func() -> bool: return a.hud.goal != "" and a.screens.facts == notes, "restored notes and goal")
+	if goal != a._goal or relics != a.hud.relics or relics != a.screens.relics or a._ways.get(a.me) != way or a.screens.history != history:
+		_fail("reconnect changed goal=%s relics=%s journal=%s waypoint=%s history=%s" % [goal != a._goal, relics != a.hud.relics, relics != a.screens.relics, a._ways.get(a.me) != way, a.screens.history != history] + " notices=" + str(a.hud._toasts))
+	for other in apps:
+		if other != a and other.screens.facts.has(id):
+			_fail("reserved clue leaked on a socket drop")
+	if a.screens.current == "read" or a.hud._toasts.any(func(t: Array) -> bool: return t[0].contains("showed you")):
+		_fail("restored facts played as new discoveries " + str(a.hud._toasts) + " screen=" + a.screens.current)
+		return
+	await _act(a, "fact", "share", id)
+	await _until(func() -> bool: return apps[0].hud._toasts.any(func(t: Array) -> bool: return t[0].contains("showed you") and t[0].contains(notes[id].title)), "live share still announces")

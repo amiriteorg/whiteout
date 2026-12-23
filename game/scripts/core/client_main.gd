@@ -68,6 +68,7 @@ var _notice_wait := 0.0
 var _boot_ms := 0
 var _report_in := 10.0
 var _goal := {}
+var _restoring := false  # each baseline starts with stories and ends with the personal goal
 var _friend_down := -1
 var hosting := false
 var _kept := 0
@@ -401,6 +402,7 @@ func _on_message(m: Dictionary) -> void:
 			_release_for_ui()
 			opening.begin(m)
 		"stories":
+			_restoring = true
 			screens.stories(m)
 		"lobby":
 			_on_lobby(m)
@@ -440,6 +442,7 @@ func _on_message(m: Dictionary) -> void:
 		"vote":
 			_on_vote(m)
 		"goal":
+			_restoring = false
 			_goal = m
 			hud.goal = ""
 		"end":
@@ -1061,7 +1064,7 @@ func _on_fact(m: Dictionary) -> void:
 	var fresh := screens.add_fact(m)
 	hud.unshared = screens.unshared()
 	_refresh_props()
-	if not _started or m.category == "orm":  # earned by everyone, the rings announce it
+	if _restoring or not _started or m.category == "orm":  # earned by everyone, the rings announce it
 		return
 	if fresh and avatars.has(int(m.finder)):
 		_pack("", avatars[int(m.finder)].global_position + Basis(Vector3.UP, avatars[int(m.finder)].rotation.y) * Vector3(0, 0.75, 0.55), int(m.finder))
