@@ -2,7 +2,7 @@
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from .kit import Beast, LEGS, leaf, _face, xf, lin, mix, dk, lt, rnd  # noqa: F401
+from .kit import Beast, LEGS, leaf, _face, xf, lin, mix, dk, lt, rnd, Sculpt  # noqa: F401
 from .motion import Mover  # noqa: F401
 from .form import Form, Coat, dress, ramp, blendc, relief  # noqa: F401
 
@@ -45,7 +45,15 @@ def rig(form, head, jaw, ears, neck=None, extra=(), seat=None, tail=None, joints
     return sk
 
 
-def hide(S, form, tris, res, paint, dense=None, sole=.018, crisp=.35, relax=6, sink=None):
+def tuck(z0, z1, y, k=.80):
+    """For hide(): the skin narrows towards the line at height y in front of z0, so that it ends well inside a face laid over it."""
+    def f(V):
+        t = (xf.sm(z0, z1, V[:, 2]) * (1 - k))[:, None]
+        return V - (V - Q([0, y, 0])) * t * [1, 1, 0]
+    return f
+
+
+def hide(S, form, tris, res, paint, dense=None, sole=.018, crisp=.35, relax=6, sink=None, light=.30):
     """The one continuous skin. The soles are pressed flat onto the ground and belong to the foot alone."""
     V, T = form.skin(tris, res, dense, relax)
     H = form.scale
@@ -54,13 +62,13 @@ def hide(S, form, tris, res, paint, dense=None, sole=.018, crisp=.35, relax=6, s
     for a, b in feet:
         k = low & (V[:, 2] > a - .02 * H) & (V[:, 2] < b + .02 * H)
         V[k, 1] = 0
+    W = form.weights(V)
     if sink is not None:
         V = sink(V)
-    W = form.weights(V)
     for i in np.nonzero(V[:, 1] == 0)[0]:
         e = min((m for m in form.p if m.leg and m.egg), key=lambda m: abs(m.n[2] - V[i, 2]))
         W[i] = {"%s_foot_%s" % (e.leg, "l" if V[i, 0] > 0 else "r"): 1.0}
-    dress(S, form, V, T, paint, crisp, lambda _: W)
+    dress(S, form, V, T, paint, crisp, lambda _: W, light=light)
     return Net(V, T)
 
 
@@ -197,7 +205,7 @@ def eyes(S, net, at, n, half, high, slant, iris, rim, w=None, pupil=lin("#121015
         card([(x - .20 * half * s + gx, y + .34 * high + gy) for x, y in ring(half * catch, 4)], glint, .19)
 
 
-def ear(S, k, inner, outer, tip, back, col, inn, rim=None, belly=(.10, .16), deep=.35, w=None, bend=.5, edge=.24):
+def ear(S, k, inner, outer, tip, back, col, inn, rim=None, belly=(.10, .16), deep=.35, w=None, bend=.5, edge=.24, full=.62):
     """A cupped ear. inner, outer: where its front edge meets the skull; tip; back: how far its shell stands out behind (a vector), all for the left side.
     belly: how far the two edges bow outwards. rim: colour of the edge. bend: height of the widest place."""
     s = 1 if k == "l" else -1
@@ -212,7 +220,7 @@ def ear(S, k, inner, outer, tip, back, col, inn, rim=None, belly=(.10, .16), dee
     c = np.mean(front, 0) * .5 + (I + O) / 2 * .5
     hole = c + B * deep
     ins = [p + (hole - p) * edge + B * .04 for p in front]
-    shell = [c + B, (c + T) / 2 + B * .62]
+    shell = [c + B, (c + T) / 2 + B * full]
     P = [p * M for p in front + ins + [hole] + shell]
     i = S.add_v(P, w)
     n = len(front)
@@ -237,7 +245,7 @@ def ear(S, k, inner, outer, tip, back, col, inn, rim=None, belly=(.10, .16), dee
     put((5, h, h2), col, P[h] - ctr)
 
 
-def toes(S, form, col, claw=None, n=4, high=.80, w=.84, gap=.12, reach=1.0, clawl=.10):
+def toes(S, form, col, claw=None, n=4, high=.80, w=.84, gap=.12, reach=1.0, clawl=.10, pad=None, square=.62):
     """Round toes on the front half of every paw, on the ground; claws as small dark wedges."""
     for e, k, s in LEGS:
         x0, y0, z0, rx, ry, rz = form[e + "_paw"]
@@ -250,7 +258,7 @@ def toes(S, form, col, claw=None, n=4, high=.80, w=.84, gap=.12, reach=1.0, claw
             zf = z0 + rz * reach * (1 - .30 * t * t)
             zb, zm = z0 - rz * .15, z0 + rz * .58
             xb = s * x0 + t * rx * w * .60
-            f = lambda z, y, k_, x=x: Q([[x - a * k_, 0, z], [x - a * .62 * k_, y, z], [x + a * .62 * k_, y, z], [x + a * k_, 0, z]])
+            f = lambda z, y, k_, x=x: Q([[x - a * k_, 0, z], [x - a * square * k_, y, z], [x + a * square * k_, y, z], [x + a * k_, 0, z]])
             R = [f(zb, h * .74, .70, xb), f(zm, h * .92, 1.05), f(zf, h * .46, .72)]
             j = [S.add_v(r, b) for r in R]
             for q in (0, 1):
@@ -258,15 +266,53 @@ def toes(S, form, col, claw=None, n=4, high=.80, w=.84, gap=.12, reach=1.0, claw
                     F = [j[q] + g, j[q] + g + 1, j[q + 1] + g + 1, j[q + 1] + g]
                     p = [S.v[c] for c in F]
                     o = np.cross(p[1] - p[0], p[2] - p[0]) @ (np.mean(p, 0) - Q([x, h * .3, zb]))
-                    S.add_f(F if o > 0 else F[::-1], col)
+                    cs = [col if pad is None or S.v[c][1] > 0 else mix(col, pad, .75) for c in F]
+                    S.add_f(F if o > 0 else F[::-1], cs if o > 0 else cs[::-1])
             F = [j[2] + g for g in range(4)]
-            S.add_f(F if np.cross(S.v[F[1]] - S.v[F[0]], S.v[F[2]] - S.v[F[0]])[2] > 0 else F[::-1], col)
+            F = F if np.cross(S.v[F[1]] - S.v[F[0]], S.v[F[2]] - S.v[F[0]])[2] > 0 else F[::-1]
+            S.add_f(F, [col if pad is None or S.v[c][1] > 0 else mix(col, pad, .75) for c in F])
             if claw is not None:
                 c = Q([x, h * .26, zf - .02 * rz])
                 q = [c + [-a * .42, h * .10, 0], c + [a * .42, h * .10, 0], c + [0, -h * .22, 0], c + [0, -h * .20, rz * clawl]]
                 j2 = S.add_v(q, b)
                 _face(S, j2, q, [((0, 1, 3), claw)], Q([0, 1.0, .4]))
                 _face(S, j2, q, [((0, 1, 2), claw)], Q([0, 0, 1.0]))
+
+
+def paws(S, form, col, sole, slit, n=4, high=1.8, band=.19, w=1.0, dark=None, heel=1.3):
+    """Whole paws over the masses called front_paw and hind_paw: a rounded block in few planes, a dark sole, and slits between the n toes.
+    high: height of the instep in half heights of the mass; band: height of the sole. The masses are drawn in, so that the leg's skin ends inside."""
+    for e in ("front", "hind"):
+        m = next(m for m in form.p if m.name == e + "_paw")
+        x0, y0, z0, rx, ry, rz = m.n
+        t, lo = ry * high, ry * band
+        rows = [(1.00, .42, .74), (.72, .78, .96), (.10, 1.00, 1.0), (-.72 * heel, 1.06, .86), (-.98 * heel, .80, .62)]          # z, height, width
+        for k, s in (("l", 1), ("r", -1)):
+            b = {"%s_foot_%s" % (e, k): 1.0}
+            R = []
+            for z, h, q in rows:
+                a = rx * w * q
+                z = z0 + z * rz
+                half = [(0, t * h), (a * .62, t * h * .92), (a, max(t * h * .52, lo * 1.3)), (a, lo), (a * .97, 0), (0, 0)]
+                R.append([(x, y, z) for x, y in half])
+            P = Sculpt()
+            low = lo * 1.02
+            loft(P, R, lambda V, N: np.where((V[:, 1] < low)[:, None], sole, np.where((N[:, 1] > .3)[:, None], lt(col, .05), col)), b, crisp=1.0, rear=True)
+            S.add(P, None, Q([s * x0, 0, 0]))
+            net = Net(P.v, [tuple(f[0]) for f in P.f])
+            for i in range(1, n):
+                x = (i / n * 2 - 1) * rx * w * .74
+                wd = rx * .085
+                pts = [(x - wd, lo, 0), (x + wd, lo, 0), (x + wd * .8, t * .44, 0), (x - wd * .8, t * .44, 0), (x * 1.12, t * .80, 0)]
+                V = []
+                for j, (a, y, _) in enumerate(pts):
+                    d = Q([0, 0, -1.0]) if j < 2 else xf.unit(Q([0, -.7, -1.0]))
+                    q = net.ray(Q([a, y, z0 + rz]) - d * rz * 2 + (Q([0, 0, -.02 * rz]) if j < 2 else 0), d)
+                    V.append((q[0] if q else Q([a, y, z0 + rz])) + Q([0, .010, .022]) * rx)
+                V = Q(V) + [s * x0, 0, 0]
+                i0 = S.add_v(V, b)
+                _face(S, i0, V, [((0, 1, 2, 3), slit), ((3, 2, 4), slit)], Q([0, .5, 1.0]))
+        m.n[3:] *= .80, .80, .82
 
 
 def lock(S, form, net, root, tip, wide, col, side=True, w=None, tipcol=None, ridge=.13, back=None, sink=.10, wideat=.40, both=True, lift=.02, lay_=.0, dark=None, blunt=.0):

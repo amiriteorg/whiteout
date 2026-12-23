@@ -19,6 +19,9 @@ lk = {"__file__": LK, "__name__": "likeness"}
 exec(compile(_src[:_src.rindex("\nmain()")], LK, "exec"), lk)
 
 
+HIDDEN = None
+
+
 def shift(m, s, P, form):
     """A staggered leg: whole below the hock, nothing at the hip."""
     a = form.stag.get(m.leg, 0.0) * s
@@ -29,7 +32,9 @@ def shift(m, s, P, form):
 
 
 def unseen(m, view):
-    """What stands behind the rest is left out: hind legs and tail from the front, forelegs from the back."""
+    """What stands behind the rest is left out: hind legs and tail from the front, forelegs from the back. A module may say otherwise: HIDDEN = {view: (names of masses or legs,)}."""
+    if HIDDEN is not None:
+        return any(m.name.startswith(h) for h in HIDDEN.get(view, ()))
     return view == "front" and (m.leg == "hind" or m.name.startswith("tail")) or view == "back" and m.leg == "front"
 
 
@@ -199,6 +204,7 @@ def fit(form, subject, rounds=30, hold=.05, trim=1, step=3, lock=()):
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:]
     m = importlib.import_module("beasts." + a[0])
+    HIDDEN = getattr(m, "HIDDEN", None)
     f = m.form()
     if "fresh" not in a:
         f.load()

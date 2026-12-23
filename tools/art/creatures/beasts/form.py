@@ -77,7 +77,7 @@ class Mass:
 
 class Form:
     def __init__(self, name, soft=.02):
-        self.name, self.p, self.soft, self.stag, self.scale = name, [], soft, {}, 1.0
+        self.name, self.p, self.soft, self.stag, self.scale, self.knee = name, [], soft, {}, 1.0, 2
 
     def tube(self, name, nodes, w, k=.03, **o):
         self.p.append(Mass(name, nodes, w, k, **o))
