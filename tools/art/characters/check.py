@@ -46,11 +46,12 @@ FREE = "idle walk run sprint".split()                              # with empty 
 FREED = {"scout", "tracker", "courier"}                                               # who has them; the other playable people follow
 PENDING = "sentinel warden".split()                    # rebuilt by the enemy artist: until then they lack the new bones
 AXE_HEAD, SHIELD_MID = (.012, .375, .065), (.098, 0, -.150)
+SHUT = "Ice Lock Runes Hum".split()                     # how a chest is shut: the game shows one of them
 ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axis, metres
     "short_bow": (1200, [], ["limb_u", "limb_l", "string"], {"draw": .65}, None), "arrow": (1200, ["Tip"], [], {}, (2, .75)), "crossbow": (1200, ["Muzzle"], ["arm_l", "arm_r", "string"], {"reload": 1.8}, None),
     "bolt": (1200, ["Tip"], [], {}, (2, .40)), "frost_staff": (1200, ["Muzzle"], [], {}, (1, 1.70)), "axe": (1200, ["Edge"], [], {}, None), "shield": (1200, [], [], {}, (1, .75)), "bell_mace": (1200, ["Bell"], [], {}, None),
     "lamp_staff": (1200, ["Flame"], ["stone"], {}, None),
-    "lantern": (1200, ["Flame"], ["swing"], {"swing": 2.4}, None), "chest": (1200, ["Lid"], [], {}, None), "d20": (1200, [], [], {}, None)}
+    "lantern": (1200, ["Flame"], ["swing"], {"swing": 2.4}, None), "chest": (1700, ["Lid"] + SHUT, [], {}, None)}
 PAINTED = ["scout"]                                     # who wears a picture of their own (chars/adopt.py)
 BRUSHED = [n for n in PEOPLE if n not in PENDING + PAINTED] + list(ARMS)          # the painterly brush is laid on with their own coordinates
 SEAT, BAR = (0, .80, 0), (.27, .60, .34)               # hips bone while riding; left fist from back_socket, chest axes, right is mirrored
@@ -490,6 +491,11 @@ def common(name, path, lo, hi, meshes=1):
     if len(g.j["meshes"]) != meshes or max(len(m["primitives"]) for m in g.j["meshes"]) != 1 or len(g.j["materials"]) != 1:
         bad("%s: %d meshes, %d primitives, %d materials (want %d, 1, 1)" % (name, len(g.j["meshes"]), len(pr), len(g.j["materials"]), meshes))
     tris = sum(g.j["accessors"][m["primitives"][0]["indices"]]["count"] // 3 for m in g.j["meshes"])
+    if name == "chest":                  # what is seen at once: box, lid and one of the ways it is shut
+        each = [g.j["accessors"][m["primitives"][0]["indices"]]["count"] // 3 for m in g.j["meshes"] if m["name"] in SHUT]
+        if max(each, default=0) >= 500:
+            bad("chest: a node that shows how it is shut has %d triangles (want under 500)" % max(each))
+        tris += max(each, default=0) - sum(each)
     if not lo <= tris <= hi:
         bad("%s: %d triangles outside %d-%d" % (name, tris, lo, hi))
     if name in BRUSHED:                  # strokes lie on the bind pose, in metres
@@ -542,7 +548,7 @@ MAN = os.path.join(ROOT, "game/assets/MANIFEST-characters.json")
 man = json.load(open(MAN)) if os.path.exists(MAN) else {"files": {}}
 WG = {}
 for n, (hi, nodes, bones, cl, size) in ARMS.items():
-    r = common(n, "%s/characters/%s.glb" % (MODELS, n), 1, hi, 2 if n == "chest" else 1)
+    r = common(n, "%s/characters/%s.glb" % (MODELS, n), 1, hi, 2 + len(SHUT) if n == "chest" else 1)
     if not r:
         continue
     g, at, idx = r
@@ -554,7 +560,7 @@ for n, (hi, nodes, bones, cl, size) in ARMS.items():
     clips(n, g, list(cl), ["swing"], cl)
     if size and abs(np.ptp(P[:, size[0]]) - size[1]) > .03 * size[1]:
         bad("%s: %.3f m, contract says %.2f" % (n, np.ptp(P[:, size[0]]), size[1]))
-    if n not in ("chest", "d20", "shield") and np.linalg.norm(P, axis=1).min() > .05:
+    if n not in ("chest", "shield") and np.linalg.norm(P, axis=1).min() > .05:
         bad("%s: nothing to hold at the origin" % n)
     note = ""
     if n == "short_bow":                 # linear, so that code can scrub it
@@ -567,18 +573,6 @@ for n, (hi, nodes, bones, cl, size) in ARMS.items():
         m, ax = g.nodes[g.id["Muzzle"]]["translation"], 2 if n == "crossbow" else 1
         if m[ax] < P[:, ax].max() - .12:
             bad("%s: Muzzle is not at the business end" % n)
-    if n == "d20":                       # every turn in the manifest lays another face flat on top
-        seen, F = set(), man["files"].get(n, {}).get("faces", {})
-        for k, q in F.items():
-            y = P @ qmat(np.array(q, float))[1]
-            top = P[y > y.max() - 2e-4]
-            nr = np.round(qmat(np.array(q, float))[1], 2)
-            seen.add(tuple(nr))
-            if len(top) < 3 or np.linalg.matrix_rank(top - top.mean(0), 1e-3) < 2:
-                bad("d20: the turn for %s leaves no flat face on top" % k)
-        if sorted(map(int, F)) != list(range(1, 21)) or len(seen) != 20:
-            bad("d20: manifest gives %d turns for %d faces" % (len(F), len(seen)))
-        note = "%d numbers, %d different faces, %.3f m across" % (len(F), len(seen), 2 * np.linalg.norm(P, axis=1).max())
     print("%-14s %6d  %s" % (n, sum(g.j["accessors"][m["primitives"][0]["indices"]]["count"] // 3 for m in g.j["meshes"]), note))
 print("%-14s %6s %6s %6s  %s" % ("people", "tris", "clips", "loop°", "foot-slide % mean/worst, lowest sole mm"))
 for n in PEOPLE:

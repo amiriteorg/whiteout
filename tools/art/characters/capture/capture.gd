@@ -121,6 +121,9 @@ func shot(s: Dictionary) -> void:
 		n.rotation_degrees.y = float(it.get("yaw", 0))
 		if it.get("quat") != null:
 			n.quaternion = Quaternion(it.quat[0], it.quat[1], it.quat[2], it.quat[3])
+		if it.has("show"):                  # how a chest is shut: one of these at a time
+			for own: String in ["Ice", "Lock", "Runes", "Hum"]:
+				(n.find_child(own, true, false) as Node3D).visible = own == it.show
 		if it.has("turn"):
 			(n.find_child(it.turn.node, true, false) as Node3D).rotation_degrees.x = float(it.turn.x)
 		n.scale = Vector3.ONE * float(it.get("scale", 1))

@@ -1,9 +1,8 @@
-"""The adventure's weapons and props: short bow, arrow, crossbow, bolt, frost staff, axe, shield, bell mace, the old chest, the d20 and Orm's
+"""The adventure's weapons and props: short bow, arrow, crossbow, bolt, frost staff, axe, shield, bell mace, the old chest and Orm's
 lamp staff. Grip at the origin, in the axes of the hand sockets: Y runs through the closed fist and out at the thumb, Z the way the fingers
 point, X out of the right palm. So a pistol grip looks along +Z, and hafts stand along +Y with the edge towards +Z."""
 import math
 import numpy as np
-from mathutils.geometry import tessellate_polygon
 from . import xf
 from .rig import Skel
 from .parts import *
@@ -534,95 +533,124 @@ def chest():
             e = 1 if 0 < i < 3 and 0 < j < 8 else 0
             sn[i, j] = [u * (W - .03 - .05 * abs(v) * (j % 2)), L * .92 + .006 + e * (.020 + .014 * rg.uniform()), v * D * (.46 + .10 * rg.uniform())]
     T.sheet(sn, lin("#D9DEE8"), .010, ref=(0, -1, 0), top=True, inner=lin("#B9C2D4"))
-    return B, [("Lid", hinge, T, [0, 0, -hinge[2]])], []
+    return B, [("Lid", hinge, T, [0, 0, -hinge[2]])] + [(n, np.zeros(3), f(), np.zeros(3)) for n, f in SHUT.items()], []
 
 
-# ------------------------------------------------------------------ d20
-DIGIT = {
-    "0": ([(0, 0), (.45, 0), (.6, .15), (.6, 1), (.15, 1), (0, .85)], [[(.2, .2), (.4, .2), (.4, .8), (.2, .8)]]),
-    "1": ([(.22, 0), (.44, 0), (.44, 1), (.24, 1), (.02, .76), (.22, .76)], []),
-    "2": ([(0, 0), (.6, 0), (.6, .19), (.28, .19), (.6, .58), (.6, .86), (.46, 1), (0, 1), (0, .81), (.40, .81), (.40, .64), (0, .17)], []),
-    "3": ([(0, 0), (.46, 0), (.6, .14), (.52, .5), (.6, .86), (.46, 1), (0, 1), (0, .81), (.38, .81), (.36, .59), (.14, .5), (.36, .41), (.38, .19), (0, .19)], []),
-    "4": ([(.38, 0), (.6, 0), (.6, 1), (.38, 1), (.38, .50), (.21, .50), (.21, 1), (0, 1), (0, .31), (.38, .31)], []),
-    "5": ([(0, 0), (.6, 0), (.6, .63), (.21, .63), (.21, .81), (.58, .81), (.58, 1), (0, 1), (0, .44), (.39, .44), (.39, .19), (0, .19)], []),
-    "6": ([(0, 0), (.45, 0), (.6, .15), (.6, .62), (.21, .62), (.21, .81), (.56, .81), (.56, 1), (.15, 1), (0, .85)], [[(.21, .19), (.39, .19), (.39, .44), (.21, .44)]]),
-    "7": ([(.12, 0), (.35, 0), (.6, .80), (.6, 1), (0, 1), (0, .81), (.37, .81)], []),
-    "8": ([(.12, 0), (.48, 0), (.6, .12), (.54, .5), (.6, .88), (.48, 1), (.12, 1), (0, .88), (.06, .5), (0, .12)], [[(.21, .19), (.39, .19), (.39, .41), (.21, .41)], [(.21, .59), (.39, .59), (.39, .81), (.21, .81)]])}
-DIGIT["9"] = ([(.6 - x, 1 - y) for x, y in DIGIT["6"][0]], [[(.6 - x, 1 - y) for x, y in h] for h in DIGIT["6"][1]])
+# ------------------------------------------------------------------ how a chest is shut: four nodes, of which the game shows one
+FRONT = [(.575, .040), (.560, .130), (.470, .276), (.375, .300), (.300, .302), (.215, .300)]          # height and depth of the shut chest, from the snow on the lid down past the lock
 
 
-def d20():
-    """Twenty faces of dark lake ice, the numbers cut in and filled with old brass. Opposite faces add up to 21. Returns the turns as well."""
-    f_ = (1 + 5 ** .5) / 2
-    V = np.array([(0, a, b * f_) for a in (1, -1) for b in (1, -1)] + [(a, b * f_, 0) for a in (1, -1) for b in (1, -1)] + [(b * f_, 0, a) for a in (1, -1) for b in (1, -1)]) * (.05 / f_)
-    e = .1 / f_
-    F = [(i, j, k) for i in range(12) for j in range(i + 1, 12) for k in range(j + 1, 12) if all(abs(np.linalg.norm(V[a] - V[b]) - e) < 1e-6 for a, b in ((i, j), (j, k), (i, k)))]
-    F = [t if np.cross(V[t[1]] - V[t[0]], V[t[2]] - V[t[0]]) @ V[t[0]] > 0 else t[::-1] for t in F]
-    N = [xf.unit(V[list(t)].mean(0)) for t in F]
-    # numbers: walk to the face that shares nothing with the last ones, so high and low are spread
-    num, order = {}, [20, 2, 14, 8, 17, 5, 12, 10, 18, 6]
-    left = list(range(20))
-    cur = max(left, key=lambda i: N[i][1])
-    for n in order:
-        num[cur] = n
-        opp = min(left, key=lambda i: N[i] @ N[cur])
-        num[opp] = 21 - n
-        left = [i for i in left if i not in (cur, opp)]
-        if left:
-            cur = min(left, key=lambda i: abs(N[i] @ N[cur] + .33) + .001 * i)
+def shut_ice():
+    """A crust of old ice poured over lid and lock, with icicles off the edge of the lid."""
     S = Sculpt()
-    ICEB, IN = lin("#2E4668"), lin("#E9C98A")
-    turn = {}
-    for i, t in enumerate(F):
-        n = num[i]
-        c = V[list(t)].mean(0)
-        up = xf.unit(V[t[0]] - c)
-        rt = np.cross(up, N[i])
-        turn[n] = np.stack([rt, N[i], -up], 0)            # takes the face up, the top of the number away from a viewer at +Z
-        put = lambda p, d=0.0: c + rt * p[0] + up * p[1] - N[i] * d
-        s = str(n)
-        h = .0235 if s in ("6", "9") else (.0265 if len(s) == 1 else .0215)       # a 6 and a 9 need room for the bar that tells them apart
-        wd = [.6 if q != "1" else .5 for q in s]
-        tot = sum(wd) + .16 * (len(s) - 1)
-        x = -tot / 2
-        outs, holes = [], []
-        for q, w_ in zip(s, wd):
-            o, hs = DIGIT[q]
-            dx = x
-            m = lambda p, dx=dx: np.array([(p[0] + dx) * h, (p[1] - (.46 if s in ("6", "9") else .52)) * h])
-            outs.append([m(p) for p in o])
-            holes += [(len(outs) - 1, [m(p) for p in g]) for g in hs]
-            x += w_ + .16
-        if s in ("6", "9"):
-            outs.append([np.array([a * h, (b - .46) * h]) for a, b in ((-.30, -.22), (.30, -.22), (.30, -.09), (-.30, -.09))])
-        tri = [np.array([(V[k] - c) @ rt, (V[k] - c) @ up]) for k in t]
-        dp = .0022
+    rg = rnd(11)
+    ICE = [lin(c) for c in ("#528F98", "#66A3A4", "#427E8D", "#84BDB8")]
+    C, R = 10, len(FRONT)
+    g = np.zeros((R, C, 3))
+    for j in range(C):
+        u = (j / (C - 1) - .5) * 2
+        end = 1 - .30 * abs(u) ** 2 - .16 * (j % 3 == 1)          # how far down it ran: farthest over the lock
+        for i in range(R):
+            k = i / (R - 1) * end * (R - 1)
+            y, z = (np.interp(k, range(R), [q[n] for q in FRONT]) for n in (0, 1))
+            full = .5 + .5 * math.sin(math.pi * min(i + .6, R - 1) / R)
+            g[i, j] = [u * (.415 - .05 * (i == 0) - .03 * (i % 2)) + rg.uniform(-.016, .016), y + .010 * full + rg.uniform(-.004, .006), z + .022 * full + rg.uniform(-.003, .012)]
+    S.sheet(g, lambda i, j: ICE[int(rg.randint(4))], .024, inner=ICE[2], ref=(0, .1, -.4))
+    for x, l, r in ((-.36, .17, .018), (-.29, .08, .012), (-.20, .13, .015), (-.115, .19, .019), (.13, .15, .017), (.21, .09, .012), (.29, .20, .020), (.37, .12, .015)):
+        z = .296 + rg.uniform(0, .012)
+        S.pole([(x, .385, z - .012), (x + .003, .372 - l * .45, z), (x + rg.uniform(-.006, .006), .372 - l, z)], [r, r * .62, .0015], ICE[int(rg.randint(4))], 4)
+    return S
 
-        def fill(loops, d, col, em=0.0):
-            pts = [p for l in loops for p in l]
-            b = S.add_v([put(p, d) for p in pts])
-            for a in tessellate_polygon([[Vector((p[0], p[1], 0)) for p in l] for l in loops]):
-                q = [b + k for k in a]
-                nr = np.cross(S.v[q[1]] - S.v[q[0]], S.v[q[2]] - S.v[q[0]])
-                if np.linalg.norm(nr) > 1e-12:
-                    S.add_f(q if nr @ N[i] > 0 else q[::-1], col, 0, em)
-        face = lt(ICEB, .10) if n == 20 else ICEB
-        fill([tri] + outs, 0, face)
-        for j, o in enumerate(outs):
-            mine = [g for k, g in holes if k == j]
-            fill([o] + mine, dp, IN, .16)
-            for g in mine:
-                fill([g], dp, face)                          # the island in a 6 or an 8 lies at the bottom of the cut: no walls to pay for
-            for loop, sg in [(o, 1)]:
-                m = len(loop)
-                b = S.add_v([put(p) for p in loop] + [put(p, dp) for p in loop])
-                mid = np.mean(loop, 0)
-                area = sum(loop[k][0] * loop[(k + 1) % m][1] - loop[(k + 1) % m][0] * loop[k][1] for k in range(m))
-                for k in range(m):
-                    l = (k + 1) % m
-                    f = [b + k, b + l, b + m + l, b + m + k]
-                    S.add_f(f if (area > 0) != (sg > 0) else f[::-1], dk(BRONZE_D, .2))
-    return S, {str(n): [round(float(v), 5) for v in xf.quat(turn[n])] for n in sorted(turn)}
+
+def shut_lock():
+    """A heavy padlock in the hasp, and a chain from both ends of the lid that is held by it."""
+    S = Sculpt()
+    z = .322
+    S.block((0, .196, z), (.128, .112, .050), IRON, None, .010)
+    S.block((0, .196, z + .026), (.092, .076, .006), IRON_D)
+    S.block((0, .200, z + .031), (.016, .032, .006), DEEP)
+    for x in (-.050, .050):
+        S.block((x, .238, z + .004), (.024, .016, .056), IRON_D)
+    S.pole([(-.038, .245, z), (-.038, .300, z), (-.022, .326, z), (.022, .326, z), (.038, .300, z), (.038, .245, z)], [.0105] * 6, STEEL_D, 4)
+    for s in (1, -1):
+        a, b = np.array([s * .400, .474, .284]), np.array([s * .030, .318, z + .002])
+        S.block(a + [0, 0, -.004], (.046, .046, .022), IRON_D, xf.rx(-12))
+        d, n = b - a, 5
+        for k in range(n):          # every other link stands on its edge
+            c = a + d * (k + .5) / n + [0, -.040 * math.sin(math.pi * (k + .5) / n), 0]
+            t = xf.unit(d + [0, -.040 * math.pi * math.cos(math.pi * (k + .5) / n), 0])
+            o = xf.unit(np.cross(t, [0, 0, 1]))
+            o = o if k % 2 else np.array([0, 0, 1.0])
+            l, w = np.linalg.norm(d) / n * .66, .017
+            c = c + [0, 0, .010]
+            ring = [c + t * l * p + o * w * q for p, q in (((-1, 0), (0, .8), (1, 0), (0, -.8)) if k % 2 else ((-1, 0), (-.5, 1), (.5, 1), (1, 0), (.5, -1), (-.5, -1)))]
+            S.pole(ring[:len(ring) // 2 + 1], [.0062] * (len(ring) // 2 + 1), STEEL_D if k % 2 else IRON, 3, None, False, False)
+            S.pole(ring[len(ring) // 2:] + ring[:1], [.0062] * (len(ring) - len(ring) // 2 + 1), STEEL_D if k % 2 else IRON, 3, None, False, False)
+    return S
+
+
+# strokes of a glyph in a square of 1 by 1, as ends of lines
+GLYPH = [[(.5, 0, .5, 1), (.5, 1, .9, .7), (.5, .68, .9, .38)], [(.15, 0, .5, 1), (.5, 1, .85, 0), (.3, .42, .7, .42)], [(.5, 0, .5, 1), (.1, .62, .5, .95), (.9, .62, .5, .95), (.2, .18, .8, .18)],
+         [(.5, 0, .1, .5), (.1, .5, .5, 1), (.5, 1, .9, .5), (.9, .5, .5, 0)], [(.2, 0, .2, 1), (.2, 1, .8, .55), (.8, .55, .2, .3)], [(.15, 1, .85, 0), (.85, 1, .15, 0), (.5, .5, .5, 1)]]
+
+
+def shut_runes():
+    """Glyphs cut into the slope and the edge of the lid, with a pale light in the cut."""
+    S = Sculpt()
+    GLOW, CUT = lin("#A9EBDD"), lin("#2C3436")
+
+    def write(n, x, lo, hi, size):
+        """Glyph n between the points lo and hi (height, depth) of the lid, its middle at x."""
+        o, up = np.array([x, lo[0], lo[1]]), np.array([0, hi[0] - lo[0], hi[1] - lo[1]])
+        l = np.linalg.norm(up)
+        up = up / l
+        out = np.cross([1.0, 0, 0], up)
+        o = o + up * (l - size) / 2
+        for a, b, c, d in GLYPH[n]:
+            p, q = (o + np.array([1.0, 0, 0]) * (u - .5) * size * .80 + up * v * size for u, v in ((a, b), (c, d)))
+            t = xf.unit(q - p)
+            s = np.cross(out, t)
+            for w, e, h, col, em in ((.0125, .008, .0030, CUT, 0), (.0062, .002, .0052, GLOW, .85)):
+                i = S.add_v([p - t * e - s * w + out * h, q + t * e - s * w + out * h, q + t * e + s * w + out * h, p - t * e + s * w + out * h])
+                S.add_f([i, i + 1, i + 2, i + 3], col, 0, em)
+    for n, x in ((0, -.375), (1, -.125), (3, 0), (2, .125), (4, .375)):
+        write(n, x, (.460, .272), (.542, .152), .118)
+    for n, x in ((5, -.365), (2, -.165), (4, -.090), (0, .090), (5, .165), (1, .365)):
+        write(n, x, (.372, .2815), (.448, .2715), .062)
+    return S
+
+
+def shut_hum():
+    """Dark crystals that have grown through the wood, violet where they are split."""
+    S = Sculpt()
+    DARK, VIO = lin("#2B2440"), lin("#A06CFF")
+    SPLIT = lin("#4A3A33")
+    for k, (c, d, l, r) in enumerate((((-.31, .520, .070), (-.42, 1, .30), .42, .074), ((.13, .500, .180), (.18, .85, .72), .34, .062), ((.445, .330, .110), (1, .62, .22), .30, .056), ((-.125, .200, .272), (-.30, .30, 1), .28, .052))):
+        c, d = np.array(c), xf.unit(np.array(d, float))
+        f0 = len(S.f)
+        crystal(S, c, d, r, l, DARK, 0, 5, 20 + k)
+        for i in range(f0, len(S.f)):          # one plane in four lets the inside through, and all of them near the root
+            ix, cs, es, sg = S.f[i]
+            m = np.mean([S.v[j] for j in ix], 0)
+            cs = [DARK if (i - f0) % 3 else lt(DARK, .10)] * len(ix)
+            if (i - f0) % 4 == 1:
+                cs, es = [VIO] * len(ix), [.62] * len(ix)
+            S.f[i] = (ix, cs, es, sg)
+        e = xf.unit(np.cross(d, [0, 0, 1.0]) + 1e-3)
+        f1 = len(S.f)
+        crystal(S, c + e * r * 1.1 + d * l * .02, xf.unit(d + e * .55), r * .62, l * .60, VIO, .55, 4, 40 + k)
+        for i in range(f1, len(S.f)):
+            ix, cs, es, sg = S.f[i]
+            S.f[i] = (ix, [VIO if (i - f1) % 3 else dk(VIO, .30)] * len(ix), es, sg)
+        crystal(S, c - e * r * 1.0 - d * l * .02, xf.unit(d - e * .75), r * .46, l * .40, DARK, 0, 4, 60 + k)
+        f = np.cross(e, d)
+        for a in range(5):          # the planks stand up in splinters round it
+            q = e * math.cos(a * 1.2566 + k) + f * math.sin(a * 1.2566 + k)
+            S.pole([c + q * r * 1.05 - d * .03, c + q * r * 1.75 + d * .034], [.013, .002], SPLIT if a % 2 else lt(SPLIT, .12), 3)
+    return S
+
+
+SHUT = {"Ice": shut_ice, "Lock": shut_lock, "Runes": shut_runes, "Hum": shut_hum}
 
 
 # ------------------------------------------------------------------ Orm's lamp

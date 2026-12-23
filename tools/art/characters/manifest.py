@@ -20,7 +20,7 @@ for f in glob.glob(os.path.join(sys.argv[1], ".*.json")):
         e["creator"] = "WHITEOUT character_art, on a base mesh generated with Tripo Studio"
         e["licence"] = "generated for the project on the owner's Tripo Pro account; see provenance"
         e["provenance"] = os.path.relpath(adopted, ROOT)
-    for k in ("clips", "speeds", "support_hand", "ankle", "nodes", "faces"):
+    for k in ("clips", "speeds", "support_hand", "ankle", "nodes"):
         if k in info:
             e[k] = info[k]
     files[name] = e
@@ -42,7 +42,6 @@ json.dump({"version": 1, "external_sources": external, "notes": {
     "flight": "glide_l, glide_r, glide_dive and glide_flare blend with glide; they bank and pitch the chest and so the wings on back_socket by themselves: about 25 degrees of bank, 47 nose down, 14 nose up. Do not add the same turn to the model",
     "staff": "lamp_staff goes on orm's hand_socket_r in every clip and is never put away: its tip stands on the snow in idle, idle_look, talk, talk_b, interact, sit, sit_fire, lean, point, laugh, downed and revive, and is set down with the left foot in walk. Bone stone: turn it to let the amber swing; Flame is where the light sits and follows it",
     "lantern": "lantern.glb hangs along -X, because the back of the left hand is up in the clip `lantern`; turn it 90 degrees about Z to stand it upright in the world. All of it hangs on the bone swing, which turns about the bail: play its clip swing in step with lantern, or drive the bone so that its -X stays plumb while the bearer runs. Flame is the place for the light and follows the bone",
-    "faces": "d20: the turn (x, y, z, w) that puts this number on top, upright for a viewer who looks from +Z",
-    "lid": "chest: turn the node Lid by up to -100 degrees about X to open it",
+    "lid": "chest: turn the node Lid by up to -100 degrees about X to open it. How it is shut: show one of the nodes Ice, Lock, Runes and Hum and hide the others; they lie on the shut lid, so hide the last one too when it opens",
     "colour": "COLOR_0 is linear, alpha = 1 - emission; Godot Compatibility needs linear-to-sRGB in the shader"}, "files": files}, open(PATH, "w"), indent=1, sort_keys=True)
 print("manifest: %d files, %.1f MB" % (len(files), sum(e["bytes"] for e in files.values()) / 1e6))

@@ -7,7 +7,7 @@ PEOPLE = {f.__name__: f for f in (adopt.scout, heroes.tracker, heroes.courier, p
 WEAPONS = {"launcher": gear.launcher, "longbow_rifle": gear.longbow_rifle}
 ANIMALS = wildlife.ALL
 ARMS = dict(arsenal.STATIC, **arsenal.SKINNED)
-PROPS = ("chest", "d20")
+PROPS = ("chest",)
 ALL = list(PEOPLE) + list(wingsets.ALL) + list(WEAPONS) + list(ARMS) + list(PROPS) + list(ANIMALS)
 
 
@@ -73,12 +73,6 @@ def build(name, out, only=None):
         info = export.static(path, name, S, emp, parts=out_)
         info["kind"] = "prop"
         info["nodes"] = {n: [round(float(v), 4) for v in p] for n, p, _ in out_}
-    elif name == "d20":
-        S, faces = arsenal.d20()
-        S.finish(seed=seed, var=0, top=0)
-        info = export.static(path, name, S, (), ao=dict(ao=True, dist=.006, rays=20, strength=.5, bias=.0003, floor=.4))
-        info["kind"] = "prop"
-        info["faces"] = faces
     else:
         sk, S, cl, speeds = ANIMALS[name]()
         S.finish(seed=seed)
