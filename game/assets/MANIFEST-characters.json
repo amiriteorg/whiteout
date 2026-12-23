@@ -3851,7 +3851,7 @@
   },
   "tracker": {
    "bones": 69,
-   "bytes": 3014796,
+   "bytes": 2990008,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -3995,6 +3995,10 @@
      "duration": 4.0,
      "loop": true
     },
+    "idle_free": {
+     "duration": 4.0,
+     "loop": true
+    },
     "idle_look": {
      "duration": 5.0,
      "loop": true
@@ -4098,6 +4102,11 @@
      "loop": true,
      "speed": 4.7
     },
+    "run_free": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 4.7
+    },
     "shield_hit": {
      "duration": 0.3,
      "loop": false
@@ -4130,6 +4139,11 @@
      "loop": true
     },
     "sprint": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 6.5
+    },
+    "sprint_free": {
      "duration": 0.5333333333333333,
      "loop": true,
      "speed": 6.5
@@ -4212,6 +4226,11 @@
      "loop": true,
      "speed": 2.6
     },
+    "walk_free": {
+     "duration": 0.6666666666666666,
+     "loop": true,
+     "speed": 2.8
+    },
     "windup": {
      "duration": 0.8,
      "loop": false
@@ -4224,9 +4243,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "3c2d00064c947d1306e640c9642075d658efbf9b86d8a07cb05fa84a5eef7ad3",
-   "triangles": 11758,
-   "vertices": 15226
+   "sha256": "97a16033806d41776dfa0a99814276d6792cf3da6d2324d5f3329630ba39b540",
+   "triangles": 9988,
+   "vertices": 13259
   },
   "warden": {
    "bones": 41,

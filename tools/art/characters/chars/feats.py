@@ -101,9 +101,9 @@ def moves(rig, st, B, air, add, keyed):
     r = keyed(.5, [
         (0, dict({"h.y": hy0, "h.pitch": 4, "h.z": hz0 / L, "spine.pitch": -4, "chest.pitch": -4, "aB.shup": 22, "lB.ik": 0, "lL.swing": 30, "lL.knee": 56, "lR.swing": 2, "lR.knee": 24, "lB.ankle": -34, "grip_l.w": 1, "grip_r.w": 1, "gaze.pitch": -20, "fB.y": .2, "fB.z": 0})),
         (.09, {"h.y": hang(.09, -.02), "h.pitch": 9, "lL.swing": 66, "lL.knee": 92, "lR.swing": 38, "lR.knee": 78, "aB.shup": 24, "h.z": (hz0 - .03) / L, "gaze.pitch": -10}),
-        (.19, {"h.y": over(.19, .06), "h.pitch": 34, "h.z": .06, "spine.pitch": 10, "chest.pitch": 6, "lL.swing": 78, "lL.knee": 96, "lL.ankle": 6, "lR.swing": 20, "lR.knee": 62, "aB.shup": 16, "gaze.pitch": 8}),
-        (.27, {"h.y": over(.27, .44), "h.pitch": 48, "h.z": .12, "spine.pitch": 16, "chest.pitch": 10, "lL.ik": 0, "lL.swing": 140, "lL.knee": 142, "lL.ankle": 52, "grip_l.w": 1, "grip_r.w": 1, "lR.swing": 34, "lR.knee": 96, "aB.shup": 8, "gaze.pitch": 16, "fL.y": .14, "fL.z": .42, "fR.y": .24, "fR.z": -.10}),
-        (.335, {"h.y": -.33, "h.pitch": 42, "h.z": .22, "spine.pitch": 16, "chest.pitch": 10, "lL.ik": 1, "lR.ik": .2, "fL.y": 0, "fL.z": .32, "fR.y": .24, "fR.z": .04, "lR.swing": 92, "lR.knee": 104, "grip_l.w": .8, "grip_r.w": .8, "gaze.pitch": 14}),
+        (.19, {"h.y": over(.19, .08), "h.pitch": 34, "h.z": .03, "spine.pitch": 10, "chest.pitch": 6, "lL.swing": 86, "lL.knee": 136, "lL.ankle": 34, "lR.swing": 20, "lR.knee": 62, "aB.shup": 16, "gaze.pitch": 8}),
+        (.27, {"h.y": over(.27, .45), "h.pitch": 48, "h.z": .10, "spine.pitch": 16, "chest.pitch": 10, "lL.ik": 0, "lL.swing": 140, "lL.knee": 142, "lL.ankle": 52, "grip_l.w": 1, "grip_r.w": 1, "lR.swing": 34, "lR.knee": 96, "aB.shup": 8, "gaze.pitch": 16, "fL.y": .14, "fL.z": .42, "fR.y": .24, "fR.z": -.10}),
+        (.335, {"h.y": -.33, "h.pitch": 42, "h.z": .22, "spine.pitch": 16, "chest.pitch": 10, "lL.ik": 1, "lR.ik": .2, "fL.y": 0, "fL.z": .32, "fR.y": .27, "fR.z": .02, "lR.swing": 96, "lR.knee": 116, "grip_l.w": .8, "grip_r.w": .8, "gaze.pitch": 14}),
         (.41, {"h.y": -.24, "h.pitch": 26, "h.z": .07, "spine.pitch": 10, "chest.pitch": 6, "lR.ik": 1, "fR.y": .12, "fR.z": .02, "fR.pitch": -14, "grip_l.w": .2, "grip_r.w": .2, "aB.shup": 2, "gaze.pitch": 8}),
         (.46, {"h.y": -.09, "h.pitch": 12, "h.z": .02, "fR.y": 0, "fR.z": -.02, "fR.pitch": 0, "grip_l.w": 0, "grip_r.w": 0}),
         (.5, dict(stand, **{"lB.ik": 1, "grip_l.w": 0, "grip_r.w": 0}))],

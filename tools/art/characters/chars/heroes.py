@@ -6,7 +6,8 @@ from . import xf
 from .rig import Human
 from .parts import *
 from .kit import *
-from . import heads, hair, cloth, wander, soft
+from . import heads, hair, cloth, wander, soft, form
+from .form import sh, tube
 from .cloth import PEWTER, OLDBRASS
 from .players import dims, line, chains
 
@@ -143,105 +144,124 @@ def scout():
 TEAL3, TAWNY3, GLOVE3, PAPER3, UMBER3 = lin("#42565A"), lin("#87503F"), lin("#3A2F2F"), lin("#B9A585"), lin("#57483F")
 
 
+def idle_chains(sc, sb, hook, hair_=(), **sim):
+    """The chains that every one of the four has, whether the sheet gives them cloth to carry or not: the game and the clips count on the bones."""
+    a = dict(name="scarf", parent="chest", cloth="scarf", own=True, joints=sc[:4], tip=sc[4], **sim)
+    b = dict(name="scarf_b", parent="chest", cloth="scarf", joints=sb[:4], tip=sb[4], k=8.0)
+    return a, b, [a, b] + list(hair_) + [wander.lamp_trail(hook, .56)]
+
+
 def tracker():
-    sc = [(.098, 1.492, -.086), (.176, 1.372, -.172), (.202, 1.100, -.246), (.224, .800, -.222), (.198, .505, -.286)]
-    sb = [(.034, 1.500, -.112), (.074, 1.418, -.246), (.080, 1.220, -.326), (.108, 1.025, -.326), (.092, .835, -.366)]
-    BELT, HEM = 1.112, .375
-    plan = wander.skirt_plan(BELT, polar([(0, .106), (90, .130), (180, .106), (270, .130)]), (.430, .385, .345), (.232, .232, .258), .075, 9)
-    kb = dict(name="hair_b", parent="head", cloth="hair", joints=[(.046, 1.705, -.090), (.052, 1.668, -.096), (.057, 1.634, -.100)], tip=(.061, 1.598, -.101), k=60.0, hits=())
-    kc = dict(name="hair_c", parent="head", cloth="hair", joints=[(-.050, 1.705, -.088), (-.058, 1.668, -.094), (-.064, 1.634, -.098)], tip=(-.070, 1.598, -.099), k=60.0, hits=())
-    hook = np.array([-.150, 1.170, -.248])
-    a, b, tr = chains(plan, sc, sb, hook, .60, (kb, kc))
-    pk = [((-.055, 1.262, -.186), (.050, 1.262, -.186), .076), ((-.055, 1.160, -.186), (.050, 1.160, -.186), .076), ((-.110, 1.044, -.188), (.085, 1.044, -.188), .062)]
-    d = dims(.085, .420, .440, .088, 1.015, 1.185, 1.505, 1.637, .156, 1.425, .268, .248, 12, (-.066, .088, .166, .012), (0, 1.235, -.112), sc, BELT, HEM, .235, .135, coat_open=1, twist=1, hand_s=1.14,
-             calm=.30, scarf_sim=dict(k=7.0, k2=5.0, damp=2.6, grav=9.8, drag=.9, quad=.30, flut=1.1),
-             hair_1=(0, 1.700, -.095), hair_2=(0, 1.655, -.125), hair_tip=(0, 1.590, -.140), pack=pk, trails=tr, thigh_r=.090, shin_r=.075)
+    """1.74 m, an even athletic build. All heights and widths are read off turnaround-expedition.jpg at 5.27 mm a pixel."""
+    COAT, TRIM, RUST, TUN, TRO = sh("#5E6C70"), sh("#DCC2A6"), sh("#B86A4E"), sh("#7F6B61"), sh("#6E594C")
+    LEATH, SAT, POU, PAP, GLO, BOO, SHIRT = sh("#5E4C42"), sh("#907658"), sh("#6E5848"), sh("#EED4B4"), sh("#665957"), sh("#7E6655"), sh("#526066")
+    BELT = 1.043
+    sk = form.Skirt(BELT, lambda a: float(np.interp(a, [-180, -135, -90, -60, -30, -5, 26, 60, 90, 135, 180], [.350, .378, .432, .462, .515, .590, .488, .456, .432, .378, .350])),
+                    [(1.05, .122), (.94, .158), (.85, .186), (.766, .204), (.679, .226), (.592, .246), (.505, .272), (.43, .289), (.37, .300)],
+                    [(1.05, .108), (.94, .142), (.81, .162), (.635, .186), (.50, .196), (.37, .198)], [(1.05, -.086), (.90, -.106), (.70, -.134), (.592, -.150), (.505, -.168), (.418, -.186), (.37, -.192)],
+                    lambda y: (float(np.interp(y, [.58, 1.05], [-5, -7])), float(np.interp(y, [.48, .80, 1.05], [27, 21, 14]))), pw=3.0)
+    # the end behind hangs over his right shoulder blade; the second chain has no cloth on the sheet
+    sc = [(-.074, 1.395, -.128), (-.092, 1.335, -.146), (-.102, 1.270, -.146), (-.110, 1.205, -.140)]
+    sc.append((-.114, 1.140, -.136))
+    sb = [(.030, 1.400, -.110), (.074, 1.318, -.190), (.080, 1.120, -.230), (.090, .940, -.240), (.092, .780, -.260)]
+    kb = dict(name="hair_b", parent="head", cloth="hair", joints=[(.040, 1.580, -.070), (.046, 1.552, -.072), (.050, 1.530, -.072)], tip=(.054, 1.506, -.070), k=60.0, hits=())
+    kc = dict(name="hair_c", parent="head", cloth="hair", joints=[(-.044, 1.580, -.068), (-.050, 1.552, -.070), (-.055, 1.530, -.070)], tip=(-.060, 1.506, -.068), k=60.0, hits=())
+    a, b, tr = idle_chains(sc, sb, np.array([-.150, 1.050, -.190]), (kb, kc), k=5.0, k2=3.0, drag=1.2, quad=1.1, flut=.8)
+    d = dims(.082, .360, .412, .110, .925, 1.090, 1.385, 1.496, .150, 1.332, .260, .240, 15.5, (-.076, .098, .204, .012), (0, 1.160, -.118), sc, BELT, .40, .250, .130, coat_open=1, twist=1, hand_s=1.18, headz=.021,
+             calm=.30, scarf_sim=dict(k=9.0, k2=5.0, damp=2.6, grav=9.8, drag=1.0, quad=1.5, flut=.9),
+             hair_1=(0, 1.585, -.070), hair_2=(0, 1.545, -.085), hair_tip=(0, 1.500, -.090), trails=sk.trails() + tr, thigh_r=.088, shin_r=.078)
     rig = Human(d)
     S = Sculpt()
     S.people = S.soft = True
-    bw = {"chest": .80, "spine": .20}
-    gw = soft.coat_w(rig, garment_w(rig, BELT - .03, HEM, split=True), BELT)
+    gw = soft.coat_w(rig, garment_w(rig, BELT - .03, .40, split=True), BELT)
+    # ---------------- coat
+    BRASS = sh("#A48A62")
     T = Sculpt()
-    soft.torso(T, [(1.075, .124, .104, .102), (1.130, .122, .100, .098), (1.170, .136, .112, .112), (1.270, .150, .116, .120), (1.375, .142, .100, .112), (1.440, .096, .076, .092), (1.490, .062, .056, .064)], TEAL3, gw, 10)
-    soft.yoke(T, rig, TEAL3, [(.046, 1.508, 1.380, .072, .088), (.102, 1.480, 1.320, .084, .092), (.160, 1.458, 1.280, .082, .086), (.222, 1.400, 1.278, .078, .082)], th=.012)
-    soft.grade(T, .88, 1.06)
+    tube(T, [(1.005, -.120, .120, -.084, .104), (BELT, -.119, .119, -.084, .106), (1.085, -.136, .136, -.092, .114), (1.180, -.150, .150, -.100, .122), (1.290, -.150, .150, -.106, .118), (1.365, -.118, .118, -.096, .100), (1.415, -.082, .082, -.076, .074), (1.440, -.062, .062, -.064, .058)], COAT, gw, 14, True, True)
+    soft.yoke(T, rig, COAT, [(.046, 1.430, 1.320, .078, .092), (.100, 1.420, 1.240, .098, .102), (.150, 1.397, 1.215, .092, .096), (.184, 1.366, 1.226, .084, .090), (.222, 1.322, 1.238, .084, .090)], n=10, th=.010)
+    soft.grade(form.planes(T, .045, 4, .6, .5, 0, .4), .92, 1.05)
     TC = Cast(T)
-    K = soft.tails(S, plan, TEAL3, CREAM3, dk(TEAL3, .50), gw, .032, front=.036)
+    K = sk.cloth(gw, COAT, TRIM, dk(COAT, .40), vent=.60, facing=(.046, None), band=.036)
+    S.add(K)
     KC = Cast(K)
-    # tunic and shirt in the open front
     fz = lambda x, y, l: [x, y, TC.front(x, y)[0][2] + l]
+    m = Sculpt()          # shirt, then the tunic: down to the belt and on under it
+    m.sheet(np.array([[fz(x, y, .004) for x in (-.080, -.03, .03, .080)] for y in (1.425, 1.350, 1.240)]), SHIRT, .006, ref=(0, 1.2, 0), w=on(TC))
+    m.sheet(np.array([[fz(x, y, .005) for x in (-.012, .018, .050)] for y in (1.250, 1.150, 1.040)]), TUN, .006, ref=(0, 1.2, 0), w=on(TC))
+    S.add(soft.grade(m, .92, 1.04))
     m = Sculpt()
-    X_ = (-.046, 0, .046)
-    m.sheet(np.array([[fz(x, y, .005) for x in X_] for y in (1.330, 1.230, 1.140)]), UMBER3, .006, ref=(0, 1.2, 0), w=on(TC))
-    m.sheet(np.array([[fz(x * k, y, .004) for x in X_] for y, k in ((1.480, 1.25), (1.410, 1.2), (1.325, 1.0))]), SLATEC_D, .006, ref=(0, 1.2, 0), w=on(TC))
-    S.add(soft.grade(m, .88, 1.05))
-    m = Sculpt()
-    m.sheet(skirt(BELT, .098, .720, .150, range(-60, 61, 30), 3, 0.0, 6), UMBER3, .009, w=garment_w(rig, BELT - .03, .62), edge=lt(UMBER3, .10))
-    S.add(soft.grade(m, .80, 1.04))
+    fzs = lambda t: (.100 + .050 * t)
+    m.sheet(np.array([[[math.sin(math.radians(q)) * (.118 + .055 * t) * 1.05, BELT - .325 * t, math.cos(math.radians(q)) * (.098 + .036 * t)] for q in (-62, -38, -14, 10, 34, 58)] for t in (0, .35, .7, 1.0)]), TUN, .010, w=garment_w(rig, BELT - .03, .62), edge=lt(TUN, .10), ref=(0, .9, 0))
+    S.add(soft.grade(m, .82, 1.02))
     S.add(T)
-    # lapels: broad at the collar, a hand's breadth down to the belt
+    # the pale facings: from either side of the neck to one line at the belt
     cw = lambda p: nw(("chest", .86), ("neck", .14))
-    lw = lambda p: wmix(on(TC)(p), cw(p), float(xf.sm(1.40, 1.47, p[1])))
-    for s in (1, -1):
-        I = [[.070 * s, 1.530, .012], [.056 * s, 1.478, .058], fz(.040 * s, 1.390, .012), fz(.030 * s, 1.270, .011), fz(.026 * s, 1.140, .010)]
-        O_ = [[.122 * s, 1.512, .002], fz(.118 * s, 1.450, .026), fz(.092 * s, 1.370, .016), fz(.070 * s, 1.260, .012), fz(.062 * s, 1.140, .010)]
-        g = np.array([[i, (np.array(i) + o) / 2 + [0, .002, .006], o] for i, o in zip(I, O_)], float)
+    lw = lambda p: wmix(on(TC)(p), cw(p), float(xf.sm(1.33, 1.41, p[1])))
+    for s, I, O_ in ((1, [(.084, 1.412), (.062, 1.370), (.050, 1.290), (.040, 1.200), (.040, 1.050)], [(.150, 1.404), (.126, 1.352), (.092, 1.280), (.078, 1.190), (.078, 1.050)]),
+                     (-1, [(-.088, 1.410), (-.054, 1.362), (-.016, 1.278), (.014, 1.208)], [(-.150, 1.404), (-.112, 1.336), (-.054, 1.262), (-.022, 1.196)])):
+        row = lambda q: [[x, y, .030 if y > 1.43 else TC.front(x, min(y, 1.40))[0][2] + (.018 if y > 1.38 else .010)] for x, y in q]
+        i_, o_ = row(I), row(O_)
+        g = np.array([[i, (np.array(i) + o) / 2 + [0, .002, .004], o] for i, o in zip(i_, o_)], float)
         m = Sculpt()
-        m.sheet(g if s > 0 else g[:, ::-1], CREAM3, .011, inner=TEAL3, ref=(0, 1.0, 0), w=lw, top=True, edge=lt(CREAM3, .06))
-        S.add(soft.grade(soft.bevel(m, .004, 60, .08), .86, 1.05))
-    # the collar of the coat lies back over the shoulders
-    soft.hood(S, [(.078, 1.522, .010, 1.530, -.074), (.116, 1.528, -.004, 1.556, -.116), (.138, 1.492, -.030, 1.500, -.156), (.128, 1.470, -.040, 1.462, -.142)], TEAL3, cw, lining=CREAM3)
-    soft.girdle(S, TC, BELT, .054, SLING, IRON, .060, 4)
-    # one strap across the chest for the maps, and the two of the pack
+        m.sheet(g if s > 0 else g[:, ::-1], TRIM, .011, inner=COAT, ref=(0, 1.0, 0), w=lw, top=True, edge=lt(TRIM, .06))
+        S.add(soft.grade(soft.bevel(m, .004, 60, .08), .90, 1.04))
+    p, n, w = TC.ring(38, 1.300, .006)          # the small patch on the left breast
+    soft.soft(S, lambda m: (m.block(p, (.036, .080, .008), SHIRT, xf.ry(38), w=w), m.block(p + n * .005 + [0, .012, 0], (.038, .006, .006), TRIM, xf.ry(38), w=w)), .002)
+    soft.girdle(S, TC, BELT, .066, LEATH, BRASS, .044, 9, .013, keeper=-30, high=.050)
+    # ---------------- the bag for maps, on one strap over the right shoulder
     m = Sculpt()
-    strap(m, TC, [(-52, 1.462), (-38, 1.420), (-22, 1.360), (-2, 1.290), (20, 1.225), (44, 1.170), (66, 1.140)], .034, .008, lin("#4E3C33"), .017, edge=lin("#5E4A3F"))
+    strap(m, TC, [(-62, 1.408), (-40, 1.390), (-16, 1.345), (6, 1.290), (26, 1.222), (46, 1.150), (62, 1.090), (74, 1.050)], .032, .008, LEATH, .016, edge=lt(LEATH, .12))
+    strap(m, TC, [(-112, 1.404), (-134, 1.360), (-154, 1.275), (-180, 1.180), (-206, 1.100), (-216, 1.060)], .032, .008, SAT, .012, edge=lt(SAT, .12))
+    strap(m, KC, [(-219, 1.020), (-226, .960), (-232, .900)], .032, .008, SAT, .010, edge=lt(SAT, .12))
     S.add(soft.bevel(m, .003, 60, .15))
-    for s in (1, -1):
-        m = Sculpt()
-        strap(m, TC, [(s * q, y) for q, y in ((60, 1.150), (54, 1.210), (50, 1.290), (56, 1.375), (70, 1.432), (88, 1.450))], .034, .009, SLING, .006, edge=lt(SLING, .10))
-        strap(m, TC, [(s * q, y) for q, y in ((92, 1.450), (114, 1.430), (130, 1.390), (142, 1.320))], .034, .009, SLING, .004, edge=lt(SLING, .10))
-        m = soft.bevel(m, .003, 60, .15)
-        soft.buckle(m, TC, s * 53, 1.330, .042, 1.0, IRON, .016)
-        S.add(m)
-    # the bag at his right hip with two maps in it
+    bag = {"hips": .75, "coat_b_1": .25}
+    R = xf.ry(8) @ xf.rz(8)
+    soft.knapsack(S, (.046, .800, -.134), (.258, .240, .072), SAT, lt(SAT, .06), TRIM, bag, LEATH, pockets=False, xs=.27, M=R)
+    m = Sculpt()           # the narrow pocket beside it holds the maps
+    m.block((0, 0, 0), (.066, .170, .064), dk(SAT, .10), None, .0, (1.04, 1.06))
+    m.block((0, .072, 0), (.076, .030, .074), dk(SAT, .02))
+    S.add(soft.grade(soft.bevel(m, .006, 40, .14), .86, 1.04), R, (-.112, .806, -.122), bag)
+    for x, l, q in ((-.100, .150, 6), (-.128, .180, 13)):
+        t = xf.unit([-math.sin(math.radians(q)), math.cos(math.radians(q)), -.10])
+        p0 = np.array([x, .822, -.112])
+        soft.roll(S, p0, p0 + t * l, .0225, bag, PAP)
+    # the pouch at the right hip with two maps
     hp = {"hips": .84, "coat_r_1": .16}
-    m = Sculpt()
-    strap(m, KC, [(-24, 1.085), (-27, 1.045), (-30, 1.000)], .026, .006, SLING, .012, edge=lt(SLING, .10))
-    S.add(soft.bevel(m, .003, 60))
-    c, n, _ = KC.ring(-34, .960)
-    for dx, dz, q in ((-.030, .006, 5), (.030, .018, -8)):
-        t = xf.unit([math.sin(math.radians(q)), math.cos(math.radians(q)), .10])
-        p0 = c + np.array([dx * .64, -.01, dx * .77]) + n * (.040 + dz * .3)
-        soft.roll(S, p0, p0 + t * .165, .024, hp, PAPER3)
-    soft.belt_bag(S, KC, -34, .930, (.132, .168, .066), BAG, IRON, hp, 4)
-    # pack, two long map cases down its right side, bedroll, lantern
-    soft.knapsack(S, (0, 1.225, -.184), (.248, .224, .118), lin("#5E5140"), lin("#6A5C48"), CREAM3, bw, STRAP)
-    for x, z, y0, l, q in ((.158, -.196, 1.085, .400, -4), (.186, -.156, 1.105, .330, -8)):
-        t = xf.unit([-math.sin(math.radians(q)), math.cos(math.radians(q)), -.04])
-        soft.roll(S, np.array([x, y0, z]), np.array([x, y0, z]) + t * l, .0245, bw, PAPER3)
-    soft.soft(S, lambda m: m.block((.166, 1.200, -.180), (.105, .024, .110), STRAP, xf.ry(-20), w=bw), .004)
-    soft.bedroll(S, (0, 1.044, -.188), .062, .148, ROLL, STRAP, bw)
-    wander.lamp(S, hook, .60)
-    # the scarf: two turns, one end on the chest, two behind
+    c, n, _ = KC.ring(-50, .900)
+    for dx, q in ((-.034, 3), (.032, -9)):
+        t = xf.unit([math.sin(math.radians(-q)), math.cos(math.radians(q)), .07])
+        p0 = c + np.array([dx * .72, -.02, dx * .55]) - n * .012
+        soft.roll(S, p0, p0 + t * .175, .0235, hp, PAP)
+    soft.belt_bag(S, KC, -50, .836, (.140, .206, .042), POU, lt(POU, .25), hp, 5, -.018)
+    # ---------------- scarf: one body round the neck, one end before, one behind
     nk = lambda p: nw(("chest", .5), ("neck", .5))
-    soft.wrap(S, [(1.490, 1.572, .142, .112, .026, 0), (1.540, 1.602, .122, .102, .012, .4)], TAWNY3, nk)
-    soft.hang(S, TC, -.056, (1.500, 1.420, 1.345, 1.290), (.084, .094, .100, .104), TAWNY3, .016, lean=-.006, z0=.088)
-    soft.ribbon(S, a, (.066, .108, .136, .150, .156), TAWNY3, CREAM3, [(0, .8, -1), (.4, .3, -1), (.65, 0, -1), (.15, 0, -1), (-.35, 0, -1)], 3, 13)
-    soft.ribbon(S, b, (.052, .078, .094, .104, .108), dk(TAWNY3, .10), CREAM3, [(0, .8, -1), (.1, .3, -1), (-.3, 0, -1), (.2, 0, -1), (.5, 0, -1)], 6, 10, .016, motif=False)
-    soft.trousers(S, rig, [(.900, .088, .094), (.740, .086, .095), (.590, .070, .078, -.002), (.500, .080, .096, .004, .5, .002), (.420, .070, .080, 0, .5, .001), (.372, .056, .060), (.335, .050, .054)], UMBER3, (.76, 1.06, .112, .092, .094), KC)
-    soft.boots(S, rig, .292, .056, BOOTC, .062, .112, .034, cuffcol=CREAM3, cuff_h=.080, cuff_r=.076)
+    form.scarf(S, [(1.440, 1.462, .050, .050, -.064), (1.440, 1.470, .070, .060, -.092), (1.456, 1.484, .094, .084, -.120), (1.452, 1.484, .116, .102, -.138), (1.436, 1.468, .134, .114, -.150), (1.424, 1.448, .128, .106, -.142), (1.410, 1.428, .152, .124, -.152), (1.384, 1.388, .146, .126, -.146), (1.368, 1.358, .108, .108, -.116), (1.386, 1.376, .070, .070, -.080)], RUST, nk, tilt=(0, 0, .004, .006, -.012, -.022, -.012, .004, 0, 0))
+    z = lambda x, y: TC.front(x, y)[0][2]
+    form.end(S, [(-.052, 1.392, .116), (-.057, 1.330, .132), (-.062, 1.262, .139), (-.067, 1.205, .139)], (.074, .084, .094, .098), RUST, on(TC), (0, 0, 1), seed=.6)
+    J, nm = wander.chain_of(a)
+    aw = wander.along(J, nm)
+    form.end(S, [(-.076, 1.400, -.136), (-.092, 1.335, -.142), (-.104, 1.262, -.134), (-.112, 1.190, -.128)], (.082, .096, .110, .118), RUST, aw, (0, 0, -1), seed=2.0)
+    # ---------------- legs
+    soft.trousers(S, rig, [(.800, .086, .098), (.620, .080, .092), (.520, .075, .088, 0, .5), (.455, .078, .094, .004), (.425, .084, .106, .005, .5, .001), (.380, .090, .118, .006, 0, .002), (.346, .078, .100, .006), (.315, .058, .066)], TRO, (.70, .98, .110, .092, .092), KC, 10, planes=.075)
+    soft.boots(S, rig, .294, .056, BOO, .078, .116, .042, sole=sh("#574A44"), lace=sh("#C4A486"), lace_w=.0085, lace_a=23, cuffcol=TRIM, cuff_h=.060, cuff_r=.068, cuff_d=1.20, cuff_th=.014, splay=.024, shaft_d=1.16)
     for k in "lr":
         def arm(m):
             q = Sculpt()
-            soft.loft(q, [(-.030, .028, .036), (-.006, .050, .060), (.095, .058, .066), (.195, .063, .069), (.250, .055, .064, .002), (.305, .070, .076, .004, .5), (.385, .079, .084, .002, .5), (.424, .060, .064), (.436, .044, .048)], 8, TEAL3, soft.arm_t(rig), -1, 0, 2.4, True, True)
-            m.add(soft.grade(q, .82, 1.05))
-            soft.cuff(m, soft.arm_t(rig), .406, .488, .070, .078, CREAM3, .015)
-            soft.mitt(m, rig, 1.14, GLOVE3)
+            # a straight upper arm that swells above the elbow, a crease, a second swell below it: rings turned by half a side cut the folds into triangles
+            soft.loft(q, [(-.034, .026, .040), (-.010, .044, .066), (.060, .048, .071), (.140, .049, .069), (.200, .053, .069, .002, .5, .006), (.238, .058, .071, .000, 0, .010), (.256, .050, .063, .004, .5, .006), (.292, .063, .071, .005, 0, .008), (.345, .066, .071, .003, .5, .003), (.392, .060, .066), (.424, .046, .050)], 10, COAT, soft.arm_t(rig), -1, 0, 2.3, True, True)
+            form.planes(q, .055, 2, .9, 1.3, .060, .5)
+            for f_ in range(len(q.f)):          # the shade the shoulder cap throws
+                ix, cs, es, sg = q.f[f_]
+                q.f[f_] = (ix, [np.asarray(c) * (1 - .20 * float(xf.sm(-.105, -.050, q.v[i][1]))) for i, c in zip(ix, cs)], es, sg)
+            m.add(soft.grade(q, .92, 1.04))
+            soft.cuff(m, soft.arm_t(rig), .384, .492, .072, .080, TRIM, .014, n=10)
+            soft.mitt(m, rig, 1.34, GLO, long=.060, thumb=.010)
         S.add(arm_part(rig, k, arm))
-    hd, o, H = heads.player_head(S, rig, "tracker", neck=.045)
-    hair.eli3(S, hd, o, H, (kb, kc))
-    st = dict(hold="one", glider=1, tempo=1.10, stance={"h.y": -.006, "aB.abd": 8, "head.pitch": 0}, idle={"h.x": -.065, "h.roll": -4, "aR.ik": 0, "aL.elbow": 22, "aL.swing": 2, "fL.x": .05, "fL.z": .09, "head.yaw": 3},
-              gait=dict(walk=dict(roll=3.5, arm=(0, 28), bob=.024), run=dict(arm=(2, 44), lean=9), sprint=dict(lean=16, arm=(4, 60))))
+    hd, o, H = heads.head(S, rig, heads.ELI, sh("#EDBB98"), sh("#CF7F62"), sh("#453833"), sh("#7A5438"), .238, neck=.046)
+    hair.eli3(S, hd, o, H, (kb, kc), sh("#51433D"))
+    st = dict(hold="one", glider=1, tempo=1.06, stance={"h.y": -.006, "aB.abd": 8, "head.pitch": 0}, idle={"h.x": -.055, "h.roll": -4, "aR.ik": 0, "aL.elbow": 22, "aL.swing": 2, "fL.x": .03, "fL.z": .09, "head.yaw": 3},
+              gait=dict(walk=dict(roll=3.5, arm=(0, 28), bob=.026), run=dict(arm=(2, 44), lean=10, bob=-.070), sprint=dict(lean=18, arm=(4, 60))),
+              free=dict(walk=dict(arm=(0, 30), cyaw=12), run=dict(arm=(-6, 50), elbow=(84, 20), cyaw=19), sprint=dict(arm=(-4, 66), elbow=(92, 24), cyaw=21)))
     return rig, S, st
 
 

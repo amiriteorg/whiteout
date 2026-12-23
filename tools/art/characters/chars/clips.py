@@ -198,6 +198,7 @@ def make(rig, st):
     def add(name, r, drop=True):
         C[name] = r + (drop,)
     g = st.get("gait", {})
+    G = lambda s: R(s * g.get("pace", 1.0))         # pace < 1: quicker, shorter steps at the same speed
 
     # ---- idle: weight on one leg, breath travels hips > chest > shoulders > head
     I = st.get("idle", {})
@@ -239,15 +240,15 @@ def make(rig, st):
     walk = dict(stance=((0, 20), (.16, 0), (.50, -2), (1, -48)), lift=(.10, .14, .02), fsw=-42, bob=.030, bobp=.10, sway=.045, hyaw=11,
                 cyaw=11, lean=4, clean=3, roll=5.5, arm=(2, 30), elbow=(30, 14), abd=9, track=.45, hcross=5)
     walk.update(g.get("walk", {}))
-    add("walk", gait(rig, st, 2.8, R(.60), .50, base=gb, **walk), "const")
+    add("walk", gait(rig, st, 2.8, G(.60), .50, base=gb, **walk), "const")
     run = dict(stance=((0, 7), (.14, 0), (.42, -5), (1, -58)), lift=(.34, .34, .06), fsw=-95, bob=-.066, sway=.024, hyaw=14, cyaw=17, lean=9,
                clean=7, roll=6.5, arm=(4, 44), elbow=(78, 24), abd=12, track=.6, hcross=12, mid=-.03)
     run.update(g.get("run", {}))
-    add("run", gait(rig, st, 4.7, R(.533), .28, base=dict(gb, **{"h.y": -.055}), **run), "const")
+    add("run", gait(rig, st, 4.7, G(.533), .28, base=dict(gb, **{"h.y": -.055}), **run), "const")
     spr = dict(stance=((0, -6), (.2, -5), (.45, -14), (1, -64)), lift=(.46, .46, .06), fsw=-112, bob=-.060, sway=.012, hyaw=16, cyaw=18, lean=16,
                clean=11, roll=5, arm=(6, 62), elbow=(88, 26), abd=10, track=.75, hcross=14, mid=-.06)
     spr.update(g.get("sprint", {}))
-    add("sprint", gait(rig, st, 6.5, R(.467), .215, base=dict(gb, **{"h.y": -.06}), **spr), "const")
+    add("sprint", gait(rig, st, 6.5, G(.467), .215, base=dict(gb, **{"h.y": -.06}), **spr), "const")
     add("walk_back", gait(rig, st, 2.6, R(.533), .50, heading=180, base=dict(gb, **{"h.y": -.05}),
                           stance=((0, -26), (.25, -2), (.70, 0), (1, 8)), lift=(.10, .16, .02), fsw=6, bob=.02, sway=.03, hyaw=-6, cyaw=-6,
                           lean=-2, clean=9, roll=3, arm=(8, -18), elbow=(48, 6), abd=16, track=.3, k1=.5, k2=.4), "const")
@@ -255,6 +256,24 @@ def make(rig, st):
               roll=3, arm=(12, 18), elbow=(58, 10), abd=15, track=.5, fyaw=0)
     add("strafe_l", gait(rig, st, 2.6, R(.533), .42, heading=90, pelvis=58, tilt=4, base=dict(gb, **{"h.y": -.05}), **sd), "const")
     add("strafe_r", gait(rig, st, 2.6, R(.533), .42, heading=-90, pelvis=-58, tilt=-4, base=dict(gb, **{"h.y": -.05}), **sd), "const")
+
+    # ---- the same steps with nothing in the hands: hips and legs to the last digit those of the clip without _free, both arms swing alike
+    if st.get("free") is not None:
+        fr = st["free"]
+        loose = {"fing_l.curl": .34, "fing_r.curl": .34}
+        sf = dict(st, hold=None)
+        for n_, kw, v_, T_, du, hy in (("walk", walk, 2.8, .60, .50, None), ("run", run, 4.7, .533, .28, -.055), ("sprint", spr, 6.5, .467, .215, -.06)):
+            b_ = dict(gb, **loose, **({} if hy is None else {"h.y": hy}))
+            if n_ != "walk":         # a runner's hand is closed further, without a grip
+                b_.update({"fing_l.curl": .55, "fing_r.curl": .55})
+            only = {k: v for k, v in fr.get(n_, {}).items() if k in ("arm", "elbow", "abd", "hcross", "cyaw")}
+            add(n_ + "_free", gait(rig, sf, v_, G(T_), du, base=b_, **dict(kw, **only)), "const")
+        P, t, lp, dr = C["idle"]
+        P, src = Curves(P.F), P
+        P.update(src)
+        for k, v in loose.items():
+            P[k] = np.full(P.F, v)
+        C["idle_free"] = (P, t, lp, dr)
 
     # ---- turning in place, 90 degrees over 0.5 s: planted feet counter-turn, then step round
     def turn(s):
@@ -708,7 +727,7 @@ def extras(rig, st, B, air, rise, add):
         (.7, {"h.y": -.012, "h.yaw": 0, "h.pitch": 0, "spine.yaw": 0, "chest.yaw": 0, "spine.pitch": 0, "chest.pitch": 0, "aB.swing": -2, "aB.abd": 9, "aB.elbow": 20, "aB.shup": 0, "aB.hflex": 14, "fB.x": .05, "head.pitch": -1})], cb, lag=.45))
 
 
-GROUND_SPEED = {"walk": 2.8, "run": 4.7, "sprint": 6.5, "walk_back": 2.6, "strafe_l": 2.6, "strafe_r": 2.6}
+GROUND_SPEED = {"walk": 2.8, "run": 4.7, "sprint": 6.5, "walk_free": 2.8, "run_free": 4.7, "sprint_free": 6.5, "walk_back": 2.6, "strafe_l": 2.6, "strafe_r": 2.6}
 
 
 def bake(rig, st, only=None):

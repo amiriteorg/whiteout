@@ -246,7 +246,8 @@ def _eyes(P, F, skin, blush, brow, eye, lashc):
         P.flat(_clip(ring(.80, -r * .10), alm), eye, .0065, s, on=on)
         P.flat(_clip(ring(.46), alm), dk(eye, .75), .0090, s, on=on)
         g = [(-.62, .10), (-.20, .04), (-.12, .42), (-.50, .50)] if s > 0 else [(.20, .04), (.62, .10), (.50, .50), (.12, .42)]         # one catch light, on the sun's side of both eyes
-        P.flat([(ix + a * r, iy + b * r) for a, b in g], lin("#E9E2DC"), .0115, s, .12, on=on)
+        gk = f.get("glint", 1.0)
+        P.flat([(ix + a * r * gk, iy + b * r * gk) for a, b in g], lin("#E9E2DC"), .0115, s, .12, on=on)
         # upper lash: one heavy plane, thick over the outer half, drawn out past the corner
         L = f["lash"]
         a = [T(u, v) for u, v in up]
@@ -315,13 +316,13 @@ def _nose3(h, P, F, skin, blush):
         c = [[s * (br + .034), (t + y) / 2 + .01, zf(s * (br + .03), (t + y) / 2) - .004], [s * wd * 1.25, y + .006, zf(s * wd * 1.25, y) - .004], [s * wd * .95, y - .046, zf(s * wd * .95, y - .046) - .004]]
         a = h.add_v(q + e + c, HEAD)
         F_ = lambda ix, k=1.0: h.add_f([a + i for i in (ix if s < 0 else ix[::-1])], [tone(h.v[a + i]) * k for i in (ix if s < 0 else ix[::-1])], 0, PLATE)
-        F_((0, 5, 6, 1), 1.03)
-        F_((1, 6, 7, 2), 1.02)
+        F_((0, 5, 6, 1), 1.01)
+        F_((1, 6, 7, 2), 1.01)
         F_((2, 7, 8, 3))
-        F_((3, 8, 11, 4), .80)
-        F_((5, 9, 6), .98)
-        F_((6, 9, 10, 7), .95)
-        F_((7, 10, 11, 8), .93)
+        F_((3, 8, 11, 4), .88)
+        F_((5, 9, 6), 1.0)
+        F_((6, 9, 10, 7), .98)
+        F_((7, 10, 11, 8), .96)
 
 
 def _mouth(P, F, skin, blush):
@@ -358,11 +359,12 @@ def _ear(h, F, skin, blush, s):
     warm = lambda t: mix(skin, blush, t)
     n = len(out)
     fl = lambda q: q if s > 0 else q[::-1]
-    tone = lambda i: warm(.10 + .55 * min(1, max(out[i][0], out[(i + 1) % n][0])) ** 1.5)          # warmer to the tip
+    ek = 1.0 if not f.get("simple") else 1.05
+    tone = lambda i: ek * warm(.10 + .42 * min(1, max(out[i][0], out[(i + 1) % n][0])) ** 1.5)          # warmer to the tip
     for i in range(n - 1):
         h.add_f(fl([A + i, A + i + 1, B + i + 1, B + i]), tone(i) * (.94 if i < 4 else 1.04))
         h.add_f(fl([A + i + 1, A + i, K + i, K + i + 1]), tone(i) * .90)
-    deep = warm(.85) * .66
+    deep = warm(.85) * .66 if not f.get("simple") else mix(skin, blush, .62) * .90          # on the sheets the shell glows, it is not a hole
     for i in range(n - 1):
         m = D if i in (0, 1, 7) else D + 1
         h.add_f(fl([B + i, B + i + 1, m]), deep * (1.18 if i in (4, 5) else 1.0))
@@ -426,9 +428,9 @@ def head(S, rig, F, skin, blush, brow, eye, H=.24, lash=None, neck=.050, neckcol
 KIRA = dict(lid=.27, cheek=.345, temple=.334, jaw=.256, jawy=.170, chin=.092, chinz=-.002, mouthw=.198, bone=.270, boney=.375, fore=.264, simple=1,
             ex=.150, ey=.452, ew=.176, eh=.087, etilt=.10, iris=1.05, lash=.8, flick=.8, by=.524, bl=.172, bt=.050, btilt=.014, bx=.064, barch=.008, bend=.60,
             ntop=.465, ny=.318, nl=.074, nw=.040, nb=.022, nup=.010, my=.185, mw=.062, mup=.003, lip=.30, liph=.020, blush=.20, nose_blush=.30, freckles=0, ear=.44, earup=10, earback=.52, earh=.98)
-ELI = dict(simple=1, cheek=.322, temple=.322, jaw=.246, jawy=.165, chin=.108, chinz=.008, mouthw=.188, bone=.250, boney=.385, fore=.252, hollow=.006,
-           ex=.143, ey=.480, ew=.158, eh=.078, etilt=.02, lid=.24, iris=1.04, lash=.8, flick=.4, by=.550, bl=.190, bt=.056, btilt=.010, bx=.054, barch=.004, bend=.62,
-           ntop=.500, ny=.318, nl=.090, nw=.044, nb=.024, my=.176, mw=.070, mup=-.004, lip=.16, liph=.020, blush=.15, nose_blush=.24, ear=.46, earup=13, earback=.50, earh=.98)
+ELI = dict(simple=1, cheek=.316, temple=.320, jaw=.222, jawy=.190, chin=.098, chinz=.004, mouthw=.180, bone=.248, boney=.385, fore=.252, hollow=.004,
+           ex=.154, ey=.500, ew=.196, eh=.098, etilt=.05, lid=.20, iris=1.06, lash=.50, flick=.3, glint=1.35, by=.590, bl=.190, bt=.046, btilt=.004, bx=.062, barch=.012, bend=.62,
+           ntop=.520, ny=.335, nl=.070, nw=.040, nb=.024, nup=.006, my=.182, mw=.074, mup=.008, lip=.16, liph=.020, blush=.24, nose_blush=.32, ear=.455, earup=-5, earback=.50, earh=1.12)
 BODEN = dict(simple=1, cheek=.364, temple=.346, jaw=.330, jawy=.115, chin=.180, chinz=.014, mouthw=.258, bone=.292, boney=.395, fore=.286, ridge=.018, socket=.024, back=.44,
              ex=.150, ey=.478, ew=.146, eh=.070, etilt=-.02, lid=.26, iris=1.0, lash=.7, flick=.1, by=.530, bl=.232, bt=.078, btilt=.034, bx=.042, barch=.006, bend=.62,
              ntop=.505, ny=.318, nl=.112, nw=.070, nb=.040, bump=.05, my=.172, mw=.084, mup=-.008, lip=.14, blush=.18, nose_blush=.34, ear=.40, earup=10, earback=.50, earh=1.05)

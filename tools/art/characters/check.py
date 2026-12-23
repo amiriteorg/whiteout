@@ -42,6 +42,8 @@ LOCKS = ["hair_%s_%d" % (k, i) for k in "bc" for i in (1, 2, 3)]
 EXTRA = {"scout": TAILS + LOCKS, "tracker": TAILS + LOCKS, "ranger": TAILS + LOCKS, "courier": TAILS}
 TWIST = ["upper_arm_twist_l", "lower_arm_twist_l", "upper_arm_twist_r", "lower_arm_twist_r"]      # the very last: they keep sleeves from wringing
 TWISTED = {"scout", "tracker"}                                    # who has them; the others follow
+FREE = "idle walk run sprint".split()                              # with empty hands: <clip>_free
+FREED = {"tracker"}                                               # who has them; the other playable people follow
 PENDING = "sentinel warden".split()                    # rebuilt by the enemy artist: until then they lack the new bones
 AXE_HEAD, SHIELD_MID = (.012, .375, .065), (.098, 0, -.150)
 ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axis, metres
@@ -341,6 +343,33 @@ def feats(name, g):
     return "leap %.2f m, ledge: hands %.0f mm, feet %.0f mm, lid %.0f mm" % (air, drift, deep * 1000, off * 1000)
 
 
+def free(name, g):
+    """<clip>_free against <clip>: the same length, the same hips and legs, and both hands swing against the hips, equally far."""
+    legs = ["hips"] + ["%s_%s" % (b, s) for b in ("upper_leg", "lower_leg", "foot") for s in "lr"]
+    out = []
+    for c in FREE:
+        (T, a), (U, b) = g.clip(c), g.clip(c + "_free")
+        if abs(T - U) > 1e-4:
+            bad("%s/%s_free: %.3f s, its pair %.3f" % (name, c, U, T))
+        off = far = 0.0
+        H = []
+        for t in np.linspace(0, T, 25):
+            f, h = pose(g, a, t), pose(g, b, t)
+            for j in legs:
+                off = max(off, np.abs(f(g.id[j]) - h(g.id[j])).max())
+            r = np.linalg.inv(h(g.id["root"])) @ np.eye(4)
+            H.append([((r @ h(g.id["hand_" + s]))[:3, 3] - (r @ h(g.id["hips"]))[:3, 3]) for s in "lr"])
+        if off > 2e-3:
+            bad("%s/%s_free: hips and legs differ from %s by %.4f" % (name, c, c, off))
+        H = np.array(H)
+        l, r = [np.linalg.norm(np.ptp(H[:, i], axis=0)) for i in (0, 1)]
+        if c != "idle":
+            if min(l, r) < .30 or abs(l - r) > .10 * max(l, r):
+                bad("%s/%s_free: the hands travel %.2f and %.2f m (want 0.30 or more, equal)" % (name, c, l, r))
+            out.append("%.0f/%.0f" % (l * 100, r * 100))
+    return "free hands %s cm" % " ".join(out)
+
+
 def trails(name, g):
     """The swinging bones: the agreed ones and no other, last in the skin, posed in every clip, blown back at a run and never under the ground."""
     J = [g.nodes[i]["name"] for i in g.j["skins"][0]["joints"]]
@@ -568,6 +597,13 @@ for n in PEOPLE:
     if n in PLAY:
         t = trails(n, g)
         o += [t] if t else []
+    if n in FREED:
+        clips(n, g, [c + "_free" for c in FREE], [c + "_free" for c in FREE], {})
+        for c in FREE[1:]:
+            m, w, low, per = slide(g, at, c + "_free", ["foot_l", "foot_r"], *SPEED[c])
+            if m is None or w > STEP or low < -.012:
+                bad("%s/%s_free: foot off by %s%%, sole %.0f mm" % (n, c, w, low * 1000))
+        o.append(free(n, g))
     if pl:
         o.append("seat %.1f mm, bar %.0f mm" % tuple(1000 * v for v in rider(n, g)))
         if "mantle" in man["files"].get(n, {}).get("clips", {}):

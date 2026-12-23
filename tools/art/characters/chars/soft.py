@@ -180,7 +180,7 @@ def cuff(m, w, y0, y1, r0, r1, col, th=.013, n=8, sign=-1, at=(0, 0), depth=1.06
     m.add(grade(bevel(o, bev, 50, .12), .90, 1.05))
 
 
-def mitt(m, rig, s, col, cc=None, wrist=.036, flare=.043, long=.080):
+def mitt(m, rig, s, col, cc=None, wrist=.036, flare=.043, long=.080, thumb=0.0):
     """A big relaxed glove: a broad back in four planes, two finger masses on the finger bones, a thumb. Palm to -X, thumb +Z, in the straight-down arm frame."""
     y0 = -(rig.d["uarm"] + rig.d["farm"])
     cc = col if cc is None else cc
@@ -200,11 +200,11 @@ def mitt(m, rig, s, col, cc=None, wrist=.036, flare=.043, long=.080):
                 lambda i, j: col, [a, b, b, c, c], True, True)
         m.add(bevel(o, .004 * s, 48))
     o = Sculpt()
-    o.shell([ring(-.006, -.002, .0165, .0150, .026, 5), ring(-.044, -.014, .0155, .0155, .050, 5), ring(-.072, -.024, .0135, .0130, .055, 5), ring(-.092, -.031, .0085, .0085, .053, 5)], lambda i, j: col, w, True, True)
+    o.shell([ring(-.004, -.002 - thumb * .4, .0170, .0155, .026, 5), ring(-.040, -.014 - thumb, .0165, .0160, .050, 5), ring(-.070, -.024 - thumb * 1.25, .0145, .0140, .057, 5), ring(-.090, -.031 - thumb * 1.2, .0090, .0090, .055, 5)], lambda i, j: col, w, True, True)
     m.add(bevel(o, .0035 * s, 50))
 
 
-def trousers(S, rig, prof, col, pelvis, under, n=8, seam=None):
+def trousers(S, rig, prof, col, pelvis, under, n=8, seam=None, planes=0):
     """Three stacked volumes: the thigh, the knee that has slid down, the end that is gathered into the boot."""
     w = leg_w(rig)
     hx = rig.d["hipx"]
@@ -222,11 +222,14 @@ def trousers(S, rig, prof, col, pelvis, under, n=8, seam=None):
     q.shell([oval(yt, rx * .92, zf * .92, zb * .92, 10, ph=.5), oval((yt + yb) * .5, rx, zf, zb, 10, ph=.5), oval(yb, rx * .55, zf * .45, zb * .5, 10, ph=.5)], col, {"hips": 1.0}, True, True)
     tuck(q, under)
     Q.add(q)
+    if planes:
+        from . import form
+        form.planes(Q, planes, 3, 1.1, 1.0, .11)
     grade(Q, .80, 1.06)
     S.add(Q)
 
 
-def boots(S, rig, top, r, col, wid, hi, sth=.034, sole=None, lace=None, rows=3, cuffcol=None, cuff_h=.080, cuff_r=.078, strap_y=None, metal=PEWTER, bev=.006):
+def boots(S, rig, top, r, col, wid, hi, sth=.034, sole=None, lace=None, rows=3, cuffcol=None, cuff_h=.080, cuff_r=.078, strap_y=None, metal=PEWTER, bev=.006, splay=0.0, cuff_d=1.05, cuff_th=.018, shaft_d=1.0, lace_w=.0115, lace_a=27):
     """Boots cut from blocks: a slab of a sole with a heel, a rounded toe box in a few planes, a straight shaft, flat laces in crosses."""
     d = rig.d
     h, zh, zb, zt, ty = d["ankle"], d["heel"], d["ball"], d["toe"], d["toe_y"]
@@ -266,6 +269,8 @@ def boots(S, rig, top, r, col, wid, hi, sth=.034, sole=None, lace=None, rows=3, 
     U.add_f([ids[-1] + j for j in range(6)], lt(col, .05))
     U._outward(0)
     q.add(bevel(U, bev, 42, .13))
+    if splay:          # the toes point out a little
+        q.v = [np.array([v[0] + splay * float(xf.sm(-.02, zt, v[2])), v[1], v[2]]) for v in q.v]
     for i in range(len(q.v)):
         t = float(xf.sm(h * .95, h * 1.45, q.v[i][1])) * .5
         q.w[i] = nw(("foot_l", 1 - t), ("lower_leg_l", t))
@@ -277,17 +282,17 @@ def boots(S, rig, top, r, col, wid, hi, sth=.034, sole=None, lace=None, rows=3, 
             o.w = [{flip(b): v for b, v in w_.items()} for w_ in o.w]
         wl = leg_w(rig, side=k)
         sh = Sculpt()
-        loft(sh, [(h * .52, r * .92, r * 1.10, -.002), (h * 1.10, r * .93, r * 1.06, -.004), (h + .052, r * .95, r * 1.05, -.004), (h + .075, r * .98, r * 1.04, -.005), (top, r * 1.08, r * 1.12, -.004)], 8, col, wl, 1, s * d["hipx"], 2.5, False, True, None, TONE, s)
+        loft(sh, [(h * .52, r * .92, r * 1.10 * shaft_d, -.002), (h * 1.10, r * .93, r * 1.06 * shaft_d, -.004), (h + .052, r * .95, r * 1.05 * shaft_d, -.004), (h + .075, r * .98, r * 1.04 * shaft_d, -.005), (top, r * 1.08, r * 1.12 * shaft_d, -.004)], 10, col, wl, 1, s * d["hipx"], 2.5, False, True, None, TONE, s)
         o.add(sh)
         C = Cast(o, (s * d["hipx"], -.004))
         K = Sculpt()
         y0, y1 = h * 1.40, top - .030
-        for a in (34, -34):
+        for a in (34, -34) if lace_w > .010 else ():
             strap(K, C, [(a * .95, y0), (a, (y0 + y1) / 2), (a, y1 + .012)], .012, .004, cool(col, .14), .0006)
         for i in range(rows):
-            a, b = y0 + (y1 - y0) * (i + .06) / rows, y0 + (y1 - y0) * (i + .90) / rows
+            a, b = y0 + (y1 - y0) * (i + .06) / rows, y0 + (y1 - y0) * (i + (.90 if lace_w > .010 else .70)) / rows
             for g in (1, -1):
-                strap(K, C, [(-27 * g, a), (0, (a + b) / 2), (27 * g, b)], .0115, .0045, lace, .0025 + .0022 * (g > 0), edge=dk(lace, .15))
+                strap(K, C, [(-lace_a * g, a), (0, (a + b) / 2), (lace_a * g, b)], lace_w, .0045, lace, .0025 + .0022 * (g > 0), edge=dk(lace, .15))
         if strap_y:
             strap(K, C, [(a, strap_y + .004 * math.sin(math.radians(a))) for a in range(0, 360, 45)], .022, .006, dk(col, .28), .004, edge=dk(col, .1), closed=True)
             cloth.buckle(K, C, s * 72, strap_y + .004 * math.sin(math.radians(s * 72)), .030, metal, None, .013)
@@ -295,7 +300,7 @@ def boots(S, rig, top, r, col, wid, hi, sth=.034, sole=None, lace=None, rows=3, 
         o.add(K)
         grade(o, .86, 1.06)
         if cuffcol is not None:
-            cuff(o, wl, top - cuff_h * .30, top + cuff_h * .70, cuff_r * .97, cuff_r * 1.03, cuffcol, .018, 8, 1, (s * d["hipx"], -.003), 1.05, s, .007)
+            cuff(o, wl, top - cuff_h * .30, top + cuff_h * .70, cuff_r * .97, cuff_r * 1.03, cuffcol, cuff_th, 10, 1, (s * d["hipx"], -.003), cuff_d, s, .007)
         B.add(o)
     S.add(B)
 
@@ -385,7 +390,7 @@ def hood(S, rows, col, w, th=.016, lining=None, n=7):
     S.add(m)
 
 
-def knapsack(S, c, size, col, lid, clasp, w, leather, pockets=True, xs=.27):
+def knapsack(S, c, size, col, lid, clasp, w, leather, pockets=True, xs=.27, M=None):
     """A pack cut from one block: broad flat sides, a lid folded over it in two planes, two pale clasps."""
     W, H, D = size
     c = np.asarray(c, float)
@@ -412,7 +417,7 @@ def knapsack(S, c, size, col, lid, clasp, w, leather, pockets=True, xs=.27):
         m.block((x, yl - H * .10, -D * .615 - .017), (.012, .012, .006), dk(clasp, .45))
     m = bevel(m, .0055, 40, .14)
     grade(m, .84, 1.05)
-    S.add(m, None, c, w)
+    S.add(m, M, c, w)
 
 
 def bedroll(S, c, r, hl, col, leather, w, xs=(-.42, .42), n=9):
@@ -438,12 +443,12 @@ def bedroll(S, c, r, hl, col, leather, w, xs=(-.42, .42), n=9):
     S.add(m, None, c, w)
 
 
-def girdle(S, cast, y, h, col, metal, size=.062, phi=4, lift=.006, keeper=-24, w=None):
+def girdle(S, cast, y, h, col, metal, size=.062, phi=4, lift=.006, keeper=-24, w=None, high=None):
     """A broad belt with real edges, a big square buckle, a keeper."""
     m = Sculpt()
     strap(m, cast, [(a, y) for a in range(0, 360, 30)], h, .011, col, lift, edge=lt(col, .10), closed=True)
     m = bevel(m, .004, 60, .16)
-    buckle(m, cast, phi, y, size, h * 1.18 / size, metal, lift + .014)
+    buckle(m, cast, phi, y, size, (h * 1.18 if high is None else high) / size, metal, lift + .014)
     p, n, ww = cast.ring(phi + keeper, y, lift + .014)
     a = math.radians(phi + keeper)
     k = Sculpt()
@@ -570,6 +575,6 @@ def roll(S, a, b, r, w, col, n=8):
     t = (np.arange(n) + .5) * 2 * math.pi / n
     c = np.stack([np.cos(t)] * 3, 1) * u + np.stack([np.sin(t)] * 3, 1) * v
     m = Sculpt()
-    m.shell([a + c * r * .96, a + (b - a) * .5 + c * r * 1.0, b + c * r * 1.06, b + c * r * .80, b - d * r * 1.6 + c * r * .74], lambda i, j: dk(col, .38) if i == 3 else (lt(col, .10) if i == 2 else col), w, True, True, capcol=dk(col, .55))
+    m.shell([a + c * r * .96, a + (b - a) * .5 + c * r * 1.0, b + c * r * 1.06, b + c * r * .80, b - d * r * 1.6 + c * r * .74], lambda i, j: dk(col, .42) if i == 3 else (dk(col, .20) if i == 2 else dk(col, .13) if j % n in (1, 2, 5) else col), w, True, True, capcol=dk(col, .62))
     m._outward(0) if False else None
     S.add(grade(bevel(m, .003, 60, .08), .88, 1.05, axis=1))
