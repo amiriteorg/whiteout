@@ -36,6 +36,9 @@ func _run() -> void:
 	if not _free(body, Vector3(62.2955, 44.4724, -151.9138), seat.look):
 		failures += 1
 		print(" FAIL  no escape from the lower contact on the hill")
+	if not _free(body, Vector3(62.2953, 44.5429, -151.9384), seat.look):
+		failures += 1
+		print(" FAIL  no escape from the high contact on the hill")
 	seat.motor.pos = trapped
 	seat.motor.grounded = true
 	for i in 120:
