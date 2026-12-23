@@ -117,7 +117,7 @@ static func create(new_id: int, new_kind: String, at: Vector3, facing: float) ->
 	shape.position.y = capsule.height * 0.5
 	h.add_child(shape)
 	h.collision_layer = Config.LAYER_NPCS
-	h.collision_mask = Config.LAYER_WORLD
+	h.collision_mask = Config.LAYER_WORLD | Config.LAYER_NPCS
 	h.floor_max_angle = PlayerMotor.FLOOR_ANGLE
 	h.floor_snap_length = 0.5
 	return h
@@ -249,7 +249,7 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 			walk = _ahead() * LEAP_SPEED
 			if not _hit_in_leap:
 				for pid: int in targets:
-					if _flat(targets[pid] - global_position).length() < 1.5 and absf(targets[pid].y - global_position.y) < 1.6:
+					if _flat(targets[pid] - global_position).length() < 1.5 and absf(targets[pid].y - global_position.y) < 1.6 and _sees(targets[pid]):
 						_hit_in_leap = true
 						out.append(["strike", pid, roundi(spec.damage * might * 0.85), _ahead() * 7.0 + Vector3.UP * 2.0])
 			if timer == 0.0:
@@ -537,6 +537,8 @@ func _in_reach(feet: Vector3) -> bool:
 
 
 func _enter(next: State, seconds := 0.0) -> void:
+	if kind != "drifter" and (next == State.DOWN or state == State.DOWN):
+		collision_layer = 0 if next == State.DOWN else Config.LAYER_NPCS
 	state = next
 	timer = seconds
 

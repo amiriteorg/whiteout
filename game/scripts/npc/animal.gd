@@ -2,7 +2,7 @@ class_name Animal
 extends RefCounted
 ## One creature with a mind: needs that grow, senses, a memory of who and where frightened it, trust in each player, and kin.
 ## Ten times a second it scores everything it could do and does what matters most to it, with some reluctance to change its mind.
-## No bodies: position is kinematic with a ground ray and one whisker. Ordinary wildlife is never a combat target.
+## No bodies: position follows the ground with a whisker for steering and a sweep for clearance. Ordinary wildlife is never a combat target.
 
 enum State { IDLE, GRAZE, WALK, RUN, LOOK, FLY, SOAR, PERCH, HOWL, BOW, CROUCH, PROWL, LEAP, STAND, RISE, BLOCK, SLAM, RUBBLE, SWIM, BREACH,
 	VANISH, DRIFT, GLIDE, RIDDEN, STAMP, GROWL, HIDDEN, DIVE }
@@ -327,6 +327,10 @@ func lead(target: Vector3, nearest: Vector3, s: Senses) -> void:
 	_travel(s, 5.5, false)
 
 
+func girth() -> float:
+	return clampf(spec.size * 0.3, 0.1, 0.46)
+
+
 ## One step toward `goal`, bending round trees and rocks and refusing cliffs.
 func _travel(s: Senses, speed: float, flying: bool) -> void:
 	var to := goal - pos
@@ -365,7 +369,7 @@ func _travel(s: Senses, speed: float, flying: bool) -> void:
 	else:
 		_blocked = maxf(_blocked - STEP * 0.5, 0.0)
 	var next := s.ground(pos + ahead * speed * STEP, 3.0)
-	if next == Vector3.INF or absf(next.y - pos.y) > 0.35 + speed * STEP * 1.1:
+	if next == Vector3.INF or absf(next.y - pos.y) > 0.35 + speed * STEP * 1.1 or not s.can_move(self, next):
 		yaw += 0.7 * _turn
 		return
 	pos = next
