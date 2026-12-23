@@ -14,11 +14,11 @@ const KINDS := {
 	"guardian": {"walk": 1.8, "run": 1.8, "fear": 0.0, "calm": 9.0, "herd": 0.0, "size": 2.0, "view": 200.0},
 	"serpent": {"walk": 6.0, "run": 6.0, "fear": 0.0, "calm": 1.0, "herd": 0.0, "size": 4.0, "view": 450.0},
 	"spirit_wolf": {"walk": 1.8, "run": 9.5, "fear": 0.0, "calm": 4.0, "herd": 0.0, "size": 0.7, "view": 140.0},
+	"bear": {"walk": 1.4, "run": 6.5, "fear": 2.0, "calm": 11.0, "herd": 0.0, "size": 1.5, "growls": 7.0, "view": 200.0},
 }
 const RISE_TIME := 3.0
 const BREACH_TIME := 7.0
 
-var rider := -1
 var path: Array[Vector3] = []  # closed polyline for those that travel one
 var awake := false  # owl: its seal is open; guardian: it has stood up
 var angry := 0.0
@@ -26,6 +26,7 @@ var post := Vector3.ZERO  # guardian: the door it stands before
 var perches: Array[Vector3] = []
 var wait := 0.0
 var secret := -1
+var visit := 70.0  # spirit wolf: seconds until it comes to look at somebody although nothing is wrong
 var _leg := 0
 var _along := 0.0
 
@@ -48,6 +49,8 @@ func shown() -> bool:
 
 
 func rideable() -> bool:
+	if friend >= 0:
+		return rider < 0
 	return spec.has("mount") and rider < 0 and (kind != "owl" or awake) and state != State.FLY and state != State.RUN
 
 
@@ -85,6 +88,9 @@ func think(s: Senses) -> void:
 			_serpent(s)
 		"spirit_wolf":
 			_spirit_wolf(s)
+		"bear":
+			super.think(s)
+			timer += STEP
 
 
 func mount_by(player: int) -> void:
@@ -254,6 +260,22 @@ func _lynx(s: Senses) -> void:
 						_travel(s, spec.run, false)
 					return
 			var d := pos.distance_to(near.pos)
+			var known := clampf(_trust(near.id) / Beasts.needs(kind, near.get("look", -1)), 0.0, 1.0)
+			if known > 0.25 and near.speed < 1.8:
+				# Somebody who sits still gets to see it from nearer and nearer.
+				timer = maxf(timer, 6.0)
+				if known >= 1.0 and d < 4.0:
+					state = State.BOW
+					_turn_to(near.pos - pos, 2.0)
+					return
+				if d > lerpf(20.0, 3.0, known) + 0.8:
+					goal = near.pos
+					_travel(s, spec.walk, false)
+					state = State.PROWL
+					return
+				state = State.CROUCH
+				_turn_to(near.pos - pos, 2.0)
+				return
 			if d > 34.0:
 				goal = near.pos
 				_travel(s, spec.walk, false)
@@ -261,6 +283,7 @@ func _lynx(s: Senses) -> void:
 			elif d < 18.0:
 				goal = pos * 2.0 - near.pos
 				_travel(s, spec.walk * 2.4, false)
+				state = State.PROWL  # backs off; it isn't leaving
 			else:
 				state = State.CROUCH
 				_turn_to(near.pos - pos, 2.0)
@@ -342,7 +365,7 @@ func _guardian(s: Senses) -> void:
 
 ## True while it stands between the party and the seal.
 func blocks_seal() -> bool:
-	return kind == "guardian" and awake and angry > 0.0
+	return kind == "guardian" and friend < 0 and awake and angry > 0.0
 
 
 func _serpent(s: Senses) -> void:
@@ -372,6 +395,9 @@ func _spirit_wolf(s: Senses) -> void:
 			who = near
 	match state:
 		State.HIDDEN:
+			visit = maxf(visit - STEP, 0.0)
+			if threat.is_empty() and visit == 0.0:
+				_come_and_look(s)
 			if threat.is_empty() or wait > 0.0:
 				return
 			var side: Vector3 = (threat.pos - who.pos).normalized().rotated(Vector3.UP, 0.7 * _turn) * 7.0
@@ -391,7 +417,10 @@ func _spirit_wolf(s: Senses) -> void:
 				wait = 25.0
 		_:
 			if threat.is_empty():
+				if wait > 0.0 and visit == 0.0:
+					_keep_company(s)
 				if wait == 0.0:
+					visit = 80.0
 					state = State.VANISH
 					timer = 1.2
 				return
@@ -402,6 +431,38 @@ func _spirit_wolf(s: Senses) -> void:
 			else:
 				state = State.GROWL
 				_turn_to(threat.pos - pos, 6.0)
+
+
+## Nothing is wrong. It has come to see who these people are, and stays a while.
+func _come_and_look(s: Senses) -> void:
+	var near := s.nearest_player(home, true)
+	if near.is_empty():
+		return
+	var at := s.ground(near.pos + Vector3(sin(near.yaw), 0, cos(near.yaw)).rotated(Vector3.UP, PI + 0.8 * _turn) * 11.0, 6.0, 12.0)
+	if at == Vector3.INF or not s.vacant(at, self):
+		return
+	pos = at
+	_turn_to(near.pos - pos, 99.0)
+	state = State.LOOK
+	wait = 45.0
+
+
+## Whoever lets it be there gets to know it.
+func _keep_company(s: Senses) -> void:
+	var near := s.nearest_player(pos, true)
+	if near.is_empty() or pos.distance_to(near.pos) > 40.0:
+		wait = 0.0
+		return
+	var d := pos.distance_to(near.pos)
+	var known := clampf(_trust(near.id) / Beasts.needs(kind, near.get("look", -1)), 0.0, 1.0)
+	if known > 0.3:
+		wait = maxf(wait, 5.0)
+	if d > lerpf(12.0, 3.0, known) + 0.8:
+		goal = near.pos
+		_travel(s, maxf(spec.walk, minf(near.speed, 5.0)), false)
+		return
+	state = State.BOW if known >= 1.0 and d < 4.5 else State.LOOK
+	_turn_to(near.pos - pos, 3.0)
 
 
 # --- shared -------------------------------------------------------------------------------------------------------

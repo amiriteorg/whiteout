@@ -805,8 +805,12 @@ func _sit() -> void:
 		for s: Skeleton3D in steed.find_children("*", "Skeleton3D", true, false):
 			_seat = [s, s.find_bone("seat")]
 	var at := steed.global_transform.translated_local(Vector3.UP * 1.6)
-	if _seat[0] != null and _seat[1] >= 0:
+	if _seat[0] != null and _seat[1] >= 0 and not steed.has_meta(&"saddle"):
 		at = (_seat[0] as Skeleton3D).global_transform * (_seat[0] as Skeleton3D).get_bone_global_pose(_seat[1])
+	elif _seat[0] != null and steed.has_meta(&"saddle"):
+		var saddle: Array = steed.get_meta(&"saddle")
+		var bones := _seat[0] as Skeleton3D
+		at.origin = bones.global_transform * bones.get_bone_global_pose(bones.find_bone(saddle[0])).origin + steed.global_basis * (saddle[1] as Vector3)
 	# The bone's own axes are whatever the exporter made them; only its position and the animal's attitude count.
 	var turn := steed.global_transform.basis.orthonormalized()
 	_pivot.global_transform = Transform3D(turn, _pivot.global_position)

@@ -47,6 +47,7 @@ var flying := false
 var arm := {}  # the weapon in hand, one of Weapon.KINDS
 var in_party := false
 var mounted := false
+var guarded := -1.0  # in the saddle, dash asks the animal to protect them: how much of the wait for it is left, or -1 for one that can't
 var who := -1
 var cast := 0
 var cast_of := 1
@@ -97,7 +98,7 @@ func centre(b: Array) -> Vector2:
 func _available(key: StringName) -> bool:
 	match key:
 		&"dash":
-			return not mounted
+			return not mounted or guarded >= 0.0
 		&"aim":
 			return wants_aim()
 		&"slide":
@@ -314,6 +315,11 @@ func _draw() -> void:
 		var ink := Look.IVORY
 		if icon == &"slide" and mounted:
 			icon = &"dismount"
+		elif icon == &"dash" and mounted:
+			icon = &"ward"
+			if guarded > 0.0:
+				ink = Color(Look.IVORY, 0.45)
+				draw_arc(at, r, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - guarded), 48, Look.AMBER, 3.0, true)
 		elif icon == &"jump" and aloft and not mounted:
 			icon = &"wings"
 		elif icon == &"tools":

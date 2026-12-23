@@ -128,3 +128,15 @@ Added since, for what hunts the party and for the chests. Who is told is part of
 - Close code 4010 from a client means its player chose to leave: the seat, the hero and what they had found are free at once. Any other
   close holds the seat. `ev` `leave` is `[id, left]`, `left` 1 for a goodbye.
 - Seats: 5. A sixth join gets `room_full`.
+
+Creatures that can be befriended are one table, `game/scripts/npc/beasts.gd`, and both sides need the same one: the motor reads how each
+carries its rider from it. The mount number (`s.me[15]`, 0 on foot, 1 elk, 2 owl, 3 winter wolf, 4 bear, 5 lynx, 6 manta, 7 guardian, 8 reindeer,
+9 musk ox) goes in the public flags (`s.p` row index 9) with its two lowest bits at 13–14, where the elk and the owl always were, and
+its two highest at 25–26. The client sends nothing new: `act` with `ride` makes a friend of a wild one that trusts the player and gets onto
+one that already is, and Dash in the saddle asks it to protect its rider. How that ended, who trusts whom and what a blow did is the server's business.
+Animal rows may carry two more states at the end of the list, `BITE` and `LIMP`.
+
+Optional `welcome.friends` is a list of `[animal, player]`. Optional `s.court` is for the recipient only: `[animal, share]`, how much of the trust
+the nearest wild one asks for they have (0–1). New events in `ev.e`: `["friend", player, animal]`, `["unfriend", player, animal]`,
+`["growl", animal]`, `["yelp", animal, 1 when it has to rest]`, `["mended", player, animal]`, `["ram", player]` and
+`["protect", player, animal, x, y, z, seconds until the next]`. A client that knows none of them still plays; it only doesn't show them.

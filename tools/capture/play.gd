@@ -618,6 +618,9 @@ func _vistas() -> void:
 		await _holsters()
 	if _wants("foes"):
 		await _foes()
+	for kind: String in Beasts.TABLE:
+		if _wants("kin_" + kind):
+			await _kin(kind)
 	if _wants("faces"):
 		await _faces()
 	if _wants("still"):
@@ -1018,7 +1021,7 @@ func _ride(kind: String) -> void:
 	spirit.awake = true
 	spirit.mount_by(0)
 	seat.steed = spirit
-	seat.motor.mount = spirit.spec.mount
+	seat.motor.mount = Beasts.TABLE[kind].mount
 	seat.motor.facing = client.input.yaw + PI
 	room.events.append(["ride", 0, spirit.id])
 
@@ -1243,6 +1246,102 @@ func _foes() -> void:
 		a.queue_free()
 	sheet.save_png(out.path_join("play_foes.png"))
 	lens.queue_free()
+
+
+## One creature as somebody's friend, seven pictures: getting to know it, at their heel, its rider from the side and from behind at rest and at speed, and as they see it themselves.
+## A fighter gets one more of a Still One it goes for.
+func _kin(kind: String) -> void:
+	_become("Eli")
+	client.sky.change("clear", true)
+	var row: Dictionary = Beasts.TABLE[kind]
+	var home := Vector3(66, 0, 20)
+	var lens := Camera3D.new()
+	lens.fov = 32.0
+	client.add_child(lens)
+	var shots: Array[Image] = []
+	var take := func(turn: float, far: float, up: float) -> void:
+		for i in 3:
+			var face: float = seat.motor.facing if seat.motor.mount != 0 else client.input.yaw + PI
+			var from := Vector3(sin(face + turn), 0, cos(face + turn))
+			lens.make_current()
+			lens.global_position = client.player.view_position + from * far + Vector3.UP * (up + 0.6)
+			lens.look_at(client.player.view_position + Vector3.UP * up)
+			await process_frame
+		await RenderingServer.frame_post_draw
+		shots.append(root.get_texture().get_image())
+	_put("lake", home, 0.3)
+	_clear_spirits()
+	room.friends.reset()
+	var a: Animal
+	if Spirit.KINDS.has(kind):
+		a = _spirit(kind, 3.0, 1.0)
+		(a as Spirit).awake = true
+	else:
+		a = Animal.new(3500, kind, [0.0, 0.0, 0.0, 0.0, 0.0], room.rng)
+		a.pos = room._ground(seat.motor.pos + Vector3(2.5, 4.0, 0))
+		room.animals.append(a)
+		client.creatures._add_animal(a.id, kind)
+	a.trust[0] = Beasts.needs(kind, seat.look) * 0.7
+	seat.motor.pos = room._ground(a.pos + Vector3(sin(client.input.yaw), 1.0, cos(client.input.yaw)) * 5.0) + Vector3.UP * 0.05
+	for i in 90:
+		a.pos = a.home if a is Spirit else a.pos
+		await physics_frame
+	client.rig.camera.make_current()
+	await RenderingServer.frame_post_draw
+	shots.append(root.get_texture().get_image())
+	a.trust[0] = 1.0
+	seat.motor.pos = a.pos + Vector3(2.0, 0.05, 0)
+	print(kind, " ride: ", room._act(seat, str(a.id), "ride", ""))
+	var big := 1.0 + float(row.get("up", 0.4)) * 0.5
+	if row.has("once"):
+		_hold(Vector2.ZERO, Config.B_SLIDE)
+		await _wait(0.2)
+	_hold(Vector2(0, -1), 0)
+	await _wait(2.5)
+	await take.call(0.7, 9.0 * big, 0.9 * big)
+	client.input.bot = null
+	client.input.release_all()
+	if row.has("fights"):
+		await _wait(1.0)
+		var foe := _foe("sentinel", 7.0)
+		for i in 400:
+			await physics_frame
+			seat.hp = 100
+			if a.state in [Animal.State.BITE, Animal.State.LEAP, Animal.State.SLAM] and foe.hp < foe.full:
+				break
+		await _wait(0.12)
+		await take.call(0.9, 11.0 * big, 0.9 * big)
+		room.friends._undraw(room.friends.bonds[0], true)
+		foe.global_position += Vector3(0, -300, 0)
+		foe.active = false
+	if row.mount > 0:
+		await _wait(1.5)
+		if a.friend == 0:
+			seat.motor.pos = a.pos + Vector3(1.2, 0.05, 0)
+			print(kind, " again: ", room._act(seat, str(a.id), "ride", ""))
+		await _wait(0.8)
+		await take.call(PI / 2, 7.0 * big, 1.0 * big)
+		await take.call(PI, 7.0 * big, 1.0 * big)
+		if row.ride.has("air"):
+			seat.motor.pos += Vector3.UP * 26.0
+			seat.motor.flying = true
+			seat.motor.vel = Vector3.FORWARD.rotated(Vector3.UP, client.input.yaw) * 14.0
+		_hold(Vector2(0, -1), Config.B_SPRINT if not row.ride.has("air") else 0)
+		await _wait(1.3)
+		await take.call(PI / 2, 7.5 * big, 1.0 * big)
+		await take.call(PI, 7.5 * big, 1.0 * big)
+		client.rig.camera.make_current()
+		await _wait(0.3)
+		await RenderingServer.frame_post_draw
+		shots.append(root.get_texture().get_image())
+	client.input.bot = null
+	client.input.release_all()
+	lens.queue_free()
+	client.rig.camera.make_current()
+	for i in shots.size():
+		shots[i].save_png(out.path_join("play_kin_%s_%d.png" % [kind, i]))
+	seat.motor.mount = 0
+	room.friends.let_go(0)
 
 
 ## A model from anywhere on the disk, under the game's own light, before it has bones: whole and face. --glb=PATH --tall=METRES --turn=DEGREES

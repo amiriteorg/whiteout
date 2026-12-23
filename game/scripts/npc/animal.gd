@@ -5,7 +5,7 @@ extends RefCounted
 ## No bodies: position follows the ground with a whisker for steering and a sweep for clearance. Ordinary wildlife is never a combat target.
 
 enum State { IDLE, GRAZE, WALK, RUN, LOOK, FLY, SOAR, PERCH, HOWL, BOW, CROUCH, PROWL, LEAP, STAND, RISE, BLOCK, SLAM, RUBBLE, SWIM, BREACH,
-	VANISH, DRIFT, GLIDE, RIDDEN, STAMP, GROWL, HIDDEN, DIVE }
+	VANISH, DRIFT, GLIDE, RIDDEN, STAMP, GROWL, HIDDEN, DIVE, BITE, LIMP }
 
 const SPECS := {
 	"reindeer": {"walk": 1.3, "run": 8.5, "fear": 11.0, "calm": 7.0, "herd": 14.0, "size": 1.0, "prey_of": ["wolf", "snow_leopard"]},
@@ -21,6 +21,7 @@ const SPECS := {
 	"eagle": {"walk": 9.0, "run": 12.0, "fear": 0.0, "calm": 0.0, "herd": 0.0, "size": 0.4},
 }
 const STEP := Senses.STEP
+const GATHERS_SPEED := 14.0  # metres a second, every second: nothing with legs is at a gallop at once
 ## Who lives in the valley besides those the map itself puts down: [x, height to look down from, z, radius].
 const RESIDENTS := {
 	"stoat": [[22, 40, 104, 12.0], [-74, 40, 96, 12.0], [96, 24, -40, 14.0]],
@@ -47,12 +48,15 @@ var tired := 0.0
 var fear := 0.0
 var bold := 0.5  # temperament, different in each one
 var trust := {}  # player id -> 0..1, earned by being near without frightening it
+var friend := -1  # the player it has chosen; Friends does its thinking from then on
+var rider := -1
 var scares: Array[Array] = []  # [place, seconds it stays bad]
 var quarry: Animal
 var _rng: RandomNumberGenerator
 var _angle := 0.0
 var _turn := 1.0
 var _blocked := 0.0
+var _pace := 0.0  # how fast it is going, on foot
 
 
 func _init(new_id: int, new_kind: String, area: Array, rng: RandomNumberGenerator) -> void:
@@ -73,6 +77,25 @@ func _init(new_id: int, new_kind: String, area: Array, rng: RandomNumberGenerato
 	_turn = 1.0 if rng.randf() < 0.5 else -1.0
 	if kind == "eagle":
 		state = State.SOAR
+
+
+func rideable() -> bool:
+	return friend >= 0 and rider < 0 and Beasts.TABLE[kind].mount > 0
+
+
+func mount_by(player: int) -> void:
+	rider = player
+	state = State.RIDDEN
+
+
+func set_down(at: Vector3, facing: float) -> void:
+	rider = -1
+	pos = at
+	yaw = facing
+	doing = &"rest"
+	state = State.IDLE
+	timer = 4.0
+	_pace = 0.0
 
 
 func think(s: Senses) -> void:
@@ -104,6 +127,7 @@ func think(s: Senses) -> void:
 		&"flee": fear * 2.4,
 		&"stand": fear * 2.6 if spec.get("stands", false) and kin.size() > 1 and danger.distance_to(pos) < 26.0 else 0.0,
 		&"gather": 0.0,
+		&"apart": 0.0,
 		&"watch": 0.0,
 		&"hunt": 0.0,
 		&"graze": hunger * 0.75,
@@ -115,6 +139,9 @@ func think(s: Senses) -> void:
 		var middle := Vector3.ZERO
 		for k in kin:
 			middle += k.pos
+			if pos.distance_to(k.pos) < 0.7 + 0.9 * spec.size:
+				scores[&"apart"] = 0.95  # not in each other's coats
+				_too_near = k.pos
 			if k.doing == &"flee" and pos.distance_to(k.pos) < spec.herd * 1.5:
 				fear = maxf(fear, k.fear * 0.85)  # panic travels
 				danger = k.pos - (k.goal - k.pos).normalized() * 8.0 if danger == Vector3.INF else danger
@@ -124,7 +151,7 @@ func think(s: Senses) -> void:
 			_gather_at = middle
 	var watcher := s.nearest_player(pos)
 	if not watcher.is_empty() and pos.distance_to(watcher.pos) < spec.fear * 2.2:
-		scores[&"watch"] = 0.35 + 0.35 * bold + 0.2 * _trust(watcher.id)
+		scores[&"watch"] = 0.35 + 0.35 * bold + 0.2 * _trust(watcher.id) if not _ready_for(watcher) else 1.2
 	if spec.has("hunts") and hunger > 0.55 and fear < 0.2:
 		if quarry == null or quarry.pos.distance_to(pos) > 60.0:
 			quarry = _pick_quarry(s)
@@ -141,6 +168,7 @@ func think(s: Senses) -> void:
 
 
 var _gather_at := Vector3.ZERO
+var _too_near := Vector3.ZERO
 
 
 ## Updates fear and trust from what it can see and hear; returns the place it is most afraid of.
@@ -163,6 +191,8 @@ func _feel(s: Senses) -> Vector3:
 			continue
 		if t > spec.get("patient", 2.0) and p.speed < 3.4:
 			continue  # it has made up its mind about this one, as long as they don't rush
+		if _ready_for(p) and p.speed < 3.4:
+			continue
 		# Walking up slowly is fine at half the distance, and closer still once it knows you: patience is rewarded.
 		var reach: float = spec.fear * (1.0 if p.speed > 3.2 else 0.4) * (1.0 - 0.6 * t) * (1.25 - 0.5 * bold)
 		if d < reach:
@@ -171,8 +201,8 @@ func _feel(s: Senses) -> Vector3:
 				level = f
 				worst = p.pos
 			trust[p.id] = maxf(t - STEP * 0.25, 0.0)
-		elif d < 14.0 and p.speed < 3.2:
-			trust[p.id] = minf(t + STEP * 0.035, 1.0)
+		elif d < 14.0 and p.speed < 3.2 and not Beasts.TABLE.get(kind, {}).has("won"):
+			trust[p.id] = minf(t + STEP * 0.035 * Beasts.warmth(kind, p.get("look", -1)), 1.0)
 	for h in s.hunters:
 		var d: float = pos.distance_to(h.pos)
 		if d < 22.0 and 1.0 - d / 30.0 > level:
@@ -185,6 +215,8 @@ func _feel(s: Senses) -> Vector3:
 		for a in s.around(pos, 20.0):
 			if a.state == State.PROWL and pos.distance_to(a.pos) > 8.0:
 				continue  # belly to the snow: it isn't seen until it is close
+			if a.friend >= 0 and a.state != State.RUN:
+				continue  # it walks at somebody's heel
 			if a.kind == other and a.doing == &"hunt" and a.quarry == self or a.kind == other and pos.distance_to(a.pos) < 7.0 * (1.0 + spec.size):
 				var f := 1.0 - pos.distance_to(a.pos) / 30.0
 				if f > level:
@@ -201,12 +233,17 @@ func _trust(player: int) -> float:
 	return trust.get(player, 0.0)
 
 
+## Whether it trusts this one enough to be asked.
+func _ready_for(p: Dictionary) -> bool:
+	return _trust(p.id) >= Beasts.needs(kind, p.get("look", -1))
+
+
 func _kin(s: Senses) -> Array[Animal]:
 	if spec.herd <= 0.0:
 		return []
 	var out: Array[Animal] = []
 	for a in s.around(pos, 45.0):
-		if a != self and a.kind == kind:
+		if a != self and a.kind == kind and a.friend < 0:
 			out.append(a)
 	return out
 
@@ -215,7 +252,7 @@ func _pick_quarry(s: Senses) -> Animal:
 	var best: Animal = null
 	var reach := 45.0
 	for a in s.around(pos, reach):
-		if a.kind in spec.hunts and a.state != State.FLY and pos.distance_to(a.pos) < reach:
+		if a.kind in spec.hunts and a.friend < 0 and a.state != State.FLY and pos.distance_to(a.pos) < reach:
 			reach = pos.distance_to(a.pos)
 			best = a
 	return best
@@ -229,8 +266,11 @@ func _begin(what: StringName, s: Senses, danger: Vector3) -> void:
 		&"stand", &"watch":
 			timer = _rng.randf_range(1.5, 4.0)
 		&"gather":
-			goal = _gather_at + _near(4.0)
+			goal = _gather_at + _near(spec.herd * 0.6)
 			timer = 12.0
+		&"apart":
+			goal = pos + Vector3(pos.x - _too_near.x + 0.01, 0, pos.z - _too_near.z).normalized().rotated(Vector3.UP, _rng.randf_range(-0.7, 0.7)) * (1.5 + spec.size)
+			timer = 3.0
 		&"hunt":
 			timer = 9.0 if not spec.has("stalk") else 40.0  # patience
 		&"graze":
@@ -272,12 +312,15 @@ func _act(s: Senses, danger: Vector3, watcher: Dictionary) -> void:
 		&"watch":
 			state = State.LOOK
 			if not watcher.is_empty():
-				if pos.distance_to(watcher.pos) < spec.get("growls", 0.0) and _trust(watcher.id) < 0.5:
+				var ready := _ready_for(watcher)
+				if ready and pos.distance_to(watcher.pos) < 5.0:
+					state = State.BOW  # its head goes down: it may be touched
+				elif pos.distance_to(watcher.pos) < spec.get("growls", 0.0) and _trust(watcher.id) < 0.5:
 					state = State.GROWL
 				elif spec.get("rears", false):
 					state = State.STAND  # up on its hind legs, to see over the snow
 				_turn_to(watcher.pos - pos, 1.4)
-				if _trust(watcher.id) > 0.6 and pos.distance_to(watcher.pos) > 4.5 and watcher.speed < 1.0:
+				if (ready or _trust(watcher.id) > 0.6) and pos.distance_to(watcher.pos) > (3.4 if ready else 4.5) and watcher.speed < 1.0:
 					goal = watcher.pos  # curiosity wins
 					_travel(s, spec.walk, false)
 		&"hunt":
@@ -355,6 +398,8 @@ func _travel(s: Senses, speed: float, flying: bool) -> void:
 	state = State.RUN if speed > spec.walk * 2.0 else State.WALK
 	if to.length() < 0.5:
 		return
+	_pace = minf(speed, maxf(_pace, spec.walk * 0.6) + GATHERS_SPEED * (3.0 if doing == &"flee" else 1.0) * STEP)  # frightened, it bolts
+	speed = _pace
 	_turn_to(to, 5.0 if state == State.RUN else 2.2)
 	var ahead := Vector3(sin(yaw), 0, cos(yaw))
 	var chest: Vector3 = pos + Vector3.UP * (0.35 + 0.35 * spec.size)
@@ -371,6 +416,7 @@ func _travel(s: Senses, speed: float, flying: bool) -> void:
 	var next := s.ground(pos + ahead * speed * STEP, 3.0)
 	if next == Vector3.INF or absf(next.y - pos.y) > 0.35 + speed * STEP * 1.1 or not s.can_move(self, next):
 		yaw += 0.7 * _turn
+		_pace = 0.0
 		return
 	pos = next
 
