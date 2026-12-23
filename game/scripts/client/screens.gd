@@ -227,7 +227,7 @@ func title(who: String, code: String, message := "", look := -1) -> void:
 	var who_edit := _field(_name, "Your name", 14)
 	who_edit.text_changed.connect(func(t: String) -> void: _name = t)
 	col.add_child(who_edit)
-	col.add_child(_faces(func(i: int) -> void: _look_index = i, func() -> int: return _look_index, func(_i: int) -> bool: return true))
+	col.add_child(_faces(Kit.PEOPLE, func(i: int) -> void: _look_index = i, func() -> int: return _look_index, func(_i: int) -> bool: return true))
 	if can_host:
 		var hosting := Look.row(10)
 		var alone := Look.button("Play alone", func() -> void: play_alone.emit(_clean(), _look_index))
@@ -327,14 +327,14 @@ func _code_keys(root: Control, edit: LineEdit) -> void:
 
 
 ## The travellers as portraits, with a line about the one chosen.
-func _faces(pick: Callable, now: Callable, free: Callable) -> Control:
+func _faces(people: Array[Dictionary], pick: Callable, now: Callable, free: Callable) -> Control:
 	var v := Look.column(8)
 	var picks := Look.row(6)
-	var line := Look.paragraph(ABOUT[Kit.PEOPLE[now.call()].name], Look.sans, 15, Color(Look.IVORY, 0.9), 460)
+	var line := Look.paragraph(ABOUT[people[now.call()].name], Look.sans, 15, Color(Look.IVORY, 0.9), 460)
 	line.custom_minimum_size.y = 40
 	var all: Array[Button] = []
-	for i in Kit.PEOPLE.size():
-		var person: Dictionary = Kit.PEOPLE[i]
+	for i in people.size():
+		var person: Dictionary = people[i]
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(88, 112)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL

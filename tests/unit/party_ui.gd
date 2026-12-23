@@ -29,6 +29,22 @@ func _run() -> void:
 	ui.touch = true
 	root.add_child(ui)
 	ui.inset = Vector4(85, 0, 85, 29)
+	# Verify the fifth button even before all five assets are present in this checkout.
+	var cast: Array[Dictionary] = Kit.PEOPLE.duplicate()
+	if cast.size() < 5:
+		cast.append({"name": "Freya", "model": "keeper"})
+	var picked := [0]
+	var faces := ui._faces(cast, func(i: int) -> void: picked[0] = i, func() -> int: return picked[0], func(_i: int) -> bool: return true)
+	faces.size = Vector2(470, 160)
+	ui.add_child(faces)
+	for frame in 4:
+		await process_frame
+	var picks := faces.get_child(0)
+	var fifth := picks.get_child(4) as Button
+	fifth.pressed.emit()
+	_check(picks.get_child_count() == 5 and fifth.size.x >= 60 and fifth.get_global_rect().end.x <= 470, "five portrait choices fit in the title column")
+	_check(picked[0] == 4 and faces.get_child(1).text == Screens.ABOUT[cast[4].name], "the fifth portrait selects its own character and description")
+	faces.queue_free()
 	ui.me = 0
 	var people := []
 	for i in 5:
