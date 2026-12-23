@@ -78,6 +78,7 @@ func cast(seat: Room.Seat, spell: String) -> void:
 					h.target_id = DECOY + id
 			room.events.append(["double", seat.id, id])
 		"thunder":
+			seat.grace_until = 0
 			room.arms.burst(at + Vector3.UP * 0.8, THUNDER_REACH, 45, 11.0, 130.0, seat.id)
 			room.caller.rung(at, THUNDER_REACH)
 			room.events.append(["thunder", seat.id, Room._r(at.x), Room._r(at.y), Room._r(at.z)])
@@ -341,6 +342,7 @@ func _cut_line(s: Room.Seat) -> void:
 		if h.state == Hostile.State.DOWN or not h.active or s.line.has(h.id) or h.global_position.distance_to(s.motor.pos) > LINE_REACH:
 			continue
 		s.line[h.id] = true
+		s.grace_until = 0
 		h.chill = maxi(h.chill, room.arms.cold(s.id, 200))
 		room.arms.strike(h, s.id, 34, false, s.motor.vel.normalized() * 2.0, 45.0, h.global_position + Vector3.UP * 1.1)
 
