@@ -1292,6 +1292,32 @@
    "material_override": "res://assets/materials/paint.tres"
   },
   {
+   "id": "effigy_a",
+   "path": "game/assets/models/effigy_a.glb",
+   "generator": "tools/art/effigy.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "dbf7379d7c0020e358ac19859c064fabe0129aa5da615b70f51cbe422c37c025",
+   "bytes": 27984,
+   "triangles": 700,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "effigy_b",
+   "path": "game/assets/models/effigy_b.glb",
+   "generator": "tools/art/effigy.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "d21dc2d80c5a791be2cc70786c2ef532c7c5a6040f2aad157c06229637a10200",
+   "bytes": 23240,
+   "triangles": 572,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
    "id": "painterly_gdshader",
    "path": "game/assets/materials/painterly.gdshader",
    "generator": "tools/art/materials.py",
@@ -1458,8 +1484,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "ddf99f501ca76aa493553992ee84c25827570ae1d37ceb8fb6f36f7cd1496a60",
-   "bytes": 233086
+   "sha256": "0bae4f1265918437c0add85146dc65a497f96634812f2129e39be632b466b170",
+   "bytes": 233635
   }
  ]
 }
