@@ -3,7 +3,7 @@ import math
 import random
 import numpy as np
 from . import palette as P
-from .mesh import Mesh, rot, euler, ring, add_box_colliders
+from .mesh import Mesh, rot, euler, ring, convex, add_box_colliders, add_hulls
 from .glb import Glb
 
 UP = np.array([0, 1.0, 0])
@@ -14,6 +14,7 @@ class B:
     def __init__(self, seed=1):
         self.m = Mesh()
         self.col = []
+        self.hulls = []
         self.rnd = random.Random(seed)
         self.inner = set()
         self.lamps = []
@@ -28,6 +29,10 @@ class B:
 
     def collide(self, c, s, M=None):
         self.col.append((np.asarray(c, float), np.asarray(s, float), M))
+
+    def hull(self, points):
+        """A solid with these corners, for what is not a box."""
+        self.hulls.append(convex(points))
 
     def box(self, c, s, col, M=None, solid=False, **k):
         self.m.box(c, s, col, M, **k)
@@ -135,6 +140,8 @@ class B:
             f = lambda s: gable * (1 - abs(2 * s / L - 1))
             o = a + UP * h + n * t / 2
             self.boards(o, u, UP, L, gable, bw, ext, f)
+            if solid:
+                self.hull([q + UP * h + n * k for q in (a, b, a + u * L / 2 + UP * gable) for k in (-t / 2, t / 2)])
             self.quad(b + UP * h - n * t / 2, a + UP * h - n * t / 2, a + u * L / 2 + UP * (h + gable) - n * t / 2, a + u * L / 2 + UP * (h + gable) - n * t / 2, inn[0])
         return a, u, n, L
 
@@ -231,8 +238,9 @@ class B:
                 a = math.degrees(math.atan2(rise, hw)) * -sx
                 M = R @ rot("z", a)
                 ln = math.hypot(x1, x1 * sl)
-                mid = np.array([sx * x1 / 2, (ye + rise) / 2 + .16, 0])
-                self.collide(R @ mid + c, (ln + .05, .36, L), M)
+                # from just under the boards to the top of the snow, so that feet stand on what is drawn
+                mid = np.array([sx * x1 / 2, (ye + rise) / 2 + (snow * 1.1 - .03) / 2, 0])
+                self.collide(R @ mid + c, (ln + .05, (snow * 1.1 + .15) * x1 / ln, L), M)
         return ye
 
     def shed_roof(self, c, W, D, drop, snow=.24, yaw=0, solid=True, deck=P.WOOD_DARK, icicles=8):
@@ -258,7 +266,7 @@ class B:
                 self.m.add_f([i0 + q for q in f][::-1], P.lin("#CFE2EE"), 0)
         if solid:
             ang = math.degrees(math.atan2(drop, D))
-            self.collide(put(0, .14 - drop / 2, D / 2), (W, .30, math.hypot(D, drop)), R @ rot("x", ang))
+            self.collide(put(0, (snow + .06) / 2 - drop / 2, D / 2), (W, (snow + .10) * D / math.hypot(D, drop), math.hypot(D, drop)), R @ rot("x", ang))
 
     def banked(self, a, b, h, reach=1.1, k=4, ground=None):
         """Snow the wind has packed against a wall that runs from a to b (plan; the open air on the right of travel), as high as h. ground: how far the slope lies below
@@ -274,6 +282,8 @@ class B:
             o = a + (b - a) * f - UP * (ground[i] if ground else 0)
             rs.append(np.array([o - n * .05 + UP * t, o + n * r * .16 + UP * t * .97, o + n * r * .46 + UP * t * .60, o + n * r * .84 + UP * t * .14, o + n * r * 1.15 - UP * .30, o - n * .05 - UP * .30]))
         self.m.loft(rs if np.cross(rs[0][1] - rs[0][0], rs[0][2] - rs[0][1]) @ (b - a) > 0 else [r[::-1] for r in rs], [P.SNOW] * len(rs), smooth=True, cap0=False, cap1=False)
+        for p, q in zip(rs, rs[1:]):
+            self.hull(np.concatenate([p, q]))
 
     def chimney(self, c, w, h, col=P.STONE_COOL):
         c = np.asarray(c, float)
@@ -427,6 +437,7 @@ class B:
             self.col += r.col
             total += len(t)
         add_box_colliders(g, name + "Walls_", self.col)
+        add_hulls(g, name + "Hull_", self.hulls)
         for k, v in (nodes or {}).items():
             g.node(k, translation=[float(x) for x in v])
         g.save(path)

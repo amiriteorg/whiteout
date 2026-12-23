@@ -1,15 +1,17 @@
 """Things modelled in world space and merged so they cost one draw call each region.
 wayside.glb: every rock, fence, lantern, crate, barrel, woodpile, banner and the scarf branch, with their colliders. fringe.glb: the trees beyond the 200 m bound."""
+import json
 import math
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+import botany as BO
 import placement as PL
 from kit import COLLIDERS, KIT
 from wo import palette as P, world as W
 from wo.glb import Glb
 from wo.gltf_read import load_tris
-from wo.mesh import Mesh, add_box_colliders, rot
+from wo.mesh import Mesh, add_box_colliders, add_hulls, convex, ring, rot
 
 GEN = "tools/art/roadside.py"
 
@@ -86,16 +88,23 @@ def walk(m, at, line, off):
 def wayside(path, terrain_path):
     at = ground_of(terrain_path)
     kit = {k: Baked(KIT[k]) for k in PL.MERGED}
+    wrap = {k: convex(kit[k].p[sorted({int(np.argmax(kit[k].p @ d)) for d in WAYS})]) for k in PL.MERGED if k.startswith("rock")}
     regions = {}
     for k in PL.MERGED:
         for x, z, yaw, s, dy in PL.scatter()[k]:
             name = min((n for n in W.PLACES if n != "lake"), key=lambda n: math.hypot(W.PLACES[n][0] - x, W.PLACES[n][1] - z))
             y = at(x, z) + dy * s
-            r = regions.setdefault(name, ([], []))
+            r = regions.setdefault(name, ([], [], []))
             r[0].append(kit[k].at(x, y, z, yaw, s))
             c = COLLIDERS[k]
             sx, sy, sz = c["size"] if c["shape"] == "box" else (c["r"] * 1.8, c["h"], c["r"] * 1.8)
-            r[1].append(((x, y + sy * s / 2, z), (sx * s, sy * s, sz * s), rot("y", math.degrees(yaw))))
+            R = rot("y", math.degrees(yaw))
+            if k.startswith("rock"):
+                r[2].append((wrap[k][0] @ R.T * s + [x, y, z], wrap[k][1]))
+                continue
+            r[1].append(((x, y + sy * s / 2, z), (sx * s, sy * s, sz * s), R))
+            if k == "lantern":          # the lamp itself hangs at the height of a head
+                r[1].append((R @ np.array([.38, 1.50, 0]) * s + [x, y, z], (.22 * s, .42 * s, .22 * s), R))
     g = Glb(GEN)
     mat = g.material("vertex_paint")
     n = 0
@@ -106,13 +115,62 @@ def wayside(path, terrain_path):
         g.node("WaysidePrints_%d" % i, mesh=g.mesh("WaysidePrints_%d" % i, p, nn, c, t, mat))
         n += len(t)
     for name in sorted(regions):
-        parts, boxes = regions[name]
+        parts, boxes, hulls = regions[name]
         p, nn, c, t = join(parts)
         g.node("Wayside" + name.capitalize(), mesh=g.mesh("Wayside" + name.capitalize(), p, nn, c, t, mat))
         add_box_colliders(g, "Wayside" + name.capitalize() + "Box", boxes)
+        add_hulls(g, "Wayside" + name.capitalize() + "Rock", hulls)
         n += len(t)
     g.save(path)
     return n
+
+
+KNEE = .30
+WAYS = np.array([(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if a or b or c], float)
+
+
+def stones(path, layout_path, terrain_path):
+    """Nothing to see: what is solid about the boulders, outcrops, fallen logs and leaning pines that the game scatters, each stone in its own shape. The low snow heaped round
+    them and the drifts and banks are one surface a region: whatever stands more than KNEE out of the ground, the rest is ground cover. Read from the finished layout, so that solid and drawn can't drift apart."""
+    with open(layout_path) as fh:
+        lay = json.load(fh)
+    sc, at = lay["scatter"], ground_of(terrain_path)
+    kept = [q[:3] for q in [*lay["spots"].values(), *lay["spawns"], *lay["enemies"], *lay["landmarks"].values(), *([x + 1.6 * math.sin(a), y, z + 1.6 * math.cos(a)] for x, y, z, a in lay["perches"])]]          # nobody starts inside a heap
+    g = Glb(GEN)
+    low = 0
+    hulls, heaps = {}, {}
+    for k in ("verge_a", "verge_b", "verge_d", "pine_a", "trunk_a", "terrain_drift", "snowbank_a", "snowbank_b"):
+        m = KIT[k]()[0]
+        hard = [convex(p) for p in getattr(m, "solid", [])]
+        if k == "pine_a":
+            hard = [convex(np.concatenate([ring(BO.PINE[i], r0, r0, 6), ring(BO.PINE[i + 1], r1, r1, 6)])) for i, r0, r1 in ((0, .40, .30), (1, .30, .25), (2, .25, .20))]
+        soft = [convex(p) for p in getattr(m, "heaps", [])]
+        for x, y, z, yaw, s in sc[k]["items"]:
+            name = min((n for n in W.PLACES if n != "lake"), key=lambda n: math.hypot(W.PLACES[n][0] - x, W.PLACES[n][1] - z))
+            R = rot("y", math.degrees(yaw))
+            hulls.setdefault(name, []).extend((v @ R.T * s + [x, y, z], f) for v, f in hard)
+            for v, f in soft:
+                v = v @ R.T * s + [x, y, z]
+                c = v.mean(0)
+                r = np.hypot(*(v - c)[:, (0, 2)].T).max()
+                if max(q[1] - at(q[0], q[2]) for q in v) < KNEE or any(math.hypot(q[0] - c[0], q[2] - c[2]) < r + .3 and abs(q[1] - c[1]) < 3 for q in kept):
+                    low += 1
+                    continue
+                heaps.setdefault(name, []).append((v, f))
+    for name in sorted(hulls):
+        add_hulls(g, "Stones" + name.capitalize(), hulls[name])
+    for name in sorted(heaps):
+        m = Mesh()
+        for v, fs in heaps[name]:
+            q = m.add_v(v)
+            for f in fs:
+                if np.cross(v[f[1]] - v[f[0]], v[f[2]] - v[f[0]])[1] > 0:          # its underside lies in the ground
+                    m.add_f([q + i for i in f], P.SNOW)
+        p, n, _, t, _ = m.bake(ao=False)
+        g.node("Heaps%s-colonly" % name.capitalize(), mesh=g.mesh("Heaps" + name.capitalize(), p, n, None, t, None))
+    g.save(path)
+    print("solid stones", sum(map(len, hulls.values())), "heaps", sum(map(len, heaps.values())), "left as ground cover", low)
+    return 0
 
 
 def fringe(path, terrain_path):

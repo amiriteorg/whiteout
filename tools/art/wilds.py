@@ -71,7 +71,7 @@ def build(ground):
     cliff = falls.Cliff(W.SCARPS[0], ground)
     s = cliff.s_of(94.0)
     c, n, _, _, end, _ = cliff.at(s)
-    hollow = c + n * (end + 1.0)
+    hollow = c + n * (end + 1.9)          # in front of the glaze on the rock, not under it
     crown = falls.spine(.52)[0]
     apse = local("sanctuary", [(0, -7.6)])[0]
     ring = [(10 + 122 * math.cos(t), 63 + 7 * math.sin(2 * t + .6), -8 + 100 * math.sin(t)) for t in np.arange(24) * 2 * math.pi / 24]

@@ -335,6 +335,45 @@ def save_single(path, name, mesh, gen, unlit=False, double=False, **bake):
     return len(t)
 
 
+def convex(points):
+    """The convex hull of a handful of points: (corners, faces), each flat side one polygon, seen from outside counter-clockwise."""
+    v = np.unique(np.round(np.asarray(points, float), 5), axis=0)
+    n, mid, sides = len(v), v.mean(0), {}
+    for i in range(n):
+        for j in range(i + 1, n):
+            for k in range(j + 1, n):
+                c = np.cross(v[j] - v[i], v[k] - v[i])
+                L = np.linalg.norm(c)
+                if L < 1e-7:
+                    continue
+                c /= L
+                d = (v - v[i]) @ c
+                if d.max() > 1e-4 and d.min() < -1e-4:
+                    continue
+                if (mid - v[i]) @ c > 0:
+                    c, d = -c, -d
+                sides.setdefault(tuple(np.flatnonzero(np.abs(d) <= 1e-4)), c)
+    faces = []
+    for on, c in sorted(sides.items()):
+        o = v[list(on)].mean(0)
+        x = v[on[0]] - o
+        x /= np.linalg.norm(x)
+        y = np.cross(c, x)
+        a = sorted(on, key=lambda q: math.atan2((v[q] - o) @ y, (v[q] - o) @ x))
+        faces.append(tuple(a))
+    used = sorted({q for f in faces for q in f})
+    at = {q: i for i, q in enumerate(used)}
+    return v[used], [tuple(at[q] for q in f) for f in faces]
+
+
+def add_hulls(g, prefix, hulls, suffix="-convcolonly"):
+    """hulls: list of (corners, faces) as convex() gives them."""
+    for i, (v, fs) in enumerate(hulls):
+        t = [(f[0], f[k], f[k + 1]) for f in fs for k in range(1, len(f) - 1)]
+        n = v - v.mean(0)          # never drawn, so its corners can be shared: a third of the size
+        g.node("%s%02d%s" % (prefix, i, suffix), mesh=g.mesh("%s%02d" % (prefix, i), v, n / np.linalg.norm(n, axis=1)[:, None], None, t, None))
+
+
 def add_box_colliders(g, prefix, boxes, suffix="-convcolonly"):
     """boxes: list of (centre, size, 3x3 rotation or None)"""
     for i, (c, s, M) in enumerate(boxes):

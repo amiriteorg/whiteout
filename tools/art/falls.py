@@ -223,6 +223,7 @@ def curtain(p, cliff, s0, s1, groups, gap=1.55, reach=3.0):
     n = int((s1 - s0) / gap)
     feet = []
     front, level = roof(p, cliff, s0, s1, reach, s0)
+    last = None
     for i in range(n + 1):
         u = i / n
         s = s0 + (s1 - s0) * u + r.uniform(-.25, .25) * gap
@@ -241,6 +242,10 @@ def curtain(p, cliff, s0, s1, groups, gap=1.55, reach=3.0):
         path = [P3(lip - .6, top - 1.2 - rad), P3(lip * .5 + out * .5, top - .75 - rad), P3(out - .15, top - .62 - rad * .45), P3(out, top - max(H * drop * .34, 1.8 + rad)), P3(out + .15, top - H * drop * .68), P3(out + (.35 if whole else .1), y1)]
         rr = [rad * .7, rad * 1.0, rad * 1.08, rad * .92, rad * (.86 if whole else .5), rad * (1.25 if whole else .06)]
         strand(p, path, rr, 6, .76, 1.0, .0 if i % 2 else .22, roofed=True)
+        if last:          # the clefts between two ropes are narrower than a body and deep enough to hang in
+            for j in (2, 3, 4):
+                p.hull([q + np.array([o[0], 0, o[1]]) * k for q, w in ((last[0][j], last[1][j]), (last[0][j + 1], last[1][j + 1]), (path[j], rr[j]), (path[j + 1], rr[j + 1])) for k in (-.3, w * .9)])
+        last = path, rr
         if whole:
             feet.append((P3(out + .4, foot), rad))
         # thinner ones in front and behind
@@ -267,15 +272,18 @@ def curtain(p, cliff, s0, s1, groups, gap=1.55, reach=3.0):
                 if nn[0] * o[0] + nn[2] * o[1] < 0:
                     f, cc = f[::-1], cc[::-1]
                 p.m.add_f(f, cc, 0, .62)
+                p.hull([x - np.array([o[0], 0, o[1]]) * k for x in (prev[j], prev[j + 1], row[j + 1], row[j]) for k in (0, .5)])
         prev = row
     # spray that froze where it landed
     for (q, rad) in feet:
         a = r.uniform(0, 6.28)
-        p.snow(q + [math.cos(a) * .5, -.25, math.sin(a) * .5], (rad * 3.4, r.uniform(.7, 1.3), rad * 3.0), rot("y", r.uniform(0, 90)))
+        p.snow(q + [math.cos(a) * .5, -.25, math.sin(a) * .5], (rad * 3.4, r.uniform(.7, 1.3), rad * 3.0), rot("y", r.uniform(0, 90)), firm=True)
         for _ in range(2):
             b = r.uniform(0, 6.28)
             e = q + np.array([math.cos(b) * rad * 1.5, 0, math.sin(b) * rad * 1.5])
-            p.spike(e - [0, .4, 0], e + [math.cos(b) * .3, r.uniform(.8, 1.9), math.sin(b) * .3], .42, FALL, FALL_PALE, 5, .8)
+            tip = e + [math.cos(b) * .3, r.uniform(.8, 1.9), math.sin(b) * .3]
+            p.spike(e - [0, .4, 0], tip, .42, FALL, FALL_PALE, 5, .8)
+            p.hull([e + [.38 * math.cos(t), -.4, .38 * math.sin(t)] for t in np.arange(5) * 1.2566] + [tip])
 
 
 def ribbon(p, ground, pts, w0, w1, lift=.07, n=4, jag=.5):
@@ -309,6 +317,8 @@ def ribbon(p, ground, pts, w0, w1, lift=.07, n=4, jag=.5):
             f = [a, b, c, d] if np.cross(v[1] - v[0], v[2] - v[0])[1] > 0 else [d, c, b, a]
             q = [tone(i, j), tone(i, j + 1), tone(i + 1, j + 1), tone(i + 1, j)]
             q = q if f[0] == a else q[::-1]
+            v = [p.m.v[k].copy() for k in f]
+            p.skin += [(v[0], v[1], v[2]), (v[0], v[2], v[3])]          # it lies up to a third of a metre over the ground where that dips
             p.m.add_f(f, [t[0] for t in q], sg, [t[1] for t in q])
 
 
@@ -375,11 +385,9 @@ def build_arch(path, terrain):
                 col = P.mix(col, OLD_ICE, .55 if under else .12)
                 p.m.add_f(f, np.clip(col * r.uniform(.84, 1.12), 0, 1), 0, .30 if under else 0)
         # collider: one block a station
-        (_, c0, t0, w0), (_, c1, t1, w1) = rows[i], rows[i + 1]
-        v = []
-        for c, t, w in ((c0, t0, w0), (c1, t1, w1)):
-            v += [c + [0, .45, -w * .46], c + [0, .45, w * .46], c + [0, -t * .92, w * .40], c + [0, -t * .92, -w * .40]]
-        p.hull(v, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)])
+        p.hull([p.m.v[q + k] for q in (a, b) for k in range(M)])
+    for q, turn in ((rows[0][0], 1), (rows[N][0], -1)):          # its two ends, where they stand clear of the hill
+        p.m.add_f([q + k for k in range(M)][::turn], ROCK[2], 0)
     # pillows along the crest
     for u in (.10, .24, .37, .52, .64, .78, .9):
         c, t, w = spine(u)

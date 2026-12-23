@@ -318,7 +318,9 @@ def pine(seed=61):
     for a, w in ((1, .20), (2, .15)):   # snow on the leaning trunk
         p, q = np.array(PINE[a]), np.array(PINE[a + 1])
         m.box((p + q) / 2 + [-.10, .22, 0], (w * 1.7, .10, .7), P.SNOW, rot("z", 50 if a == 1 else 72), (.6, .8))
+    n = len(m.v)
     mound(m, (.1, 0, 0), 1.0, .8, .26, 7, rnd)
+    m.heaps = [np.array(m.v[n:])]
     return m, dict(dist=1.0, strength=.5, floor=.4)
 
 
@@ -376,7 +378,10 @@ def dead_trunk(H=6.6, seed=71):
             m.add_f([q + (i + 1) % 4, q + i, q + 4], P.SNOW, 0)
     # a splinter of the old bark still standing beside it, and drifted snow
     spike(m, (.62, -.2, .18), (.80, 1.5, .24), .17, P.mix(DEADWOOD, BARK_DARK, .3), DEADWOOD, 4)
+    m.solid = [np.array([(.62 + a, -.2, .18 + b) for a, b in ((.15, 0), (0, .15), (-.15, 0), (0, -.15))] + [(.80, 1.5, .24)])]
+    n = len(m.v)
     mound(m, (-.1, 0, .1), 1.15, .95, .34, 7, rnd)
+    m.heaps = [np.array(m.v[n:])]          # solid and heaps: see roadside.stones
     return m, dict(dist=.8, strength=.5, floor=.4)
 
 

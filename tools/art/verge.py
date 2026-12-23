@@ -59,6 +59,7 @@ def boulder(m, c, w, h, d, rnd, n=6, cap=.17, tilt=.20, turn=None, lean=0.0, war
     roll = mid + (top - mid) * 1.04 + V3(0, t * .62, 0)
     crown = mid + (top - mid) * .58 + V3(0, t * 1.05, 0)
     pillow(m, [lip, roll, crown], mid + V3(0, t * 1.14, 0))
+    m.solid = getattr(m, "solid", []) + [np.concatenate([*rows, roll, crown])]          # what a body bumps into and stands on, see roadside.stones
     under = m.add_v(mid + (top - mid) * .92 + V3(0, -.06 * h, 0))
     l0 = m.add_v(lip)
     for i in range(n):
@@ -98,6 +99,8 @@ def drift(m, c, L, D, H, bend, rnd, yaw=0.0, nu=9):
             yy = y * h - .16 * (1 - e) if y > 0 else -.42
             r.append(c + V3(c_ * x + s_ * z, yy, -s_ * x + c_ * z))
         rows.append(r)
+    v = np.array(rows)
+    m.heaps = getattr(m, "heaps", []) + [v[i:i + 3].reshape(-1, 3) for i in range(0, nu - 1, 2)]
     back, lee = m.sg(), m.sg()
     ids = [m.add_v(r) for r in rows]
     ids2 = [m.add_v([r[4]]) for r in rows]        # the lip belongs to both sides, with its own shading
@@ -119,6 +122,7 @@ def dome(m, c, rx, rz, h, rnd, n=9):
     for k, y in ((1.62, -.30), (1.20, .03), (.90, .50), (.52, .90)):
         rows.append(np.array([c + V3(math.cos(6.283 * i / n) * rx * k * j[i] + lx * y, y * h if y > 0 else y, math.sin(6.283 * i / n) * rz * k * j[i] + lz * y) for i in range(n)]))
     pillow(m, rows, c + V3(lx, h, lz), low=P.SNOW)
+    m.heaps = getattr(m, "heaps", []) + [np.concatenate([rows[0], rows[2], rows[3], [c + V3(lx, h, lz)]])]
 
 
 def roots(m, c, ax, r, rnd, n=7):
@@ -129,6 +133,7 @@ def roots(m, c, ax, r, rnd, n=7):
     up = np.cross(side, ax)
     rim = [c + (side * math.cos(6.283 * i / 9) + up * math.sin(6.283 * i / 9)) * r * rnd.uniform(1.7, 2.5) + ax * rnd.uniform(.02, .16) for i in range(9)]
     q, f, b = m.add_v(rim), m.add_v([c + ax * .26]), m.add_v([c - ax * .34])
+    m.solid = getattr(m, "solid", []) + [np.array([*rim, c + ax * .26, c - ax * .34])]
     for i in range(9):          # the earth they still hold
         k = (i + 1) % 9
         m.add_f([f, q + i, q + k], P.mix(BO.BARK, P.WOOD, rnd.random()), 0)
@@ -184,6 +189,7 @@ def log(m, a, b, r, rnd, stubs=2):
         e = math.sin(max(u, .02) * 3.05) ** .5
         rows.append([p + side * -k * .84 + up * k * .52, p + side * -k * .55 * e + up * (k * .86 + .11 * e), p + side * k * .45 * e + up * (k * .88 + .13 * e), p + side * k * .86 + up * k * .50])
     sg = m.sg()
+    m.solid = getattr(m, "solid", []) + [np.concatenate([[p + (side * math.cos(t) + up * math.sin(t)) * k for t in np.arange(6) * 1.0472] for p, k in ((a, r), (b, r * .74))] + [rows[1][1:3], rows[4][1:3]])]
     ids = [m.add_v(q) for q in rows]
     for i in range(n - 1):
         for j in range(3):
