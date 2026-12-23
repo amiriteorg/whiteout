@@ -226,5 +226,10 @@
 "The serpent": "Slangen",
 "Defeated": "Besejret",
 "Seven flames burn at the lodge. They are lives, and you share them. When the last one goes out, you all lose": "Syv flammer brænder ved skihytten. De er jeres fælles liv. Når den sidste går ud, har I tabt",
-"%d of 7 lives left": "%d af 7 liv tilbage"
+"%d of 7 lives left": "%d af 7 liv tilbage",
+"the elk": "elgen", "the owl": "uglen", "the winter wolf": "vinterulven", "the bear": "bjørnen", "the lynx": "lossen", "the sky ray": "himmelrokken", "the guardian": "vogteren",
+"the wolf": "ulven", "the snow leopard": "sneleoparden", "the reindeer": "rensdyret", "the musk ox": "moskusoksen",
+"Make friends with %s": "Bliv venner med %s", "Ride %s": "Rid på %s", "%s is your friend now and comes with you": "%s er din ven nu og følger med dig", "%s goes its own way": "%s går sin egen vej",
+"%s is hurt and needs to rest": "%s er kommet til skade og må hvile", "%s is back": "%s er tilbage",
+"Press the shield and it protects you": "Tryk på skjoldet, så beskytter den dig", "Press the left stick and it protects you": "Tryk på venstre stik, så beskytter den dig", "Press Q and it protects you": "Tryk på Q, så beskytter den dig"
 }

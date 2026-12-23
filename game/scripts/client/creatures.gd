@@ -12,17 +12,20 @@ const ANIMAL_VIEW := 140.0
 const WILDLIFE := "res://assets/models/wildlife/%s.glb"
 const CREATURE := "res://assets/models/creatures/%s.glb"
 const IK_RANGE := 26.0
+## Where the hips of a rider go on those without a bone `seat`: the bone they move with, and how far from it.
+const SADDLES := {"spirit_wolf": ["spine", Vector3(0, 0.30, -0.04)], "lynx": ["spine", Vector3(0, 0.30, -0.02)], "bear": ["spine", Vector3(0, 0.74, 0.02)], "manta": ["body", Vector3(0, 1.2, 0.2)],
+	"guardian": ["chest", Vector3(0, 1.62, -0.42)], "reindeer": ["spine", Vector3(0, 0.40, 0.05)], "musk_ox": ["spine", Vector3(0, 0.74, 0.02)]}
 const CLIPS := {
 	Animal.State.IDLE: "idle", Animal.State.GRAZE: "graze", Animal.State.WALK: "walk", Animal.State.RUN: "run", Animal.State.LOOK: "look",
 	Animal.State.FLY: "fly", Animal.State.SOAR: "soar", Animal.State.PERCH: "perch", Animal.State.HOWL: "howl", Animal.State.BOW: "bow",
 	Animal.State.CROUCH: "crouch", Animal.State.PROWL: "prowl", Animal.State.LEAP: "leap", Animal.State.STAND: "stand", Animal.State.RISE: "rise",
 	Animal.State.BLOCK: "block", Animal.State.SLAM: "slam", Animal.State.RUBBLE: "rubble", Animal.State.SWIM: "swim", Animal.State.BREACH: "breach",
 	Animal.State.VANISH: "vanish", Animal.State.DRIFT: "drift", Animal.State.GLIDE: "glide", Animal.State.STAMP: "stamp", Animal.State.GROWL: "growl",
-	Animal.State.DIVE: "dive", Animal.State.HIDDEN: "idle", Animal.State.RIDDEN: "idle",
+	Animal.State.DIVE: "dive", Animal.State.HIDDEN: "idle", Animal.State.RIDDEN: "idle", Animal.State.BITE: "bite", Animal.State.LIMP: "walk",
 }
 const FALLBACK := {"graze": "sniff", "howl": "idle", "look": "bend", "bend": "idle", "sniff": "idle", "walk": "hop", "hop": "idle", "vanish": "fade", "fade": "idle",
 	"growl": "idle", "block": "stand", "stamp": "idle", "prowl": "stalk", "stalk": "walk", "crouch": "idle", "perch": "idle", "dive": "soar", "glide": "fly", "soar": "fly", "leap": "jump",
-	"jump": "run", "bow": "idle", "rise": "stand", "slam": "block", "rubble": "stand"}
+	"jump": "run", "bow": "graze", "bite": "strike", "strike": "growl", "rise": "stand", "slam": "block", "rubble": "stand"}
 const ONCE := ["look", "jump", "land", "bow", "rear", "ruffle", "takeoff", "turn", "beckon", "vanish", "leap", "open", "fade", "bend", "rise", "block", "slam",
 	"settle", "breach", "howl", "stamp", "hop", "bite"]
 const GHOSTLY := ["ribbon_fox", "spirit_wolf", "lynx"]  # they come out of the snow and go back into it
@@ -88,6 +91,8 @@ func reset(hostile_list: Array, fauna: Array) -> void:
 
 func _add_animal(id: int, kind: String) -> void:
 	var path := CREATURE % kind if ResourceLoader.exists(CREATURE % kind) else WILDLIFE % kind
+	if kind == "bear" and not ResourceLoader.exists(path):
+		path = CREATURE % "musk_ox"  # until its own is there
 	if not ResourceLoader.exists(path):
 		return
 	var node: Node3D = (load(path) as PackedScene).instantiate()
@@ -100,6 +105,8 @@ func _add_animal(id: int, kind: String) -> void:
 	var anim: AnimationPlayer = node.find_children("*", "AnimationPlayer", true, false)[0]
 	for clip in anim.get_animation_list():
 		anim.get_animation(clip).loop_mode = Animation.LOOP_NONE if String(clip) in ONCE else Animation.LOOP_LINEAR
+	if SADDLES.has(kind):
+		node.set_meta(&"saddle", SADDLES[kind])
 	# Individuals differ a little in size so a herd doesn't look stamped.
 	if Animal.SPECS.has(kind):
 		node.scale = Vector3.ONE * (0.92 + 0.16 * fmod(id * 0.37, 1.0))
@@ -299,10 +306,16 @@ func _update_animal(a: Dictionary, delta: float, tick: float, eye: Vector3) -> v
 	_show(a, true)
 	node.position = node.position.lerp(now[0], 1.0 - exp(-16.0 * delta)) if node.position.distance_to(now[0]) < 8.0 else now[0]
 	var turn := angle_difference(node.rotation.y, now[1])
-	node.rotation.y = lerp_angle(node.rotation.y, now[1], 1.0 - exp(-9.0 * delta))
+	# It comes round, it doesn't flick round.
+	node.rotation.y += clampf(turn * (1.0 - exp(-7.0 * delta)), -4.2 * delta, 4.2 * delta)
 	a.state = state
 	var speed := Vector2(now[3].x, now[3].z).length()
-	_play(a, CLIPS[state], speed)
+	var clip: String = CLIPS[state]
+	if clip in ["walk", "run", "prowl"] and speed < 0.15:
+		clip = "idle"  # held up by something: it stands, it doesn't tread the air
+	elif clip == "run" and speed < a.spec.get("walk", 1.0) * 1.6 and a.kind != "lynx":
+		clip = "walk"
+	_play(a, clip, speed)
 	var tilt := 0.0
 	var bank := 0.0
 	if a.kind in ["manta", "owl", "snowy_owl"] and speed > 3.0:
@@ -312,6 +325,8 @@ func _update_animal(a: Dictionary, delta: float, tick: float, eye: Vector3) -> v
 		tilt = _slope(node, a.spec.get("size", 1.0))
 	a.tilt = lerpf(a.tilt, tilt, 1.0 - exp(-6.0 * delta))
 	a.bank = lerpf(a.bank, bank, 1.0 - exp(-2.5 * delta))
+	if state == Animal.State.LIMP:
+		a.tilt += maxf(sin(_tick * 0.12), 0.0) * 1.4 * delta  # one leg won't carry it
 	node.rotation.x = a.tilt
 	node.rotation.z = a.bank
 	if a.footing != null:
@@ -357,14 +372,14 @@ func _play(a: Dictionary, clip: String, speed: float, blend := 0.25) -> void:
 
 ## Finds the animal under a rider. The host says who mounted what; somebody who joins later goes by nearness.
 func steed_of(rider: int, mount: int, at: Vector3) -> Dictionary:
-	var kind := "elk" if mount == PlayerMotor.ELK else "owl"
+	var kind := Beasts.carrier(mount)
 	for a: Dictionary in animals.values():
 		if a.rider == rider and a.kind == kind:
 			return a
 	var best := {}
 	var reach := 14.0
 	for a: Dictionary in animals.values():
-		if a.kind == kind and a.rider < 0 and not a.track.samples.is_empty():
+		if a.kind == kind and a.rider < 0 and a.get("friend", rider) in [rider, -1] and not a.track.samples.is_empty():
 			var d: float = at.distance_to(a.track.samples[-1][1])
 			if d < reach:
 				reach = d
@@ -405,12 +420,12 @@ func carry(a: Dictionary, delta: float, at: Vector3, vel: Vector3, facing: float
 	else:
 		bank = clampf(-turn * speed * 0.006, -0.16, 0.16)
 		tilt = _slope(node, a.spec.size) if grounded else clampf(-vel.y * 0.03, -0.3, 0.3)
-		if a.kind == "owl":
-			_play(a, "perch", speed)
+		if a.kind in ["owl", "manta"]:
+			_play(a, "perch" if a.kind == "owl" else "glide", speed)
 		elif not grounded:
 			_play(a, "jump", speed, 0.1)
 		else:
-			_play(a, "run" if speed > 6.0 else ("walk" if speed > 0.4 else "idle"), speed)
+			_play(a, "run" if speed > (6.0 if a.kind == "elk" else float(a.spec.walk) * 2.2) else ("walk" if speed > 0.4 else "idle"), speed)
 	a.tilt = lerpf(a.tilt, tilt, 1.0 - exp(-7.0 * delta))
 	a.bank = lerpf(a.bank, bank, 1.0 - exp(-5.0 * delta))
 	node.rotation.x = a.tilt
@@ -420,18 +435,6 @@ func carry(a: Dictionary, delta: float, at: Vector3, vel: Vector3, facing: float
 		a.footing.grounded = grounded
 		a.footing.weight = 0.0 if flying else 1.0
 		a.footing.gaze = Vector3.INF
-
-
-## Something near enough to climb onto, or {}.
-func rideable(at: Vector3, reach: float) -> Dictionary:
-	var best := {}
-	for a: Dictionary in animals.values():
-		if a.kind in ["elk", "owl"] and a.rider < 0 and a.node.visible and not a.state in [Animal.State.RUN, Animal.State.FLY]:
-			var d: float = at.distance_to(a.node.position)
-			if d < reach:
-				reach = d
-				best = a
-	return best
 
 
 func by_kind(kind: String) -> Array[Dictionary]:

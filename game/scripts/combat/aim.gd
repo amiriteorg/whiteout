@@ -14,7 +14,7 @@ static func astray(yaw: float, pitch: float, stray: Vector2) -> Vector3:
 
 ## Riders look and shoot from the saddle.
 static func pivot_height(mount: int) -> float:
-	return Config.PIVOT_HEIGHT + [0.0, 1.9, 1.7][mount]
+	return Config.PIVOT_HEIGHT + Beasts.up(mount)
 
 
 static func shoulder_point(space: PhysicsDirectSpaceState3D, pos: Vector3, yaw: float, left: bool, mount := 0) -> Vector3:

@@ -103,6 +103,7 @@ var _was_doing := false
 var _drifter_met := false
 var _sign_near := -1
 var _steed_near := {}
+var kinship := Kinship.new()
 var _residents := {}  # name -> {track, act}
 var _beacon: Beacon
 var _orm_met := false
@@ -169,6 +170,7 @@ func _ready() -> void:
 	hearths.setup(world, sky)
 	ritual.setup(world, fx, sound, magic, creatures)
 	battle.setup(world, fx, sound, creatures)
+	kinship.setup(creatures, fx, sound, hud)
 	battle.look_of = func(id: int) -> String: return roster[id][1] if roster.has(id) else "scout"
 	creatures.cracked.connect(func(at: Vector3) -> void: sound.play("joint", at, 2.0, randf_range(0.5, 0.8)))
 	creatures.frosted.connect(func(at: Vector3) -> void: fx.puff(at, 3, 0.5, 0.09, Color(0.78, 0.94, 1.0), 0.6, 0.05, 0.8))
@@ -675,6 +677,7 @@ func _on_welcome(m: Dictionary) -> void:
 	for id: int in roster:
 		_ensure_avatar(id)
 	creatures.reset(m.hostiles, m.fauna)
+	kinship.reset(me, m.get("friends", []))
 	WorldBuilder.grow(world, int(m.get("wilds", 1)), DisplayServer.get_name() != "headless" or options.has("visual"))
 	magic.rebuild_air()
 	hearths.rebuild()
@@ -779,6 +782,8 @@ func _on_snapshot(m: Dictionary) -> void:
 	player.reconcile(int(m.a), m.me, m.wp)
 	hud.team_hint(magic.team_hint(m.get("team", ""), int(m.k)))
 	creatures.snapshot(tick, m.n, m.get("f"))
+	if m.has("f"):
+		kinship.courting = m.get("court", [])
 	stalker.snapshot(tick, m.get("c", []))
 	battle.helpers(tick, m.get("h", []))
 	battle.roll(m.get("b", []))
@@ -807,6 +812,8 @@ func _on_snapshot(m: Dictionary) -> void:
 
 
 func _on_event(e: Array) -> void:
+	if kinship.heard(e):
+		return
 	match e[0]:
 		"windows":
 			opening.windows(self)
@@ -1134,12 +1141,14 @@ func _on_event(e: Array) -> void:
 				creatures.release(int(e[1]))
 				a.rider = int(e[1])
 				fx.puff(a.node.position + Vector3.UP, 14, 2.5, 0.3)
-				sound.play("owl" if a.kind == "owl" else "elk", a.node.position, 3.0)
+				kinship._voice(a)
 				if int(e[1]) == me:
+					var winged: bool = Beasts.TABLE[a.kind].has("flies")
 					if input.pad_mode:
-						hud.toast(tr("%s to take off, %s to get off") % [PadNames.word("A"), PadNames.word("B")] if a.kind == "owl" else tr("%s to get off") % PadNames.word("B"))
+						hud.toast(tr("%s to take off, %s to get off") % [PadNames.word("A"), PadNames.word("B")] if winged else tr("%s to get off") % PadNames.word("B"))
 					else:
-						hud.toast(("Space to take off, C to get off" if a.kind == "owl" else "C to get off") if not input.touch_mode else ("Jump to take off" if a.kind == "owl" else "Press Slide to get off"))
+						hud.toast(("Space to take off, C to get off" if winged else "C to get off") if not input.touch_mode else ("Jump to take off" if winged else "Press Slide to get off"))
+					kinship.climbed(a.kind, input.touch_mode, input.pad_mode)
 		"unride":
 			creatures.release(int(e[1]))
 		"echo":
@@ -1835,18 +1844,18 @@ func _update_avatars(delta: float) -> void:
 		a.visible = a.position.distance_to(rig.camera.global_position) < PLAYER_VIEW
 		var tends := tending.place(id, a.position, now[1], now[2][0], _tended(id, a.position, now[2][0]), delta)
 		a.position = tends[0]
-		_seat(a, id, bits >> 13 & 3, delta, a.position, now[2][0], now[1], bits & 1 != 0, bits & 128 != 0)
+		_seat(a, id, Beasts.from_flags(bits), delta, a.position, now[2][0], now[1], bits & 1 != 0, bits & 128 != 0)
 		if a.position.distance_squared_to(rig.camera.global_position) < 60.0 * 60.0:
 			magic.skim(id, a.position, now[2][0], bits >> 19 & 15, sky.darkness())
 		a.drive(delta, {"vel": tends[2], "facing": tends[1], "helps": tends[3], "grounded": bits & 1 != 0, "sliding": bits & 4 != 0, "flying": bits & 128 != 0,
 			"windrun": bits & 256 != 0, "dash": bits & 512 != 0, "aiming": bits & 8 != 0, "downed": bits & 16 != 0, "pitch": now[2][1],
-			"weapon": now[2][3], "drawn": now[2][4], "turn": now[2][5], "guard": bits >> 17 & 1 != 0, "reload": bits & 64 != 0, "mount": bits >> 13 & 3,
+			"weapon": now[2][3], "drawn": now[2][4], "turn": now[2][5], "guard": bits >> 17 & 1 != 0, "reload": bits & 64 != 0, "mount": Beasts.from_flags(bits),
 			"thread": bits >> 16 & 1 != 0, "flaring": bits >> 23 & 1 != 0, "angel": bits >> 24 & 1 != 0})
 		if now[2][4] > 0.0 and now[2][3] == 4 and a.visible:
 			battle.charge(id, a.muzzle_position(), now[2][4])
 		a.lantern(delta, bits >> 18 & 1 != 0, sky.darkness())
 		_lie(a, delta, bits >> 24 & 1 != 0)
-		_press(a, id, now[2][0], now[1], bits & 1 != 0, bits & 4 != 0, bits & 128 != 0, bits >> 13 & 3 != 0)
+		_press(a, id, now[2][0], now[1], bits & 1 != 0, bits & 4 != 0, bits & 128 != 0, Beasts.from_flags(bits) != 0)
 		_breathe(a, delta, now[2][0].length())
 		if bits & 1:
 			_bleeding(id, a.position, float(states[id][10]), Kit.by_model(a.character))
@@ -1959,7 +1968,7 @@ func _air_now() -> Array[Array]:
 	var out: Array[Array] = []
 	for a in creatures.by_kind("manta"):
 		var track: Track = a.track
-		if track.samples.is_empty():
+		if track.samples.is_empty() or a.rider >= 0 or a.get("friend", -1) >= 0:
 			continue
 		var now := track.at(_server_tick)
 		out.append([now[0] + Vector3.DOWN * 34.0, 13.0, 32.0])
@@ -2134,8 +2143,10 @@ func _update_hud() -> void:
 	_sign_near = stalker.nearest(player.motor.pos) if player.motor.mount == 0 else -1
 	_stone_near = ritual.nearest(player.motor.pos) if player.motor.mount == 0 and case_state.get("stage", "") in ["pass", "hold", "leave"] else -1
 	_beside_it = player.motor.mount == 0 and ritual.beside(player.motor.pos)
-	_steed_near = creatures.rideable(player.motor.pos, 4.4) if player.motor.mount == 0 else {}
+	_steed_near = kinship.near(player.motor.pos) if player.motor.mount == 0 else {}
 	touch.mounted = player.motor.mount != 0
+	touch.guarded = kinship.waits() if touch.mounted and Beasts.TABLE[Beasts.carrier(player.motor.mount)].has("protects") else -1.0
+	hud.fond = -1.0
 	hud.guide(input, _friend_down >= 0 and _helping == 0.0, touch.mounted)
 	hud.prompt = ""
 	hud.prompt_at = Vector3.INF
@@ -2173,8 +2184,10 @@ func _update_hud() -> void:
 		hud.prompt = "Let go of the seal" if magic.threading(me) != "" else "Break the seal"
 		hud.prompt_at = world.seals[_seal_near].pos + Vector3.UP * 1.8
 	elif not _steed_near.is_empty():
-		hud.prompt = "Climb on the owl" if _steed_near.kind == "owl" else ("Ride the elk" if _steed_near.state == Animal.State.BOW else "")
+		hud.prompt = kinship.prompt(_steed_near)
 		hud.prompt_at = _steed_near.node.position + Vector3.UP * 1.6
+	if player.motor.mount == 0:
+		kinship.show(hud.prompt != "")
 
 
 func _prompt_for(key: String) -> String:

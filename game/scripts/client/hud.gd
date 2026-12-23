@@ -42,6 +42,8 @@ var objective := ""
 var goal := ""
 var prompt := ""
 var prompt_at := Vector3.INF
+var fond := -1.0  # how far an animal has come to trust them, or -1
+var fond_at := Vector3.INF
 var marker := Vector3.INF
 var marker_name := ""
 var waypoints: Array[Dictionary] = []  # {"at", "name", "mine"}
@@ -449,6 +451,8 @@ func _draw() -> void:
 	_corner_buttons()
 	if prompt != "" and downed_for < 0.0:
 		_prompt()
+	if fond > 0.0 and downed_for < 0.0 and _see(fond_at) != Vector2.INF:
+		Kinship.heart(self, _see(fond_at), 13.0, fond)
 	if downed_for >= 0.0:
 		_down(middle)
 	if gate >= 0.0 and hold <= 0.0:
