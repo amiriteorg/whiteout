@@ -298,7 +298,7 @@
   },
   "courier": {
    "bones": 63,
-   "bytes": 3426724,
+   "bytes": 3451700,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -691,7 +691,11 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/courier.provenance.json",
-   "sha256": "392e2937c5f76c29c7c41700bcc55ac3362c8e7a401612bc0b611190f6aa3943",
+   "sha256": "74f029abb6b2565bc0b2f2788213651169ff813e8478af64ba70021aaf6df71b",
+   "shapes": [
+    "blink",
+    "talk"
+   ],
    "triangles": 15974,
    "vertices": 14527
   },
@@ -1207,7 +1211,7 @@
   },
   "freya": {
    "bones": 69,
-   "bytes": 3496276,
+   "bytes": 3512544,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1600,9 +1604,13 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/freya.provenance.json",
-   "sha256": "ede5bf0797d981325e75fa715ece8874e8ee49cab95b7440f043cdc4aa8eefe8",
-   "triangles": 15758,
-   "vertices": 12611
+   "sha256": "5cb3c19e928626511c0eabccb657e8d4ed6e19808c4461f7300f46d7e0f3180a",
+   "shapes": [
+    "blink",
+    "talk"
+   ],
+   "triangles": 15784,
+   "vertices": 12652
   },
   "frost_staff": {
    "bones": 0,
@@ -2088,7 +2096,7 @@
   },
   "orm": {
    "bones": 63,
-   "bytes": 2694792,
+   "bytes": 2714192,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -2272,13 +2280,17 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/orm.provenance.json",
-   "sha256": "11e87ea6ade2993dfb3197a5210ae2d4f532ee77e4f6e54b71b7dac441399fcb",
+   "sha256": "bfd930a7fe7f53faf7b5e0cac2db9b808b5253230bd32866907f5231b251888d",
+   "shapes": [
+    "blink",
+    "talk"
+   ],
    "triangles": 15594,
    "vertices": 14075
   },
   "ranger": {
    "bones": 69,
-   "bytes": 3640472,
+   "bytes": 3656944,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -2671,9 +2683,13 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/ranger.provenance.json",
-   "sha256": "6cf4f2a1efec936e8e82bd108d9d15561198a0f6477180ef40a9fb5a16d18dda",
-   "triangles": 15922,
-   "vertices": 14163
+   "sha256": "32912a8278e2bc9b723afb8794a449b89db6176a6971fcae2e124ff9c57ef913",
+   "shapes": [
+    "blink",
+    "talk"
+   ],
+   "triangles": 15944,
+   "vertices": 14198
   },
   "raven": {
    "ankle": {
@@ -2992,7 +3008,7 @@
   },
   "scout": {
    "bones": 69,
-   "bytes": 3528648,
+   "bytes": 3544780,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -3385,9 +3401,13 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/scout.provenance.json",
-   "sha256": "bbb9555b08d4a4881dfc172ad9f8c19f74b02017d31f8bc1353fb43f0a8c23bf",
-   "triangles": 15997,
-   "vertices": 13272
+   "sha256": "1121cc3a99401ed24ebaa951b584ae815c0bcaa08ac1e28ad67fc07fd6ed754d",
+   "shapes": [
+    "blink",
+    "talk"
+   ],
+   "triangles": 16000,
+   "vertices": 13313
   },
   "sentinel": {
    "bones": 41,
@@ -4206,7 +4226,7 @@
   },
   "tracker": {
    "bones": 69,
-   "bytes": 3448060,
+   "bytes": 3460796,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -4599,7 +4619,11 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/tracker.provenance.json",
-   "sha256": "d442bb82facb6a190e232660d3ebb000d96f0e603ec223c1ebc1ce627ac5afc7",
+   "sha256": "1f478ef2dca192bef169a68ad2ceac2ffa83199c9dcaae9229252f80737d9809",
+   "shapes": [
+    "blink",
+    "talk"
+   ],
    "triangles": 15908,
    "vertices": 13070
   },
@@ -5116,6 +5140,7 @@
   "open": "stand with the middle of the chest lid.chest_ahead metres in front, its lock towards the person; Lid turns by -degrees * (gives[0] * smoothstep(gives[1], gives[2], t) + flies[0] * smoothstep(flies[1], flies[2], t))",
   "phase": "in every human gait the left foot lands at 0.0 and the right foot at 0.5 of the clip",
   "ride": "in ride and ride_fast the hips bone stays at (0, 0.80, 0): put the model 0.80 m under the mount's seat bone; the trousers reach 0.18 to 0.23 m below the hips bone, so the seat bone wants to be about 0.12 to 0.16 m above the back",
+  "shapes": "blend shapes of the mesh Body, 0 to 1: blink (both lids shut) and talk (the jaw down; the mouth open, with orm only the jaw and beard)",
   "sockets": "hand_socket_r and hand_socket_l: Y runs along a haft through the closed fist and out at the thumb, Z the way the fingers point; X comes out of the right palm and out of the back of the left hand. Weapons attach with an identity transform",
   "speed": "m/s the clip was made for; play at speed/speed to keep feet planted",
   "staff": "lamp_staff goes on orm's hand_socket_r in every clip and is never put away: its tip stands on the snow in idle, idle_look, talk, talk_b, interact, sit, sit_fire, lean, point, laugh, downed and revive, and is set down with the left foot in walk. Bone stone: turn it to let the amber swing; Flame is where the light sits and follows it",

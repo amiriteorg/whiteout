@@ -16,6 +16,10 @@ export BLENDER OUT TMP PYTHONDONTWRITEBYTECODE=1
 echo "$NAMES" | tr ',' '\n' | xargs -P "${JOBS:-6}" -I{} bash -c \
 	'"$BLENDER" -b --python-exit-code 1 -P build.py -- --out "$OUT" --info "$TMP" --only {} > "$TMP/{}.log" 2>&1 || { cat "$TMP/{}.log"; exit 255; }; grep "^built" "$TMP/{}.log"'
 # Round the normals for figure.gdshader. The system Python has no numpy; Blender's has.
-"$BLENDER" -b --python-exit-code 1 -P ../soften.py -- "$OUT"/characters/*.glb "$OUT"/wildlife/*.glb | grep -c "^softened"
+# A person who has face shapes was rounded before they were put on, and must not be rounded again.
+"$BLENDER" -b --python-exit-code 1 -P ../soften.py -- $(grep -La targetNames "$OUT"/characters/*.glb "$OUT"/wildlife/*.glb) | grep -c "^softened"
+# Blink and mouth for those with a face of their own; whoever has them already is left alone.
+"$BLENDER" -b --python-exit-code 1 -P faces.py -- "$OUT"/characters/*.glb > "$TMP/faces.log" 2>&1 || { cat "$TMP/faces.log"; exit 1; }
+grep "^shapes\|^mouth" "$TMP/faces.log" || true
 python3 manifest.py "$TMP"
 python3 check.py
