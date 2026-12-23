@@ -75,6 +75,7 @@ var _breath_seen := 0.0
 var _hp_seen := 0.0
 var _flight := 0.0
 var _toasts: Array[Array] = []
+var _told := Rect2()  # where the objective stands now, so that a notice goes under it instead of across it
 var _last_team_hint := ""
 var _blows: Array[Array] = []  # [where it came from, seconds left]
 var _spread := 0.0
@@ -422,6 +423,7 @@ func _party() -> void:
 		at.y += PORTRAIT * 2.0 + 10
 	# The objective: full strength when it changes, then it steps back.
 	var a := clampf(10.0 - _objective_age, 0.0, 1.0)
+	_told = Rect2()
 	if objective == "" or a <= 0.0:
 		return
 	at.y += 6.0 if not mates.is_empty() else -8.0
@@ -430,6 +432,7 @@ func _party() -> void:
 	var words := tr(objective)
 	var wide := clampf(size.x * 0.5 - 215.0 - at.x - 34.0, 230.0, 380.0) if not flipped else 380.0  # the notices stand in the middle
 	var tall := Look.serif.get_multiline_string_size(words, 0, wide, 23).y
+	_told = Rect2(at.x, at.y - 12, wide + 34, tall + (28 if goal != "" else 8))
 	_band(at + Vector2(210, tall * 0.5 - 2 + (11 if goal != "" else 0)), 680, tall + 20 + (24 if goal != "" else 0), a)
 	Icons.diamond(self, at + Vector2(12, 8), 9.0, Color(Look.AMBER, a), true)
 	_text(at + Vector2(34, 15), words, Look.serif, 23, Color(Look.IVORY, a), wide)
@@ -771,6 +774,10 @@ func _words() -> void:
 		_row_of_flames(Vector2(size.x * 0.5, y - 4), 13.0, a)
 		_centred(Vector2(size.x * 0.5, y + 38), _flame_words, Look.serif, 23, Color(Look.IVORY, a))
 		y += 88.0
+	for t in _toasts:
+		var w := Look.serif.get_string_size(t[0], 0, -1, 23).x + 52
+		if Rect2((size.x - w) * 0.5, y - 20, w, 40).intersects(_told):
+			y = _told.end.y + 24
 	for t in _toasts:
 		var a := minf(clampf(t[1], 0.0, 1.0), t[2])
 		var w := Look.serif.get_string_size(t[0], 0, -1, 23).x
