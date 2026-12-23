@@ -43,7 +43,7 @@ function launch(name, side, ...args) {
     createInterface({ input: stream }).on("line", line => {
       p.tail.push(line);
       if (p.tail.length > 10) p.tail.shift();
-      if (line.includes("SCRIPT ERROR")) failure ??= Error(`${name}: ${line}`);
+      if (line.includes("SCRIPT ERROR") || line.includes("Invalid polygon data")) failure ??= Error(`${name}: ${line}`);
       if (line.startsWith("READY ")) p.ready = true;
       if (line.includes("resumed=true")) p.resumed = true;
       if (!line.startsWith("FIVE ")) return;

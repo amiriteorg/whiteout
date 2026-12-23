@@ -89,8 +89,17 @@ func _late() -> void:
 	if room.ended or room.player_count() != 4:
 		_report({"failed": "expected a live party of four"})
 		return
-	if not room.caller.ring.is_empty():
-		room.caller._free("lost")
+	# During a long game the Gaunt may already have taken somebody. Also exercise that case in smoke runs.
+	if room.caller.ring.is_empty():
+		var previous := room.seats[2]
+		previous.motor.pos = room._ground(room.world.landmarks.lake + Vector3.UP * 6.0)
+		if not room.caller._shut_in(previous):
+			_report({"failed": "no space for initial ring"})
+			return
+	room.caller._free("lost")
+	# The old ring collider is queued for deletion. Wait for it to leave the physics space.
+	await process_frame
+	await physics_frame
 	_pin()
 	for i in room.case.data.stages.size():
 		if room.case.data.stages[i].id == "pass":

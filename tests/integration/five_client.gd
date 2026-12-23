@@ -16,6 +16,10 @@ var last_tick := -1
 var last_ms := 0
 var pause_ms := 0
 var respawns := 0
+var last_move := ""
+var last_move_ms := -1000
+var worst := 0.0
+var worst_after := ""
 var gaps: Array[int] = []
 var elapsed := 0
 var missing := 0
@@ -66,8 +70,10 @@ func _message(m: Dictionary) -> void:
 			moved = maxf(moved, start.distance_to(Vector3(m.me[0], m.me[1], m.me[2])))
 		"ev":
 			for e: Array in m.e:
-				if e[0] == "respawn" and int(e[1]) == app.me:
-					respawns += 1
+				if e[0] in ["respawn", "held"] and int(e[1]) == app.me:
+					respawns += int(e[0] == "respawn")
+					last_move = e[0]
+					last_move_ms = Time.get_ticks_msec()
 				if e[0] == "gone":
 					_report({"gone": int(e[1]), "roster": app.roster.size(), "muted": app._muted.has(int(e[1])), "way": app._ways.has(int(e[1]))})
 				if e[0] == "way":
@@ -107,6 +113,10 @@ func _state() -> Dictionary:
 
 func _poll() -> void:
 	var now := Time.get_ticks_msec()
+	# Keep raw distances, but flag a large jump just after a server-directed relocation.
+	if app.player.worst_correction > worst:
+		worst = app.player.worst_correction
+		worst_after = last_move if now - last_move_ms <= 500 else ""
 	if now - last_check < 60:
 		return
 	last_check = now
@@ -119,6 +129,8 @@ func _poll() -> void:
 			# Exclude the staggered startup. Do count every correction while the five bots play.
 			app.player.corrections = 0
 			app.player.worst_correction = 0.0
+			worst = 0.0
+			worst_after = ""
 			gaps.clear()
 			missing = 0
 			moved = 0.0
@@ -140,7 +152,7 @@ func _poll() -> void:
 				"private_order": not app.stalker.order.is_empty(), "roster": app.roster.size()})
 		"stats":
 			gaps.sort()
-			_report({"stats": {"ms": elapsed, "corrections": app.player.corrections, "worst_m": app.player.worst_correction,
+			_report({"stats": {"ms": elapsed, "corrections": app.player.corrections, "worst_m": app.player.worst_correction, "worst_after": worst_after,
 				"gaps": gaps.size(), "p95_ms": gaps[int(gaps.size() * 0.95)], "max_ms": gaps[-1], "missing": missing,
 				"unreadable": app.net.unreadable, "respawns": respawns, "pause_ms": pause_ms, "distance": moved, "lag": app.net.lag * 1000}})
 		"leave":
