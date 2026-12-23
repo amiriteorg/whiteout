@@ -2018,9 +2018,24 @@ func _update_sound(delta: float) -> void:
 	var stage: String = case_state.get("stage", "")
 	var dread := stage in ["observatory", "accuse", "pass", "hold"]
 	var danger := stalker.near
+	var fight := 0.0
 	for h: Dictionary in creatures.hostiles.values():
 		if h.avatar.visible and not h.state in [Hostile.State.STILL, Hostile.State.DOWN, Hostile.State.SEARCH, Hostile.State.KNEEL, Hostile.State.HUSHED]:
-			danger = maxf(danger, 1.0 - h.avatar.position.distance_to(player.view_position) / 50.0)
+			var away: float = h.avatar.position.distance_to(player.view_position)
+			danger = maxf(danger, 1.0 - away / 50.0)
+			if h.state != Hostile.State.STALK:
+				fight = maxf(fight, clampf(1.6 - away / 22.0, 0.0, 1.0))
+	var rite := ritual.state in [Ritual.UP, Ritual.KNEELING]
+	var dawn: bool = stage == "leave" or screens.current == "ending"
+	var tense := dread or danger > 0.2
+	var weak := clampf(1.0 - hud.hp / (hud.full * 0.4), 0.0, 1.0) if hud.hp > 0 else 0.0
+	var alone := true
+	for id: int in avatars:
+		if id != me and avatars[id].position.distance_to(player.view_position) < 22.0:
+			alone = false
+	var stands := "room" if sky.roof > 0.5 and tense else ("alone" if alone and sky.darkness() > 0.4 and not sky.under else ("dread" if tense else "calm"))
+	if fight > 0.3 or dawn or rite:
+		stands = "dread" if not dawn else "calm"
 	var relay := 0.0
 	if case_state.get("relay", false):
 		relay = clampf(1.0 - player.view_position.distance_to(world.landmarks.relay) / 190.0, 0.06, 0.6)
@@ -2028,8 +2043,10 @@ func _update_sound(delta: float) -> void:
 		"wind": 0.10 if sky.under else (0.28 if sky.wind.length() < 6.0 else 0.12), "storm": clampf((sky.wind.length() - 5.0) / 9.0, 0.0, 0.55),
 		"rush": clampf((speed - 10.0) / 18.0, 0.0, 0.6) if m.flying or m.windrun else 0.0,
 		"slide": clampf(speed / 14.0, 0.0, 0.4) if m.sliding and m.grounded else 0.0, "relay_tone": relay,
-		"music_calm": 0.0 if dread or danger > 0.2 else 0.34, "music_dread": 0.42 if dread or danger > 0.2 else 0.0,
-	}, rig.camera.global_position, not dread)
+		"music_calm": 0.0 if tense or rite or dawn else 0.34, "music_dread": 0.0 if rite or dawn or not tense else 0.42 - 0.22 * fight,
+		"music_fight": 0.0 if rite or dawn else 0.5 * fight, "music_rite": 0.5 if rite and not dawn else 0.0, "music_dawn": 0.42 if dawn else 0.0,
+		"heart": maxf(weak * 0.75, 0.6 * smoothstep(0.35, 1.0, stalker.near)) if not dawn else 0.0,
+	}, rig.camera.global_position, stands, rig.camera.global_position + rig.camera.global_basis.z * 1.8 + Vector3.DOWN * 0.8)
 
 
 ## It is heavy, and the ice carries it.

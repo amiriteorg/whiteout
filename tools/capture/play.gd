@@ -1295,6 +1295,12 @@ func _shot(label: String) -> void:
 	print("%s fps=%d draws=%d tris=%d" % [label, Engine.get_frames_per_second(),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+	if Args.parse().has("beds"):  # what one hears there
+		var beds := {}
+		for bed: String in client.sound._levels:
+			if client.sound._levels[bed] > 0.02:
+				beds[bed] = snappedf(client.sound._levels[bed], 0.01)
+		print("   beds fps= ", beds)
 	if Args.parse().has("cost"):
 		await _cost()
 
