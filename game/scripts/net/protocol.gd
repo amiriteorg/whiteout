@@ -102,7 +102,7 @@ static func clean_name(raw: String) -> String:
 	var out := ""
 	for ch in raw.strip_edges():
 		var code := ch.unicode_at(0)
-		if code >= 32 and code != 127 and not (code >= 0x200B and code <= 0x202E):
+		if code >= 32 and code != 127 and not (code >= 0x200B and code <= 0x202E) and not (code >= 0x2060 and code <= 0x206F):
 			out += ch
 		if out.length() == 14:
 			break

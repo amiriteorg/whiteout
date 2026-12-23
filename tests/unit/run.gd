@@ -340,6 +340,7 @@ func _protocol() -> void:
 	var ok := Protocol.parse_client("{\"v\":1,\"t\":\"in\",\"c\":[[1,1,1,7,-9e-1,8]],\"rt\":12.5}")
 	check(ok.c[0][1].length() <= 1.0001 and absf(ok.c[0][2]) <= PI, "clamps stick and wraps yaw")
 	check(Protocol.clean_name("  \u202Eevil\n name that is long ") == "evil name that", "cleans names")
+	check(Protocol.clean_name("\u2060\u2062") == "Ranger", "nobody goes by a name that can't be seen")
 
 
 # --- case ---------------------------------------------------------------------------------------------------------
