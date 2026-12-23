@@ -77,9 +77,16 @@ func _sheds() -> void:
 	const S := Hostile.State
 	var creatures := Creatures.new()
 	root.add_child(creatures)
-	for kind: String in ["sentinel", "warden"]:
+	for kind: String in Hostile.SPECS:
 		creatures.reset([[5, kind]], [])
 		var body: Avatar = creatures.hostiles[5].avatar
+		if body is Titan:  # nothing lies on those, and nothing may go wrong for it
+			for i in Hostile.State.size():
+				creatures.snapshot(i + 1.0, [[5, 0.0, 0.0, 0.0, 0.0, i, 60, 0]], null)
+				creatures.update(1.0 / 60.0, i + 1.0, Vector3(0, 1, 4), Vector3(0, 1, 4))
+				await process_frame
+			check(creatures.hostiles[5].state == Hostile.State.size() - 1, "%s goes through all its states" % kind)
+			continue
 		var seen := {"most": 0.0, "least": 9.0}
 		body.skeleton.skeleton_updated.connect(func() -> void:
 			for bone: String in ["rime_hood", "rime_l", "rime_r"]:

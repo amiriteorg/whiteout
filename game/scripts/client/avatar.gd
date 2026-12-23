@@ -956,7 +956,7 @@ func hand_position() -> Vector3:
 
 ## The snow on its head and shoulders is off for good, or back.
 func shed(off: bool) -> void:
-	if off == footing.bare.is_empty():
+	if footing != null and off == footing.bare.is_empty():  # a Titan has none
 		footing.bare.clear()
 		for bone in RIME:
 			if off and skeleton.find_bone(bone) >= 0:
