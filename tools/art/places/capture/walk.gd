@@ -168,7 +168,8 @@ func traps(name_: String, root_: Node3D, deep: float, within: Array) -> void:
 	var mid := box.get_center()
 	for i in 48 if within.is_empty() else 0:
 		var a := i * TAU / 48
-		var w := body(root_, Vector3(mid.x + cos(a) * (box.size.x * 0.5 + 1.5), 0.05, mid.z + sin(a) * (box.size.z * 0.5 + 1.5)))
+		# an ellipse round the box, not one that cuts its corners: nobody starts inside a rock
+		var w := body(root_, Vector3(mid.x + cos(a) * (box.size.x * 0.7072 + 0.8), 0.05, mid.z + sin(a) * (box.size.z * 0.7072 + 0.8)))
 		w.to = Vector3(mid.x + cos(a * 3.0) * box.size.x * 0.3, 0, mid.z + sin(a * 2.0) * box.size.z * 0.3)
 		all.append(w)
 	for t in 210:
