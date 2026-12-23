@@ -78,7 +78,8 @@ $GODOT_HEAD_INCLUDE
 		setTimeout(() => location.reload(), 600);
 	});
 
-	const missing = Engine.getMissingFeatures({ threads: false });
+	// A Mac on the same Wi-Fi serves the page over plain http. Without threads nothing here needs a secure context, so that one is let through.
+	const missing = Engine.getMissingFeatures({ threads: false }).filter((what) => !what.startsWith("Secure Context"));
 	if (missing.length) return say("This browser can't run the game: " + missing.join(", "));
 	new Engine(config).startGame({
 		onProgress(now, total) {

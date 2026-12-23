@@ -19,7 +19,7 @@ ANCIENT = ["bloom", "shard", "seal_door", "perch"]          # put down by the ga
 RUINS = ["sanctuary", "eyrie"]
 PROPS = ["journal", "ledger", "radio", "tape", "satchel", "map_note", "crystal_prism"]
 BOTANY = [k for k in KIT if k.split("_")[0] in ("spruce", "pine", "trunk", "sapling", "rushes", "heather", "branch", "moss", "reeds", "willow", "shrub", "berry", "grass")]
-WORLD = {"terrain": "terrain.py", "ice": "terrain.py", "outer": "outer.py", "backdrop": "backdrop.py", "wayside": "roadside.py", "cliffs": "cliffs.py", "lone": "roadside.py", "fringe": "roadside.py", "falls": "falls.py", "ice_arch": "falls.py", "tent": "camp.py", "firepit": "camp.py"}
+WORLD = {"terrain": "terrain.py", "ice": "terrain.py", "outer": "outer.py", "backdrop": "backdrop.py", "wayside": "roadside.py", "cliffs": "cliffs.py", "fringe": "roadside.py", "falls": "falls.py", "ice_arch": "falls.py", "viaduct": "viaduct.py", "floes": "floes.py", "tent": "camp.py", "firepit": "camp.py"}
 MATS = ["painterly.gdshader", "foliage.gdshader", "ice.gdshader", "backdrop.gdshader", "sky.gdshader", "paint.tres", "far.tres", "snow_terrain.tres", "character.tres", "spruce.tres", "birch.tres", "grass.tres",
         "ice.tres", "backdrop.tres", "winter_environment.tres", "winter_light.tscn"]
 LAYOUT = "game/public_content/world_metadata/valley_layout.json"

@@ -3366,7 +3366,7 @@
   },
   "sentinel": {
    "bones": 41,
-   "bytes": 1434464,
+   "bytes": 1791692,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -3593,14 +3593,14 @@
    },
    "creator": "WHITEOUT character_art (procedural, no external sources)",
    "file": "models/characters/sentinel.glb",
-   "generator": "tools/art/characters/build.py",
+   "generator": "tools/art/characters/build.py, then tools/art/listener/build.py",
    "id": "sentinel",
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "5a76984a8152019e68e1678de244e439c3dec3bcb04f220aa8f8bc0acb83a9b0",
-   "triangles": 3295,
-   "vertices": 9885
+   "sha256": "85fe67bc62ec2deb458ee8352bb9707167296776110c63b1eec07a098ced92ee",
+   "triangles": 5473,
+   "vertices": 16343
   },
   "shield": {
    "bones": 0,
@@ -5017,7 +5017,7 @@
     "hind_foot_l": 0.0715
    },
    "bones": 28,
-   "bytes": 476572,
+   "bytes": 517292,
    "clips": {
     "bite": {
      "duration": 0.6,
@@ -5069,13 +5069,13 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "6a63b1013d5cc8aa440228ba3bfc0679e729c74040e6dfee618c9a1306b1af4a",
+   "sha256": "ea27aea95411993514f7ab309bb0a631b7ddb37a8dc46be630cd6b52d7c58a25",
    "speeds": {
     "run": 8.0,
     "walk": 1.6
    },
-   "triangles": 1550,
-   "vertices": 4650
+   "triangles": 1784,
+   "vertices": 5352
   }
  },
  "notes": {

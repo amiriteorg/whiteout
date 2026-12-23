@@ -2,7 +2,12 @@ class_name Sound
 extends Node3D
 ## Sound playback: a small pool of positional voices, plus ambience and music beds that crossfade with the mood.
 
-const BEDS := ["wind", "storm", "rush", "slide", "relay_tone", "music_calm", "music_dread"]
+const BEDS := ["wind", "storm", "rush", "slide", "relay_tone", "music_calm", "music_dread", "music_fight", "music_rite", "music_dawn", "heart"]
+## What is heard out there now and then, by how the listener stands: at ease, uneasy, alone in the dark, in a room.
+const AFAR := {
+	"calm": ["ice_creak", "ice_creak", "bell", "howl", "owl"], "dread": ["ice_creak", "howl", "bell"],
+	"alone": ["behind", "behind", "breath", "weep", "howl", "ice_creak"], "room": ["knock", "ice_creak", "weep"],
+}
 const VOICES := 20
 
 var _streams := {}
@@ -70,10 +75,10 @@ func ui(clip: String, volume := 0.0, pitch := 1.0) -> void:
 
 
 ## `targets`: bed name -> linear level. Beds that are silent are stopped so they cost nothing.
-func update(delta: float, targets: Dictionary, listener: Vector3, calm: bool) -> void:
+func update(delta: float, targets: Dictionary, listener: Vector3, mood: String, behind: Vector3) -> void:
 	for bed: String in BEDS:
 		var goal: float = targets.get(bed, 0.0) * (music_volume if bed.begins_with("music") else ambience_volume)
-		var rate := 0.16 if bed.begins_with("music") else 2.2
+		var rate := 0.5 if bed == "music_fight" else 0.16 if bed.begins_with("music") else 2.2
 		_levels[bed] = move_toward(_levels[bed], goal, delta * rate)
 		var p: AudioStreamPlayer = _beds[bed]
 		if _levels[bed] > 0.002:
@@ -86,5 +91,22 @@ func update(delta: float, targets: Dictionary, listener: Vector3, calm: bool) ->
 	_ambient_in -= delta
 	if _ambient_in <= 0.0:
 		_ambient_in = randf_range(16.0, 38.0)
-		var off := Vector3(randf_range(-1, 1), 0.1, randf_range(-1, 1)).normalized() * 55.0
-		play(["ice_creak", "ice_creak", "bell", "howl"].pick_random() if calm else ["ice_creak", "howl", "bell"].pick_random(), listener + off, 2.0)
+		_afar((AFAR[mood] as Array).pick_random(), listener, behind)
+
+
+## `behind`: a step or two behind the listener's back. There is nobody there.
+func _afar(what: String, listener: Vector3, behind: Vector3) -> void:
+	match what:
+		"behind":
+			var away := (behind - listener) * 1.6
+			for i in 4:
+				play("step_snow_%d" % (randi() % 4), listener + away * (1.6 - i * 0.22), -7.0 + i * 1.5, 0.82)
+				await get_tree().create_timer(0.62).timeout
+		"breath":
+			play("breath", behind, -5.0, 0.9)
+		"knock":
+			play("knock", listener + (behind - listener) * 2.2 + Vector3.UP * 0.4, 0.0, 0.92)
+		"weep":
+			play("weep", listener + Vector3(randf_range(-1, 1), 0.0, randf_range(-1, 1)).normalized() * 48.0, 4.0, 0.95)
+		_:
+			play(what, listener + Vector3(randf_range(-1, 1), 0.1, randf_range(-1, 1)).normalized() * 55.0, 2.0)

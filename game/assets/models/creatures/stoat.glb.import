@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://kesayk2x77al"
-path="res://.godot/imported/lone.glb-cddce738078f77017f42558089d11fcc.scn"
+uid="uid://dx0fh5u5bmco"
+path="res://.godot/imported/stoat.glb-1279d6def88237b2a205a07660e8c4bd.scn"
 
 [deps]
 
-source_file="res://assets/models/lone.glb"
-dest_files=["res://.godot/imported/lone.glb-cddce738078f77017f42558089d11fcc.scn"]
+source_file="res://assets/models/creatures/stoat.glb"
+dest_files=["res://.godot/imported/stoat.glb-1279d6def88237b2a205a07660e8c4bd.scn"]
 
 [params]
 
@@ -32,7 +32,7 @@ meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=false
 skins/use_named_skins=true
 animation/import=true
-animation/fps=30
+animation/fps=60
 animation/trimming=false
 animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false

@@ -200,6 +200,7 @@ func _open(c: Dictionary, seat: Room.Seat, quiet: bool) -> void:
 	while c.offer.size() < (2 if quiet else 1) and not free.is_empty():
 		c.offer.append(free.pop_at(room.rng.randi() % free.size()))
 	room.events.append(["chest_open", c.id, int(quiet)])
+	room.seven.light("chest", seat)
 	if seat != null and seat.connected and seat.alive() and seat.motor.mount == 0 and seat.motor.pos.distance_to(c.pos) < RANGE + 1.5:
 		_show(seat, c)
 

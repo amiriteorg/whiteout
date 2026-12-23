@@ -5,6 +5,7 @@ extends RefCounted
 
 signal private(player: int, type: String, fields: Dictionary)
 signal public(type: String, fields: Dictionary)
+signal forced(spot: String)
 
 const HOLD_SECONDS := 70.0
 
@@ -18,6 +19,9 @@ var proposal := {}
 var hold_left := 0.0
 var outcome := ""
 var party_size := 1
+var traces := {}  # floor positions of extra props, never their contents
+var last_return := {}  # the last traveller brought back this night
+var pinned := {}  # shared comparisons on the lodge board
 
 
 static func from_file(path: String) -> CaseEngine:
@@ -33,7 +37,7 @@ func objective() -> Dictionary:
 	var s: Dictionary = data.stages[stage]
 	return {"stage": s.id, "text": s.objective, "marker": s.marker, "weather": s.weather, "hold": snappedf(hold_left, 0.1),
 		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome,
-		"open": open_spots()}
+		"open": open_spots(), "traces": traces}
 
 
 ## Everything one player is entitled to know, for a first join or a reconnect.
@@ -42,6 +46,7 @@ func baseline(player: int) -> void:
 	for id: String in facts:
 		if facts[id].shared or facts[id].holders.has(player):
 			_send_fact(player, id)
+	private.emit(player, "conflicts", {"pairs": _comparisons()})
 	if not proposal.is_empty():
 		private.emit(player, "vote", _public_proposal())
 
@@ -63,7 +68,7 @@ func open_spots() -> Array[String]:
 	return out
 
 
-func examine(player: int, spot: String) -> String:
+func examine(player: int, spot: String, answer := "", opens := -1) -> String:
 	if data.scenes.has(spot):
 		var scene: Dictionary = data.scenes[spot]
 		private.emit(player, "read", {"title": scene.title, "text": scene.text})
@@ -76,9 +81,35 @@ func examine(player: int, spot: String) -> String:
 		if f.spot == spot:
 			if not _met(f.get("requires", []), player):
 				return "locked"
+			if not facts.has(id) and data.get("locks", {}).has(id):
+				if not _unlock(player, spot, data.locks[id], answer, opens):
+					return ""
 			_grant(player, id)
 			return ""
 	return "unknown"
+
+
+## A party can read numbers to each other without first publishing the evidence.
+## The first successful attempt opens it for everybody. The contents still have to be examined or shared.
+func _unlock(player: int, spot: String, lock: Dictionary, answer: String, opens: int) -> bool:
+	var skilled := opens == int(lock.opens)
+	if answer == "force":
+		forced.emit(spot)
+		return true
+	if answer == "talent" and skilled:
+		return true
+	var reply := ""
+	if answer != "":
+		reply = "wrong"
+		for alternatives: Array in lock.needs:
+			if not alternatives.any(func(id: String) -> bool: return facts.has(id)):
+				reply = "missing"
+				break
+		if reply != "missing" and answer == lock.answer:
+			return true
+	private.emit(player, "lock", {"spot": spot, "title": lock.title, "text": lock.text, "digits": lock.answer.length(),
+		"clock": lock.get("clock", false), "talent": lock.talent.label if skilled else "", "reply": reply})
+	return false
 
 
 func console(which: String, value: int) -> String:
@@ -96,21 +127,25 @@ func console(which: String, value: int) -> String:
 	return ""
 
 
-func talk(player: int, npc: String) -> String:
+func talk(player: int, npc: String, first_up := false) -> String:
 	if not data.npcs.has(npc):
 		return "unknown"
 	for g: Dictionary in data.npcs[npc].greeting:
-		if _met(g.requires, player):
+		if (first_up or not g.get("first_up", false)) and _met(g.requires, player):
 			_dialogue(player, npc, g.text)
 			return ""
 	return "unknown"
+
+
+func _can_ask(t: Dictionary, player: int) -> bool:
+	return not tokens.has(t.get("until", "")) and _met(t.requires, player)
 
 
 func ask(player: int, npc: String, topic: String) -> String:
 	if not data.npcs.has(npc):
 		return "unknown"
 	for t: Dictionary in data.npcs[npc].topics:
-		if t.id == topic and _met(t.requires, player):
+		if t.id == topic and _can_ask(t, player):
 			_mark("asked:%s.%s" % [npc, topic])
 			for token: String in t.get("sets", []):
 				_mark(token)
@@ -130,6 +165,28 @@ func share(player: int, id: String) -> String:
 	return ""
 
 
+## Never send even the name of the other half of a contradiction before both are public.
+func _comparisons() -> Array:
+	var pairs := []
+	for pair: Dictionary in data.get("conflicts", []):
+		if facts.get(pair.left, {}).get("shared", false) and facts.get(pair.right, {}).get("shared", false):
+			pairs.append({"id": pair.id, "left": pair.left, "right": pair.right, "text": pair.text, "pinned": pinned.has(pair.id)})
+	return pairs
+
+
+func pin(id: String, on: bool) -> String:
+	for pair: Dictionary in _comparisons():
+		if pair.id == id:
+			if pinned.has(id) != on:
+				if on:
+					pinned[id] = true
+				else:
+					pinned.erase(id)
+				public.emit("conflicts", {"pairs": _comparisons()})
+			return ""
+	return "unknown"
+
+
 func board(player: int) -> String:
 	if data.stages[stage].id != "accuse":
 		return "too_early"
@@ -141,7 +198,7 @@ func board(player: int) -> String:
 func propose(player: int, suspect: String, motive: String, evidence: Array) -> String:
 	if data.stages[stage].id != "accuse":
 		return "too_early"
-	if not data.suspects.has(suspect) or not data.motives.has(motive) or evidence.is_empty() or evidence.size() > 11:
+	if not data.suspects.has(suspect) or not data.motives.has(motive) or evidence.is_empty() or evidence.size() > data.facts.size():
 		return "bad_vote"
 	for id: Variant in evidence:
 		if not id is String or not facts.has(id) or not (facts[id].shared or facts[id].holders.has(player)):
@@ -210,6 +267,33 @@ func escape() -> Dictionary:
 		"culprit": data.suspects[data.resolution.culprit]}
 
 
+## After the last page is earned. Only count what was missed, never send its title or contents.
+func night(ending: Dictionary) -> Array:
+	var words: Dictionary = data.get("night", {})
+	if words.is_empty():
+		return []
+	var lines := []
+	if not last_return.is_empty():
+		lines.append({"text": words[last_return.how].text, "args": last_return.names})
+	var way: String = ending.outcome
+	var names := []
+	if way in ["solved", "unsolved"]:
+		way = "pass"
+	elif way == "listen":
+		names.append(ending.who)
+	elif way == "lost" and not ending.out.is_empty():
+		names.append(ending.out.back()[2])
+	if way != "lost" or not names.is_empty():
+		lines.append({"text": words[way].text, "args": names})
+	var missing := 0
+	for id: String in data.facts:
+		if data.facts[id].category == "memory" and not facts.has(id):
+			missing += 1
+	if missing < words.missed.size():
+		lines.append({"text": words.missed[missing].text, "args": []})
+	return lines
+
+
 func stage_id() -> String:
 	return data.stages[stage].id
 
@@ -263,7 +347,7 @@ func _public_proposal() -> Dictionary:
 func _dialogue(player: int, npc: String, text: String) -> void:
 	var topics := []
 	for t: Dictionary in data.npcs[npc].topics:
-		if _met(t.requires, player):
+		if _can_ask(t, player):
 			topics.append([t.id, t.label, tokens.has("asked:%s.%s" % [npc, t.id])])
 	private.emit(player, "dlg", {"npc": npc, "name": data.suspects[npc], "text": text, "topics": topics})
 
@@ -286,6 +370,9 @@ func _grant(player: int, id: String) -> void:
 
 func _announce(id: String) -> void:
 	public.emit("fact", _fact_fields(id))
+	var pairs := _comparisons()
+	if pairs.any(func(pair: Dictionary) -> bool: return id in [pair.left, pair.right]):
+		public.emit("conflicts", {"pairs": pairs})
 	_advance()
 	public.emit("obj", objective())
 
@@ -312,6 +399,9 @@ func _advance() -> void:
 		stage += 1
 	if stage != before:
 		public.emit("obj", objective())
+		var chapter: Dictionary = data.get("chapters", {}).get(stage_id(), {})
+		if not chapter.is_empty():
+			public.emit("chapter", {"id": stage_id(), "title": chapter.title, "text": chapter.text})
 
 
 func _stage_done(done: Dictionary) -> bool:

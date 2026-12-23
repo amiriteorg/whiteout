@@ -93,9 +93,18 @@ async function main() {
   check(new Set(d.welcome.roster.map((r) => r[2])).size === 4, "and four different characters although all asked for the same one");
   const tokens = [a, b, c, d].map((p) => p.welcome.token);
   check(tokens.every((t) => /^[0-9a-f]{32}$/.test(t)) && new Set(tokens).size === 4, "each with its own 128-bit token");
-  const e = new Client("Ed");
-  check((await e.join())?.code === "room_full", "a fifth is told the room is full");
+  const e = new Client("Ed"); await e.join();
+  check(e.welcome?.t === "welcome" && new Set(e.welcome.roster.map((r) => r[0])).size === 5, "a fifth gets the last seat");
+  const f = new Client("Fy");
+  check((await f.join())?.code === "room_full", "a sixth is told the room is full");
   await a.until(() => a.snap && b.snap && c.snap && d.snap);
+
+  const party = [a, b, c, d, e];
+  const seats = new Set(party.map((p) => p.welcome.id));
+  check(seats.size === 5 && e.welcome.roster.length === 5 && e.welcome.roster.every(([id]) => seats.has(id)), "the fifth sees exactly the five seats assigned");
+  tokens.push(e.welcome.token);
+  check(/^[0-9a-f]{32}$/.test(e.welcome.token) && new Set(tokens).size === 5, "the fifth has a separate 128-bit token");
+  check(await a.until(() => party.every((p) => p.snap?.p.length === 5)), "all five see a full snapshot");
 
   console.log("moving");
   const start = a.pos;
@@ -119,7 +128,7 @@ async function main() {
   a.send("say", { to: b.welcome.id, text: "only for you 7319" });
   check((await b.wait((m) => m.t === "said" && m.to === b.welcome.id))?.from === a.welcome.id, "a private one reaches the one it was for");
   await sleep(200);
-  check(!c.raw.includes("7319") && !d.raw.includes("7319") && a.raw.includes("7319"), "and nobody else");
+  check(!c.raw.includes("7319") && !d.raw.includes("7319") && !e.raw.includes("7319") && a.raw.includes("7319"), "and nobody else");
   for (let i = 0; i < 12; i++) a.send("say", { to: -1, text: "flood " + i });
   check((await a.wait((m) => m.t === "err" && m.code === "slower")) !== null, "a flood is slowed down");
   await sleep(200);
@@ -174,13 +183,13 @@ async function main() {
 
   console.log("keeping secrets");
   const truth = JSON.parse(readFileSync(path.join(root, "server_content/cases/silent_relay.json"), "utf8"));
-  const seen = [a, b, c, d, c2, d2, late, e, thief].map((p) => p.raw).join("\n");
+  const seen = [a, b, c, d, c2, d2, late, e, f, thief].map((p) => p.raw).join("\n");
   const secrets = [...[...truth.secrets, ...truth.wilds].map((s) => s.text), ...Object.values(truth.facts).flatMap((f) => [f.title, f.text]), ...truth.chain.flat().filter((s) => typeof s === "string"),
     ...Object.values(truth.resolution.hints), truth.resolution.solved, ...Object.values(truth.endings).map((x) => x.text)];
   const leaked = secrets.filter((s) => s && s.length > 8 && seen.includes(JSON.stringify(s).slice(1, -1)));
   check(leaked.length === 0, `none of ${secrets.length} clue, solution and ending texts was sent before anyone earned it`, leaked.length ? leaked[0].slice(0, 60) : "");
   check(!seen.includes('"culprit"') && !seen.includes('"resolution"'), "nor the name of any answer field");
-  check(!tokens.some((t, i) => [a, b, c, d].some((p, j) => i !== j && p.raw.includes(t))), "no player receives another's token");
+  check(!tokens.some((t, i) => party.some((p, j) => i !== j && p.raw.includes(t))), "no player receives another's token");
 
   console.log("cost");
   const from = Date.now(), bytes = a.bytes;

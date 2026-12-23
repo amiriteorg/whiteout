@@ -9,11 +9,13 @@ extends CharacterBody3D
 ## Fairness: nothing hits without a wind-up of at least 0.6 s, a wind-up commits near its end so stepping aside works, and at most
 ## PACK of them press one person at a time.
 
-enum State { STILL, STALK, AWAKE, WINDUP, STRIKE, RECOVER, THROW, DOWN, SEARCH, STAGGER, FLOORED, CROUCH, LEAP, SECOND, DODGE, FAN, SLAM, HORN, WAKE }
+enum State { STILL, STALK, AWAKE, WINDUP, STRIKE, RECOVER, THROW, DOWN, SEARCH, STAGGER, FLOORED, CROUCH, LEAP, SECOND, DODGE, FAN, SLAM, HORN, WAKE, KNEEL, HUSHED }
 
 const SPECS := {
 	"sentinel": {"hp": 110, "wake_at": 70, "stalk": 6.4, "chase": 5.2, "reach": 2.1, "damage": 28, "sight": 26.0, "height": 1.9, "poise": 60.0},
 	"warden": {"hp": 220, "wake_at": 220, "stalk": 2.2, "chase": 2.6, "reach": 2.6, "damage": 36, "sight": 48.0, "height": 2.3, "poise": 130.0},
+	"first": {"hp": 1500, "wake_at": 0, "stalk": 2.1, "chase": 2.1, "reach": 4.6, "damage": 38, "sight": 0.0, "height": 5.0, "girth": 1.0, "poise": 420.0},  # see Listener
+	"drifter": {"hp": 70, "wake_at": 0, "stalk": 7.0, "chase": 7.0, "reach": 1.5, "damage": 14, "sight": 0.0, "height": 2.4, "girth": 0.55, "poise": 30.0},  # see Drifter
 }
 const RADIUS := 0.45
 const LEASH := 55.0
@@ -70,6 +72,7 @@ var observed := false
 var aimed_at := false  # someone's weapon is pointed at it
 var active := false
 var chill := 0  # ticks of frost left
+var hushed_until := 0  # until this tick it stands and does nothing: the First is on its knees
 var held_by_stone := 0  # until this tick somebody's Stone Eye still holds it
 var history: Array[Vector3] = []  # newest last, one per tick, for lag compensation
 var last_known := Vector3.INF  # where it lost someone, or heard a shot
@@ -547,6 +550,11 @@ func _sees(feet: Vector3) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(
 		global_position + Vector3.UP * 1.6, feet + Vector3.UP * 1.1, Config.LAYER_WORLD)
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## How far out from its middle one of this kind can be hit.
+static func girth(of: String) -> float:
+	return SPECS[of].get("girth", RADIUS)
 
 
 static func _flat(v: Vector3) -> Vector3:

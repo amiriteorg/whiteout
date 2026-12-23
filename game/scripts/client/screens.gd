@@ -17,9 +17,13 @@ const ABOUT := {
 	"Freya": "Keeper. Mends everyone by the fire, and rings a bell that stops them cold.",
 }
 const CATEGORY := {"identity": "Who he was meeting", "motive": "Why", "contradiction": "A story that doesn't fit", "corroboration": "Proof",
-	"cleared": "Explains someone's night"}
-const READING := ["read", "notebook", "console", "board", "menu", "map", "history"]  # a tap outside closes these
+	"cleared": "Explains someone's night", "trace": "On the ice", "memory": "In Aksel’s own words"}
+const READING := ["read", "notebook", "console", "lock", "board", "menu", "map", "history"]  # a tap outside closes these
 
+var inset := Vector4.ZERO:
+	set(value):
+		inset = value
+		_fit_safe_area()
 var can_host := false
 var web := false
 var touch := false
@@ -33,10 +37,13 @@ var others := {}  # id -> [name, muted], for the menu
 var mute: Callable
 var map: MapView
 var _root: Control
+var _shade: Control
 var _look_index := 0
 var _name := ""
 var _code := ""
 var _status: Label
+var _joining: Button
+var _offline: Label
 var _choice := {"suspect": "", "motive": "", "evidence": {}}
 var _answered := ""  # the proposal this player has already voted on
 var _talk: Dictionary = {}
@@ -49,6 +56,22 @@ var _draft := ""
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
+
+
+func reconnecting(on: bool) -> void:
+	if not on:
+		if is_instance_valid(_offline):
+			_offline.queue_free()
+		return
+	if is_instance_valid(_offline):
+		return
+	_offline = Look.label("Connection lost. Rejoining…", Look.sans_bold, 18, Look.IVORY)
+	_offline.add_theme_stylebox_override("normal", Look.box(Color(Look.INK, 0.94), 8, Vector2(18, 12), Look.AMBER))
+	_offline.set_anchors_and_offsets_preset(PRESET_CENTER)
+	_offline.grow_horizontal = GROW_DIRECTION_BOTH
+	_offline.grow_vertical = GROW_DIRECTION_BOTH
+	_offline.z_index = 1
+	add_child(_offline)
 
 
 func is_open() -> bool:
@@ -66,6 +89,20 @@ func close() -> void:
 		closed.emit()
 
 
+func _fit_safe_area() -> void:
+	if _root == null or current not in ["title", "lobby", "menu", "map", "ending"]:
+		return
+	_root.offset_left = inset.x
+	_root.offset_top = inset.y
+	_root.offset_right = -inset.z
+	_root.offset_bottom = -inset.w
+	if is_instance_valid(_shade):
+		_shade.offset_left = -inset.x
+		_shade.offset_top = -inset.y
+		_shade.offset_right = inset.z
+		_shade.offset_bottom = inset.w
+
+
 func _open(which: String, scrim := 0.0) -> Control:
 	if _root != null:
 		if map != null and map.get_parent() == _root:
@@ -77,12 +114,15 @@ func _open(which: String, scrim := 0.0) -> Control:
 	_root.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_root.mouse_filter = MOUSE_FILTER_STOP
 	add_child(_root)
+	_shade = null
 	if scrim > 0.0:
 		var shade := ColorRect.new()
 		shade.color = Color(0.05, 0.08, 0.13, scrim)
 		shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		shade.mouse_filter = MOUSE_FILTER_IGNORE
 		_root.add_child(shade)
+		_shade = shade
+	_fit_safe_area()
 	if which in READING:
 		_root.gui_input.connect(_dismiss)
 	if not again:
@@ -111,7 +151,7 @@ func _field(value: String, hint: String, limit: int) -> LineEdit:
 	e.text = value
 	e.placeholder_text = hint
 	e.max_length = limit
-	e.custom_minimum_size.y = 48
+	e.custom_minimum_size.y = 62 if touch else 48
 	e.virtual_keyboard_enabled = true
 	e.add_theme_font_override("font", Look.sans)
 	e.add_theme_font_size_override("font_size", 18)
@@ -135,7 +175,7 @@ func _head(text: String) -> HBoxContainer:
 
 func _round(icon: StringName, action: Callable, size_ := 44.0) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2.ONE * size_
+	b.custom_minimum_size = Vector2.ONE * (maxf(size_, 62.0) if touch else size_)
 	b.size_flags_vertical = SIZE_SHRINK_BEGIN
 	for state: Array in [["normal", Color(Look.INK, 0.55), Color(Look.IVORY, 0.35)], ["hover", Color(Look.SLATE, 0.9), Look.AMBER], ["pressed", Color(Look.AMBER, 0.4), Look.AMBER]]:
 		b.add_theme_stylebox_override(state[0], Look.box(state[1], int(size_ * 0.5), Vector2.ZERO, state[2]))
@@ -160,6 +200,8 @@ func _shade_left(root: Control, to: float) -> void:
 	shade.set_anchor(SIDE_RIGHT, to, true)
 	shade.mouse_filter = MOUSE_FILTER_IGNORE
 	root.add_child(shade)
+	_shade = shade
+	_fit_safe_area()
 
 
 # --- title --------------------------------------------------------------------------------------------------------
@@ -168,62 +210,134 @@ func title(who: String, code: String, message := "", look := -1) -> void:
 	_name = who
 	_code = code
 	if look >= 0:
-		_look_index = look
+		_look_index = clampi(look, 0, Kit.PEOPLE.size() - 1)
 	var root := _open("title")
 	_shade_left(root, 0.66)
-	var col := Look.column(12)
+	var compact := size.y <= 640
+	var col := Look.column(7 if compact else 12)
 	col.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
 	col.grow_vertical = GROW_DIRECTION_BOTH
-	col.offset_left = 72
+	col.offset_left = 32 if touch else 72
 	col.custom_minimum_size.x = 470
 	root.add_child(col)
-	var mark := Look.label("WHITEOUT", Look.spaced(), 74, Look.IVORY)
+	var mark := Look.label("WHITEOUT", Look.spaced(), 52 if compact else 74, Look.IVORY)
 	mark.add_theme_constant_override("line_spacing", 0)
 	col.add_child(mark)
-	col.add_child(Look.paragraph("Aksel went out on the ice and didn't come back. One of four people knows why.", Look.serif_italic, 25, Look.IVORY, 470))
-	col.add_child(_gap(4))
+	col.add_child(Look.paragraph("Aksel went out on the ice and didn't come back. One of four people knows why.", Look.serif_italic, 21 if compact else 25, Look.IVORY, 470))
 	var who_edit := _field(_name, "Your name", 14)
 	who_edit.text_changed.connect(func(t: String) -> void: _name = t)
 	col.add_child(who_edit)
-	col.add_child(_faces(func(i: int) -> void: _look_index = i, func() -> int: return _look_index, func(_i: int) -> bool: return true))
+	col.add_child(_faces(Kit.PEOPLE, func(i: int) -> void: _look_index = i, func() -> int: return _look_index, func(_i: int) -> bool: return true))
 	if can_host:
 		var hosting := Look.row(10)
-		var alone := Look.button("Play alone", func() -> void: play_alone.emit(_clean(), _look_index), true)
+		var alone := Look.button("Play alone", func() -> void: play_alone.emit(_clean(), _look_index))
+		alone.custom_minimum_size.y = 62 if touch else 52
 		alone.size_flags_horizontal = SIZE_EXPAND_FILL
 		hosting.add_child(alone)
-		var party := Look.button("Host for friends", func() -> void: host.emit(_clean(), _look_index))
+		var party := Look.button("Host for friends", func() -> void: host.emit(_clean(), _look_index), true)
 		party.size_flags_horizontal = SIZE_EXPAND_FILL
 		hosting.add_child(party)
 		col.add_child(hosting)
 	var join_row := Look.row(10)
 	var code_edit := _field(_code, "Room code", 80)
-	code_edit.text_changed.connect(func(t: String) -> void: _code = t)
+	code_edit.add_theme_font_override("font", Look.sans_bold)
+	code_edit.add_theme_font_size_override("font_size", 22)
 	code_edit.size_flags_horizontal = SIZE_EXPAND_FILL
+	code_edit.caret_column = _code.length()
+	code_edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
+	code_edit.text_changed.connect(func(t: String) -> void:
+		var caret := code_edit.caret_column
+		_code = _normalize(t)
+		if _code != t:
+			code_edit.text = _code
+			code_edit.caret_column = _normalize(t.left(caret)).length())
+	var submit := func() -> void:
+		_code = _normalize(code_edit.text)
+		if _code.is_empty():
+			set_status("Enter the code shown in your friend's lobby.")
+			code_edit.grab_focus()
+			return
+		code_edit.release_focus()
+		join.emit(_clean(), _look_index, _code)
+	code_edit.text_submitted.connect(func(_t: String) -> void: submit.call())
 	join_row.add_child(code_edit)
-	join_row.add_child(Look.button("Join", func() -> void: join.emit(_clean(), _look_index, _code.strip_edges()), not can_host))
+	_joining = Look.button("Try again" if message != "" and _code != "" else "Join", submit, true)
+	join_row.add_child(_joining)
+	if touch and not web:
+		_code_keys(root, code_edit)
 	col.add_child(join_row)
 	_status = Look.paragraph(message, Look.sans, 16, Color("ffc3b3"), 470)
+	_status.custom_minimum_size.y = 44
 	col.add_child(_status)
 	var gear := _round(&"gear", func() -> void: menu("", false, false), 48)
 	gear.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	gear.offset_left = -92
-	gear.offset_right = -44
+	gear.offset_left = -94
+	gear.offset_right = -32
 	gear.offset_top = 32
 	gear.offset_bottom = 80
 	root.add_child(gear)
 
 
-## The four as portraits, with a line about the one chosen.
-func _faces(pick: Callable, now: Callable, free: Callable) -> Control:
+## Keep CODE@host:port and dedicated web room names intact. LAN codes are often read in pairs of four.
+func _normalize(text: String) -> String:
+	var raw := text.strip_edges()
+	if "@" in raw:
+		return raw.get_slice("@", 0).to_upper() + raw.substr(raw.find("@"))
+	var code := raw.to_upper()
+	for gap in [" ", "\t", "\u00a0", "-", "‑", "–", "—"]:
+		code = code.replace(gap, "")
+	return raw.to_upper() if web and RoomCode.address(code) == "" else code
+
+
+## A phone keyboard would hide Join in landscape. Only show keys the host can actually give out.
+func _code_keys(root: Control, edit: LineEdit) -> void:
+	edit.virtual_keyboard_enabled = false
+	var sheet := Look.sheet(Vector2(12, 12))
+	sheet.set_anchors_and_offsets_preset(PRESET_CENTER_RIGHT)
+	sheet.offset_right = -24
+	sheet.grow_horizontal = GROW_DIRECTION_BEGIN
+	sheet.grow_vertical = GROW_DIRECTION_BOTH
+	root.add_child(sheet)
+	sheet.hide()
+	var grid := GridContainer.new()
+	grid.columns = 8
+	grid.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	sheet.add_child(grid)
+	for key in RoomCode.LETTERS + "⌫":
+		var b := Look.button(key, func() -> void:
+			if key == "⌫":
+				if edit.has_selection():
+					edit.delete_text(edit.get_selection_from_column(), edit.get_selection_to_column())
+				else:
+					if edit.caret_column == 0:
+						edit.caret_column = edit.text.length()
+					edit.delete_char_at_caret()
+			elif edit.text.length() < RoomCode.LENGTH or edit.has_selection():
+				edit.insert_text_at_caret(key)
+			edit.grab_focus())
+		b.custom_minimum_size = Vector2(64, 64)
+		Look.dress(b, false, Vector2(4, 4))
+		b.add_theme_font_override("font", Look.sans_bold)
+		b.focus_mode = FOCUS_NONE
+		grid.add_child(b)
+	edit.focus_entered.connect(sheet.show)
+	edit.focus_exited.connect(sheet.hide)
+
+
+## The travellers as portraits, with a line about the one chosen.
+func _faces(people: Array[Dictionary], pick: Callable, now: Callable, free: Callable) -> Control:
 	var v := Look.column(8)
-	var picks := Look.row(12)
-	var line := Look.paragraph(ABOUT[Kit.PEOPLE[now.call()].name], Look.sans, 15, Color(Look.IVORY, 0.9), 460)
+	var picks := Look.row(6)
+	var line := Look.paragraph(ABOUT[people[now.call()].name], Look.sans, 15, Color(Look.IVORY, 0.9), 460)
 	line.custom_minimum_size.y = 40
 	var all: Array[Button] = []
-	for i in Kit.PEOPLE.size():
-		var person: Dictionary = Kit.PEOPLE[i]
+	for i in people.size():
+		var person: Dictionary = people[i]
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(98, 112)
+		b.custom_minimum_size = Vector2(88, 112)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.disabled = not free.call(i)
 		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
 			b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
@@ -252,6 +366,7 @@ func _faces(pick: Callable, now: Callable, free: Callable) -> Control:
 func set_status(text: String) -> void:
 	if is_instance_valid(_status):
 		_status.text = text
+		_joining.text = "Try again" if text != "Joining…" else "Join"
 
 
 func _clean() -> String:
@@ -269,31 +384,36 @@ func lobby(state: Dictionary, room: String, hosting: bool) -> void:
 	var root := _open("lobby")
 	var top := Look.row(18)
 	top.set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
-	top.position = Vector2(44, 26)
+	top.position = Vector2(24, 20)
 	root.add_child(top)
-	top.add_child(Look.label("WHITEOUT", Look.spaced(), 40, Look.IVORY))
+	var title_mark := Look.label("WHITEOUT", Look.spaced(), 35, Look.IVORY)
+	title_mark.add_theme_constant_override("outline_size", 5)
+	title_mark.add_theme_color_override("font_outline_color", Color(Look.INK, 0.7))
+	top.add_child(title_mark)
 	if room != "":
 		var code := PanelContainer.new()
 		code.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.7), 8, Vector2(18, 6), Color(Look.IVORY, 0.35)))
-		code.add_child(Look.label(room, Look.sans_bold, 23, Look.AMBER))
+		code.add_child(Look.label(Look.room_code(room), Look.sans_bold, 34, Look.AMBER))
 		code.size_flags_vertical = SIZE_SHRINK_CENTER
 		top.add_child(code)
 		if hosting:
-			var tip := Look.paragraph("Friends on the same Wi-Fi join with this code", Look.sans, 14, Look.IVORY, 180)
+			var tip := Look.paragraph("Friends on the same Wi-Fi join with this code", Look.sans, 16, Look.IVORY, 240)
+			tip.add_theme_constant_override("outline_size", 5)
+			tip.add_theme_color_override("font_outline_color", Color(Look.INK, 0.8))
 			tip.size_flags_vertical = SIZE_SHRINK_CENTER
 			top.add_child(tip)
 	var gear := _round(&"gear", func() -> void: menu(room, hosting, true), 48)
 	gear.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
 	gear.offset_left = -84
-	gear.offset_right = -36
-	gear.offset_top = 26
+	gear.offset_right = -22
+	gear.offset_top = 16
 	gear.offset_bottom = 74
 	root.add_child(gear)
 
 	var talk := Look.sheet(Vector2(18, 14))
 	talk.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	talk.offset_left = -386
-	talk.offset_right = -36
+	talk.offset_left = -316
+	talk.offset_right = -22
 	talk.offset_top = 92
 	talk.offset_bottom = clampf(size.y - 230.0, 330.0, 480.0)
 	root.add_child(talk)
@@ -322,22 +442,24 @@ func lobby(state: Dictionary, room: String, hosting: bool) -> void:
 	write.add_child(_round(&"send", send, 48))
 	refresh_said()
 
-	var foot := Look.row(12)
+	var foot := Look.row(10)
 	foot.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	foot.grow_vertical = GROW_DIRECTION_BEGIN
-	foot.offset_left = 36
-	foot.offset_right = -36
+	foot.offset_left = 22
+	foot.offset_right = -22
 	foot.offset_bottom = -26
 	root.add_child(foot)
-	_cards = Look.row(10)
+	_cards = Look.row(8)
 	_cards.size_flags_horizontal = SIZE_EXPAND_FILL
 	foot.add_child(_cards)
 	_ready_button = Look.button("", func() -> void: _step_up())
-	_ready_button.custom_minimum_size = Vector2(230, 76)
+	_ready_button.custom_minimum_size = Vector2(174, 76)
+	_ready_button.add_theme_color_override("font_disabled_color", Look.IVORY)
+	_ready_button.add_theme_stylebox_override("disabled", Look.box(Color(Look.INK, 0.75), 38, Vector2(14, 8), Color(Look.IVORY, 0.55)))
 	_ready_button.size_flags_vertical = SIZE_SHRINK_END
-	_ready_button.add_theme_font_size_override("font_size", 32)
+	_ready_button.add_theme_font_size_override("font_size", 26)
 	for s: Array in [["normal", 0.85], ["hover", 1.0], ["pressed", 0.7]]:
-		_ready_button.add_theme_stylebox_override(s[0], Look.box(Color(Look.CRIMSON, s[1]), 38, Vector2(24, 8), Look.AMBER if s[0] == "hover" else Color("d98a7a")))
+		_ready_button.add_theme_stylebox_override(s[0], Look.box(Color(Look.CRIMSON, s[1]), 38, Vector2(14, 8), Look.AMBER if s[0] == "hover" else Color("d98a7a")))
 	foot.add_child(_ready_button)
 	_fill_cards()
 	_ready_button.grab_focus()
@@ -365,12 +487,12 @@ func _fill_cards() -> void:
 	for c in _cards.get_children():
 		c.queue_free()
 	var mine := _mine()
-	for i in int(company.get("seats", 4)):
+	for i in int(company.get("seats", Config.MAX_PLAYERS)):
 		var p: Array = company.people[i] if i < company.people.size() else []
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = SIZE_EXPAND_FILL
 		card.custom_minimum_size.y = 112
-		card.add_theme_stylebox_override("panel", Look.box(Color(Look.INK.lerp(Look.SLATE, 0.4), Look.solid(0.84 if not p.is_empty() else 0.4)), 8, Vector2(12, 10), Look.AMBER if not p.is_empty() and p == mine else Color(Look.IVORY, 0.22)))
+		card.add_theme_stylebox_override("panel", Look.box(Color(Look.INK.lerp(Look.SLATE, 0.4), Look.solid(0.84 if not p.is_empty() else 0.4)), 8, Vector2(8, 8), Look.AMBER if not p.is_empty() and p == mine else Color(Look.IVORY, 0.22)))
 		_cards.add_child(card)
 		if p.is_empty():
 			var empty := Look.label("An empty place", Look.serif_italic, 19, Color(Look.IVORY, 0.7))
@@ -378,22 +500,29 @@ func _fill_cards() -> void:
 			empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			card.add_child(empty)
 			continue
-		var r := Look.row(12)
-		card.add_child(r)
 		var person: Dictionary = Kit.PEOPLE[int(p[2])]
-		r.add_child(_face(person.model, 34))
-		var v := Look.column(2)
+		var v := Look.column(5)
 		v.size_flags_vertical = SIZE_SHRINK_CENTER
-		r.add_child(v)
-		v.add_child(Look.label(p[1], Look.serif, 23, Look.IVORY))
-		v.add_child(Look.label(person.name, Look.sans, 14, Color(Look.IVORY, 0.8)))
-		var state := Look.row(6)
+		card.add_child(v)
+		var name_line := Look.row(3)
+		v.add_child(name_line)
+		var name_label := Look.paragraph(p[1], Look.serif, 21, Look.IVORY)
+		name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		name_label.size_flags_horizontal = SIZE_EXPAND_FILL
+		name_line.add_child(name_label)
+		var r := Look.row(8)
+		v.add_child(r)
+		r.add_child(_face(person.model, 23))
+		var details := Look.column(2)
+		r.add_child(details)
+		details.add_child(Look.label(person.name, Look.sans, 15, Color(Look.IVORY, 0.9)))
+		var state := Look.row(4)
 		var host_here := int(p[0]) == int(company.lead)
 		var yes := int(p[3]) == 1 or host_here
-		state.add_child(Look.icon(&"check" if yes else &"minus", 14, Color("9fd6a4") if yes else Color(Look.IVORY, 0.6)))
-		state.add_child(Look.label("Leads the way" if host_here else ("Ready" if yes else "Not ready"), Look.sans, 14, Color("b9e3bc") if yes else Color(Look.IVORY, 0.75)))
-		v.add_child(state)
-		if p == mine:
+		state.add_child(Look.icon(&"check" if yes else &"minus", 13, Color("9fd6a4") if yes else Color(Look.IVORY, 0.6)))
+		state.add_child(Look.label("Host" if host_here else ("Ready" if yes else "Not ready"), Look.sans, 14, Color("b9e3bc") if yes else Color(Look.IVORY, 0.85)))
+		details.add_child(state)
+		if p == mine and company.people.size() < Kit.PEOPLE.size():
 			card.gui_input.connect(func(e: InputEvent) -> void:
 				if e is InputEventMouseButton and e.pressed:
 					_next_look())
@@ -401,14 +530,12 @@ func _fill_cards() -> void:
 			card.tooltip_text = "Tap to be someone else"
 			var turn := Look.icon(&"swap", 16, Look.AMBER)
 			turn.size_flags_vertical = SIZE_SHRINK_BEGIN
-			turn.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_END
-			r.add_child(turn)
+			name_line.add_child(turn)
 	if mine.is_empty():
 		return
 	if int(company.lead) == me:
-		_ready_button.text = "Set out"
+		_ready_button.text = "Set out" if _all_ready() else "Waiting…"
 		_ready_button.disabled = not _all_ready()
-		_ready_button.modulate.a = 1.0 if _all_ready() else 0.55
 	else:
 		_ready_button.text = "Ready" if int(mine[3]) == 0 else "Wait for me"
 
@@ -709,6 +836,27 @@ func overheard(who: String, words: String) -> void:
 
 # --- evidence -----------------------------------------------------------------------------------------------------
 
+var _pairs := []
+var _board := {}
+var _journal_scroll: ScrollContainer
+
+
+func clear_evidence() -> void:
+	facts.clear()
+	fact_order.clear()
+	_pairs.clear()
+	_board = {}
+	_choice = {"suspect": "", "motive": "", "evidence": {}}
+
+
+func compare(pairs: Array) -> void:
+	_pairs = pairs
+	if current == "notebook":
+		notebook()
+	elif current == "board":
+		board(_board)
+
+
 func add_fact(f: Dictionary) -> bool:
 	var fresh := not facts.has(f.id)
 	facts[f.id] = f
@@ -716,6 +864,10 @@ func add_fact(f: Dictionary) -> bool:
 		fact_order.append(f.id)
 	if current == "notebook":
 		notebook()
+	elif current == "board":
+		board(_board)
+	elif current == "lock" and f.spot == _lock_spot and f.shared:
+		close()
 	return fresh
 
 
@@ -724,17 +876,23 @@ func unshared() -> int:
 
 
 func notebook() -> void:
+	var offset := _journal_scroll.scroll_vertical if current == "notebook" else 0
 	_open("notebook", 0.35)
 	var sheet := Look.sheet(Vector2(34, 26))
 	var col := Look.column(14)
 	sheet.add_child(col)
 	var head := _head("Rucksack")
+	if unshared() > 0:
+		var count := Look.label(tr("Not shared yet (%d)") % unshared(), Look.sans_bold, 17, Look.AMBER)
+		head.add_child(count)
+		head.move_child(count, 1)
 	var past := _round(&"chat", func() -> void: _show_history("notebook"))
 	past.tooltip_text = "What has been said"
 	head.add_child(past)
 	head.move_child(past, 1)
 	col.add_child(head)
 	var scroll := ScrollContainer.new()
+	_journal_scroll = scroll
 	scroll.custom_minimum_size = Vector2(820, minf(size.y - 180.0, 440.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(scroll)
@@ -744,11 +902,19 @@ func notebook() -> void:
 	list.add_child(_worn())
 	list.add_child(_carried())
 	list.add_child(Look.rule(Color(Look.IVORY, 0.12)))
+	if not _pairs.is_empty():
+		list.add_child(Look.label("These clues disagree", Look.serif, 25, Look.AMBER))
+		for pair: Dictionary in _pairs:
+			list.add_child(_comparison(pair, false))
 	list.add_child(Look.label("What we know", Look.serif, 25, Look.IVORY))
 	if facts.is_empty():
 		list.add_child(Look.paragraph("Nothing yet. Evidence you find is kept here. Only you can see it until you show the others.", Look.sans, 18, Look.IVORY, 760))
-	for i in range(fact_order.size() - 1, -1, -1):
-		var f: Dictionary = facts[fact_order[i]]
+	var newest := fact_order.duplicate()
+	newest.reverse()
+	var ordered := newest.filter(func(id: String) -> bool: return not facts[id].shared)
+	ordered.append_array(newest.filter(func(id: String) -> bool: return facts[id].shared))
+	for id: String in ordered:
+		var f: Dictionary = facts[id]
 		var item := Look.row(24)
 		var mark := Look.icon(&"diamond", 14, Look.AMBER)
 		mark.size_flags_vertical = SIZE_SHRINK_BEGIN
@@ -756,7 +922,7 @@ func notebook() -> void:
 		var text := Look.column(3)
 		text.size_flags_horizontal = SIZE_EXPAND_FILL
 		text.add_child(Look.label(CATEGORY.get(f.category, ""), Look.sans, 14, Look.AMBER))
-		text.add_child(Look.label(f.title, Look.serif, 25, Look.IVORY))
+		text.add_child(Look.paragraph(f.title, Look.serif, 25, Look.IVORY))
 		text.add_child(Look.paragraph(f.text, Look.sans, 16, Color(Look.IVORY, 0.92), 500))
 		item.add_child(text)
 		if f.shared:
@@ -764,13 +930,39 @@ func notebook() -> void:
 			shown.size_flags_vertical = SIZE_SHRINK_BEGIN
 			item.add_child(shown)
 		else:
-			var b := Look.button("Show the others", func() -> void: act.emit("fact", "share", f.id), true)
-			b.size_flags_vertical = SIZE_SHRINK_BEGIN
-			item.add_child(b)
+			var actions := Look.column(6)
+			actions.add_child(Look.label("Not shared", Look.sans_bold, 15, Look.AMBER))
+			actions.add_child(Look.button("Show the others", func() -> void: act.emit("fact", "share", f.id), true))
+			item.add_child(actions)
 		list.add_child(item)
-		if i > 0:
+		if id != ordered.back():
 			list.add_child(Look.rule(Color(Look.IVORY, 0.12)))
 	_centre(sheet)
+	scroll.set_deferred("scroll_vertical", offset)
+
+
+func _comparison(pair: Dictionary, full: bool) -> Control:
+	var col := Look.column(8)
+	var row := Look.row(18)
+	for id: String in [pair.left, pair.right]:
+		var card := Look.column(4)
+		card.size_flags_horizontal = SIZE_EXPAND_FILL
+		card.add_child(Look.paragraph(facts[id].title, Look.serif, 21, Look.IVORY))
+		if full:
+			card.add_child(Look.paragraph(facts[id].text, Look.sans, 15, Look.GLACIER))
+		row.add_child(card)
+	col.add_child(row)
+	var why := Look.row(12)
+	var words := Look.paragraph(pair.text, Look.sans_bold, 16, Look.AMBER)
+	words.size_flags_horizontal = SIZE_EXPAND_FILL
+	why.add_child(words)
+	if not full:
+		var caption := "Unpin from board" if pair.pinned else "Pin together"
+		why.add_child(Look.button(caption, func() -> void:
+			act.emit("board", "unpin" if pair.pinned else "pin", pair.id), not pair.pinned))
+	col.add_child(why)
+	col.add_child(Look.rule())
+	return col
 
 
 func console(which: String, value: int) -> void:
@@ -793,7 +985,57 @@ func console(which: String, value: int) -> void:
 	(dial.get_child(value - 1) as Button).grab_focus()
 
 
+## Keep the wheels where the player left them after a wrong answer.
+var _wheels: Array[Label] = []
+var _lock_spot := ""
+
+
+func lock(d: Dictionary) -> void:
+	var keep: bool = current == "lock" and d.spot == _lock_spot and d.reply != "" and _wheels.size() == int(d.digits)
+	_lock_spot = d.spot
+	var previous := _wheels.duplicate() if keep else []
+	_wheels.clear()
+	_open("lock", 0.3)
+	var sheet := Look.sheet(Vector2(30, 22))
+	var col := Look.column(12)
+	sheet.add_child(col)
+	col.add_child(_head(d.title))
+	col.add_child(Look.paragraph(d.text, Look.sans, 18, Look.IVORY, 600))
+	var row := Look.row(18)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(row)
+	for i in int(d.digits):
+		if d.clock and i == 2:
+			row.add_child(Look.label(":", Look.sans, 32, Look.AMBER))
+		var wheel := Look.column(4)
+		var digit := Look.label(previous[i].text if keep else "0", Look.sans_bold, 34, Look.IVORY)
+		digit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_wheels.append(digit)
+		wheel.add_child(_round(&"plus", func() -> void: digit.text = str((digit.text.to_int() + 1) % 10), 52))
+		wheel.add_child(digit)
+		wheel.add_child(_round(&"minus", func() -> void: digit.text = str((digit.text.to_int() + 9) % 10), 52))
+		row.add_child(wheel)
+	if d.reply == "missing":
+		col.add_child(Look.label("A piece is missing. Check the clues first.", Look.sans, 17, Look.AMBER))
+	elif d.reply == "wrong":
+		col.add_child(Look.label("A click. Then nothing. Try again.", Look.sans, 17, Look.AMBER))
+	var actions := Look.row(10)
+	var submit := Look.button("Try it", func() -> void:
+		var entry := ""
+		for wheel in _wheels:
+			entry += wheel.text
+		act.emit(d.spot, "examine", entry), true)
+	actions.add_child(submit)
+	if d.talent != "":
+		actions.add_child(Look.button(d.talent, func() -> void: act.emit(d.spot, "examine", "talent")))
+	actions.add_child(Look.button("Force it (loud)", func() -> void: act.emit(d.spot, "examine", "force")))
+	col.add_child(actions)
+	_centre(sheet)
+	submit.grab_focus()
+
+
 func board(b: Dictionary) -> void:
+	_board = b
 	_open("board", 0.4)
 	var sheet := Look.sheet(Vector2(34, 24))
 	var col := Look.column(12)
@@ -817,13 +1059,21 @@ func board(b: Dictionary) -> void:
 	right.custom_minimum_size.x = 420
 	right.add_child(Look.label("What proves it?", Look.serif, 24, Look.IVORY))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(420, clampf(size.y - 330.0, 200.0, 340.0))
+	scroll.custom_minimum_size = Vector2(510, clampf(size.y - 330.0, 200.0, 340.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var list := Look.column(6)
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
 	scroll.add_child(list)
+	for pair: Dictionary in _pairs:
+		if pair.pinned:
+			list.add_child(_comparison(pair, true))
 	for id in fact_order:
-		var pick := _toggle(facts[id].title, _choice.evidence.has(id))
+		if facts[id].category == "memory":
+			continue
+		var title: String = facts[id].title
+		if not facts[id].shared:
+			title += "  ·  " + tr("Not shared")
+		var pick := _toggle(title, _choice.evidence.has(id))
 		pick.toggled.connect(func(on: bool) -> void:
 			if on:
 				_choice.evidence[id] = true
@@ -918,7 +1168,7 @@ func show_map() -> void:
 	var x := _round(&"cross", close, 48)
 	x.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
 	x.offset_left = -80
-	x.offset_right = -32
+	x.offset_right = -18
 	x.offset_top = 26
 	x.offset_bottom = 74
 	root.add_child(x)
@@ -951,33 +1201,69 @@ func menu(room: String, hosting := false, playing := true) -> void:
 	_root.add_child(pane)
 
 
+static func night(narrative: Array) -> String:
+	var sentences := PackedStringArray()
+	for line: Dictionary in narrative:
+		sentences.append(line.text if line.args.is_empty() else line.text % line.args)
+	return " ".join(sentences)
+
+
 func ending(e: Dictionary, mine: int) -> void:
 	_open("ending", 0.5)
-	var sheet := Look.sheet(Vector2(40, 28))
-	var across := Look.row(48)
+	var sheet := Look.sheet(Vector2(28, 18))
+	var across := Look.row(32)
 	sheet.add_child(across)
+	var tall := minf(_root.size.y - 72, 612)
+	var story := ScrollContainer.new()
+	story.custom_minimum_size = Vector2(520, tall)
+	story.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	across.add_child(story)
 	var left := Look.column(10)
-	left.custom_minimum_size.x = 490
-	across.add_child(left)
+	story.add_child(left)
 	left.add_child(Look.paragraph(e.title, Look.serif, 40, Look.IVORY, 490))
-	left.add_child(Look.paragraph(e.text, Look.sans, 17, Look.IVORY, 490))
-	left.add_child(Look.label("What happened", Look.serif, 25, Look.AMBER))
+	left.add_child(Look.paragraph(tr(e.text) % e.who if e.get("who", "") != "" else e.text, Look.sans, 17, Look.IVORY, 490))
+	if e.has("after"):
+		left.add_child(Look.paragraph(e.after, Look.sans, 17, Color(Look.IVORY, 0.92), 490))
+	var lost: bool = e.outcome == "lost"
+	left.add_child(Look.label("What put the seven out" if lost else "What happened", Look.serif, 25, Look.AMBER))
+	var account := night(e.get("night", []))
+	if account != "":
+		left.add_child(Look.paragraph(account, Look.sans_bold, 16, Look.IVORY, 490))
 	for line: String in e.chain:
 		left.add_child(Look.paragraph(line, Look.sans, 15, Color(Look.IVORY, 0.92), 490))
-	var right := Look.column(14)
-	right.custom_minimum_size.x = 320
+	if lost:
+		var cost := {}  # the same thing twice is one line
+		for f: Array in e.out:
+			var said := (tr("The cold took %s") if f[0] == "snow" else tr("%s was left in the ice")) % f[2]
+			cost[said] = cost.get(said, 0) + 1
+		for said: String in cost:
+			left.add_child(Look.paragraph(said + (" × %d" % cost[said] if cost[said] > 1 else ""), Look.sans, 15, Color(Look.IVORY, 0.92), 490))
+		left.add_child(Look.paragraph("Help up whoever falls, and leave nobody in the ice. A sealed chest, or a friend freed by the signs, lights a flame again.", Look.sans, 15, Color(Look.IVORY, 0.75), 490))
+	var right := Look.column(12)
+	right.custom_minimum_size.x = 390
 	across.add_child(right)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	right.add_child(scroll)
+	var results := Look.column(10)
+	results.size_flags_horizontal = SIZE_EXPAND_FILL
+	scroll.add_child(results)
 	for p: Dictionary in e.party:
 		var c := Look.column(2)
-		c.add_child(Look.label(p.name + (", " + p.title if p.title != "" else ""), Look.serif, 25, Look.AMBER if int(p.id) == mine else Look.IVORY))
+		c.add_child(Look.paragraph(p.name + (", " + p.title if p.title != "" else ""), Look.serif, 23, Look.AMBER if int(p.id) == mine else Look.IVORY))
 		c.add_child(Look.paragraph(tr("Found %d clues. Brought down %d. Flew %d m. Hit %d of %d shots.") % [p.stats.found, p.stats.downs, p.stats.flown,
 			p.stats.hits, p.stats.shots], Look.sans, 15, Color(Look.IVORY, 0.9), 320))
-		right.add_child(c)
-	right.add_child(_gap(4))
-	right.add_child(Look.button("Play again", func() -> void:
+		results.add_child(c)
+	var actions := Look.row()
+	right.add_child(actions)
+	var again := Look.button("Play again", func() -> void:
 		act.emit("self", "again", "")
-		close(), true))
-	right.add_child(Look.button("Leave", func() -> void: leave.emit()))
+		close(), true)
+	again.size_flags_horizontal = SIZE_EXPAND_FILL
+	again.custom_minimum_size.y = 62 if touch else 52
+	actions.add_child(again)
+	actions.add_child(Look.button("Leave", func() -> void: leave.emit()))
 	_centre(sheet)
 
 

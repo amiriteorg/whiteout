@@ -12,7 +12,8 @@ const SITES := ["camp", "stones", "procession", "arch", "house", "stones", "camp
 const SITE_GAP := 130.0
 const LIFTS := 20
 const TREES := ["spruce_a", "spruce_b", "spruce_c"]
-const HERDS := {"reindeer": 4, "musk_ox": 2, "ptarmigan": 2, "wolf": 2, "hare": 3, "elk": 2, "fox": 1}
+const HERDS := {"reindeer": 4, "musk_ox": 2, "ptarmigan": 2, "wolf": 2, "hare": 3, "elk": 2, "fox": 1,
+	"snow_leopard": 3, "stoat": 3, "snowy_owl": 3}  # new kinds at the end: whoever was here before stays where they were
 
 var seed_ := 0
 var trees := {}  # model -> [[x, y, z, yaw, scale], ...]

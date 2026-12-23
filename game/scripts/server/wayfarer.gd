@@ -6,6 +6,7 @@ const SIGHT := 90.0
 const SEEN_FROM := 260.0  # his lamp is told about this far away
 const LEAVES := 16.0  # everybody has to be this far off before he goes
 const RESTS := 75 * Config.TICK_RATE
+const STUCK := 3 * 60 * Config.TICK_RATE
 const KEY := "npc_orm"
 
 var room: Room
@@ -17,6 +18,8 @@ var _arrives := 0
 var _spoken := false  # since he last turned up
 var _met := {}  # stage -> he has said his piece there
 var _asked := {}  # stage or tale -> how often
+var _progress := -1
+var _nudge_at := 0
 
 
 func _init(r: Room) -> void:
@@ -30,6 +33,8 @@ func reset() -> void:
 	_spoken = false
 	_met.clear()
 	_asked.clear()
+	_progress = -1
+	_nudge_at = 0
 
 
 func _script() -> Dictionary:
@@ -47,6 +52,10 @@ func step() -> void:
 		_stage = stage
 		_arrives = room.tick + 3 * Config.TICK_RATE
 		_spoken = true
+		_progress = -1
+		_nudge_at = room.tick + STUCK
+	if _nudge_at > 0 and not room.ended and guide.stages.get(stage, {}).has("nudge"):
+		_nudge(guide)
 	if here:
 		var near := _nearest()
 		if near.x < INF and near.x < 24.0:
@@ -65,6 +74,31 @@ func step() -> void:
 	yaw = deg_to_rad(float(guide.stages[stage].at[2]))
 	here = true
 	_spoken = false
+
+
+## Once per puzzle. New discoveries and sharing buy another three minutes.
+## Only the person holding back a needed paper hears the reminder to share.
+func _nudge(guide: Dictionary) -> void:
+	var c := room.case
+	var progress := c.tokens.size() + c.facts.size()
+	for id: String in c.facts:
+		progress += int(c.facts[id].shared)
+	if progress != _progress:
+		_progress = progress
+		_nudge_at = room.tick + STUCK
+	if room.tick < _nudge_at:
+		return
+	_nudge_at = 0
+	for s in room.seats:
+		if s == null or not s.connected:
+			continue
+		var line: String = guide.stages[_stage].nudge.text
+		for requirement: String in c.data.stages[c.stage].done.get("all", []):
+			if requirement.begins_with("team:"):
+				var group := requirement.trim_prefix("team:")
+				if c._has_group(group, s.id) and not c._has_group(group, -1):
+					line = guide.share.text
+		room.tell(s, "hint", {"name": guide.name.title, "text": line})
 
 
 ## Level ground near the place that was written down, with nothing standing on it.
@@ -151,6 +185,9 @@ func _known(tale: Dictionary) -> bool:
 	for r: String in tale.requires:
 		if r.begins_with("opened:"):
 			if not room.opened.has(r.trim_prefix("opened:")):
+				return false
+		elif r.begins_with("stage:"):
+			if room.case.stage_id() != r.trim_prefix("stage:"):
 				return false
 		elif not room.case._met([r], -1):
 			return false

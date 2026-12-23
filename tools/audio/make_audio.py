@@ -213,6 +213,65 @@ def main():
     # A weapon meets the steel catch on the back: a pull, a knock, a short ring.
     save("snap", mix(env(sweep(260, 120, 0.2), 0.001, 0.028), gain(env(band(noise(s(0.12)), 1400, 5200), 0.001, 0.009), 0.7), gain(bell([(2210, 1), (3340, 0.5), (5120, 0.25)], 0.05, 0.3), 0.35)), 0.6)
 
+    # The Gaunt. Gristle and knuckles: dry pops in a clump, a long run of them, and air dragged in through something wet.
+
+    def pops(count, over):
+        parts = []
+        for k in range(count):
+            at = s(over * (k + rng.random() * 0.7) / count)
+            f = rng.uniform(150, 420)
+            loud = rng.uniform(0.35, 1.0)
+            pop = mix(env(sweep(f * 2.2, f * 0.6, 0.07), 0.0006, 0.007 + 0.008 * rng.random()), gain(env(band(noise(s(0.07)), 700, 4200), 0.0005, 0.004), 1.1))
+            parts.append([0.0] * at + gain(pop, loud))
+        return mix(*parts)
+    save("joint", reverb(pops(4, 0.13), 0.35, 0.16), 0.8)
+    save("joints", reverb(pops(19, 0.85), 0.6, 0.22), 0.85)
+    gasp = band(noise(s(1.5)), 350, 2600)
+    save("gasp", reverb([v * (i / len(gasp)) ** 2.2 * (0.55 + 0.45 * math.sin(2 * math.pi * (19 + 16 * i / len(gasp)) * i / RATE)) for i, v in enumerate(gasp)], 0.5, 0.25), 0.7)
+
+    # Being hunted: a heart, a drum under the dread, and things that are close by for a moment and then aren't.
+    beat = []
+    for at, g in ((0.0, 1.0), (0.24, 0.72), (0.92, 1.0), (1.16, 0.72)):
+        beat.append([0.0] * s(at) + gain(env(mix(sweep(72, 38, 0.3), gain(lowpass(noise(s(0.3)), 120), 1.4)), 0.006, 0.07), g))
+    beat = mix(*beat, [0.0] * s(1.84))
+    save("heart", beat[:s(1.84)], 0.9)
+
+    def drum(f, long, skin):
+        return mix(env(sweep(f * 1.7, f, long, 0.3), 0.002, long * 0.32), gain(env(band(noise(s(0.16)), 160, 1500), 0.001, 0.03), skin))
+    step = 0.28  # sixteen to a bar, eight bars; it leans on the wrong foot so nobody settles into it
+    bars = [0.0] * s(step * 16 * 6)
+    for bar in range(6):
+        for at, f, g in ((0, 52, 1.0), (3, 70, 0.5), (6, 52, 0.8), (7, 98, 0.28), (10, 52, 0.95), (11, 70, 0.4), (14, 88, 0.45)) + (((13, 98, 0.4), (15, 98, 0.55)) if bar % 2 else ()):
+            hit = gain(drum(f, 0.9, 0.5), g)
+            start = s(step * (16 * bar + at))
+            for i, v in enumerate(hit):
+                bars[(start + i) % len(bars)] += v
+        for i in range(s(step * 16)):  # one long bowed note a bar, sour against the next
+            t = i / RATE
+            f = 73.4 * (1, 1, 1.0595, 1, 0.9439, 1)[bar]
+            bars[(s(step * 16 * bar) + i) % len(bars)] += 0.2 * math.sin(math.pi * i / s(step * 16)) * (math.sin(2 * math.pi * f * t) + 0.5 * math.sin(2 * math.pi * f * 2.005 * t) + 0.3 * math.sin(2 * math.pi * f * 3.01 * t) * (0.6 + 0.4 * math.sin(t * 21)))
+    save("music_fight", bars, 0.75)
+    save("music_rite", mix(pad([(26, 38, 45, 50), (26, 38, 46, 53), (24, 36, 45, 51), (26, 38, 44, 50)], 6.5, 0.0052, 0.42),
+        *[[0.0] * s(6.5 * k) + gain(bell([(146.8, 1), (293, 0.4), (349, 0.5), (587, 0.15)], 2.2, 5.0), 1.6) for k in range(4)]), 0.7)
+    save("music_dawn", pad([(38, 57, 62, 66), (43, 59, 62, 67), (35, 59, 62, 66), (45, 57, 61, 64)], 6.0, 0.0012, 0.13), 0.55)
+
+    breath = []
+    for i, v in enumerate(band(noise(s(2.6)), 260, 1500)):  # in, held, and out again, close to the ear
+        t = i / RATE
+        e = math.sin(math.pi * min(1, t / 0.9)) ** 1.5 * 0.7 if t < 0.9 else (math.sin(math.pi * min(1, (t - 1.15) / 1.4)) if t > 1.15 else 0.0)
+        breath.append(v * e * (0.8 + 0.2 * math.sin(2 * math.pi * 27 * t)))
+    save("breath", breath, 0.5)
+    sob = []
+    phase = 0.0
+    for i in range(s(4.2)):  # somebody a long way off
+        t = i / RATE
+        catch = max(0.0, math.sin(2 * math.pi * 1.35 * t)) ** 0.6 if t > 1.2 else 1.0
+        phase += 2 * math.pi * (520 - 95 * (t % 0.74) - 22 * t + 9 * math.sin(t * 34)) / RATE
+        sob.append((math.sin(phase) + 0.22 * math.sin(2 * phase) + 0.12 * rng.uniform(-1, 1)) * catch * math.sin(math.pi * t / 4.2) ** 0.8)
+    save("weep", reverb(lowpass(sob, 1500), 2.4, 0.9), 0.32)
+    knock = mix(*[[0.0] * s(at) + gain(env(mix(sweep(168, 118, 0.2), gain(band(noise(s(0.1)), 300, 1900), 0.7)), 0.001, 0.03), g) for at, g in ((0.0, 0.8), (0.52, 0.9), (1.04, 1.0))])
+    save("knock", reverb(knock, 0.6, 0.3), 0.7)
+
 
 if __name__ == "__main__":
     main()

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Plays the whole case against the real room server logic, on foot, in the real valley:
-##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/playthrough.gd [-- --party=1..4]
+##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/playthrough.gd [-- --party=1..5]
 ##
 ## A walkable grid is flooded from the spawn with the player's own capsule. Everything the case needs has to be in it,
 ## then scripted rangers walk there, fight what gets in the way and finish the story through the public actions only.
@@ -14,6 +14,7 @@ var nav := AStar3D.new()
 var cells := {}  # Vector3i(x, z, storey) -> point id
 var seats: Array[Room.Seat] = []
 var got := {}  # seat id -> {type: newest fields}
+var notes := {}  # only the evidence each bot actually received
 var ended := {}
 var ticks := 0
 var walked := 0.0
@@ -23,6 +24,8 @@ var _paths := {}
 var _stuck := {}
 var _duels := {}  # [seat id, hostile] -> [its health when last hurt, since when, leave it alone until]
 var _last := {}
+var _taken := {}  # seat id -> when the ring closed on them
+var _longest := 0  # ticks anybody sat in it
 var _capsule := CapsuleShape3D.new()
 
 
@@ -37,7 +40,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _run() -> void:
-	var party := clampi(int(Args.parse().get("party", "1")), 1, 4)
+	var party := clampi(int(Args.parse().get("party", "1")), 1, 5)
 	room = Room.new()
 	room.case_path = ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json")
 	room.send.connect(_on_send)
@@ -79,26 +82,41 @@ func _story() -> void:
 	var other := seats[seats.size() - 1]
 	await _do(s, "body", "examine")
 	check(room.case.stage_id() == "his_last_day", "finding Aksel opens the case")
+	await _do(s, "clue_satchel", "examine")
 	await _do(other, "npc_ivar", "talk")
 	await _do(other, "npc_ivar", "ask", "bearing")
+	check(got[other.id].dlg.text.contains("lake is 6"), "Ivar gives the bearing")
 	await _do(s, "clue_cabin", "examine")
 	await _do(s, "npc_runa", "talk")
 	await _do(s, "npc_runa", "ask", "channel")
-	await _do(s, "console_a", "set", str(int(room.case.data.puzzle.channel)))
-	await _do(other, "console_b", "set", str(int(room.case.data.puzzle.bearing)))
+	check(got[s.id].dlg.text.begins_with("Four.") and notes[s.id].e01.text.contains("channel 4"), "the journal and Runa agree on the channel")
+	await _do(s, "console_a", "set", "4")
+	await _do(other, "console_b", "set", "6")
 	check(room.case.stage_id() == "station_records", "the relay speaks")
-	for key: String in ["clue_relay_a", "clue_relay_b"]:
-		await _do(s, key, "examine")
+	await _do(other, "clue_relay_a", "examine")
+	await _do(s, "clue_relay_b", "examine")
+	check(got[s.id].lock.spot == "clue_relay_b" and not notes[s.id].has("e03"), "the drawer is still shut")
+	check(notes[s.id].e01.text.contains("lot number between") and notes[s.id].e12.text.contains("LOT 7")
+		and notes[other.id].e02.text.contains("Forty drums"), "read the lot to the person with the tally")
+	await _do(s, "clue_relay_b", "examine", "470")
 	_share_all()
 	check(room.case.stage_id() == "observatory", "the station's records are not enough")
+	await _do(other, "clue_archive_a", "examine")
 	await _do(other, "clue_archive_b", "examine")
+	check(got[other.id].lock.clock and not notes[other.id].has("e10"), "the tape needs a time")
+	check(notes[other.id].e03.text.begins_with("21:14") and notes[other.id].e03.text.contains("eleven minutes")
+		and notes[other.id].e08.text.contains("seven minutes slow"), "the end of the tone on a slow clock")
+	await _do(other, "clue_archive_b", "examine", "21%02d" % (14 + 11 - 7))
 	_share_all()
 	check(room.case.stage_id() == "accuse", "the tape is")
+	var pair: Dictionary = got[s.id].conflicts.pairs[0]
+	check(pair.left == "e02" and pair.right == "e08", "the two manifests disagree")
+	room.act(s, 1, "board", "pin", pair.id)
+	check(got[other.id].conflicts.pairs[0].pinned, "the party sees the comparison on the board")
 	for seat in seats:
 		await _go(seat, _at("board"))
 	await _do(s, "board", "board")
-	var r: Dictionary = room.case.data.resolution
-	await _do(s, "board", "propose", "%s|%s|%s" % [r.culprit, r.motive, ",".join(PackedStringArray(room.case.facts.keys()))])
+	await _do(s, "board", "propose", "mira|diversion|e01,e02,e03,e10")
 	for seat in seats.slice(1):
 		room.act(seat, 1, "x", "vote", "yes")
 	check(room.case.outcome == "solved", "the right answer is accepted")
@@ -116,14 +134,15 @@ func _story() -> void:
 	for i in 120:
 		await _tick()
 	check(not ended.is_empty() and ended.outcome == "solved", "and the party leaves with the truth")
+	check(_taken.is_empty() and _longest < 60 * 90, "whoever was shut in got out within a minute and a half (longest %d s)" % (_longest / 60))
 	print("played %d:%02d, walked %.0f m; downs %s, falls %s" % [ticks / 3600, ticks / 60 % 60, walked,
 		seats.map(func(x: Room.Seat) -> int: return x.stats.downs), seats.map(func(x: Room.Seat) -> int: return x.stats.falls)])
 
 
 func _share_all() -> void:
 	for seat in seats:
-		for id: String in room.case.facts:
-			if room.case.facts[id].holders.has(seat.id):
+		for id: String in notes.get(seat.id, {}):
+			if not notes[seat.id][id].shared:
 				room.act(seat, 1, "x", "share", id)
 
 
@@ -159,7 +178,7 @@ func _walk(seat: Room.Seat, to: Vector3) -> void:
 		_paths.erase(seat.id)
 		_send(seat, Vector2.ZERO, seat.yaw, 0.0, 0)
 		return
-	if _fight(seat, 16.0):
+	if _break_out(seat) or _fight(seat, 16.0):
 		return
 	var path: PackedVector3Array = _paths.get(seat.id, PackedVector3Array())
 	if path.is_empty() or path[0].distance_to(pos) > 6.0:
@@ -185,7 +204,7 @@ func _walk(seat: Room.Seat, to: Vector3) -> void:
 
 
 func _defend(seat: Room.Seat) -> void:
-	if not _fight(seat, 40.0):
+	if not _break_out(seat) and not _fight(seat, 40.0):
 		_send(seat, Vector2.ZERO, seat.yaw + 0.03, 0.0, 0)
 
 
@@ -197,6 +216,24 @@ func _can_hit(seat: Room.Seat, h: Hostile) -> bool:
 	var space := room.get_world_3d().direct_space_state
 	var from := Aim.shoulder_point(space, seat.motor.pos, atan2(-flat.x, -flat.z), seat.buttons & Config.B_LEFT_SHOULDER != 0)
 	return space.intersect_ray(PhysicsRayQueryParameters3D.create(from, chest, Config.LAYER_WORLD)).is_empty()
+
+
+## Shut into the ring of ice, and nobody comes: strike it until it breaks. The case has to go on for whoever is taken.
+func _break_out(seat: Room.Seat) -> bool:
+	if not seat.alive() or not room.caller.holds(seat):
+		return false
+	if not _taken.has(seat.id):
+		_taken[seat.id] = ticks
+	var buttons := 0
+	match seat.weapon.kind().how:
+		"draw":
+			buttons = Config.B_AIM | (Config.B_FIRE if seat.weapon.drawn() < 0.98 else 0)
+		"melee":
+			buttons = Config.B_FIRE if ticks % 40 < 4 else 0
+		_:
+			buttons = Config.B_RELOAD if seat.weapon.ammo[seat.weapon.slot] == 0 else (Config.B_FIRE if ticks % 3 else 0)
+	_send(seat, Vector2(0, -1), seat.yaw, 0.0, buttons)
+	return true
 
 
 func _fight(seat: Room.Seat, reach: float) -> bool:
@@ -255,6 +292,10 @@ func _send(seat: Room.Seat, move: Vector2, yaw: float, pitch: float, buttons: in
 
 func _tick() -> void:
 	ticks += 1
+	for id: int in _taken.keys():
+		if not room.caller.holds(seats[id]):
+			_longest = maxi(_longest, ticks - _taken[id])
+			_taken.erase(id)
 	await physics_frame
 
 
@@ -263,6 +304,8 @@ func _on_send(seat: Room.Seat, text: String) -> void:
 	if not got.has(seat.id):
 		got[seat.id] = {}
 	got[seat.id][m.t] = m
+	if m.t == "fact":
+		notes.get_or_add(seat.id, {})[m.id] = m
 	if m.t == "end":
 		ended = m
 

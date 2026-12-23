@@ -12,7 +12,7 @@ New bone on every person: `hand_socket_l` (left palm, axes mirrored from `hand_s
 - `crossbow` (node `Muzzle`; bones for the bow arms and string; clip `reload`, 1.8 s), `bolt` (0.4 m)
 - `frost_staff` (1.7 m, crystal head, node `Muzzle` at the crystal), `axe` (one-handed), `shield` (round, 0.75 m, worn on the left forearm, attaches to `hand_socket_l`),
   `bell_mace` (Edda's; a bell on a haft)
-- `chest` (old iron-bound cache, node `Lid` hinged so code can open it), `d20` (0.1 m, numerals cut into the faces and readable from 1 m; state in the manifest which rotation shows which number)
+- `chest` (old iron-bound cache, node `Lid` hinged so code can open it) and, one shown at a time, `Ice`, `Lock`, `Runes`, `Hum` on the shut lid
 
 **Clips for all playable people** (loops marked *). Clips named "upper" are laid over running legs, so they must start and end in the plain standing pose from the hips down:
 - upper: `bow_draw` 0.65, `bow_aim*`, `bow_loose` 0.35, `crossbow_aim*`, `crossbow_fire` 0.4, `crossbow_reload` 1.8, `staff_aim*`, `staff_bolt` 0.35, `staff_charge*`, `staff_orb` 0.5,

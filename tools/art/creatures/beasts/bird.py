@@ -92,9 +92,10 @@ class Perch(Skel):
 
 
 # ------------------------------------------------------------------ feathers
-def plate(S, rows, col, w, inner, both=True, close=True):
+def plate(S, rows, col, w, inner, both=True, close=True, seam=False):
     """A closed shell of large planes. rows: lines of places (metres, left side), all equally long, the first at the top. col(i, j): colour of the plane between the rows
-    i, i+1 and the places j, j+1. w: weights, or w(i, j) of a corner. inner: how far its underside lies further in (a vector)."""
+    i, i+1 and the places j, j+1. w: weights, or w(i, j) of a corner. inner: how far its underside lies further in (a vector).
+    seam: the first row meets its mirror image, so it needs no edge."""
     R = Q(rows, float)
     n, m = R.shape[:2]
     V = np.concatenate([R.reshape(-1, 3), (R + Q(inner, float)).reshape(-1, 3)])
@@ -125,6 +126,8 @@ def plate(S, rows, col, w, inner, both=True, close=True):
                     put((at(i, j, 1), at(i, j + 1, 1), at(i + 1, j + 1, 1), at(i + 1, j, 1)), c * .55, -out)
         rim = [(0, j) for j in range(m)] + [(i, m - 1) for i in range(1, n)] + [(n - 1, j) for j in range(m - 2, -1, -1)] + [(i, 0) for i in range(n - 2, 0, -1)]
         for a, b in zip(rim, rim[1:] + rim[:1]):
+            if seam and a[0] == b[0] == 0:
+                continue
             c = col(min(a[0], b[0], n - 2), min(a[1], b[1], m - 2)) * .72
             put((at(*a), at(*b), at(*b, 1), at(*a, 1)), c, (P[at(*a)] + P[at(*b)]) / 2 - mid * [s, 1.0, 1.0])
 
@@ -147,7 +150,7 @@ def blade(S, a, d, l, wide, up, col, w, ridge=.10, root=.7, at=.62, tip=.22, lig
         _face(S, i, P, [((0, 1, 4, 2), col * under), ((2, 4, 6, 5), col * under)], -o)
 
 
-def spread(S, sk, H, cols, chord=1.0, prim=6, sec=6, hand=.80, tips=None, arm=.045):
+def spread(S, sk, H, cols, chord=1.0, prim=6, sec=6, hand=.80, tips=None, arm=.045, fine=True, wide=1.0):
     """The open wing: coverts as a plate from the leading edge back, under them the flight feathers of arm and hand. cols: coverts, second row, flight feathers."""
     A, (c0, c1, c2) = sk.wing, cols
 
@@ -161,20 +164,20 @@ def spread(S, sk, H, cols, chord=1.0, prim=6, sec=6, hand=.80, tips=None, arm=.0
             return {"wing_l_1": 1 - k, "wing_l_2": k} if 0 < k < 1 else {"wing_l_%d" % (1 + (k > .5)): 1.0}
         k = float(xf.sm(1.8, 2.2, t))
         return {"wing_l_2": 1 - k, "wing_l_3": k} if 0 < k < 1 else {"wing_l_%d" % (2 + (k > .5)): 1.0}
-    ts = [0, .55, 1.0, 1.5, 2.0, 2.45, 2.9]
+    ts = [0, .55, 1.0, 1.5, 2.0, 2.45, 2.9] if fine else [0, 1.0, 2.0, 2.9]
     ch = lambda t: H * chord * (.36 - .030 * t if t < 2 else .30 - .20 * (t - 2))
     up = Q([0, 1.0, 0])
     lean = lambda t: xf.unit(Q([.05 + .10 * t if t < 2 else .25 + .6 * (t - 2), -.04, -1.0]))
-    rows = [[along(t) + lean(t) * ch(t) * q + up * H * arm * h * (1 - .25 * t) for t in ts] for q, h in ((-.10, -.1), (.12, 1.0), (.52, .55), (.98, .0))]
-    plate(S, rows, lambda i, j: (lt(c0, .06), c0, c1)[i] * (1 + .05 * (-1) ** (i + j)), lambda i, j: wt(ts[j]), (0, -.018 * H, 0))
+    rows = [[along(t) + lean(t) * ch(t) * q + up * H * arm * h * (1 - .25 * t) for t in ts] for q, h in (((-.10, -.1), (.12, 1.0), (.52, .55), (.98, .0)) if fine else ((-.10, 0), (.16, 1.0), (.98, .0)))]
+    plate(S, rows, lambda i, j: ((lt(c0, .06), c0, c1) if fine else (c0, c1))[i] * (1 + .05 * (-1) ** (i + j)), lambda i, j: wt(ts[j]), (0, -.018 * H, 0))
     for i in range(sec):
-        t = .10 + 1.80 * i / (sec - 1)
+        t = .10 + 1.80 * i / max(1, sec - 1)
         blade(S, along(t) + lean(t) * ch(t) * .55 - up * .010 * H, lean(t), H * chord * (.60 - .012 * i), H * .245, up, c2 * (1.05 - .10 * (i % 2)), wt(t), ridge=.05, tip=.55, at=.75)
     for i in range(prim):
         q = i / (prim - 1)
         t = 2.02 + .88 * q
         an = np.radians(14 + 58 * q)
-        blade(S, along(t) - up * (.012 + .004 * (i % 2)) * H, (np.sin(an), -.02, -np.cos(an)), H * chord * hand * (1.18 - .10 * abs(q - .55) - .10 * (1 - q)), H * .165, up,
+        blade(S, along(t) - up * (.012 + .004 * (i % 2)) * H, (np.sin(an), -.02, -np.cos(an)), H * chord * hand * (1.18 - .10 * abs(q - .55) - .10 * (1 - q)), H * .165 * wide, up,
               (c2 if tips is None else mix(c2, tips, .3 + .7 * q)) * (1.05 - .10 * (i % 2)), wt(2.6), ridge=.05, root=.5, tip=.30)
 
 
@@ -187,6 +190,18 @@ def foot(S, J, col, k, s, length, thick, toes=((-30, 1.0), (0, 1.12), (30, 1.0),
         l = length * q
         S.pole([c + d * thick * .1 + [0, thick * 1.1, 0], c + d * l * .55 + [0, thick * .86, 0], c + d * l * .80 + [0, thick * .60, 0], c + d * l + [0, thick * .05, 0]],
                [(thick * 1.05, thick * .80), (thick * .85, thick * .72), (thick * .62, thick * .52), thick * .05], [col, col, col if claw is None else claw, col if claw is None else claw], 4, w)
+
+
+def rename(sk, S, C, new):
+    """Bones under the names the game's contract has for them."""
+    f = lambda b: next((n + b[len(o):] for o, n in new.items() if b == o or b.startswith(o + "_")), b)
+    sk.parent = {f(b): p if p is None else f(p) for b, p in sk.parent.items()}
+    sk.J, sk.R = ({f(b): x for b, x in d.items()} for d in (sk.J, sk.R))
+    sk.names = [f(b) for b in sk.names]
+    S.w = [{f(b): x for b, x in w.items()} for w in S.w]
+    for c in C.values():
+        for q in ("rot", "pos", "scale"):
+            c[q] = {f(b): x for b, x in c[q].items()}
 
 
 # ------------------------------------------------------------------ how they move

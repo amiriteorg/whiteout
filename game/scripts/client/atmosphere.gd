@@ -28,17 +28,17 @@ const MOODS := {
 		"sun": Color(0.56, 0.72, 0.95), "sun_energy": 0.092, "ambient": Color(0.250, 0.350, 0.560), "ambient_energy": 0.72,
 		"fog": Color(0.125, 0.205, 0.330), "fog_begin": 40.0, "fog_end": 1600.0, "fog_density": 0.70, "toward": 0.30, "mist": 0.012, "mist_top": 6.0, "clouds": 0.5, "snow": 0.3, "wind": Vector3(1.8, 0, 0.5)},
 	"storm": {
-		"zenith": Color(0.17, 0.23, 0.37), "body": Color(0.27, 0.34, 0.49), "band": Color(0.44, 0.50, 0.63), "band_sun": Color(0.60, 0.60, 0.68),
-		"ground": Color(0.38, 0.45, 0.59), "cloud_lit": Color(0.44, 0.50, 0.63), "cloud_shade": Color(0.22, 0.28, 0.42), "sun_col": Color(0.85, 0.90, 1.0),
-		"heaps": 0.6, "cloud_amount": 1.0, "glow": 0.25, "night": 0.5, "aurora": 0.25,
-		"sun": Color(0.65, 0.73, 0.98), "sun_energy": 0.046, "ambient": Color(0.430, 0.510, 0.630), "ambient_energy": 0.75,
-		"fog": Color(0.36, 0.43, 0.52), "fog_begin": 14.0, "fog_end": 230.0, "fog_density": 0.93, "toward": 0.2, "mist": 0.01, "mist_top": 20.0, "clouds": 0.2, "snow": 0.8, "wind": Vector3(9.0, 0, 3.5)},
+		"zenith": Color(0.035, 0.065, 0.150), "body": Color(0.080, 0.145, 0.265), "band": Color(0.165, 0.270, 0.390), "band_sun": Color(0.300, 0.390, 0.500),
+		"ground": Color(0.120, 0.180, 0.290), "cloud_lit": Color(0.24, 0.34, 0.47), "cloud_shade": Color(0.075, 0.120, 0.210), "sun_col": Color(0.85, 0.92, 1.0),
+		"heaps": 0.5, "cloud_amount": 1.0, "glow": 0.35, "night": 0.9, "aurora": 0.55,
+		"sun": Color(0.56, 0.74, 0.98), "sun_energy": 0.080, "ambient": Color(0.260, 0.360, 0.585), "ambient_energy": 0.74,
+		"fog": Color(0.140, 0.225, 0.360), "fog_begin": 16.0, "fog_end": 420.0, "fog_density": 0.88, "toward": 0.3, "mist": 0.012, "mist_top": 20.0, "clouds": 0.3, "snow": 0.85, "wind": Vector3(9.0, 0, 3.5)},
 	"whiteout": {
-		"zenith": Color(0.47, 0.54, 0.67), "body": Color(0.60, 0.66, 0.77), "band": Color(0.72, 0.76, 0.84), "band_sun": Color(0.84, 0.82, 0.85),
-		"ground": Color(0.70, 0.75, 0.84), "cloud_lit": Color(0.74, 0.78, 0.86), "cloud_shade": Color(0.55, 0.61, 0.73), "sun_col": Color(1.0, 0.97, 0.93),
-		"heaps": 0.0, "cloud_amount": 0.7, "glow": 0.3, "night": 0.0, "aurora": 0.0,
-		"sun": Color(0.90, 0.86, 0.98), "sun_energy": 0.054, "ambient": Color(0.685, 0.734, 0.895), "ambient_energy": 0.92,
-		"fog": Color(0.70, 0.75, 0.84), "fog_begin": 7.0, "fog_end": 95.0, "fog_density": 0.96, "toward": 0.3, "mist": 0.012, "mist_top": 30.0, "clouds": 0.0, "snow": 1.0, "wind": Vector3(14.0, 0, 5.0)},
+		"zenith": Color(0.14, 0.22, 0.36), "body": Color(0.24, 0.34, 0.50), "band": Color(0.34, 0.45, 0.60), "band_sun": Color(0.46, 0.54, 0.66),
+		"ground": Color(0.32, 0.42, 0.57), "cloud_lit": Color(0.38, 0.48, 0.63), "cloud_shade": Color(0.18, 0.26, 0.40), "sun_col": Color(0.92, 0.95, 1.0),
+		"heaps": 0.0, "cloud_amount": 0.9, "glow": 0.3, "night": 0.75, "aurora": 0.2,
+		"sun": Color(0.62, 0.76, 0.98), "sun_energy": 0.070, "ambient": Color(0.360, 0.460, 0.680), "ambient_energy": 0.84,
+		"fog": Color(0.30, 0.40, 0.56), "fog_begin": 7.0, "fog_end": 130.0, "fog_density": 0.94, "toward": 0.3, "mist": 0.012, "mist_top": 30.0, "clouds": 0.0, "snow": 1.0, "wind": Vector3(14.0, 0, 5.0)},
 	"lull": {
 		"zenith": Color(0.36, 0.57, 0.86), "body": Color(0.56, 0.73, 0.92), "band": Color(0.86, 0.87, 0.93), "band_sun": Color(1.0, 0.92, 0.80),
 		"ground": Color(0.70, 0.78, 0.92), "cloud_lit": Color(1.0, 0.96, 0.92), "cloud_shade": Color(0.74, 0.80, 0.92), "sun_col": Color(1.0, 0.97, 0.88),
@@ -59,6 +59,12 @@ const CHANGE_TIME := 14.0
 ## Beams of sun over the valley: where each lands, how wide, how long.
 const SHAFTS := [[Vector3(-28, -4, -46), 70.0, 300.0], [Vector3(14, -6, -10), 44.0, 280.0], [Vector3(-74, 0, -4), 90.0, 270.0], [Vector3(66, -6, -46), 56.0, 330.0], [Vector3(116, 0, 44), 80.0, 300.0]]
 const TO_SUN := Vector3(-0.80661, 0.40674, -0.42888)
+const ROOM_AIR := Color(0.42, 0.44, 0.68)
+const ROOM_ENERGY := 0.62
+## What the air turns to while it comes for somebody: the far valley goes, the colour goes, and the lamps die where it walks.
+const FEAR_FOG := Color(0.20, 0.25, 0.33)
+const FEAR_REACH := Vector2(12.0, 210.0)
+const FEAR_LAMPS := Vector2(9.0, 30.0)  # metres from it: out, and untouched
 const SQUALL_SPEED := 17.0  # metres a second; Room uses the same number
 const SQUALL_START := -700.0
 const SQUALL_DEEP := 420.0
@@ -74,6 +80,11 @@ var _drifted := Vector2.ZERO
 var _squall_way := Vector2.RIGHT
 var _squall_age := -1.0  # seconds since it came over the mountains, or -1
 var inside := 0.0  # how deep in a squall the camera is, 0 to 1
+var roof := 0.0  # how far into a room the camera is, 0 to 1: there the lamps burn by day and the sky's light stays outside
+var _roofed := false
+var fear := 0.0  # 0 to 1, how much of it is in the air
+var fear_at := Vector3.INF  # where it stands
+var _felt := 0.0
 var under := false  # in a cave: its own air, and no weather
 var _posing := false
 var _near: Array[float] = []
@@ -84,6 +95,7 @@ var _ice: ShaderMaterial
 var _far := ShaderMaterial.new()
 var _shafts := ShaderMaterial.new()
 var _lamps: Array[OmniLight3D] = []
+var _rooms: Array[Array] = []
 var _burning: Array[OmniLight3D] = []
 var _lamp_wait := 0.0
 var lamps_lit := 7
@@ -137,6 +149,7 @@ func _ready() -> void:
 ## Gives the distant mountains a material that follows the mood.
 func adopt(world: WorldBuilder.World) -> void:
 	_lamps = world.lamps
+	_rooms = world.rooms
 	for mesh: MeshInstance3D in world.root.get_node("backdrop").find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = _far
 
@@ -202,12 +215,16 @@ func update(delta: float) -> void:
 		for key: String in now:
 			now[key] = lerp(_from[key], MOODS[mood][key], k)
 		_apply()
+	var was := roof
+	roof = move_toward(roof, 1.0 if _roofed else 0.0, delta * 1.6)
 	var near := _nearness()
-	if near != _near:
+	var feel := snappedf(fear, 0.01)
+	if near != _near or roof != was or feel != _felt:
 		_near = near
+		_felt = feel
 		_apply()
 	var gust := 0.75 + 0.35 * sin(_clock * 0.31) + 0.25 * sin(_clock * 0.83 + 1.0)
-	wind = now.wind * gust
+	wind = now.wind * gust * (1.0 - 0.9 * fear)  # it brings its own stillness
 	snow = now.snow
 	inside = 0.0
 	if _squall_age >= 0.0:
@@ -238,20 +255,29 @@ func _choose_lamps(delta: float, dark: float) -> void:
 	if _lamp_wait <= 0.0:
 		_lamp_wait = 0.3
 		var eye := camera.global_position
+		_roofed = Lamps.indoors(_rooms, eye)
 		var order := _lamps.duplicate()
 		order.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool: return a.position.distance_squared_to(eye) < b.position.distance_squared_to(eye))
 		_burning.clear()
+		if _roofed:
+			_burning.assign(order.filter(func(l: OmniLight3D) -> bool: return l.has_meta(&"room") and l.position.distance_to(eye) < 16.0))
 		if dark > 0.05:
-			_burning.assign(order.slice(0, lamps_lit))
+			for lamp: OmniLight3D in order:
+				if _burning.size() >= lamps_lit:
+					break
+				if not lamp in _burning and not lamp.has_meta(&"room"):
+					_burning.append(lamp)
 	for i in _lamps.size():
 		var lamp := _lamps[i]
-		var goal := dark * 0.75 if lamp in _burning else 0.0
+		var goal := (roof * 2.6 if lamp.has_meta(&"room") else maxf(dark - roof * 0.5, 0.0) * 0.75) if lamp in _burning else 0.0
 		if goal == 0.0 and not lamp.visible:
 			continue
-		var steady: float = move_toward(lamp.get_meta(&"steady", 0.0), goal, delta * 0.9)
+		var doused := 0.0 if fear <= 0.0 or fear_at == Vector3.INF else fear * (1.0 - smoothstep(FEAR_LAMPS.x, FEAR_LAMPS.y, lamp.global_position.distance_to(fear_at)))
+		goal *= 1.0 - doused
+		var steady: float = move_toward(lamp.get_meta(&"steady", 0.0), goal, delta * (0.9 + 2.5 * doused))
 		lamp.set_meta(&"steady", steady)
 		lamp.visible = steady > 0.001
-		var lively := 0.16 if lamp.get_meta(&"flicker") else 0.02
+		var lively := (0.16 if lamp.get_meta(&"flicker") else 0.02) + fear * 0.3
 		lamp.light_energy = steady * (1.0 + lively * (sin(_clock * 11.0 + i * 1.7) * 0.6 + sin(_clock * 27.0 + i) * 0.4))
 
 
@@ -259,7 +285,7 @@ func _choose_lamps(delta: float, dark: float) -> void:
 func darkness() -> float:
 	if under:
 		return 0.2
-	return clampf(maxf(now.night, inside * 0.35), 0.0, 1.0)
+	return clampf(maxf(maxf(now.night, inside * 0.35), roof), 0.0, 1.0)
 
 
 ## A wall of snow comes over the mountains and crosses the valley. `age`: how long ago it set out.
@@ -288,6 +314,26 @@ func _here() -> Dictionary:
 			seen = seen.duplicate()
 			for key: String in PLACES[i][2]:
 				seen[key] = lerp(seen[key], PLACES[i][2][key], k)
+	return _afraid(seen) if _felt > 0.0 and not under and not _posing else seen
+
+
+func _afraid(air: Dictionary) -> Dictionary:
+	var seen := air.duplicate()
+	for key: String in seen:
+		if seen[key] is Color and not key in ["fog", "ambient"]:
+			var c: Color = seen[key]
+			var grey := c.get_luminance()
+			seen[key] = c.lerp(Color(grey * 0.42, grey * 0.50, grey * 0.62), _felt * 0.8)
+	var fill: Color = seen.ambient
+	seen.ambient = fill.lerp(Color(fill.get_luminance() * 0.80, fill.get_luminance() * 0.95, fill.get_luminance() * 1.2), _felt * 0.6)
+	seen.ambient_energy = lerpf(seen.ambient_energy, minf(seen.ambient_energy, 0.62), _felt)
+	seen.sun_energy = seen.sun_energy * (1.0 - 0.75 * _felt)
+	seen.glow = seen.glow * (1.0 - _felt)
+	seen.fog = (seen.fog as Color).lerp(FEAR_FOG, _felt)
+	seen.fog_begin = lerpf(seen.fog_begin, minf(seen.fog_begin, FEAR_REACH.x), _felt)
+	# By reciprocals, so the far valley goes first and steadily.
+	seen.fog_end = 1.0 / lerpf(1.0 / seen.fog_end, 1.0 / minf(seen.fog_end, FEAR_REACH.y), _felt)
+	seen.fog_density = lerpf(seen.fog_density, maxf(seen.fog_density, 0.93), _felt)
 	return seen
 
 
@@ -295,8 +341,8 @@ func _apply() -> void:
 	var seen := _here()
 	for key: String in SKY_KEYS:
 		_sky.set_shader_parameter(key, seen[key])
-	_env.ambient_light_color = seen.ambient
-	_env.ambient_light_energy = seen.ambient_energy
+	_env.ambient_light_color = (seen.ambient as Color).lerp(ROOM_AIR, roof * 0.7)
+	_env.ambient_light_energy = lerpf(seen.ambient_energy, ROOM_ENERGY, roof * 0.7)
 	_env.fog_light_color = seen.fog
 	_env.fog_depth_begin = seen.fog_begin
 	_env.fog_depth_end = seen.fog_end
@@ -324,4 +370,6 @@ func _apply() -> void:
 		_ice.set_shader_parameter("sky_tint", seen.body)
 		_ice.set_shader_parameter("sky_low", seen.band.lerp(seen.fog, 0.3))
 		_ice.set_shader_parameter("sun_tint", seen.sun)
+		for key: String in ["sky_tint", "sky_low"]:
+			WorldBuilder.water().set_shader_parameter(key, _ice.get_shader_parameter(key))
 		_ice.set_shader_parameter("streak", 0.5 * seen.glow)

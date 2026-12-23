@@ -16,12 +16,12 @@ BIRCH_MOSS = P.lin("#7D7F3E")
 
 
 def leaf(m, p, d, s, rnd, col):
-    """One faceted leaf, a rhomb. Shown from one side, so its facing is left to chance."""
+    """One pointed leaf, a kite. Its material shows it from both sides."""
     d = np.asarray(d, float) / np.linalg.norm(d)
     w = np.cross(d, [rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)])
-    w *= s * .40 / (np.linalg.norm(w) + 1e-9)
+    w *= s * .26 / (np.linalg.norm(w) + 1e-9)
     p = np.asarray(p, float)
-    q = m.add_v([p, p + d * s * .45 + w, p + d * s, p + d * s * .45 - w])
+    q = m.add_v([p, p + d * s * .36 + w, p + d * s, p + d * s * .36 - w])
     m.add_f([q, q + 1, q + 2, q + 3], col, 0)
 
 
@@ -37,7 +37,7 @@ def spray(m, c, r, rnd, n=7, warm=.3):
         w /= np.linalg.norm(w) + 1e-9
         L = r * rnd.uniform(.80, 1.25)
         p = c + d * r * .12
-        q = m.add_v([p, p + d * L * .50 + w * L * .42, p + d * L + [0, -.12 * L, 0], p + d * L * .50 - w * L * .42])
+        q = m.add_v([p, p + d * L * .36 + w * L * .26, p + d * L * 1.08 + [0, -.16 * L, 0], p + d * L * .36 - w * L * .26])
         k = min(max(warm + .45 * (i / n) + rnd.uniform(-.25, .25), 0), .999)
         m.add_f([q, q + 1, q + 2, q + 3], GOLD[int(k * 4)], 0)
 

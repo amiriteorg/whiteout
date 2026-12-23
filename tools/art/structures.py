@@ -94,7 +94,7 @@ def plank_door(b, w, s0, s1, y1, t, col, open_deg=None, y0=0.0):
 
 def lodge():
     b = B(3)
-    W, D, y, h, t, rise = 11.4, 6.6, .4, 2.9, .22, 3.5
+    W, D, y, h, t, rise = 11.4, 6.6, .4, 2.9, .22, 4.0
     base(b, W, D, y)
     ops = {"f": [], "l": [], "r": []}
     w = house_walls(b, W, D, y, h, t, {}, LOG, "x", rise, inner=False, bw=.5)
@@ -106,19 +106,36 @@ def lodge():
     for q in range(len(b.m.v) - 8 * 4, len(b.m.v)):
         b.m.v[q] = b.m.v[q] + np.array([0, 0, .13])
     b.trim_door(f, 5.0, 6.5, 2.3, t)
-    b.window(f, 7.4, 9.0, .95, 2.05, t, deep=t / 2 + .01)
-    b.window(f, 9.5, 10.6, .95, 2.05, t, deep=t / 2 + .01)
+    b.window(f, 7.3, 8.8, .75, 2.15, t, deep=t / 2 + .01, lattice=4)
+    b.window(f, 9.35, 10.6, .75, 2.15, t, deep=t / 2 + .01, lattice=3)
     for k in ("l", "r"):
         b.window(w[k], 1.2, 2.4, .95, 2.05, t, deep=t / 2 + .01)
         b.window(w[k], 4.2, 5.4, .95, 2.05, t, deep=t / 2 + .01)
-        b.window(w[k], 2.7, 3.9, 3.35, 4.5, t, deep=t / 2 + .01)
+        b.window(w[k], 2.7, 3.9, 3.35, 4.7, t, deep=t / 2 + .01, lattice=3)
+    b.window(w["b"], 7, 8.4, .95, 2.05, t, deep=t / 2 + .01)
     b.window(w["b"], 3, 4.4, .95, 2.05, t, deep=t / 2 + .01)
-    b.gable_roof((0, y + h, 0), D, W, rise, over=.55, snow=.40, along="x", ends=.6, stations=7, icicles=18)
-    # dormer
-    b.m.box((1.4, y + h + 1.35, 2.0), (2.0, 1.9, 2.4), P.WOOD)
-    b.window((np.array([.4, y + h + .5, 3.2]), np.array([1., 0, 0]), np.array([0, 0, 1.]), 2.0), .45, 1.55, .35, 1.35, .02, deep=.02)
-    b.gable_roof((1.4, y + h + 2.28, 2.0), 2.0, 2.3, .85, over=.28, snow=.26, ends=.32, stations=3, icicles=4, solid=False)
-    b.chimney((-3.4, y + h + 1.2, -.9), .85, 3.6)
+    b.gable_roof((0, y + h, 0), D, W, rise, over=.55, snow=.46, along="x", ends=.6, stations=7, icicles=22, drip=1.9)
+    # the great gable over the door: timber frame, two tall leaded windows, its roof running back into the main one
+    gx, gw, gz, gy, gr = .75, 5.8, D / 2 + 1.75, y + h - .02, 3.35
+    fx_, fz_ = np.array([1., 0, 0]), np.array([0, 0, 1.])
+    o = np.array([gx - gw / 2, gy, gz])
+    tri = lambda z: np.array([(gx - gw / 2, gy, z), (gx + gw / 2, gy, z), (gx, gy + gr, z)])
+    b.m.loft([tri(.2), tri(gz - .02)], [LOG[0], LOG[0]], smooth=False)
+    b.boards(o, fx_, UP, gw, gr, .42, LOG, lambda s: gr * (1 - abs(2 * s / gw - 1)))
+    face = (o, fx_, fz_, gw)
+    b.window(face, gw / 2 - 1.12, gw / 2 - .12, .42, 1.92, .04, deep=.03, lattice=3)
+    b.window(face, gw / 2 + .12, gw / 2 + 1.12, .42, 1.92, .04, deep=.03, lattice=3)
+    q = lambda s, yy: o + fx_ * (gw / 2 + s) + UP * yy + fz_ * .10
+    for a_, b_, k in ((q(-gw / 2, .06), q(gw / 2, .06), .26), (q(-1.52, 0), q(-1.52, 1.62), .18), (q(1.52, 0), q(1.52, 1.62), .18), (q(-1.30, 2.12), q(1.30, 2.12), .18), (q(0, 2.12), q(0, gr - .1), .18),
+                      (q(-.95, 2.16), q(-.08, 2.95), .12), (q(.95, 2.16), q(.08, 2.95), .12), (q(-2.55, .16), q(-1.60, 1.10), .12), (q(2.55, .16), q(1.60, 1.10), .12)):
+        b.beam(a_, b_, k, .14, P.WOOD_DARK)
+    for s in (-1, 1):          # brackets that carry it out over the porch
+        b.beam((gx + s * (gw / 2 - .15), gy - .72, D / 2 + .95), (gx + s * (gw / 2 - .15), gy + .02, gz - .05), .16, .16, P.WOOD_DARK)
+    b.gable_roof((gx, gy, gz / 2 + .10), gw, gz - .20, gr, over=.50, snow=.40, ends=.45, stations=5, icicles=16, drip=2.0)
+    b.collide((gx, gy + 1.0, gz / 2), (gw * .62, 2.0, gz))
+    b.chimney((-3.4, y + h + 1.2, -.9), 1.0, 4.65)
+    for p_, q_, hh, re in (((-W / 2, -D / 2), (-W / 2, D / 2), .95, 1.1), ((W / 2, D / 2), (W / 2, -D / 2), 1.0, 1.1), ((W / 2, -D / 2), (-W / 2, -D / 2), 1.25, 1.5)):
+        b.banked(p_, q_, hh, re)
     # porch with the evidence board
     b.porch((0, y, D / 2), 9.6, 2.7, 2.45, posts=4, rail=("f", "l", "r"), gap=1.50, col=P.WOOD, hi=.40, step_w=2.9, step_n=3)
     z = D / 2 + .06

@@ -7,6 +7,7 @@ signal hostile_state(id: int, kind: String, state: int, at: Vector3)
 signal came(kind: String, at: Vector3)  # a spirit steps out of the snow, or back into it
 
 const HOSTILE_VIEW := 105.0
+const GIANT_VIEW := 420.0  # the First: a shape on the ice from anywhere round the lake
 const ANIMAL_VIEW := 140.0
 const WILDLIFE := "res://assets/models/wildlife/%s.glb"
 const CREATURE := "res://assets/models/creatures/%s.glb"
@@ -20,7 +21,7 @@ const CLIPS := {
 	Animal.State.DIVE: "dive", Animal.State.HIDDEN: "idle", Animal.State.RIDDEN: "idle",
 }
 const FALLBACK := {"graze": "sniff", "howl": "idle", "look": "bend", "bend": "idle", "sniff": "idle", "walk": "hop", "hop": "idle", "vanish": "fade", "fade": "idle",
-	"growl": "idle", "block": "stand", "stamp": "idle", "prowl": "walk", "crouch": "idle", "perch": "idle", "dive": "soar", "glide": "fly", "soar": "fly", "leap": "jump",
+	"growl": "idle", "block": "stand", "stamp": "idle", "prowl": "stalk", "stalk": "walk", "crouch": "idle", "perch": "idle", "dive": "soar", "glide": "fly", "soar": "fly", "leap": "jump",
 	"jump": "run", "bow": "idle", "rise": "stand", "slam": "block", "rubble": "stand"}
 const ONCE := ["look", "jump", "land", "bow", "rear", "ruffle", "takeoff", "turn", "beckon", "vanish", "leap", "open", "fade", "bend", "rise", "block", "slam",
 	"settle", "breach", "howl", "stamp", "hop", "bite"]
@@ -51,7 +52,7 @@ func reset(hostile_list: Array, fauna: Array) -> void:
 	animals.clear()
 	_material = load("res://assets/materials/character.tres")
 	for h: Array in hostile_list:
-		var avatar := Avatar.create(h[1], false)
+		var avatar: Avatar = Titan.rise(h[1]) if h[1] in ["first", "drifter"] else Avatar.create(h[1], false)
 		avatar.visible = false
 		add_child(avatar)
 		hostiles[int(h[0])] = {"kind": h[1], "track": Track.new(), "avatar": avatar, "state": -1, "hp": 100.0, "fade": 0.0, "clock": 0.0}
@@ -77,7 +78,7 @@ func _add_animal(id: int, kind: String) -> void:
 	var spec: Dictionary = Spirit.KINDS.get(kind, Animal.SPECS.get(kind, {}))
 	var skeletons := node.find_children("*", "Skeleton3D", true, false)
 	var footing: Footing = null
-	if not skeletons.is_empty() and not kind in ["raven", "eagle", "manta", "serpent", "wisp", "ptarmigan"]:
+	if not skeletons.is_empty() and not kind in ["raven", "eagle", "manta", "serpent", "wisp", "ptarmigan", "snowy_owl"]:
 		footing = Footing.attach(skeletons[0], node, spec.get("size", 1.0))
 	animals[id] = {"id": id, "kind": kind, "track": Track.new(), "node": node, "anim": anim, "clip": "", "footing": footing, "spec": spec, "tilt": 0.0, "bank": 0.0,
 		"state": -1, "rider": -1}
@@ -106,7 +107,7 @@ func update(delta: float, tick: float, eye: Vector3, watcher := Vector3.INF) -> 
 func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vector3) -> void:
 	var avatar: Avatar = h.avatar
 	var now: Array = h.track.at(tick)
-	if now.is_empty() or eye.distance_to(now[0]) > HOSTILE_VIEW or tick - h.track.samples[-1][0] > 60.0:
+	if now.is_empty() or eye.distance_to(now[0]) > (GIANT_VIEW if h.kind == "first" else HOSTILE_VIEW) or tick - h.track.samples[-1][0] > (12.0 if h.kind == "drifter" else 60.0):
 		avatar.visible = false
 		avatar.process_mode = Node.PROCESS_MODE_DISABLED
 		return
@@ -128,6 +129,9 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 	if now[2][2] & 2 and avatar.visible and randf() < delta * 9.0:
 		frosted.emit(now[0] + Vector3(randf_range(-0.4, 0.4), randf_range(0.2, 1.8), randf_range(-0.4, 0.4)))
 	if down:
+		return
+	if avatar is Titan:
+		(avatar as Titan).act(now[1], state, Vector2(now[3].x, now[3].z).length())
 		return
 	var steps: Array = POSES.get(state, [])
 	if state in [Hostile.State.WINDUP, Hostile.State.STRIKE]:
@@ -183,7 +187,7 @@ func _update_animal(a: Dictionary, delta: float, tick: float, eye: Vector3) -> v
 	_play(a, CLIPS[state], speed)
 	var tilt := 0.0
 	var bank := 0.0
-	if a.kind in ["manta", "owl"] and speed > 3.0:
+	if a.kind in ["manta", "owl", "snowy_owl"] and speed > 3.0:
 		tilt = clampf(-atan2(now[3].y, speed), -0.6, 0.6)
 		bank = clampf(-turn * 2.4, -0.7, 0.7)
 	elif a.footing != null and distance < IK_RANGE * 2.0 and not state in [Animal.State.FLY, Animal.State.PERCH]:
@@ -215,12 +219,14 @@ func _slope(node: Node3D, size: float) -> float:
 func _play(a: Dictionary, clip: String, speed: float, blend := 0.25) -> void:
 	while not a.anim.has_animation(clip) and FALLBACK.has(clip):
 		clip = FALLBACK[clip]
+	if not a.anim.has_animation(clip) and a.anim.has_animation("perch"):
+		clip = "perch"  # a bird that only sits or flies
 	if clip != a.clip and a.anim.has_animation(clip):
 		a.clip = clip
 		a.anim.play(clip, blend)
 	var pace := 1.0
-	if clip in ["walk", "run", "prowl"] and a.spec.has("walk"):
-		pace = clampf(speed / maxf(a.spec.run if clip == "run" else a.spec.walk, 0.1), 0.45, 1.6)
+	if clip in ["walk", "run", "prowl", "stalk"] and a.spec.has("walk"):
+		pace = clampf(speed / maxf(a.spec.run if clip == "run" else (0.7 if clip == "stalk" else a.spec.walk), 0.1), 0.45, 1.6)
 	a.anim.speed_scale = pace
 
 
@@ -312,7 +318,7 @@ func first_hit(from: Vector3, step: Vector3) -> float:
 	var best := length
 	for h: Dictionary in hostiles.values():
 		if h.avatar.visible and h.state != Hostile.State.DOWN and h.avatar.position.distance_squared_to(from) < 900.0:
-			best = minf(best, Aim.ray_capsule(from, step / length, h.avatar.position, Hostile.RADIUS + 0.1, Hostile.SPECS[h.kind].height))
+			best = minf(best, Aim.ray_capsule(from, step / length, h.avatar.position, Hostile.girth(h.kind) + 0.1, Hostile.SPECS[h.kind].height))
 	return best / length
 
 

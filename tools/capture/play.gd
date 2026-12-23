@@ -18,6 +18,11 @@ func _run() -> void:
 	var o := Args.parse()
 	out = o.get("out", "/tmp")
 	only = String(o.get("only", "")).split(",", false)
+	if "five" in only and o.has("tablet"):
+		# macOS caps a decorated window to the desktop height at launch.
+		root.borderless = true
+		root.size = Vector2i(2752, 2064)
+		await process_frame
 	client = (load("res://scripts/core/client_main.gd") as GDScript).new()
 	root.add_child(client)
 	if _wants("title"):
@@ -36,6 +41,10 @@ func _run() -> void:
 	room = client._host.room
 	seat = room.seats[0]
 	await _wait(1.0)
+	if "five" in only:
+		await _five()
+		quit()
+		return
 	await _scene("start", 1.0, func() -> void: pass)
 	await _scene("run", 1.2, func() -> void:
 		_put("lake", Vector3(60, 0, 30), 2.4)
@@ -74,6 +83,12 @@ func _run() -> void:
 		_near_enemy("sentinel", 6.0)
 		room.hostiles[0].wake()
 		_hold(Vector2.ZERO, Config.B_AIM | Config.B_FIRE))
+	for light: String in ["dusk", "night"]:
+		await _scene("still_" + light, 1.0, func() -> void:
+			client.sky.change(light, true)
+			seat.lamp = 1
+			_near_enemy("sentinel", 4.2)
+			_hold(Vector2.ZERO, Config.B_AIM))
 	await _scene("warden", 1.3, func() -> void: _near_enemy("warden", 14.0))
 	await _scene("wolves", 0.8, func() -> void: _near_animal("wolf", 9.0))
 	await _scene("reindeer", 0.8, func() -> void: _near_animal("reindeer", 12.0))
@@ -110,6 +125,52 @@ func _run() -> void:
 		room._act(seat, "chest_2", "take", "stone_eye")
 		seat.relics.append_array(["owl_feather", "compass"])
 		client._carry(["owl_feather", "compass"]))
+	# The seven flames: all of them, one going out, the words over somebody who is down, and the night lost.
+	await _scene("seven", 1.0, func() -> void:
+		client.screens.close()
+		client.sky.change("dusk", true)
+		_lodge_front(9.0))
+	await _scene("seven_far", 1.0, func() -> void:
+		client.sky.change("night", true)
+		_lodge_front(17.0))
+	await _scene("seven_out", 1.1, func() -> void:
+		client.sky.change("dusk", true)
+		_lodge_front(7.0)
+		await _wait(0.5)
+		for i in 3:
+			room.seven.lose("snow", seat))
+	await _scene("seven_down", 1.0, func() -> void:
+		_lodge_front(9.0)
+		await _wait(0.3)
+		room._hurt(seat, 999))
+	await _scene("seven_lost", 1.6, func() -> void:
+		_lodge_front(9.0)
+		room.seven.out.append(["ice", 1, "Boden"])
+		while room.seven.lit > 0:
+			room.seven.lose("snow", seat))
+	await _scene("seven_again", 1.5, func() -> void:
+		client.screens.close()
+		room._act(seat, "self", "again", "")
+		await _wait(0.5)
+		_lodge_front(9.0))
+	await _the_first()
+	# The Drifters: circling, crying, falling, and somebody thrown.
+	var it: Drifter = room.hostiles.filter(func(h: Hostile) -> bool: return h is Drifter)[0]
+	for moment: Array in [["drifter_circle", Hostile.State.STALK], ["drifter_cry", Hostile.State.CROUCH], ["drifter_fall", Hostile.State.LEAP], ["drifter_grab", Hostile.State.STRIKE]]:
+		await _scene(moment[0], [1.6, 0.7, 0.32, 0.25][["drifter_circle", "drifter_cry", "drifter_fall", "drifter_grab"].find(moment[0])], func() -> void:
+			client.screens.close()
+			room.case.stage = room.case.data.stages.find_custom(func(s: Dictionary) -> bool: return s.id == "observatory")
+			client.sky.change("night", true)
+			seat.lamp = 1
+			seat.hp = seat.full()
+			_look_at(room.world.landmarks.lake + Vector3(0, 0, -12), 26.0, 0.6)
+			it._enter(Hostile.State.STILL)
+			await _wait(0.4)
+			it.timer = 0.0
+			await _until(func() -> bool: return it.state == moment[1], 12.0)
+			var to := it.global_position + Vector3.UP * 1.2 - seat.motor.pos - Vector3.UP * 1.5
+			client.input.yaw = atan2(-to.x, -to.z)
+			client.input.pitch = clampf(atan2(to.y, Vector2(to.x, to.z).length()) - 0.1, -0.5, 0.75))
 	# Orm: his light from far off, and close by.
 	await _scene("orm_far", 1.0, func() -> void:
 		client.screens.close()
@@ -146,6 +207,18 @@ func _run() -> void:
 		client._on_ui(&"sight"))
 	await _scene("menu", 0.6, func() -> void: client._on_ui(&"menu"))
 	await _interface()
+	for thing: Array in [["satchel", "clue_satchel"], ["drawer", "clue_relay_b"], ["tape", "clue_archive_b"]]:
+		await _scene(thing[0], 0.8, func() -> void:
+			client.screens.close()
+			room.case._mark("relay_on")
+			_at_spot(thing[1], 2.2)
+			await _wait(0.8))
+		await _scene(thing[0] + "_open", 0.8, func() -> void:
+			client.screens.close()
+			room.case._mark("relay_on")
+			_at_spot(thing[1], 1.8)
+			await _wait(0.4)
+			client._on_ui(&"interact"))
 	await _scene("evidence", 0.8, func() -> void:
 		client.screens.close()
 		room.case._mark("relay_on")
@@ -177,6 +250,20 @@ func _run() -> void:
 		_put("pass", Vector3(-10, 0, 14), -0.9)
 		room.case._mark("winch")
 		room.case.hold_left = 41.0)
+	await _scene("hold", 1.6, func() -> void:
+		client.sky.change("whiteout", true)
+		_put("pass", Vector3(-6, 0, 12), 0.2)
+		client.screens.close()
+		_friends(3)
+		room.case._mark("winch")
+		room.case.hold_left = 33.0
+		await _wait(0.5)
+		for i in 5:
+			var h: Hostile = room.hostiles[i]
+			h.global_position = room._ground(seat.motor.pos + Vector3(-7 + i * 3.6, 6, -9 - (i % 2) * 4))
+			h.home = h.global_position
+			h.wake()
+		_hold(Vector2.ZERO, Config.B_AIM))
 	await _scene("ending", 1.2, func() -> void:
 		room.case.hold_left = 0.0
 		room.case._mark("gate_open")
@@ -186,6 +273,78 @@ func _run() -> void:
 		room._hurt(seat, 100))
 	print("done")
 	quit()
+
+
+## --only=five [--touch] [--tablet] [--danish] [--left] stages the same five seats from joining to the last page.
+func _five() -> void:
+	if Args.parse().has("left"):
+		Prefs.choose("left_handed", true)
+	if Args.parse().has("danish"):
+		Prefs.choose("language", "da")
+		room.company.act(seat, "lang", "da")
+	var screen := root.get_visible_rect().size
+	var safe := Vector4.ZERO
+	if client.input.touch_mode:
+		safe = Vector4(62, 0, 62, 21) * (screen.y / 440.0) if screen.aspect() > 1.6 else Vector4(0, 24, 0, 20) * (screen.y / 1032.0)
+	for layer in [client.hud, client.touch, client.map, client.chatter, client.screens]:
+		layer.inset = safe
+	print("layout ", root.size, " logical ", screen, " safe ", safe)
+	var code := RoomCode.make("192.168.1.23", 1305)
+	client._release_for_ui()
+	client.screens.title(seat.name, code, client.ERRORS.unreachable, Kit.PEOPLE.size() - 1)
+	await _keep("five_join", 0.6)
+	if client.input.touch_mode:
+		client.screens.find_children("*", "LineEdit", true, false).back().grab_focus()
+		await _keep("five_keys", 0.5)
+	for i in range(1, 5):
+		room.join(["", "Margrethe", "Bjørn", "Silje", "Alexander Otto"][i], "", i)
+	await _wait(0.5)
+	client.hosting = true
+	client.net.room = code
+	room.company.lobby = true
+	for i in range(1, 4):
+		room.seats[i].ready = true
+	room.company.tell_lobby()
+	await _keep("five_lobby", 1.4)
+	client.screens.menu(code, true, true)
+	await _keep("five_controls", 0.5)
+	client.screens._root.get_child(-1).show_page("Help")
+	await _keep("five_code", 0.5)
+	client.screens.close()
+	room.company.act(room.seats[4], "ready", "1")
+	room.company.act(seat, "begin", "")
+	await _keep("five_opening", 3.6)
+	client.opening.cancel()
+	client.opening.finished.emit()
+	for i in range(1, 5):
+		room.seats[i].watching_until = 0
+	await _wait(1.3)
+	_put("lake", Vector3(66, 0, 34), 1.2)
+	for i in range(1, 5):
+		var p := seat.motor.pos + Vector3((i - 2.5) * 2.1, 5, -8 - i).rotated(Vector3.UP, 1.2)
+		room.seats[i].motor.pos = room._ground(p)
+	client.hud.remind()
+	await _keep("five_party", 1.1)
+	room._hurt(room.seats[4], 500)
+	await _keep("five_help", 0.6)
+	if client.input.touch_mode:
+		for b: Array in TouchPad.BUTTONS:
+			if b[0] == &"ping":
+				client.touch._begin(8, client.touch.centre(b))
+		await _keep("five_ping", 0.6)
+		client.touch.release_all()
+	for key: String in ["refuge", "cabin", "hamlet", "woods", "lake"]:
+		client.map.see(client.world.landmarks[key], true)
+		client.map.found[key] = true
+	client._on_ui(&"map")
+	await _keep("five_map", 0.6)
+	client.screens.close()
+	room.seats[4].motor.pos = seat.motor.pos + Vector3(1.0, 0, -1.5).rotated(Vector3.UP, 1.2)
+	await _keep("five_revive", 0.8)
+	room.case.stage = room.case.data.stages.find_custom(func(stage: Dictionary) -> bool: return stage.id == "leave")
+	room.case.outcome = "solved"
+	room._finish()
+	await _keep("five_ending", 0.6)
 
 
 ## The interface with other people in it. They are seats without a socket.
@@ -372,6 +531,8 @@ func _vistas() -> void:
 		await _faces()
 	if _wants("still"):
 		await _still(String(Args.parse().get("glb", "")), float(Args.parse().get("tall", "1.68")), float(Args.parse().get("turn", "0")))
+	if _wants("hunter"):
+		await _hunter()
 	if _wants("freya"):
 		await _freya()
 	if _wants("bodies"):
@@ -505,6 +666,10 @@ func _fights() -> void:
 		await stand.call("Kira")
 		var h := _foe("warden", 9.0)
 		h._enter(Hostile.State.SLAM, Hostile.SLAM_RELEASE + 0.1))
+	await _scene("water", 1.0, func() -> void:
+		await stand.call("Kira")
+		_place(Vector3(80.5, 0.5, -7), 1.75)
+		await _wait(0.6))
 	await _scene("wounded", 1.3, func() -> void:
 		await stand.call("Kira")
 		room._hurt(seat, 40, seat.motor.pos + Vector3(3, 0, 1), Vector3.ZERO)
@@ -550,7 +715,8 @@ func _wilds() -> void:
 				client.input.pitch = -0.02)
 	# Every creature in the valley's own light, posed on the client so none of them has to be waited for.
 	for pose: Array in [["elk", "idle", 5.5, 0.9], ["ribbon_fox", "walk", 4.0, 1.2], ["lynx", "prowl", 4.5, 1.1], ["spirit_wolf", "howl", 5.0, 0.8], ["guardian", "stand", 9.0, 0.3],
-			["guardian_sleeping", "rubble", 7.0, 0.3], ["branchwalker", "stand", 13.0, 0.4], ["serpent", "breach", 16.0, 1.2], ["manta", "glide", 16.0, 0.6], ["wisp", "drift", 3.0, 0.0], ["owl", "perch", 5.0, 0.5]]:
+			["guardian_sleeping", "rubble", 7.0, 0.3], ["branchwalker", "stand", 13.0, 0.4], ["serpent", "breach", 16.0, 1.2], ["manta", "glide", 16.0, 0.6], ["wisp", "drift", 3.0, 0.0], ["owl", "perch", 5.0, 0.5],
+			["snow_leopard", "stalk", 3.6, 1.1], ["stoat", "look", 1.7, 0.7], ["snowy_owl", "perch", 2.4, 0.5], ["wolf", "growl", 3.6, 0.9], ["reindeer", "look", 4.6, 1.0], ["raven", "idle", 1.6, 0.8], ["musk_ox", "idle", 4.6, 0.8]]:
 		await _scene("beast_" + pose[0], 1.1, func() -> void:
 			_put("lake", Vector3(66, 0, 34), 0.8)
 			await _wait(0.2)
@@ -980,6 +1146,79 @@ func _still(path: String, tall_: float, turned: float) -> void:
 	lens.queue_free()
 
 
+## What hunts the party: far off, its false lantern, coming; and the ring of ice from outside and from inside.
+func _hunter() -> void:
+	_become("Kira")
+	client.sky.change("dusk", true)
+	for h in room.hostiles:
+		h.global_position += Vector3(0, 0, 900)
+	var friend: Room.Seat = room.join("Boden", "", 2).seat
+	var c := room.caller
+	friend.motor.pos = room._ground(Vector3(-60, 40, 70))
+	_place(room._ground(room.world.landmarks["lake"] + Vector3(34, 8, 26)), 0.6)
+	c.prey = seat.id
+	c.state = Caller.WATCHING
+	c._until = room.tick + 100000
+	c._stand(seat, 24.0)
+	_toward(c.pos, 0.02)
+	await _keep("hunter_far", 3.0)
+	c._until = room.tick
+	await _wait(0.3)
+	_toward(c.light, 0.0)
+	await _keep("hunter_light", 1.8)
+	var lamp := c.light
+	var home := seat.motor.pos
+	for far: float in [13.0, 6.4]:
+		_place(room._ground(lamp + (home - lamp).normalized() * far + Vector3.UP * 4.0), 0.0)
+		_toward(lamp, 0.0)
+		await _keep("hunter_double_%d" % int(far), 1.2 if far > 10.0 else 5.0)
+	_place(home, 0.0)
+	c._stand(seat, 11.0)
+	c._unlight(seat)
+	c.state = Caller.COMING
+	c._until = room.tick + Caller.WARNS + Caller.COMES
+	room.events.append(["comes", seat.id, c.pos.x, c.pos.y, c.pos.z])
+	_toward(c.pos, 0.0)
+	await _keep("hunter_near", 0.9)
+	await _keep("hunter_drops", 0.7)
+	await _keep("hunter_runs", 0.75)
+	c.state = Caller.AWAY
+	c._until = room.tick + 100000
+	_place(room._ground(room.world.landmarks["lake"] + Vector3(34, 8, 26)), 0.6)
+	if not c._shut_in(seat):
+		print("nowhere to shut them in")
+		return
+	var at: Vector3 = c.ring.pos
+	client.input.yaw = 0.8
+	await _wait(1.8)
+	await _keep("ring_inside", 0.8)
+	c._free("signs")
+	await _wait(1.0)
+	c._build(friend, at)
+	var stone := Snare.stone_at(at, 0)
+	_place(room._ground(stone + (stone - at).normalized() * 3.0 + Vector3.UP * 4.0), 0.0)
+	_toward(at, 0.0)
+	await _wait(1.6)
+	await _keep("ring_outside", 0.8)
+
+
+func _toward(at: Vector3, up: float) -> void:
+	var to := at - seat.motor.pos
+	client.input.yaw = atan2(-to.x, -to.z)
+	client.input.pitch = up
+	client.rig.snap()
+
+
+func _keep(called: String, after: float) -> void:
+	await _wait(after)
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(out.path_join("play_%s.png" % called))
+	if Args.parse().has("cost") and called in ["five_party", "five_lobby"]:
+		print("fps= whole ", await _count())
+		await _cost()
+	print(called)
+
+
 ## The fire that mends and the bell that stops them.
 func _freya() -> void:
 	_become("Freya")
@@ -1062,12 +1301,87 @@ func _scene(label: String, settle: float, stage: Callable) -> void:
 	client.input.release_all()
 
 
+func _until(done: Callable, seconds: float) -> void:
+	var left := seconds
+	while left > 0.0 and not done.call():
+		await process_frame
+		left -= root.get_process_delta_time()
+
+
 func _shot(label: String) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out.path_join("play_%s.png" % label))
 	print("%s fps=%d draws=%d tris=%d" % [label, Engine.get_frames_per_second(),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+	if Args.parse().has("beds"):  # what one hears there
+		var beds := {}
+		for bed: String in client.sound._levels:
+			if client.sound._levels[bed] > 0.02:
+				beds[bed] = snappedf(client.sound._levels[bed], 0.01)
+		print("   beds fps= ", beds)
+	if Args.parse().has("cost"):
+		await _cost()
+
+
+## Where the triangles go: hides one part at a time and counts what is missing.
+func _cost() -> void:
+	var bodies := []
+	for a: Avatar in client.avatars.values():
+		bodies.append_array(a.find_children("*", "MeshInstance3D", true, false))
+	var beasts: Array = client.creatures.find_children("*", "MeshInstance3D", true, false)
+	var parts := {"shadow of people": bodies, "layer people": bodies.duplicate(), "layer beasts": beasts, "trees near": Array(client.world.near_nodes), "trees far": Array(client.world.far_nodes), "grass": Array(client.world.grass_nodes),
+		"shadows": [client.sky.sun]}
+	var counted: Array = parts["trees near"] + parts["trees far"] + parts["grass"]
+	for node in client.world.root.get_children():
+		if node is Node3D and not counted.has(node) and not node is OmniLight3D:
+			parts["world " + String(node.name).rstrip("0123456789")] = parts.get("world " + String(node.name).rstrip("0123456789"), []) + [node]
+	print("   cost threshold is ", root.mesh_lod_threshold)
+	for t: float in [1.0, 2.0, 3.0, 4.0, 6.0]:
+		root.mesh_lod_threshold = t
+		print("   cost at a mesh threshold of %.0f: " % t, await _count())
+		root.get_texture().get_image().save_png(out.path_join("lod_%d.png" % t))
+	root.mesh_lod_threshold = 2.0
+	for t: float in [1.0, 0.5, 0.25, 0.12, 0.06, 0.03, 1.0]:
+		for m: MeshInstance3D in bodies:
+			m.lod_bias = t
+		print("   cost with people at a bias of %.2f: " % t, await _count())
+	var whole := await _count()
+	var rows := []
+	for node in client.world.root.find_children("*", "GeometryInstance3D", true, false):
+		if node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			parts.get_or_add("shadow of " + String(node.get_parent().name if node is MeshInstance3D else node.name).rstrip("0123456789"), []).append(node)
+	for part: String in parts:
+		var hidden := []
+		for node: Node in parts[part]:
+			if node is DirectionalLight3D:
+				node.shadow_enabled = false
+			elif part.begins_with("layer"):
+				node.layers = 0
+			elif part.begins_with("shadow of"):
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif node is Node3D and node.visible:
+				node.visible = false
+				hidden.append(node)
+		var now := await _count()
+		rows.append([whole[0] - now[0], whole[1] - now[1], part])
+		for node: Node in parts[part]:
+			if part.begins_with("layer"):
+				node.layers = 1
+			elif part.begins_with("shadow of"):
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for node: Node3D in hidden:
+			node.visible = true
+		client.sky.sun.shadow_enabled = true
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for r: Array in rows.slice(0, 14):
+		print("   cost %7d tris %4d draws  %s" % r)
+
+
+func _count() -> Array:
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	return [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
 
 
 func _wait(seconds: float) -> void:
@@ -1095,6 +1409,13 @@ func _look_at(target: Vector3, distance: float, from_yaw: float) -> void:
 	_place(ground if ground != Vector3.INF else at, 0.0)
 	var to := target - seat.motor.pos
 	client.input.yaw = atan2(-to.x, -to.z)
+
+
+func _lodge_front(far: float) -> void:
+	var lodge: Node3D = client.world.root.get_node("lodge")
+	var out := lodge.transform.basis.z.normalized()
+	_look_at(lodge.transform * Vector3(0, 0, 6.2), far, atan2(out.x, out.z) + 0.18)
+	client.input.pitch = 0.04
 
 
 func _near_enemy(kind: String, distance: float) -> void:
@@ -1126,6 +1447,79 @@ func _chest(i: int) -> void:
 
 
 ## Puts Orm where he waits in `stage`, whoever is looking.
+## The First: far off by day, woken, held, striking, on its knees, and the three last pages.
+func _the_first() -> void:
+	var f := room.first
+	var at := f.body.home
+	var begin := func(stage: String, sky: String) -> void:
+		client.screens.close()
+		client.sky.change(sky, true)
+		room.case.outcome = "solved"
+		room.case.stage = room.case.data.stages.find_custom(func(s: Dictionary) -> bool: return s.id == stage)
+		room.case.public.emit("obj", room.case.objective())
+	var bind := func(n: int) -> void:
+		for i in n:
+			f.stones[i].struck = true
+			f.stones[i].bound = true
+			f.stones[i].order = i + 1
+			room.events.append(["first", "bound", i, i + 1])
+	await _scene("first_far", 1.0, func() -> void:
+		client.sky.change("clear", true)
+		_look_at(at, 46.0, 0.3))
+	await _scene("first_dusk", 1.0, func() -> void:
+		client.sky.change("dusk", true)
+		_look_at(at + Vector3.UP * 2.0, 13.0, f.body.yaw + 0.6)
+		client.input.pitch = 0.1)
+	await _scene("first_stone", 1.0, func() -> void:
+		begin.call("pass", "storm")
+		_look_at(f.stones[0].pos, 2.4, 0.4 + PI))
+	await _scene("first_wake", 2.6, func() -> void:
+		begin.call("pass", "night")
+		_look_at(at + Vector3.UP * 2.0, 12.0, 0.4)
+		seat.motor.pos = at + Vector3(4, 0, 12)
+		f.act(seat, "stone_0", "strike")
+		f.stones[0].struck = true
+		f.state = First.UP
+		f.body.stand_up()
+		room.events.append(["first", "wake", 0]))
+	await _scene("first_held", 1.6, func() -> void:
+		begin.call("pass", "night")
+		f.state = First.UP
+		bind.call(2)
+		f.body._enter(Hostile.State.AWAKE)
+		f.body.mind(at + Vector3(0, 0, 40), 60.0)
+		_look_at(at + Vector3.UP * 2.5, 15.0, 0.5))
+	await _scene("first_sweep", 0.9, func() -> void:
+		f.body._enter(Hostile.State.WINDUP, Listener.SWEEP)
+		_look_at(f.body.global_position + Vector3.UP * 2.0, 8.0, f.body.yaw + 0.3))
+	await _scene("first_kneel", 3.4, func() -> void:
+		begin.call("pass", "night")
+		f.state = First.UP
+		bind.call(3)
+		await _wait(0.2)
+		_look_at(f.body.global_position + Vector3.UP * 1.5, 7.5, f.body.yaw + 0.5))
+	await _scene("first_still", 2.6, func() -> void:
+		_look_at(f.body.global_position + Vector3.UP * 1.0, 3.2, f.body.yaw - 0.4))
+	for how: String in ["sleep", "listen", "broken"]:
+		await _scene("first_" + how, 8.6, func() -> void:
+			client.screens.close()
+			if room.ended:
+				room._act(seat, "self", "again", "")
+				await _wait(0.6)
+			begin.call("pass", "night")
+			f.state = First.UP
+			bind.call(3)
+			_look_at(at + Vector3.UP * 2.0, 9.0, 0.6)
+			await _wait(0.4)
+			if how == "broken":
+				room.arms.strike(f.body, 0, 99999, false, Vector3.ZERO, 0.0, at + Vector3.UP * 2.0)
+			else:
+				f._end(how, 0 if how == "listen" else -1)
+			await _wait(1.2)
+			await _shot("first_%s_moment" % how))
+	client.screens.close()
+
+
 func _orm(stage: String) -> void:
 	room.case.stage = room.case.data.stages.find_custom(func(s: Dictionary) -> bool: return s.id == stage)
 	var g := room.guide

@@ -3,10 +3,13 @@ extends RefCounted
 ## What the valley's creatures can perceive during one decision tick (ten a second). Built once by the room, read by every mind.
 
 const STEP := 0.1  # seconds per decision tick
+const DREADED := 55.0  # metres at which an animal knows it is there
 
 var players: Array[Dictionary] = []  # {id, pos, vel, speed, yaw, hidden, mount, sneaking}
 var noise: Array[Vector3] = []  # recent gunshots
 var hunters: Array[Dictionary] = []  # Still Ones that have woken: {id, pos, target}
+var dread := Vector3.INF  # where what hunts the party stands
+var dread_moves := false
 var animals: Array[Animal] = []
 var night := false
 var storm := false

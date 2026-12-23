@@ -11,7 +11,7 @@ const INPUT_EVERY := 2  # ticks: 30 frames per second, two commands each
 const INTERP_TICKS := 7.0  # remote avatars render ~117 ms behind the newest snapshot
 const MAX_REWIND_TICKS := 15  # 250 ms
 
-const MAX_PLAYERS := 4  # the first sessions; everything is written for up to 6
+const MAX_PLAYERS := 5  # one for each hero; everything is written for up to 6
 const MAX_HP := 100  # of nobody in particular: see Kit
 
 const LAYER_WORLD := 1

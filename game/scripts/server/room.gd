@@ -12,8 +12,13 @@ const REVIVE_TICKS := 150
 const INTERACT_RANGE := 3.0
 const SIGHT_COOLDOWN := 9 * Config.TICK_RATE
 const SIGHT_RANGE := 60.0
+const COLD := 6  # what open water takes, this often
+const COLD_EVERY := 45
 const REGEN_DELAY := 6 * Config.TICK_RATE
 const NPC_RANGE := 110.0
+const GIANT_RANGE := 430.0
+const DRIFTERS := 3
+const DARKENED := 18 * Config.TICK_RATE  # how long a lantern stays out after a Drifter has had it
 const ANIMAL_RANGE := 150.0
 const ANIMAL_EVERY := 6
 const LANCE_RADIUS := 0.55
@@ -65,11 +70,13 @@ class Seat:
 	var dashed := -1000  # the tick of the last dash, until a blow is struck
 	var hushed := false  # has heard what was kept there: the Still Ones notice them later
 	var lamp := 0  # 0: lit whenever it is dark, 1: lit, 2: put out
+	var darkened := 0  # until this tick their lantern has nothing left to burn
 	var pressing := 0
 	var line: Variant = null  # whom the Frostline under way has cut already
 	var unseen_until := 0  # nobody looks for them before this tick
 	var lang := "en"
 	var ready := false  # in the lobby
+	var watching_until := 0  # protected only while the opening is playing
 	var lines := Company.BURST
 	var marked_at := -1000
 	var way := Vector3.INF
@@ -94,6 +101,7 @@ var case_path := ""
 var case: CaseEngine
 var hold_ticks := 90 * Config.TICK_RATE
 var tick := 0
+var step_probe: Callable  # optional observer of phase boundaries in an active room
 var seats: Array[Seat] = []
 var world: WorldBuilder.World
 var hostiles: Array[Hostile] = []
@@ -130,9 +138,14 @@ var senses := Senses.new()
 var arms := Arms.new(self)
 var spells := Spells.new(self)
 var company := Company.new(self)
+var _starts_in_lobby := false
 var vigil := Vigil.new(self)
 var guide := Wayfarer.new(self)
 var hoard := Hoard.new(self)
+var caller := Caller.new(self)
+var seven := Seven.new(self)
+var first := First.new(self)
+var wounds := Wounds.new(self)
 var loose: Loose
 var rings: Array[Dictionary] = []  # frost running over the ground: {pos, r, hit}
 
@@ -142,6 +155,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_starts_in_lobby = company.lobby
 	world = WorldBuilder.build(self, false)
 	if world != null:
 		loose = Loose.new(self, world.loose)
@@ -163,6 +177,9 @@ func _populate() -> void:
 		return
 	case.private.connect(_on_case_private)
 	case.public.connect(_broadcast_as)
+	case.forced.connect(func(spot: String) -> void:
+		arms._heard(_spot(spot), Hoard.LOUD)
+		events.append(["forced", spot]))
 	for h in hostiles:
 		h.queue_free()
 	squall = []
@@ -186,6 +203,12 @@ func _populate() -> void:
 		var h := Hostile.create(100 + i, "warden" if i % 4 == 3 else "sentinel", Vector3(e[0], e[1], e[2]), e[3])
 		add_child(h)
 		hostiles.append(h)
+	first.reset()
+	for i in DRIFTERS:
+		var d := Drifter.gather(90 + i, i)
+		add_child(d)
+		d.global_position = world.landmarks.lake + Vector3.UP * 60.0
+		hostiles.append(d)
 	var n := 200
 	for kind: String in world.wildlife:
 		for area: Array in world.wildlife[kind]:
@@ -210,6 +233,10 @@ func _populate() -> void:
 			for k in {"reindeer": 6, "musk_ox": 5, "ptarmigan": 5, "wolf": 3}.get(kind, 1):
 				animals.append(Animal.new(n, kind, area, rng))
 				n += 1
+	for kind: String in Animal.RESIDENTS:
+		for area: Array in Animal.RESIDENTS[kind]:
+			animals.append(Animal.new(n, kind, area, rng))
+			n += 1
 	_populate_spirits(n)
 
 
@@ -264,6 +291,9 @@ func commands(seat: Seat, cmds: Array, render_tick: float) -> void:
 		if c[0] <= seat.last_queued:
 			continue  # duplicate or out of order
 		seat.last_queued = c[0]
+		if tick < seat.watching_until:
+			seat.last_seq = c[0]
+			continue
 		seat.queue.append(c)
 	while seat.queue.size() > int(COMMAND_BURST):
 		seat.last_seq = seat.queue.pop_front()[0]
@@ -280,8 +310,9 @@ func welcome(seat: Seat) -> String:
 		fauna.append([a.id, a.kind])
 	return Protocol.encode("welcome", {
 		"wilds": tonight,
+		"wind": spells.wind_events(),
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
-		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "relics": seat.relics,
+		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "first": first.welcome(), "bleeding": wounds.open.keys(), "relics": seat.relics,
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
 			func(h: Hostile) -> Array: return [h.id, h.kind]),
@@ -298,9 +329,20 @@ func player_count() -> int:
 
 
 func _physics_process(_delta: float) -> void:
+	var profiling := step_probe.is_valid()
+	if profiling:
+		step_probe.call(&"begin")
 	tick += 1
 	if _unsettled and tick > 1:
 		_unsettled = false
+		for key: String in case.data.get("traces", {}):
+			var site: Array = case.data.traces[key]
+			var at := _ground(Vector3(site[0], 100, site[1]), 150)
+			if at != Vector3.INF:
+				world.spots[key] = [at.x, at.y, at.z, site[2]]
+				case.traces[key] = world.spots[key]
+		if not case.traces.is_empty():
+			case.public.emit("obj", case.objective())
 		for a in animals:
 			if a.kind == "eagle" or a is Spirit and a.kind not in ["elk", "guardian"]:
 				continue
@@ -308,6 +350,8 @@ func _physics_process(_delta: float) -> void:
 		animals = animals.filter(func(a: Animal) -> bool: return a.pos != Vector3.INF)
 	Hostile.way.grow(get_world_3d().direct_space_state)
 	_step_magic()
+	if profiling:
+		step_probe.call(&"world")
 	for i in seats.size():
 		var seat := seats[i]
 		if seat == null:
@@ -318,11 +362,21 @@ func _physics_process(_delta: float) -> void:
 			seats[i] = null
 			events.append(["gone", i])
 			case.party_changed(player_count(), i)
+			# Keep the game through an outage, even when everybody lost signal together.
+			# Only the last expired reservation releases this case for a new party.
+			if not company.lobby and seats.count(null) == seats.size():
+				events.clear()
+				noise.clear()
+				company.lobby = _starts_in_lobby
+				_populate()
+				return
 			continue
 		if company.lobby:
 			seat.queue.clear()
 			continue
 		_step_seat(seat)
+	if profiling:
+		step_probe.call(&"players")
 	company.step()
 	if player_count() == 0:
 		events.clear()
@@ -334,7 +388,11 @@ func _physics_process(_delta: float) -> void:
 		_suited = player_count()
 		for h in hostiles:
 			h.suit(_suited)
+			if h is Drifter:
+				h.allowed = h.place < clampi((_suited + 1) / 2, 1, DRIFTERS)
 	_step_hostiles()
+	if profiling:
+		step_probe.call(&"hostiles")
 	arms.step()
 	_step_lances()
 	_step_rings()
@@ -342,29 +400,46 @@ func _physics_process(_delta: float) -> void:
 	loose.step()
 	vigil.step()
 	hoard.step()
+	caller.step()
+	seven.step()
+	first.step()
+	wounds.step()
+	if profiling:
+		step_probe.call(&"systems")
 	if tick % ANIMAL_EVERY == 0:
 		_step_animals()
 		_step_squall()
+	if profiling:
+		step_probe.call(&"animals")
 	_step_case()
 	_tell_events()
+	if profiling:
+		step_probe.call(&"events")
 	if tick % Config.SNAPSHOT_EVERY == 0:
 		_snapshot()
+	if profiling:
+		step_probe.call(&"snapshots")
 
 
 func _step_seat(seat: Seat) -> void:
 	seat.budget = minf(seat.budget + 1.0, COMMAND_BURST)
 	if not seat.alive() and tick >= seat.downed_until:
+		seven.lose("snow", seat)
 		_spawn(seat)
 		events.append(["respawn", seat.id])
 	var warm := seat.relics.has("ember_heart") and lit(seat)
-	if seat.alive() and seat.hp < seat.full() and tick - seat.hurt_at > (REGEN_DELAY / 2 if warm else REGEN_DELAY) and tick % (3 if warm else 6) == 0:
+	if seat.alive() and seat.hp < wounds.ceiling(seat) and tick - seat.hurt_at > (REGEN_DELAY / 2 if warm else REGEN_DELAY) and tick % (3 if warm else 6) == 0:
 		seat.hp = mini(seat.hp + 1, seat.full())
+	if (tick + seat.id * 7) % COLD_EVERY == 0 and seat.alive() and seat.motor.grounded and WorldBuilder.wet(world, seat.motor.pos):
+		_hurt(seat, COLD)
+		events.append(["splash", seat.id])
 	_step_revive(seat)
 	var fx := 0
 	if seat.queue.is_empty():
 		seat.idle_ticks += 1
 		if seat.idle_ticks > NEUTRAL_AFTER:
 			seat.buttons = 0
+			seat.motor.aid = PlayerMotor.Aid.NONE
 			fx |= PlayerMotor.step(seat.body, seat.motor, Vector2.ZERO, seat.yaw, seat.pitch, 0)
 			Weapon.step(seat.weapon, 0, false)
 	else:
@@ -380,10 +455,11 @@ func _step_seat(seat: Seat) -> void:
 		seat.yaw = c[2]
 		seat.pitch = c[3]
 		seat.buttons = c[4] if seat.alive() else 0
-		if seat.buttons & ~seat.pressing & Config.B_LANTERN:
+		if seat.buttons & ~seat.pressing & Config.B_LANTERN and tick >= seat.darkened:
 			seat.lamp = 2 if lit(seat) else 1
 		seat.pressing = seat.buttons
 		var before := seat.motor.pos
+		seat.motor.aid = spells.assist(seat)
 		fx |= PlayerMotor.step(seat.body, seat.motor, c[1] if seat.alive() else Vector2.ZERO, seat.yaw, seat.pitch, seat.buttons)
 		if seat.motor.flying:
 			seat.stats.flown += before.distance_to(seat.motor.pos)
@@ -391,6 +467,8 @@ func _step_seat(seat: Seat) -> void:
 			arms.fire(seat)
 	if fx != 0:
 		events.append(["fx", seat.id, fx])
+		if fx & (PlayerMotor.FX_DASH | PlayerMotor.FX_LAND_HARD | PlayerMotor.FX_SPELL_A | PlayerMotor.FX_SPELL_B):
+			first.sound(seat.motor.pos, 20.0)
 		if fx & (PlayerMotor.FX_SPELL_A | PlayerMotor.FX_SPELL_B):
 			vigil.noise(seat, Vigil.SPELL)
 		if fx & PlayerMotor.FX_DASH:
@@ -432,7 +510,7 @@ func _step_hostiles() -> void:
 	for seat in seats:
 		if seat != null and seat.connected:
 			eyes.append(seat)
-			if seat.alive() and not seat.escaped and not seat.hidden and not seat.below and tick >= seat.unseen_until:
+			if seat.alive() and not seat.escaped and not seat.hidden and not seat.below and tick >= maxi(seat.unseen_until, seat.watching_until) and not caller.holds(seat):
 				targets[seat.id] = seat.motor.pos
 	targets.merge(spells.bait())
 	var views := {}
@@ -449,11 +527,15 @@ func _step_hostiles() -> void:
 	var out: Array[Array] = []
 	for h in hostiles:
 		h.views = views
-		var near := INF
+		h.active = h is Drifter
+		var at := h.global_position
 		for s in eyes:
-			near = minf(near, s.motor.pos.distance_to(h.global_position))
-		h.active = near < ENEMY_WAKE_RANGE
+			if s.motor.pos.distance_to(at) < ENEMY_WAKE_RANGE:
+				h.active = true
+				break
 		if not h.active:
+			continue
+		if tick < h.hushed_until and h.state != Hostile.State.DOWN:
 			continue
 		if (tick + h.id) % 3 == 0:
 			h.observed = _is_observed(h, eyes) or tick < h.held_by_stone
@@ -475,6 +557,15 @@ func _step_hostiles() -> void:
 					lance.damage = o[3]
 					lances.append(lance)
 					events.append(["lance", lance.id, _r(o[1].x), _r(o[1].y), _r(o[1].z), _r(o[2].x), _r(o[2].y), _r(o[2].z)])
+				"snatch":
+					var caught: Seat = seats[o[1]] if o[1] < Spells.DECOY else null
+					if caught == null:
+						spells.broke(o[1])
+					elif _hurt(caught, roundi(h.spec.damage * h.might), h.global_position, o[2]):
+						h.damage(40, o[1], Vector3.UP * 6.0, 200.0)
+					elif lit(caught) and not caught.escaped:
+						caught.darkened = tick + DARKENED
+						events.append(["snuffed", caught.id, DARKENED / Config.TICK_RATE])
 				"ring":
 					rings.append({"pos": o[1], "r": 0.6, "hit": {}, "damage": roundi(26 * h.might)})
 					events.append(["ring", _r(o[1].x), _r(o[1].y), _r(o[1].z)])
@@ -562,7 +653,7 @@ func _step_rings() -> void:
 
 
 func lit(seat: Seat) -> bool:
-	return seat.alive() and (seat.lamp == 1 or (seat.lamp == 0 and (dark or seat.below)))
+	return seat.alive() and tick >= seat.darkened and (seat.lamp == 1 or (seat.lamp == 0 and (dark or seat.below)))
 
 
 func in_squall(at: Vector3) -> bool:
@@ -582,7 +673,7 @@ func _step_squall() -> void:
 	if tick < _next_squall:
 		return
 	_next_squall = tick + int(_sky_rng.randf_range(300.0, 520.0) * Config.TICK_RATE)
-	if case.objective().weather in ["clear", "haze", "dusk", "night"]:
+	if case.data.stages[case.stage].weather in ["clear", "haze", "dusk", "night"]:
 		var way := Vector2.from_angle(_sky_rng.randf_range(-0.7, 0.7))
 		squall = [_r(way.x), _r(way.y), tick]
 		events.append(["squall", squall[0], squall[1], tick])
@@ -594,12 +685,14 @@ func _step_animals() -> void:
 	senses.space = get_world_3d().direct_space_state
 	senses.world = world
 	senses.now = tick * Config.DT
+	var positions := PackedVector3Array()
 	senses.players.clear()
 	senses.noise.clear()
 	senses.hunters.clear()
 	senses.events.clear()
 	for s in seats:
 		if s != null and s.connected and not s.below:
+			positions.append(s.motor.pos)
 			senses.players.append({"id": s.id, "pos": s.motor.pos, "vel": s.motor.vel, "speed": s.motor.vel.length(), "yaw": s.yaw,
 				"hidden": s.hidden, "mount": s.motor.mount})
 	for n in noise:
@@ -607,20 +700,28 @@ func _step_animals() -> void:
 	for h in hostiles:
 		if h.active and not h.state in [Hostile.State.STILL, Hostile.State.DOWN, Hostile.State.SEARCH]:
 			senses.hunters.append({"id": h.id, "pos": h.global_position, "target": h.target_id})
-	var weather: String = case.objective().weather
+	var weather: String = case.data.stages[case.stage].weather
 	dark = weather in ["dusk", "night", "storm"]
 	senses.night = weather in ["dusk", "night"]
 	Hostile.shows.clear()
+	Drifter.dark = dark and first.state == First.QUIET and not world.landmarks.is_empty()
+	Drifter.roofed.clear()
 	for s in seats:
 		if s != null and s.connected:
 			Hostile.shows[s.id] = (SQUALL_SIGHT if in_squall(s.motor.pos) else ((1.5 if lit(s) else 0.6) if dark else 1.0)) * (0.7 if s.hushed else 1.0)
+			if Hostile.shows[s.id] < Drifter.BRIGHT:
+				continue  # A Drifter cannot see them anyway. No roof ray needed.
+			# The lodge's seven flames and a hearth keep it off as well as a roof does.
+			Drifter.roofed[s.id] = s.motor.pos.distance_to(world.landmarks.get("refuge", Vector3.INF)) < 24.0 or spells.warms(s.motor.pos) or not senses.space.intersect_ray(PhysicsRayQueryParameters3D.create(s.motor.pos + Vector3.UP * 1.8, s.motor.pos + Vector3.UP * 12.0, Config.LAYER_WORLD)).is_empty()
+	senses.dread = caller.pos if caller.state != Caller.AWAY else Vector3.INF
+	senses.dread_moves = caller.state == Caller.COMING
 	senses.storm = weather in ["storm", "whiteout"]
 	senses.animals = animals
 	senses.index()
 	for a in animals:
 		var near := INF
-		for p in senses.players:
-			near = minf(near, a.pos.distance_to(p.pos))
+		for at in positions:
+			near = minf(near, a.pos.distance_to(at))
 		if near > (a.spec.view if a is Spirit else ANIMAL_RANGE) + 30.0 and not (a is Spirit and a.kind in ["owl", "manta", "ribbon_fox"]):
 			continue
 		a.think(senses)
@@ -650,6 +751,9 @@ func _populate_spirits(n: int) -> void:
 	vigil.reset()
 	guide.reset()
 	hoard.reset()
+	caller.reset()
+	seven.reset()
+	wounds.reset()
 	threads.clear()
 	remembered.clear()
 	secrets.clear()
@@ -771,10 +875,11 @@ func _step_magic() -> void:
 			b.body.queue_free()
 			blooms.erase(b)
 			events.append(["bloom_end", b.id])
-	veils = veils.filter(func(v: Dictionary) -> bool: return v.until > tick)
+	if not veils.is_empty():
+		veils = veils.filter(func(v: Dictionary) -> bool: return v.until > tick)
 	for s in seats:
 		if s != null:
-			s.hidden = veils.any(func(v: Dictionary) -> bool: return s.motor.pos.distance_to(v.pos) < VEIL_RADIUS)
+			s.hidden = spells.cloaks(s) or (not veils.is_empty() and veils.any(func(v: Dictionary) -> bool: return s.motor.pos.distance_to(v.pos) < VEIL_RADIUS))
 	_step_threads()
 	for key: String in opened:
 		var seal: Dictionary = world.seals[key]
@@ -908,8 +1013,8 @@ func _step_case() -> void:
 	if stage == "hold":
 		if tick >= _wave_at:
 			_wave_at = tick + 9 * Config.TICK_RATE
-			_send_wave()
-	elif stage == "leave" and not ended:
+			_send_wave(_spot("lift"), clampi(player_count(), 2, 4))
+	elif stage == "leave" and not ended and not first.over():
 		var here := 0
 		var living := 0
 		for s in seats:
@@ -926,19 +1031,18 @@ func _step_case() -> void:
 			_finish()
 
 
-## Two of the farthest-from-view Still Ones arrive at the pass, already awake.
-func _send_wave() -> void:
+## Some of the farthest-from-view Still Ones arrive round a place, already awake.
+func _send_wave(to: Vector3, many: int) -> void:
 	var sent := 0
-	var many := clampi(player_count(), 2, 4)
 	for h in hostiles:
-		if sent == many or h.state == Hostile.State.AWAKE or h.observed:
+		if sent == many or h is Listener or h is Drifter or h.state == Hostile.State.AWAKE or h.observed:
 			continue
-		if h.home.distance_to(world.landmarks["pass"]) > 60.0 and h.state != Hostile.State.STILL:
+		if h.home.distance_to(to) > 60.0 and h.state != Hostile.State.STILL:
 			continue
 		var angle := rng.randf() * TAU
-		var around: Vector3 = _spot("lift") + Vector3(cos(angle), 0, sin(angle)) * 24.0
+		var around := to + Vector3(cos(angle), 0, sin(angle)) * 24.0
 		var ground := _ground(around + Vector3.UP * 14.0)
-		if ground == Vector3.INF or absf(ground.y - _spot("lift").y) > 7.0:
+		if ground == Vector3.INF or absf(ground.y - to.y) > 7.0:
 			continue
 		h.global_position = ground
 		h.home = ground
@@ -949,8 +1053,17 @@ func _send_wave() -> void:
 
 
 func _finish() -> void:
+	_close(case.escape())
+
+
+## The last flame is out. The page says what put them out, and nothing of what really happened to Aksel: that is still there to be found.
+func lose() -> void:
+	var ending: Dictionary = case.data.endings.lost
+	_close({"outcome": "lost", "title": ending.title, "text": ending.text, "chain": [], "out": seven.out})
+
+
+func _close(fields: Dictionary) -> void:
 	ended = true
-	var fields := case.escape()
 	var party := []
 	for s in seats:
 		if s == null:
@@ -959,12 +1072,13 @@ func _finish() -> void:
 		party.append({"id": s.id, "name": s.name, "character": Kit.of(s.look, "model"), "stats": s.stats, "goal": s.personal.text,
 			"done": done, "title": s.personal.title if done else ""})
 	fields["party"] = party
+	fields["night"] = case.night(fields)
 	_broadcast_as("end", fields)
 
 
 ## Returns true when a shield turned the blow at the last moment.
 func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO) -> bool:
-	if seat == null or not seat.alive() or seat.escaped:
+	if seat == null or not seat.alive() or seat.escaped or first.over() or tick < seat.watching_until:
 		return false
 	seat.hurt_at = tick
 	if from != Vector3.INF and seat.weapon.blocking():
@@ -981,6 +1095,7 @@ func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO) -
 	if push != Vector3.ZERO and seat.motor.mount == PlayerMotor.NO_MOUNT:
 		PlayerMotor.push(seat.motor, push)
 	events.append(["hit", seat.id, seat.hp, amount, _r(from.x) if from != Vector3.INF else 0.0, _r(from.z) if from != Vector3.INF else 0.0])
+	wounds.struck(seat)
 	if seat.hp == 0:
 		seat.stats.falls += 1
 		# Alone, nobody can help you up, so don't make a solo player wait for it.
@@ -1000,13 +1115,18 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 		return ""
 	if target == "self" and action in ["lang", "mark", "way", "ready", "look", "begin"]:
 		return company.act(seat, action, arg)
-	if company.lobby:
+	if target == "self" and action == "skip" and seat.watching_until > tick:
+		seat.watching_until = 0
+		return ""
+	if company.lobby or tick < seat.watching_until:
 		return "too_early"
 	if not seat.alive():
 		return "downed"
 	match action:
 		"share":
 			return case.share(seat.id, arg)
+		"pin", "unpin":
+			return case.pin(arg, action == "pin") if target == "board" else "unknown"
 		"vote":
 			return case.vote(seat.id, arg == "yes")
 		"sight":
@@ -1039,6 +1159,12 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 	var chest := hoard.act(seat, target, action, arg)
 	if chest != "?":
 		return chest
+	var stone := caller.act(seat, target, action)
+	if stone != "?":
+		return stone
+	var ice := first.act(seat, target, action)
+	if ice != "?":
+		return ice
 	var there := vigil.act(seat, target, action)
 	if there != "?":
 		return there
@@ -1059,11 +1185,11 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 	match action:
 		"examine":
 			var before := case.facts.size()
-			var code := case.examine(seat.id, target)
+			var code := case.examine(seat.id, target, arg, Kit.of(seat.look, "opens"))
 			seat.stats.found += case.facts.size() - before
 			return code
 		"talk":
-			return case.talk(seat.id, target.trim_prefix("npc_"))
+			return case.talk(seat.id, target.trim_prefix("npc_"), first.state in [First.UP, First.KNEELING])
 		"ask":
 			var before := case.facts.size()
 			var code := case.ask(seat.id, target.trim_prefix("npc_"), arg)
@@ -1181,6 +1307,7 @@ func _spawn(seat: Seat) -> void:
 
 
 func _attach(seat: Seat) -> void:
+	seat.watching_until = 0
 	seat.connected = true
 	seat.token = Crypto.new().generate_random_bytes(16).hex_encode()
 	seat.queue.clear()
@@ -1226,9 +1353,12 @@ func level_ground(x: float, z: float, clear: float) -> Vector3:
 
 func _snapshot() -> void:
 	var players := []
+	var here: Array[Seat] = []
 	for s in seats:
 		if s == null:
 			continue
+		if s.connected:
+			here.append(s)
 		var m := s.motor
 		var bits := int(m.grounded) | int(m.on_ice) << 1 | int(m.sliding) << 2 \
 			| int(s.buttons & (Config.B_AIM | Config.B_FIRE) != 0) << 3 | int(not s.alive()) << 4 \
@@ -1237,16 +1367,44 @@ func _snapshot() -> void:
 			| int(s.weapon.blocking()) << 17 | int(lit(s)) << 18
 		players.append([s.id, _r(m.pos.x), _r(m.pos.y), _r(m.pos.z), _r(m.vel.x), _r(m.vel.y), _r(m.vel.z), _r(m.facing),
 			_r(s.pitch), bits, s.hp, s.weapon.id(), snappedf(s.weapon.drawn(), 0.01), _r(m.turn)])
-	for s in seats:
-		if s == null or not s.connected:
+	# Pack a visible creature only once, while keeping each player's view and private fields separate.
+	var npcs: Array[Array] = []
+	var fauna: Array[Array] = []
+	var wildlife := tick % (Config.SNAPSHOT_EVERY * 3) == 0
+	for i in here.size():
+		npcs.append([])
+		if wildlife:
+			fauna.append([])
+	for h in hostiles:
+		if h is Drifter and h.state in [Hostile.State.STILL, Hostile.State.DOWN] and h.timer < Drifter.GONE - 1.0:
 			continue
-		var npcs := []
-		for h in hostiles:
-			var p := h.global_position
-			if p.distance_to(s.motor.pos) < NPC_RANGE:
-				npcs.append([h.id, _r(p.x), _r(p.y), _r(p.z), _r(h.yaw), h.state, int(100.0 * h.hp / h.full),
-					int(h.observed and h.state == Hostile.State.STALK) | int(h.chill > 0) << 1])
-		var out := {"k": tick, "a": s.last_seq, "me": s.motor.pack(), "wp": s.weapon.pack(), "p": players, "n": npcs}
+		var p := h.global_position
+		var reach := GIANT_RANGE if h is Listener else NPC_RANGE
+		var row: Array
+		for i in here.size():
+			if p.distance_to(here[i].motor.pos) < reach:
+				if row.is_empty():
+					row = [h.id, _r(p.x), _r(p.y), _r(p.z), _r(h.yaw), h.state, int(100.0 * h.hp / h.full),
+						int(h.observed and h.state == Hostile.State.STALK) | int(h.chill > 0) << 1]
+				npcs[i].append(row)
+	if wildlife:
+		for a in animals:
+			if a is Spirit and not a.shown() and a.state != Animal.State.RIDDEN:
+				continue
+			var reach: float = a.spec.view if a is Spirit else ANIMAL_RANGE
+			var row: Array
+			for i in here.size():
+				if a.pos.distance_to(here[i].motor.pos) < reach:
+					if row.is_empty():
+						row = [a.id, snappedf(a.pos.x, 0.01), snappedf(a.pos.y, 0.01), snappedf(a.pos.z, 0.01),
+							snappedf(a.yaw, 0.01), a.state]
+					fauna[i].append(row)
+	for i in here.size():
+		var s := here[i]
+		var out := {"k": tick, "a": s.last_seq, "me": s.motor.pack(), "wp": s.weapon.pack(), "p": players, "n": npcs[i]}
+		var offer := spells.offer(s)
+		if offer != "":
+			out["team"] = offer
 		var help := spells.snapshot(s.motor.pos)
 		if not help.is_empty():
 			out["h"] = help
@@ -1256,17 +1414,13 @@ func _snapshot() -> void:
 				out["b"] = rolling
 		if not s.alive():
 			out["dn"] = _r((s.downed_until - tick) / float(Config.TICK_RATE))
+		var hunter := caller.row(s)
+		if not hunter.is_empty():
+			out["c"] = hunter
 		if case.hold_left > 0.0:
 			out["hold"] = snappedf(case.hold_left, 0.1)
-		if tick % (Config.SNAPSHOT_EVERY * 3) == 0:
-			var fauna := []
-			for a in animals:
-				if a is Spirit and not a.shown() and a.state != Animal.State.RIDDEN:
-					continue
-				if a.pos.distance_to(s.motor.pos) < (a.spec.view if a is Spirit else ANIMAL_RANGE):
-					fauna.append([a.id, snappedf(a.pos.x, 0.01), snappedf(a.pos.y, 0.01), snappedf(a.pos.z, 0.01),
-						snappedf(a.yaw, 0.01), a.state])
-			out["f"] = fauna
+		if wildlife:
+			out["f"] = fauna[i]
 			var people := []
 			for r in residents:
 				if r.pos.distance_to(s.motor.pos) < NPC_RANGE:
@@ -1292,6 +1446,9 @@ func tell(seat: Seat, type: String, fields: Dictionary) -> void:
 
 ## One message for everybody, written once for each language somebody here reads.
 func _broadcast_as(type: String, fields: Dictionary) -> void:
+	if type == "chapter":
+		for r in residents:
+			r.hear(fields.id, world.landmarks)
 	var written := {}
 	for s in seats:
 		if s != null and s.connected:
@@ -1302,6 +1459,13 @@ func _broadcast_as(type: String, fields: Dictionary) -> void:
 
 func _tell_events() -> void:
 	if not events.is_empty():
+		for e: Array in events:
+			if e[0] == "revive":
+				case.last_return = {"how": "helped", "names": [seats[e[2]].name, seats[e[1]].name]}
+			elif e[0] == "freed" and e[2] != "lost":
+				case.last_return = {"how": "ice", "names": [seats[e[1]].name]}
+			elif e[0] == "flame" and e[2] == "snow" and e[1] > 0:
+				case.last_return = {"how": "snow", "names": [seats[e[3]].name]}
 		_broadcast_as("ev", {"k": tick, "e": events})
 		events.clear()
 
@@ -1309,9 +1473,13 @@ func _tell_events() -> void:
 ## Everybody is ready: the clocks start now.
 func begin() -> void:
 	_next_squall = tick + 200 * Config.TICK_RATE
+	caller.reset()
 	for s in seats:
 		if s != null:
 			_spawn(s)
+			if s.connected and case.data.has("opening"):
+				s.watching_until = tick + 36 * Config.TICK_RATE
+				tell(s, "opening", {"until": s.watching_until, "lines": case.data.opening, "name": case.data.guide.name.title})
 			events.append(["respawn", s.id])
 
 

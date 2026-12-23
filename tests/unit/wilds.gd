@@ -11,6 +11,7 @@ var other: Room.Seat
 var heard := {}  # event name -> Array of events
 var texts: Array[Dictionary] = []
 var _seq := {}
+var _first: Array[Animal] = []  # everything that lived there before the tests began
 var _open := Vector3.ZERO  # flat open ground
 
 
@@ -37,12 +38,14 @@ func _run() -> void:
 	room.send.connect(_on_send)
 	await _ticks(5)
 	_beyond()
+	_first = room.animals.duplicate()
 	_open = _find_open()
 	check(_open != Vector3.INF, "there is open ground to test on")
 	for h in room.hostiles:
 		h.queue_free()
 	room.hostiles.clear()
 	await _herd()
+	await _birds_and_cats()
 	await _elk()
 	await _bloom_and_veil()
 	await _seal()
@@ -227,6 +230,49 @@ func _herd() -> void:
 	check(fled > 8.0, "a shot sends the herd running, together (%.0f m)" % fled)
 	check(room.animals.all(func(a: Animal) -> bool: return a.pos.distance_to(_middle()) < 26.0), "and it stays a herd")
 	check(room.animals.all(func(a: Animal) -> bool: return absf(a.pos.y - room._ground(a.pos + Vector3.UP * 1.5, 6.0).y) < 0.5), "with its hooves on the ground")
+
+
+func _birds_and_cats() -> void:
+	for kind: String in ["raven", "ptarmigan", "snowy_owl"]:
+		room.animals.clear()
+		var bird := Animal.new(520, kind, [_open.x, _open.y, _open.z, 8.0], room.rng)
+		bird.pos = room._ground(_open + Vector3.UP * 4.0, 10.0)
+		room.animals.append(bird)
+		_put(seat, _open + _forward(0) * -30.0)
+		_put(other, _open + _forward(0) * -32.0)
+		await _ticks(20)
+		room.noise.append([seat.motor.pos, room.tick + 30])
+		var highest := 0.0
+		var ran := 0
+		for n in 240:
+			await physics_frame
+			highest = maxf(highest, bird.pos.y - room._ground(bird.pos + Vector3.UP * 0.5, 60.0).y)
+			ran += int(bird.state == Animal.State.RUN)
+		check(highest > 2.0 and ran == 0, "a frightened %s flies, it doesn't run (%.1f m up, %d ticks on foot)" % [kind, highest, ran])
+	room.animals.clear()
+	var cat := Animal.new(530, "snow_leopard", [_open.x, _open.y, _open.z, 5.0], room.rng)
+	cat.pos = room._ground(_open + Vector3.UP * 4.0, 10.0)
+	cat.hunger = 1.0
+	var hare := Animal.new(531, "hare", [_open.x, _open.y, _open.z, 2.0], room.rng)
+	hare.pos = room._ground(_open + Vector3(0, 4, 24), 10.0)
+	hare.hunger = 0.0
+	room.animals.append(cat)
+	room.animals.append(hare)
+	var stalked := 0
+	var rushed := 0
+	for n in 60 * 45:
+		await physics_frame
+		stalked += int(cat.state == Animal.State.PROWL)
+		rushed += int(cat.state == Animal.State.RUN and cat.doing == &"hunt")
+	check(stalked > 200 and rushed > 5, "a hungry snow leopard creeps up and only then runs (%d ticks low, %d fast)" % [stalked, rushed])
+	check(hare in room.animals, "and the hare gets away: nobody has to watch it die")
+	for kind: String in Animal.RESIDENTS:
+		check(_lives_here(kind) == Animal.RESIDENTS[kind].size(), "every %s of the valley found ground to live on (%d)" % [kind, _lives_here(kind)])
+
+
+## How many of a kind a fresh room has inside the valley. The first room's own were cleared by the tests.
+func _lives_here(kind: String) -> int:
+	return _first.filter(func(a: Animal) -> bool: return a.kind == kind and maxf(absf(a.pos.x), absf(a.pos.z)) < Wilds.INNER).size()
 
 
 func _middle() -> Vector3:

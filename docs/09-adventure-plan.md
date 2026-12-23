@@ -134,7 +134,8 @@ Every hit does something you can see: chips and dust from stone, powder from sno
 
 ## 6. Enemies
 
-They're people who were asked to stand still. They should look like it when they move.
+They're people who were asked to stand still. They should look like it when they move. The Sentinel's body (`tools/art/listener`): a listener frozen where
+it stood, jaw fallen open, chest forced apart round red ice, long torn ears, fingers that go on as icicles, stiff rags and a rust sash.
 
 - **Sentinel.** Held by your eyes. Finds its way round buildings instead of into them. Works with others: one stands where you can see it
   while the rest go round. *Attacks:* a single heavy cut; a lunge from 6 m if you turn your back; when awake, a two-cut combination and a
@@ -145,6 +146,13 @@ They're people who were asked to stand still. They should look like it when they
   circles above, dives, and drags a glider's speed away. Falls apart in rising air and in Thunderhead.
 - **The First.** Boss, in three parts: it *listens* (it only knows where you are when you make noise), it *stands* (lances and rings, its
   court rises), it *remembers* (it uses your own spells). It can be stilled with three threads instead of killed.
+- **The Gaunt.** What hunts the party (`server/caller.gd`, `docs/concept/gaunt/`). It can't be shot; it wants one of you alone. *How:* it stands far off
+  where one person sees it, nearer each time they look. When they are 22 m from everybody else it lights a lantern only they can see and calls in a
+  friend's voice. Whoever goes there alone, or stays alone, it comes for: slowly over backwards, down on its hands (1.8 s), then faster than a run and
+  slower than a sprint. *What sends it off:* a friend within 11 m, a hearth, a clear bell, thunder, the White Veil, eight seconds of getting away.
+  *Being taken:* you wake in a ring of ice, still playing, with three signs before you. Outside stand six stones; the others touch those three in your
+  order. A hearth thaws the ring too, and blows break it from either side, loudly, in about half a minute whatever strikes it. Playing alone it only strikes (34). Not in the first four minutes, nor
+  during the last stand.
 
 Fairness: every attack has a wind-up of at least 0.6 s with its own sound; no more than two strike at one person at a time; difficulty follows
 the number of players (section 3).

@@ -34,7 +34,7 @@ STATIC = {
 PINES = [(-24, -116, 1.1), (-66, -126, .9), (-151, -84, 1.2), (-90, -52, 1.1), (112, -122, 1.0), (118, -136, 1.2), (30, 100, 1.0), (-88, -66, .9),
          (150, -120, 1.1), (174, -30, 1.2), (-168, 30, 1.1), (86, -52, 1.2), (-8, -96, 1.0), (44, -78, .9)]
 SNAGS = [(76.5, -29, 1.1), (-62, 24, 1.0), (28, 76, 1.05), (-30, 52, 1.2), (126, -62, 1.0), (-76, -26, 1.1), (36, -96, 1.0), (108, 44, .9)]
-WORLD_SPACE = ["wayside", "cliffs", "lone", "fringe", "falls", "ice_arch"]          # modelled where they stand, against the real terrain mesh
+WORLD_SPACE = ["wayside", "cliffs", "fringe", "falls", "ice_arch", "viaduct", "floes"]          # modelled where they stand, against the real terrain mesh
 # frozen water and the feet of the arch keep clear of trees and stones
 STREAMS = [([(90, -130.5), (88.8, -121.4), (89, -112.5), (84, -101), (80, -88)], 3.0), ([(-46, -118), (-45.5, -110), (-46, -101), (-37, -88), (-26, -72)], 3.2),
            ([(79, -112.5), (99, -114.5)], 3.5), ([(-57, -106), (-35, -103.5)], 3.0), ([(-29, -151), (-19, -151)], 4.5), ([(40, -148), (56, -150)], 5.0)]
@@ -42,6 +42,8 @@ STREAMS = [([(90, -130.5), (88.8, -121.4), (89, -112.5), (84, -101), (80, -88)],
 PERCHES = [(9, 137.5, 3.14), (122, 75, -1.9), (95, -38, -2.4), (-44, -114.5, .25), (156, -149, -2.6), (-62, 36, 1.2)]
 WALKER = [(-60, 90), (-58, 76), (-60, 64), (-55, 54), (-57, 42), (-51, 34), (-44, 42), (-41, 56), (-44, 72), (-52, 86)]      # along the edge of the west woods and back over the snow
 LEDGE = (-191.0, -65.0)
+# the old viaduct: "at" lies on the path to the trestle, in the middle of the second arch; first = local x of the first pier
+VIADUCT = {"at": (-126.3, 37.3), "yaw": .10, "first": -17.4, "pitch": 11.6, "bays": 4, "deck": 21.0, "thick": 3.4}
 STANDS = [
     ((112, 66), (150, 78), [("terrain_drift", 5.5, 4.4, .2, .85), ("bush", 6.2, 3.2, 0, 1.35), ("bush", 8.6, -4.0, 1, 1.4), ("verge_a", 10.5, 6.6, .3, 1.0), ("terrain_drift", 9.5, -6.2, -.2, 1.0), ("grass", 7.0, 2.0, 0, 1.2), ("grass", 8.0, -3.0, 0, 1.2), ("grass", 13.0, 3.0, 0, 1.1)]),
     ((150, 40), (190, 28), [("terrain_drift", 6.0, 4.0, .2, 1.0), ("bush", 6.4, 2.8, 0, 1.4), ("verge_d", 11.5, -5.6, .3, 1.1), ("terrain_drift", 9.0, -4.0, -.2, 1.2), ("bush", 9.6, -2.8, 1, 1.3), ("verge_a", 12.5, 5.4, .4, 1.15), ("grass", 7.4, 1.8, 0, 1.2), ("grass", 8.4, -1.9, 0, 1.2), ("grass", 13.0, 1.6, 0, 1.2)]),
@@ -93,7 +95,7 @@ WILDLIFE = {
     "fox": [(-70, 86, 12), (96, 30, 9), (-20, -92, 10)],
     "hare": [(-34, 104, 9), (-98, 56, 9), (120, 24, 8), (40, -92, 9)],
     "raven": [(-97, -88, 10), (84, -20, 8), (74, -147, 12), (134, 84, 10)],
-    "wolf": [(-138, 44, 14), (-30, -114, 12), (140, -110, 16)],
+    "wolf": [(-142, 57, 12), (-30, -114, 12), (140, -110, 16)],
 }
 
 
@@ -125,6 +127,18 @@ def _clear(x, z, pad, sp):
 
 def slope(x, z, e=.8):
     return np.hypot(W.height(x + e, z) - W.height(x - e, z), W.height(x, z + e) - W.height(x, z - e)) / (2 * e)
+
+
+def under_viaduct(x, z, tall):
+    """True where a tree would grow through the viaduct, or a small thing would stand inside one of its piers or its fallen stones."""
+    v = VIADUCT
+    c, s = math.cos(v["yaw"]), math.sin(v["yaw"])
+    dx, dz = x - v["at"][0], z - v["at"][1]
+    a, b = c * dx - s * dz, abs(s * dx + c * dz)
+    end = v["first"] + v["pitch"] * v["bays"]
+    if tall:
+        return b < 5.5 and v["first"] - 12 < a < end + 12
+    return b < 4.2 and (v["first"] - 10 < a < v["first"] or min(abs(a - v["first"] - v["pitch"] * k) for k in range(v["bays"] + 1)) < 3.2 or end < a < end + 11.5)
 
 
 def view_open(x, z, half=24.0):
@@ -218,7 +232,7 @@ def verges(add, r, sp, out):
     from wo import light
     L = light.to_sun()
     shade = math.atan2(-L[0], -L[2])          # drifts turn their hollow side away from the sun, so each shows a lit back and a blue lee
-    trees = np.array([(q[0], q[1]) for k, v in out.items() if k[:4] in ("spru", "birc", "pine", "trun") or k == "_lone" for q in ((t[1], t[2]) if k == "_lone" else t for t in v)])
+    trees = np.array([(q[0], q[1]) for k, v in out.items() if k[:4] in ("spru", "birc", "pine", "trun") for q in v])
     taken, grass, by_hand, bushes = [], [], [], []
     for name in W.ROUTES:
         p = W.route(name, 1.0)
@@ -347,24 +361,18 @@ def scatter():
         else:
             k = st["fir"][int(u[2, i] > st["share"])]
             add(k, X[i], Z[i], LEE + (yaw - PI) * .16 if k == "spruce_a" else yaw, .74 + .52 * u[3, i])
-    def lone(k, x, z, yaw, s):
-        """A tree that stands by itself is part of lone.glb: alone in its cell it would cost two draw calls."""
-        if cell(x, z) in wooded:
-            add(k, x, z, yaw, s)
-        else:
-            out.setdefault("_lone", []).append((k, float(x), float(z), float(yaw), float(s)))
     # hand-placed composition trees: frame of the opening view, lone sentinels on the snow
     for k, x, z, s_ in (("spruce_b", 15.5, 115, 1.20), ("spruce_a", 21.5, 119.5, 1.05), ("spruce_b", 21.5, 109, .92),
                         ("spruce_b", -25, 104, 1.05), ("spruce_a", -20.5, 100, .85),
                         ("spruce_a", 66, 84, 1.25), ("sapling_a", 69.5, 86.5, 1.2), ("spruce_b", 104, -24.5, 1.0), ("spruce_b", 107, -14, 1.1), ("spruce_a", 105.5, -1.5, .85),
-                        ("birch_a", 78, 6, 1.0), ("spruce_b", -56, -159, 1.1), ("spruce_a", 60, -128, .7),
+                        ("birch_a", 86.5, 13, 1.0), ("spruce_b", -56, -159, 1.1), ("spruce_a", 60, -128, .7),
                         ("spruce_b", 150, 60, 1.15), ("spruce_a", 154, 64, .95), ("spruce_b", 142, 100, 1.1), ("spruce_a", 147, 104, .9), ("birch_b", 115, 103, 1.0)):
-        lone(k, x, z, LEE + rnd.uniform(-.5, .5) if k == "spruce_a" else rnd.random() * 6.28, s_)
+        add(k, x, z, LEE + rnd.uniform(-.5, .5) if k == "spruce_a" else rnd.random() * 6.28, s_)
     # pines lean out from the lips of the cliffs, dead trunks stand where nothing else does
     for x, z, s_ in PINES:
-        lone("pine_a", x, z, LEE - PI + rnd.uniform(-.35, .35), s_)
+        add("pine_a", x, z, LEE - PI + rnd.uniform(-.35, .35), s_)
     for x, z, s_ in SNAGS:
-        lone("trunk_a", x, z, rnd.random() * 6.28, s_)
+        add("trunk_a", x, z, rnd.random() * 6.28, s_)
     # ---- the first fifteen metres beside every path ----------------
     verges(add, r, sp, out)
     for k, x_, z_, y_, s_ in (("rock_a", 8.5, 113, .4, 1.3), ("rock_c", 6.4, 114.5, 1.4, 1.2), ("rock_b", 104, -17.2, .5, 1.4), ("rock_a", 87.8, -20.5, 2.0, 1.1), ("rock_c", 85.9, -22, .3, 1.2)):
@@ -452,6 +460,7 @@ def scatter():
     run("rail_fence", 3.1, [(98.5, 2.5), (104, 7.5)], ())
     run("fence", 2.0, [(-66, -131.5), (-73, -136)], ((0, 1),))
     out["terrain_drift"] = [(*off_path(x, z, yaw, k), yaw, k, dy) for x, z, yaw, k, dy in out["terrain_drift"]]
-    # clear props that ended up too close to spots
+    for k, items in out.items():
+        out[k] = [t for t in items if not under_viaduct(t[0], t[1], k.split("_")[0] in ("spruce", "birch", "pine", "trunk", "sapling"))]
     _cache["s"] = out
     return out

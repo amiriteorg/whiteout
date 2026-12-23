@@ -39,6 +39,15 @@ func addressed(player: int) -> void:
 	nerves = minf(nerves + 0.12, 1.0)
 
 
+## The same four heads turn. Nobody gives the game away.
+func hear(stage: String, places: Dictionary) -> void:
+	var where: String = {"station_records": "relay", "accuse": "archive", "pass": "lake"}.get(stage, "")
+	if where != "" and act != Act.FLINCH:
+		goal = places[where]
+		act = Act.STARE
+		timer = 5.0
+
+
 func think(s: Senses) -> void:
 	timer -= Senses.STEP
 	nerves = maxf(nerves - Senses.STEP * 0.004, 0.0)
@@ -53,9 +62,14 @@ func think(s: Senses) -> void:
 		if h.pos.distance_to(pos) < 24.0 and act != Act.FLINCH:
 			act = Act.STARE
 			timer = 2.0
+			goal = h.pos
 			_turn(h.pos - pos, 5.0)
 			return
 	match act:
+		Act.STARE:
+			_turn(goal - pos, 3.0)
+			if timer <= 0.0:
+				_next(near)
 		Act.TALK:
 			for p in s.players:
 				if p.id == talk_with:

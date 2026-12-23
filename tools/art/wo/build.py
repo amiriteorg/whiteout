@@ -127,7 +127,7 @@ class B:
             self.quad(b + UP * h - n * t / 2, a + UP * h - n * t / 2, a + u * L / 2 + UP * (h + gable) - n * t / 2, a + u * L / 2 + UP * (h + gable) - n * t / 2, inn[0])
         return a, u, n, L
 
-    def window(self, w, s0, s1, y0, y1, t, frame=P.WOOD_PALE, lit=1.0, mx=1, my=1, deep=0.0):
+    def window(self, w, s0, s1, y0, y1, t, frame=P.WOOD_PALE, lit=1.0, mx=1, my=1, deep=0.0, lattice=0):
         a, u, n, L = w
         o = lambda s, y, k: a + u * s + UP * y + n * k
         g0, g1 = P.GLOW, P.GLOW_HOT
@@ -148,6 +148,19 @@ class B:
         self.m.box(o((s0 + s1) / 2, y1 + .02, q), (s1 - s0 + .24, .11, .10), frame, M)
         self.m.box(o((s0 + s1) / 2, y0 - .02, q + .03), (s1 - s0 + .24, .08, .16), frame, M)
         self.m.box(o((s0 + s1) / 2, y0 + .05, q + .035), (s1 - s0 + .14, .08, .13), P.SNOW, M, (.9, .5))
+        if lattice:          # leaded panes: slanting bars both ways, cut off at the frame
+            wd, ht = s1 - s0, y1 - y0
+            p = wd / lattice
+            for d in (-1, 1):
+                for i in range(-int(ht / p) - 1, lattice + int(ht / p) + 2):
+                    c0_ = s0 + p * (i + .5)          # where the bar meets the sill
+                    t0, t1 = sorted(((s0 - c0_) * d, (s1 - c0_) * d))
+                    t0, t1 = max(t0, 0), min(t1, ht)
+                    if t1 - t0 > .12:
+                        g = .026          # half the bar's width, measured along the sill
+                        z = k + .02 + .006 * d
+                        self.quad(o(c0_ + d * t0 - g, y0 + t0, z), o(c0_ + d * t0 + g, y0 + t0, z), o(c0_ + d * t1 + g, y0 + t1, z), o(c0_ + d * t1 - g, y0 + t1, z), frame)
+            mx = my = 0
         for i in range(mx):
             s = s0 + (s1 - s0) * (i + 1) / (mx + 1)
             self.m.box(o(s, (y0 + y1) / 2, k + .025), (.045, y1 - y0, .04), frame, M)
@@ -167,7 +180,7 @@ class B:
         self.m.box(a + u * (s0 + s1) / 2 + UP * (y1 + .07) + n * (t / 2 + .03), (s1 - s0 + .42, .16, .12), frame, M)
 
     # ---- roofs ------------------------------------------------------
-    def gable_roof(self, c, W, D, rise, over=.45, snow=.30, along="z", solid=True, deck=P.WOOD_DARK, ends=.45, stations=5, icicles=10):
+    def gable_roof(self, c, W, D, rise, over=.45, snow=.30, along="z", solid=True, deck=P.WOOD_DARK, ends=.45, stations=5, icicles=10, drip=1.0):
         """W spans the slope direction, D runs along the ridge. c is the centre at eave height."""
         c = np.asarray(c, float)
         hw = W / 2
@@ -197,9 +210,9 @@ class B:
         for k in range(icicles):
             sx = self.rnd.choice((-1, 1))
             z = self.rnd.uniform(-L / 2 + .1, L / 2 - .1)
-            h = self.rnd.uniform(.14, .42)
+            h = self.rnd.uniform(.14, .42) * drip
             p = put(sx * (x1 + .02), ye + .08, z)
-            i0 = self.m.add_v([p + [-.035, 0, -.02], p + [.035, 0, -.02], p + [0, 0, .04], p + [0, -h, 0]])
+            i0 = self.m.add_v([p + np.array(q) * [drip ** .6, 1, drip ** .6] for q in ([-.035, 0, -.02], [.035, 0, -.02], [0, 0, .04])] + [p + [0, -h, 0]])
             for f in ((0, 1, 3), (1, 2, 3), (2, 0, 3)):
                 self.m.add_f([i0 + q for q in f][::-1], P.lin("#CFE2EE"), 0)
         if solid:

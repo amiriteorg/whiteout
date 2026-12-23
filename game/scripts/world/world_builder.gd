@@ -35,7 +35,10 @@ class World:
 	var near_nodes: Array[MultiMeshInstance3D] = []
 	var far_nodes: Array[MeshInstance3D] = []
 	var grass_nodes: Array[MultiMeshInstance3D] = []
+	var lead := PackedVector2Array()  # the edge of the open water on the lake
+	var rooms: Array[Array] = []  # see Lamps.indoors
 	var lamps: Array[OmniLight3D] = []  # what glows, once it is dark enough to matter
+	var bell_stones: Array[Node3D] = []  # round the First, on the lake
 
 
 ## Returns null when the layout is missing or from another version; nothing can run without a valley.
@@ -62,6 +65,8 @@ static func build(parent: Node, visual: bool) -> World:
 	world.perches = layout.get("perches", [])
 	world.memories = layout.get("memories", {})
 	world.secrets = layout.get("secrets", [])
+	for p: Array in layout.get("lead", {}).get("outline", []):
+		world.lead.append(Vector2(p[0], p[1]))
 	world.moth_trails = layout.get("moth_trails", {})
 	for key: String in ["manta", "walker", "serpent"]:
 		world.paths[key] = points(layout.get(key + "_path", []))
@@ -83,6 +88,10 @@ static func build(parent: Node, visual: bool) -> World:
 		var node := _place(world.root, item.model, at, visual)
 		if visual:
 			Lamps.add(world.root, item.model, node, at, world.lamps)
+			if Lamps.ROOMS.has(item.model):
+				world.rooms.append([at, Lamps.ROOMS[item.model]])
+
+	world.bell_stones = Rite.build(world, visual)
 
 	var colliders := StaticBody3D.new()
 	colliders.name = "ScatterColliders"
@@ -338,6 +347,11 @@ static func set_detail(world: World, amount: float) -> void:
 		node.visibility_range_end = RANGES.grass * amount
 
 
+## Standing in the open water, on none of the floes in it.
+static func wet(world: World, feet: Vector3) -> bool:
+	return feet.y < 0.16 and feet.y > -1.0 and absf(feet.x - 73.0) < 9.0 and Geometry2D.is_point_in_polygon(Vector2(feet.x, feet.z), world.lead)
+
+
 static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -> Node3D:
 	var node: Node3D = (load(MODELS % model) as PackedScene).instantiate()
 	node.transform = at
@@ -371,7 +385,21 @@ static func paint(node: Node, model: String) -> void:
 	if ResourceLoader.exists(path):
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			var name_ := String(mesh.name)
+			if name_ == "Lead":
+				mesh.material_override = water()
+				continue
 			mesh.material_override = load("res://assets/materials/ice.tres" if name_.begins_with("Ice") else ("res://assets/materials/paint.tres" if name_ == "Tracks" else path))
+
+
+static var _water: ShaderMaterial
+
+
+## Open water. Atmosphere gives it the sky it mirrors.
+static func water() -> ShaderMaterial:
+	if _water == null:
+		_water = ShaderMaterial.new()
+		_water.shader = load("res://assets/materials/water.gdshader")
+	return _water
 
 
 static func _item_transform(i: Array) -> Transform3D:

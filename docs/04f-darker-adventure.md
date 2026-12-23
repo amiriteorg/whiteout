@@ -13,10 +13,25 @@ This overrides 01, 04, 04c and 09 where they differ. What it changes:
 2. **Every lock has three ways**: the way it was meant to be opened (found by looking), somebody's talent, and force. Force always works and is always heard.
 3. **Something hunts the party**, not single players: it wants them apart. It is never just another enemy to shoot.
 4. **The campaign can be lost.** Seven flames in the lodge. What costs one, and what lights one again, is told plainly.
+   Built (`server/seven.gd`, `client/flames.gd`): seven lanterns along the lodge's porch. Somebody left lying until the cold has them costs one; so does
+   leaving somebody in the Gaunt's ring for two and a half minutes. A sealed chest lights one, and so does freeing a friend by the signs. The seventh ends
+   the night for everybody at once, so nobody waits; the last page says what put them out and nothing about the case.
 5. **Nobody sits out.** Whoever is taken goes on playing where they were taken to, and the way out needs both sides.
 6. **30 minutes for a party that goes straight for it, two hours for one that looks into everything.**
 7. **Blood and what was done are shown**, in the low-poly manner of `04c-dark-side.md`: stylised, never a realistic body, and it can be turned off.
 8. **Each map is its own story**, vast and free to roam in any order.
+
+9. **The night has more than one end.** Built (`server/first.gd`, `npc/listener.gd`, `client/ritual.gd`, `client/titan.gd`): the First has stood on the lake
+   from the start, and faces somewhere else each time the story moves on and nobody is looking. Once a name has been said the party chooses: over the
+   pass, or down to the five bell stones round it. It is blind and goes for whatever is loudest, so some have to be loud far off while others stand quietly by a stone;
+   three threads at once and it kneels for a minute. All stand still beside it and the valley sleeps; one of them takes its place; or they break it, and
+   everything it kept quiet wakes. Orm says what it is, and how he knows.
+
+10. **Light has a price.** Built (`npc/drifter.gd`): Drifters come out of the dark for whoever carries a burning lantern under the open sky. One circles, cries for a
+    second and falls; it takes the light for a while and throws its bearer away from their friends. Put the light out in time, step aside, shoot it, or stand
+    under a roof, by a hearth or at the lodge. One for a party of two, two for three or four, three for five.
+11. **Wounds.** Built (`server/wounds.gd`): a blow that leaves less than 35 % opens a wound. It mends only halfway and leaves drops in the snow, and a Still One with
+    nobody in sight goes from drop to drop. Standing still for five seconds binds it, less than two with a friend beside, and warmth closes it.
 
 ## What comes first (owner, the same night)
 
@@ -50,3 +65,16 @@ So the order is: looks before systems.
 - One weapon on the back, one small one at the right hip (`small` in `Weapon.KINDS`), two spells. Nothing else is worn on the outside.
 - Relics and evidence go into the rucksack where everybody can see it (`Avatar.put_away`), and the notebook is now the rucksack: what is worn on top,
   three pockets for relics, then what we know.
+
+### What hunts them: the Gaunt (owner, 23 December, with two sheets: `docs/concept/gaunt/`)
+
+> Super eerie monster enemy … moving and articulating its joints in the most disturbing unnatural ways possible
+>
+> Creature moving almost too quick/random
+
+- Black, faceless, one joint too many in each leg, hands that reach the ground. 3.9 m at full stretch, 7,000 triangles, 60 bones (`tools/art/gaunt/build.py`).
+- It has no clips. `game/scripts/client/gaunt.gd` works the body out: ten poses from the sheet, hands and feet that hold the real ground,
+  joints that fold either way. `tools/capture/gaunt.gd` photographs the poses like the sheet and films it.
+- **Slow and deliberate, never twitching.** The head turns first, in small audible clicks, then the neck, then the rest in one slow pull. Then nothing at
+  all for a while. One joint at a time goes wrong, stays wrong, and is wound back. It runs in long even strides, now and then on its back.
+- Less motion in the settings: no clicks and nothing goes wrong, it only changes how it stands.
