@@ -377,6 +377,9 @@ func _on_message(m: Dictionary) -> void:
 		"lock":
 			_release_for_ui()
 			screens.lock(m)
+		"hint":
+			hud.caption(m.text, 9.0, m.name)
+			screens.overheard(m.name, m.text)
 		"board":
 			_release_for_ui()
 			screens.board(m)

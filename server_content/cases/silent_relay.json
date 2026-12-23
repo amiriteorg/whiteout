@@ -155,6 +155,7 @@
    "again": {
     "text": "Still here. So are you. One of us ought to do something about that."
    },
+   "share": {"text": "Show the others what you found. The dead keep enough secrets."},
    "asks": [
     {
      "label": "What would you do?"
@@ -225,6 +226,7 @@
      ]
     },
     "station_records": {
+     "nudge": {"text": "His bag, his journal, the freight list. Has anyone put the three together?"},
      "at": [
       -40,
       -122,
@@ -233,30 +235,31 @@
      "text": "Hear that? No. You feel it, in the teeth. So do they. Don't run from the ones that stand still. Look at them. It's only manners.",
      "help": [
       {
-       "text": "A station writes everything down. That's its whole nature. Somebody will have tried to teach it not to."
+       "text": "He left the key in three places. Sensible man. Pity about the ice."
       },
       {
-       "text": "Two papers in there don't agree with what you've been told. One is about goods. The other is about an hour."
+       "text": "The bag by the body has a tag. His journal tells you where its number fits."
       },
       {
-       "text": "The manifest and the radio transcript, by the back wall of the station. Read them aloud to each other. Evidence in one pocket is only a secret."
+       "text": "Put the lot between the two digits of the drum count. Or break the drawer. They’ll hear. Share both records."
       }
      ]
     },
     "observatory": {
+     "nudge": {"text": "Two clocks can disagree. Did anyone turn the archive copy over?"},
      "at": [
       81, -105, 200
      ],
      "text": "It's dark, and you're climbing a mountain to listen to a dead man. I've known worse evenings. Not many.",
      "help": [
       {
-       "text": "What is sent from down there is heard up here. It always was."
+       "text": "I’d be interested in the minute he stopped answering."
       },
       {
-       "text": "The observatory on the ridge keeps a copy of whatever the relay says. Somebody forgot that."
+       "text": "The log gives you the end of the tone. The back of the archive copy tells you how far the clock is out."
       },
       {
-       "text": "In the dome, on the recorder. Play it when you're all there. It isn't a thing to hear alone."
+       "text": "Add the length of the tone to the start time. Subtract the minutes the clock lost. Set the recorder and share the tape."
       }
      ]
     },

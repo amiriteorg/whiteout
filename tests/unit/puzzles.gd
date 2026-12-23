@@ -61,6 +61,7 @@ func _run() -> void:
 		_wheels(_last(two, "lock"))
 		await _chain()
 		_other_ways()
+		_hints()
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
 
@@ -180,3 +181,39 @@ func _other_ways() -> void:
 	_visit(one, "clue_archive_b", "force")
 	_visit(one, "clue_archive_b", "force")
 	check(room.case.facts.has("e03") and room.case.facts.has("e10") and room.noise.size() == before + 2, "anyone can break either lock and each is heard just once")
+
+
+func _hints() -> void:
+	room._restart()
+	_relay()
+	var guide := room.guide
+	var lines: Dictionary = room.case.data.guide
+	inbox.clear()
+	guide.step()
+	room.tick += Wayfarer.STUCK - 1
+	guide.step()
+	check(_last(one, "hint").is_empty(), "Orm waits three minutes")
+	_visit(one, "clue_relay_a")
+	guide.step()
+	room.tick += Wayfarer.STUCK - 1
+	guide.step()
+	check(_last(one, "hint").is_empty(), "a discovery buys another three minutes")
+	room.tick += 1
+	guide.step()
+	check(_last(one, "hint").text == lines.share.text, "the holder is reminded to share")
+	var other := _last(two, "hint")
+	check(other.text.begins_with("Hans taske") and not JSON.stringify(other).contains("470"), "the others hear a nudge in their language without the code")
+	inbox.clear()
+	room.tick += Wayfarer.STUCK
+	guide.step()
+	check(_last(one, "hint").is_empty(), "no nagging on the same puzzle")
+	room.case.share(one.id, "e02")
+	_visit(two, "clue_ridge")
+	room.case.share(two.id, "e09")
+	guide.step()
+	room.tick += Wayfarer.STUCK
+	guide.step()
+	check(_last(one, "hint").text == lines.stages.observatory.nudge.text, "the recorder has its own nudge")
+	_visit(two, "clue_archive_a")
+	_visit(one, "clue_archive_b", "2118")
+	check(room.case.facts.has("e10"), "the mountain log works without the station transcript")

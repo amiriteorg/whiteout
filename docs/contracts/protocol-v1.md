@@ -46,6 +46,7 @@ Added since, for what hunts the party and for the chests. Who is told is part of
 | `ev` `forced` | everybody | `[spot]` for the sound of breaking a lock. No answer or fact is broadcast. |
 | `conflicts` | everybody after sharing or pinning, also on reconnect | `pairs` is the current list of `{id,left,right,text,pinned}`. Both fact ids must already be shared. |
 | `act` with `target: "board"`, `action: "pin"` or `"unpin"` | from the journal, anywhere | `arg` is a public pair id. Idempotent. Pins affect everybody's board. They do not select evidence for a vote. |
+| `hint` | per player, once after three minutes without progress on a lock | `name, text` for a subtitle and the journal. Only a holder sees a reminder about an unshared clue. |
 
 ## Rules
 - Simulation runs at 60 Hz on both sides; inputs are sent as pairs (30 frames/s); snapshots go out at 15 Hz.
