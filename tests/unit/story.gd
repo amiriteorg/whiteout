@@ -354,6 +354,15 @@ func _borrowed_light() -> void:
 	check(_messages(one, "fact").back().id == "b16" and _messages(two, "fact").back().id == "b12", "the two interviewers have different answers")
 	c.examine(one.id, "clue_refuge", "326")
 	c.share(one.id, "b07")
+	check(room.residents.all(func(r: Resident) -> bool: return r.goal == room.world.landmarks.refuge), "the pulley sends four pairs of eyes towards the lodge")
+	for echo: Dictionary in c.data.echoes.values():
+		var seen_actors := []
+		for actor: Dictionary in echo.actors:
+			check(actor not in seen_actors, "the tracks in each echo are distinct")
+			if actor.look == "dog":
+				check(actor.has("back"), "the dog doubles back on its own tracks")
+			seen_actors.append(actor)
+		check(echo.actors.filter(func(a: Dictionary) -> bool: return a.look == "dog").size() <= 1, "one dog can turn around without a second copy")
 	c.propose(one.id, "runa", "exchange", ["b03", "b05", "b06", "b07"])
 	c.vote(two.id, true)
 	check(c.outcome == "solved" and c.ask(one.id, "runa", "red") == "unknown", "the old account stops at the verdict")

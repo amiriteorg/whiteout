@@ -173,7 +173,8 @@
     },
     "accuse": {
       "title": "Wash day",
-      "text": "There is a little red circle burnt into the sheet."
+      "text": "There is a little red circle burnt into the sheet.",
+      "face": "refuge"
     },
     "pass": {
       "title": "The water boils",
@@ -1104,14 +1105,8 @@
           "to": 0.5,
           "start": 0,
           "pace": 3,
-          "look": "dog"
-        },
-        {
-          "from": 0.5,
-          "to": 0,
-          "start": 3,
-          "pace": 5,
-          "look": "dog"
+          "look": "dog",
+          "back": 0.55
         },
         {
           "from": 1,
@@ -1144,14 +1139,8 @@
           "to": 0.6,
           "start": 0,
           "pace": 3,
-          "look": "dog"
-        },
-        {
-          "from": 0.6,
-          "to": 0.25,
-          "start": 3,
-          "pace": 3,
-          "look": "dog"
+          "look": "dog",
+          "back": 0.55
         }
       ]
     },
@@ -1179,22 +1168,22 @@
         },
         {
           "from": 0,
-          "to": 1,
-          "start": 0,
+          "to": 0.85,
+          "start": 2,
           "pace": 1,
           "look": "still"
         },
         {
           "from": 0,
-          "to": 1,
-          "start": 5,
+          "to": 0.58,
+          "start": 7,
           "pace": 1,
           "look": "still"
         },
         {
           "from": 0,
-          "to": 1,
-          "start": 5,
+          "to": 0.43,
+          "start": 9,
           "pace": 1,
           "look": "still"
         }

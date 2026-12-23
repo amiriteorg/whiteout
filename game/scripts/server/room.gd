@@ -785,10 +785,10 @@ func _populate_spirits(n: int) -> void:
 	add.call("spirit_wolf", [centre.x, centre.y, centre.z, 10.0])
 	if not world.secrets.is_empty():
 		add.call("ribbon_fox", [centre.x, centre.y, centre.z, 10.0])
+	deal_secrets()
 	for site in world.wilds.sites:
 		if site.kind == "stones":
 			add.call("wisp", [site.pos.x, site.pos.y, site.pos.z, 0.0])
-	deal_secrets()
 
 
 func deal_secrets() -> void:
@@ -1411,7 +1411,7 @@ func tell(seat: Seat, type: String, fields: Dictionary) -> void:
 func _broadcast_as(type: String, fields: Dictionary) -> void:
 	if type == "chapter":
 		for r in residents:
-			r.hear(fields.id, world.landmarks)
+			r.hear(fields.id, world.landmarks, case.data.chapters[fields.id].get("face", ""))
 	var written := {}
 	for s in seats:
 		if s != null and s.connected:
