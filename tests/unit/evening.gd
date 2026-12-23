@@ -62,6 +62,8 @@ func _run() -> void:
 	await _new_room()
 	await _helped_and_gone()
 	await _new_room()
+	await _wakes()
+	await _new_room()
 	await _again()
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
@@ -133,6 +135,24 @@ func _helped_and_gone() -> void:
 	room.events.append(["fx", 0, 1])
 	await _ticks(2)
 	check(room.seats[1] == null and _last(party[2], "ev").get("e", []).has(["fx", 0.0, 1.0]) and room.events.is_empty(), "the evening goes on for the others")
+
+
+## Wherever you last were, you wake on the ground there and can walk away.
+func _wakes() -> void:
+	for key: String in room.world.landmarks:
+		if key == "refuge":
+			continue
+		var from: Vector3 = room.world.landmarks[key]
+		var bad := []
+		for s in party:
+			s.checkpoint = key
+			room._spawn(s)
+			var at := s.motor.pos
+			if absf(at.y - from.y) > 2.5 or WorldBuilder.wet(room.world, at):
+				bad.append("%d at %s" % [s.id, at])
+			elif s.body.test_move(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.25), Vector3.ZERO, null, 0.001, true):
+				bad.append("%d inside something at %s" % [s.id, at])
+		check(bad.is_empty(), "all five wake on their feet at the %s %s" % [key, bad])
 
 
 func _again() -> void:

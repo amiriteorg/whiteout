@@ -573,8 +573,7 @@ func _free(seat: Seat, from: Vector3, wish: Vector2) -> void:
 			seat.trail.resize(i)  # if it happens again at once, go back further
 			break
 	if out == Vector3.INF:
-		var near := _ground(world.landmarks[seat.checkpoint] + Vector3(seat.id * 1.2 - 1.8, 2.0, 0)) if not seat.below else Grotto.arrival(seat.id)
-		out = near if near != Vector3.INF else world.spawns[seat.id % world.spawns.size()].origin
+		out = Grotto.arrival(seat.id) if seat.below else _by_checkpoint(seat)
 	print("freed seat=%d from %s to %s" % [seat.id, m.pos, out])
 	m.pos = out + Vector3.UP * 0.05
 	m.vel = Vector3.ZERO
@@ -1433,13 +1432,24 @@ func _restart() -> void:
 			events.append(["respawn", s.id])
 
 
+## Room for one of the five beside a landmark: on its own floor, not under it, and in nobody's wall.
+func _by_checkpoint(seat: Seat) -> Vector3:
+	var middle: Vector3 = world.landmarks[seat.checkpoint]
+	var beside_it := Vector3(seat.id * 1.2 - 1.8, 0, 0)
+	for reach: float in [1.0, 2.0]:
+		for turn in 8:
+			var at := _ground(middle + (beside_it * reach).rotated(Vector3.UP, turn * TAU / 8.0) + Vector3.UP * 2.0, 4.5)
+			if at != Vector3.INF and not WorldBuilder.wet(world, at) \
+					and not seat.body.test_move(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.3), Vector3.ZERO, null, 0.001, true):
+				return at
+	return middle
+
+
 func _spawn(seat: Seat) -> void:
 	var at := world.spawns[seat.id % world.spawns.size()]
 	var where := at.origin + Vector3.RIGHT * 0.8 * floorf(float(seat.id) / world.spawns.size())
 	if seat.checkpoint != "refuge":
-		var near: Vector3 = world.landmarks[seat.checkpoint] + Vector3(seat.id * 1.2 - 1.8, 0, 0)
-		var ground := _ground(near + Vector3.UP * 2.0)
-		where = ground if ground != Vector3.INF else near
+		where = _by_checkpoint(seat)
 	if seat.below:
 		where = Grotto.arrival(seat.id)
 	_unseat(seat)
