@@ -23,6 +23,7 @@ def part(form, *zones, drop=()):
 
 class Four(Beast):
     """Its paws are as long as they were modelled: heel and toes stay out of the snow."""
+    swivel = True
 
     def paw_pts(self, e):
         h = self.leg[e][3][1]
