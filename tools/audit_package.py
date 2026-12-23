@@ -17,11 +17,11 @@ def private_lines(item, key=""):
     """Includes all spoken and written text, also nested help, endings and translations."""
     if isinstance(item, dict):
         for name, value in item.items():
-            yield from private_lines(value, "text" if key in ("motives", "hints") else name)
+            yield from private_lines(value, "text" if key in ("suspects", "motives", "hints") else name)
     elif isinstance(item, list):
         for value in item:
             yield from private_lines(value, key)
-    elif isinstance(item, str) and key in ("text", "objective", "chain", "solved", "unsolved", "wrong_suspect", "wrong_motive"):
+    elif isinstance(item, str) and key in ("text", "title", "label", "objective", "chain", "solved", "unsolved", "wrong_suspect", "wrong_motive"):
         yield item
 
 
@@ -31,7 +31,7 @@ if not {"silent_relay", "borrowed_light"}.issubset({p.stem for p in stories}):
     sys.exit("Case missing from package audit")
 for path in stories:
     case = json.loads(path.read_text())
-    lines = list(private_lines(case)) + [f["title"] for f in case["facts"].values()] + [case["hollow"]["title"]]
+    lines = list(private_lines(case))
     secrets.extend(lines)
     for other in sorted(cases.glob(path.stem + ".*.json")):
         said = json.loads(other.read_text())
