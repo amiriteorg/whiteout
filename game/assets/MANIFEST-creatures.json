@@ -768,23 +768,19 @@
   },
   "wisp": {
    "bones": 23,
-   "bytes": 163648,
+   "bytes": 192800,
    "chains": {
-    "petal": [
-     "petal_1",
-     "petal_2",
-     "petal_3",
-     "petal_4",
-     "petal_5",
-     "petal_6",
-     "petal_7"
+    "cloak_l": [
+     "cloak_l_2",
+     "cloak_l_3"
     ],
-    "petal_in": [
-     "petal_in_1",
-     "petal_in_2",
-     "petal_in_3",
-     "petal_in_4",
-     "petal_in_5"
+    "cloak_r": [
+     "cloak_r_2",
+     "cloak_r_3"
+    ],
+    "flame": [
+     "flame_2",
+     "flame_3"
     ],
     "shard": [
      "shard_1",
@@ -793,6 +789,10 @@
      "shard_4",
      "shard_5",
      "shard_6"
+    ],
+    "tail": [
+     "tail_2",
+     "tail_3"
     ]
    },
    "clips": {
@@ -818,11 +818,11 @@
    "kind": "creature",
    "licence": "project-owned original work",
    "materials": 1,
-   "notes": "origin at the light; `open` ends wide open and holds there; `fade` starts from drift and ends scaled to 0.01",
-   "sha256": "be41b03583ef7f1cdf54c9525fd70af81e40057bbb11d6598b91b79a106399cd",
+   "notes": "origin at the star; drift stands as on the sheet at its first frame; `open` ends wide open and holds there; `fade` starts from drift and ends scaled to 0.01",
+   "sha256": "bf707c8cee9b67e3feb44c29b13d1b71f5c71332961289bb88f26f19f0c06159",
    "speeds": {},
-   "triangles": 372,
-   "vertices": 1116
+   "triangles": 492,
+   "vertices": 1476
   }
  },
  "notes": {
