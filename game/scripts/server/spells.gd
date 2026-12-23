@@ -125,7 +125,10 @@ func assist(seat: Room.Seat) -> PlayerMotor.Aid:
 	if not _ready_to_help(seat) or m.mount or m.stun or not (m.flying or m.grounded):
 		return PlayerMotor.Aid.NONE
 	for other in room.seats:
-		if other == seat or not _ready_to_help(other) or other.below != seat.below:
+		# Most commands are on foot with nobody bracing. Check the button before the partner's full state.
+		if other == null or other == seat or (not m.flying and not other.buttons & Config.B_SLIDE):
+			continue
+		if not _ready_to_help(other) or other.below != seat.below:
 			continue
 		var lead := other.motor
 		if lead.mount or lead.stun or lead.flying != m.flying:
@@ -137,7 +140,7 @@ func assist(seat: Room.Seat) -> PlayerMotor.Aid:
 			if along >= 1.0 and along <= WAKE_REACH and (to - heading * along).length_squared() <= 9.0 \
 					and heading.dot(m.vel.normalized()) > 0.8 and _clear(m.pos, lead.pos):
 				return PlayerMotor.Aid.WAKE
-		elif lead.grounded and other.buttons & Config.B_SLIDE and not lead.sliding and lead.vel.length_squared() < 0.36 \
+		elif lead.grounded and not lead.sliding and lead.vel.length_squared() < 0.36 \
 				and absf(to.y) < 0.8 and to.length() <= BOOST_REACH and _clear(m.pos, lead.pos):
 			return PlayerMotor.Aid.BOOST
 	return PlayerMotor.Aid.NONE

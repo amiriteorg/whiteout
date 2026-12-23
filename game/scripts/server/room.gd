@@ -498,10 +498,12 @@ func _step_hostiles() -> void:
 	var out: Array[Array] = []
 	for h in hostiles:
 		h.views = views
-		var near := INF
+		h.active = h is Drifter
+		var at := h.global_position
 		for s in eyes:
-			near = minf(near, s.motor.pos.distance_to(h.global_position))
-		h.active = near < ENEMY_WAKE_RANGE or h is Drifter
+			if s.motor.pos.distance_to(at) < ENEMY_WAKE_RANGE:
+				h.active = true
+				break
 		if not h.active:
 			continue
 		if tick < h.hushed_until and h.state != Hostile.State.DOWN:
@@ -642,7 +644,7 @@ func _step_squall() -> void:
 	if tick < _next_squall:
 		return
 	_next_squall = tick + int(_sky_rng.randf_range(300.0, 520.0) * Config.TICK_RATE)
-	if case.objective().weather in ["clear", "haze", "dusk", "night"]:
+	if case.data.stages[case.stage].weather in ["clear", "haze", "dusk", "night"]:
 		var way := Vector2.from_angle(_sky_rng.randf_range(-0.7, 0.7))
 		squall = [_r(way.x), _r(way.y), tick]
 		events.append(["squall", squall[0], squall[1], tick])
@@ -654,12 +656,14 @@ func _step_animals() -> void:
 	senses.space = get_world_3d().direct_space_state
 	senses.world = world
 	senses.now = tick * Config.DT
+	var positions := PackedVector3Array()
 	senses.players.clear()
 	senses.noise.clear()
 	senses.hunters.clear()
 	senses.events.clear()
 	for s in seats:
 		if s != null and s.connected and not s.below:
+			positions.append(s.motor.pos)
 			senses.players.append({"id": s.id, "pos": s.motor.pos, "vel": s.motor.vel, "speed": s.motor.vel.length(), "yaw": s.yaw,
 				"hidden": s.hidden, "mount": s.motor.mount})
 	for n in noise:
@@ -667,7 +671,7 @@ func _step_animals() -> void:
 	for h in hostiles:
 		if h.active and not h.state in [Hostile.State.STILL, Hostile.State.DOWN, Hostile.State.SEARCH]:
 			senses.hunters.append({"id": h.id, "pos": h.global_position, "target": h.target_id})
-	var weather: String = case.objective().weather
+	var weather: String = case.data.stages[case.stage].weather
 	dark = weather in ["dusk", "night", "storm"]
 	senses.night = weather in ["dusk", "night"]
 	Hostile.shows.clear()
@@ -676,15 +680,17 @@ func _step_animals() -> void:
 	for s in seats:
 		if s != null and s.connected:
 			Hostile.shows[s.id] = (SQUALL_SIGHT if in_squall(s.motor.pos) else ((1.5 if lit(s) else 0.6) if dark else 1.0)) * (0.7 if s.hushed else 1.0)
+			if Hostile.shows[s.id] < Drifter.BRIGHT:
+				continue  # A Drifter cannot see them anyway. No roof ray needed.
 			# The lodge's seven flames and a hearth keep it off as well as a roof does.
-			Drifter.roofed[s.id] = s.motor.pos.distance_to(world.landmarks.get("refuge", Vector3.INF)) < 24.0 or spells.warms(s.motor.pos) or not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(s.motor.pos + Vector3.UP * 1.8, s.motor.pos + Vector3.UP * 12.0, Config.LAYER_WORLD)).is_empty()
+			Drifter.roofed[s.id] = s.motor.pos.distance_to(world.landmarks.get("refuge", Vector3.INF)) < 24.0 or spells.warms(s.motor.pos) or not senses.space.intersect_ray(PhysicsRayQueryParameters3D.create(s.motor.pos + Vector3.UP * 1.8, s.motor.pos + Vector3.UP * 12.0, Config.LAYER_WORLD)).is_empty()
 	senses.storm = weather in ["storm", "whiteout"]
 	senses.animals = animals
 	senses.index()
 	for a in animals:
 		var near := INF
-		for p in senses.players:
-			near = minf(near, a.pos.distance_to(p.pos))
+		for at in positions:
+			near = minf(near, a.pos.distance_to(at))
 		if near > (a.spec.view if a is Spirit else ANIMAL_RANGE) + 30.0 and not (a is Spirit and a.kind in ["owl", "manta", "ribbon_fox"]):
 			continue
 		a.think(senses)
@@ -837,10 +843,11 @@ func _step_magic() -> void:
 			b.body.queue_free()
 			blooms.erase(b)
 			events.append(["bloom_end", b.id])
-	veils = veils.filter(func(v: Dictionary) -> bool: return v.until > tick)
+	if not veils.is_empty():
+		veils = veils.filter(func(v: Dictionary) -> bool: return v.until > tick)
 	for s in seats:
 		if s != null:
-			s.hidden = spells.cloaks(s) or veils.any(func(v: Dictionary) -> bool: return s.motor.pos.distance_to(v.pos) < VEIL_RADIUS)
+			s.hidden = spells.cloaks(s) or (not veils.is_empty() and veils.any(func(v: Dictionary) -> bool: return s.motor.pos.distance_to(v.pos) < VEIL_RADIUS))
 	_step_threads()
 	for key: String in opened:
 		var seal: Dictionary = world.seals[key]
