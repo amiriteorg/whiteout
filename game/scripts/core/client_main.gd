@@ -103,6 +103,10 @@ func _ready() -> void:
 		if parsed is Dictionary:
 			options.merge(parsed, true)
 	RenderingServer.set_default_clear_color(Color("a8cbe7"))
+	if AudioServer.get_bus_effect_count(0) == 0:  # five fights at once are louder than a phone's speaker can say
+		var ceiling := AudioEffectHardLimiter.new()
+		ceiling.ceiling_db = -1.0
+		AudioServer.add_bus_effect(0, ceiling)
 	world = WorldBuilder.build(self, DisplayServer.get_name() != "headless" or options.has("visual"))
 	if world == null:
 		set_process(false)
