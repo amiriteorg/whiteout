@@ -4,6 +4,7 @@ Exit code 1 if anything fails."""
 import json
 import math
 import os
+import re
 import struct
 import sys
 
@@ -513,6 +514,12 @@ def main():
         v = [p for n in q for p in G[k].tris(n)[0]]
         shape[k] = (len(q), len(G[k].g["nodes"]), sum(len(G[k].g["meshes"][n["mesh"]]["primitives"]) for n in q), max(p[1] for p in v))
     ok(all(q[:3] == (1, 1, 1) for q in shape.values()) and abs(shape["effigy_a"][3] - 1.75) < .06 and abs(shape["effigy_b"][3] - 1.05) < .06, "effigies: one surface, no collider, %.2f m and %.2f m tall" % (shape["effigy_a"][3], shape["effigy_b"][3]))
+
+    # a build writes the shaders over the game's: whoever changes one has to change it here too, or the next build takes it back
+    bare = lambda p: re.sub(r"to_sun = vec3\([^)]*\)", "", open(p).read())
+    src = os.path.join(M.HERE, "materials_src")
+    behind = [f for f in sorted(os.listdir(src)) if bare(os.path.join(src, f)) != bare(os.path.join(M.A, "materials", f))]
+    ok(not behind, "the shaders in materials_src are the ones in the game %s" % (behind or ""))
 
     print("\n%s: %d failed" % ("FAILED" if FAIL else "PASSED", len(FAIL)))
     sys.exit(1 if FAIL else 0)

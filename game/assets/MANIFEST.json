@@ -24,8 +24,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "0c8516b5b85f57b0ca6918b38e91b19ed74c3857c86a27c48b84351949b98b81",
-   "bytes": 929904,
+   "sha256": "0203828588396417ab82fe24234a923a7a57e2ac7fb8216c54cf7d1d20cae780",
+   "bytes": 928476,
    "triangles": 24499,
    "materials": 1,
    "material_override": "res://assets/materials/snow_terrain.tres"
@@ -1337,8 +1337,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "a99b8d158a5f7799f3e5961bf3eaf9efa28728c528f36d839c30527104946ef9",
-   "bytes": 6452
+   "sha256": "8b2cc0717974fb9a4808dca7eeef846e4909c509ca0fa36d7ba3234a49517ff4",
+   "bytes": 6604
   },
   {
    "id": "foliage_gdshader",
@@ -1347,8 +1347,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "6b91dcf558f95d88f6033747fb0fb5fa1b4ca2740f67774d0326e4c319f5f108",
-   "bytes": 5767
+   "sha256": "580b96a649870d7502e777fdd85e5e04175f1767d110ae5243acc20126e6df42",
+   "bytes": 5919
   },
   {
    "id": "ice_gdshader",
@@ -1357,8 +1357,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "5a343b41e1be577c887fc878da458c5848f4a7a1752981057ea486e68a30c83b",
-   "bytes": 7471
+   "sha256": "fb08270b0fbef3c374dd1067404c9d3ad429c56f6344644da9c9f19d24467cc9",
+   "bytes": 7618
   },
   {
    "id": "backdrop_gdshader",
@@ -1379,6 +1379,26 @@
    "source": null,
    "sha256": "c2aa39df88dac8b54271e1e300fddc91be8d2b13e7d8f2d817fd903d5e3487a4",
    "bytes": 2286
+  },
+  {
+   "id": "figure_gdshader",
+   "path": "game/assets/materials/figure.gdshader",
+   "generator": "tools/art/materials.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "fe51b579fa82fbe06cd438bbbccf40eb8eb2b127a15305c2ba7869c6c12090e0",
+   "bytes": 5900
+  },
+  {
+   "id": "ink_gdshader",
+   "path": "game/assets/materials/ink.gdshader",
+   "generator": "tools/art/materials.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "7a91c12cd34bee7918cf55eeee732c415b044d751592817411837485ab061dde",
+   "bytes": 1683
   },
   {
    "id": "paint_tres",
@@ -1417,8 +1437,18 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "aee7de75dacb72abc77bba593a150f3fbe352d7c06052d4b9bda71f39ef89a4b",
-   "bytes": 179
+   "sha256": "731d9dd5ec7d30314aaa6fb73dcb57af7e5ab8968a4024d7c443732e12e54ede",
+   "bytes": 285
+  },
+  {
+   "id": "ink_tres",
+   "path": "game/assets/materials/ink.tres",
+   "generator": "tools/art/materials.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "ea2ba663a17f24bb78db04ecd2b28b8c71be8982d4907c2dbac727cad663c7af",
+   "bytes": 176
   },
   {
    "id": "spruce_tres",
