@@ -65,6 +65,7 @@ func _run() -> void:
 	await _scene("wolves", 0.8, func() -> void: _near_animal("wolf", 9.0))
 	await _scene("reindeer", 0.8, func() -> void: _near_animal("reindeer", 12.0))
 	await _scene("fox", 0.8, func() -> void: _near_animal("fox", 6.0))
+	await _vistas()
 	await _moods()
 	await _fights()
 	await _wilds()
@@ -94,6 +95,7 @@ func _run() -> void:
 		await _wait(0.4)
 		client._on_ui(&"sight"))
 	await _scene("menu", 0.6, func() -> void: client._on_ui(&"menu"))
+	await _interface()
 	await _scene("evidence", 0.8, func() -> void:
 		client.screens.close()
 		room.case._mark("relay_on")
@@ -136,6 +138,61 @@ func _run() -> void:
 	quit()
 
 
+## The interface with other people in it. They are seats without a socket.
+func _interface() -> void:
+	await _scene("party", 1.0, func() -> void:
+		client.screens.close()
+		_friends(3)
+		_put("lake", Vector3(66, 0, 34), 1.2)
+		await _wait(0.4)
+		client._on_objective({"stage": "find_aksel", "text": room.case.data.stages[0].objective, "marker": "cabin", "weather": "clear", "open": [], "relay": false, "consoles": {"channel": 1, "bearing": 1}, "outcome": "", "hold": 0})
+		client._on_said(1, -1, "Tracks here. Fresh ones.")
+		client._on_said(2, 0, "Don't tell Kira, but I think we're being followed.")
+		room.seats[2].hp = 30
+		room.company.act(room.seats[1], "mark", "danger")
+		seat.hp = 62
+		seat.motor.breath = 48.0
+		_hold(Vector2.ZERO, Config.B_AIM))
+	await _scene("map", 0.8, func() -> void:
+		for key: String in ["refuge", "cabin", "hamlet", "woods"]:
+			client.map.see(client.world.landmarks[key], true)
+			client.map.found[key] = true
+		client._on_ui(&"map"))
+	await _scene("chat", 0.6, func() -> void:
+		client.screens.close()
+		client._on_ui(&"chat"))
+	for page: String in ["Graphics", "Audio", "Accessibility", "Help"]:
+		await _scene("menu_" + page.to_lower(), 0.4, func() -> void:
+			client.chatter.close()
+			client.screens.close()
+			client._on_ui(&"menu")
+			client.screens._root.get_child(-1).show_page(page))
+	await _scene("lobby", 2.5, func() -> void:
+		client.screens.close()
+		_friends(3)
+		room.company.lobby = true
+		room.seats[1].ready = true
+		client.hosting = true
+		client.sky.change("dusk", true)
+		client.net.room = "K7Q2-M9XD"
+		room.company.tell_lobby())
+	room.company.lobby = false
+	room.company.tell_lobby()
+	client.sky.change("clear", true)
+	for i in range(1, 4):
+		if room.seats[i] != null:
+			room.seats[i].connected = false
+			room.seats[i].held_until = 0
+
+
+func _friends(n: int) -> void:
+	for i in range(1, n + 1):
+		if room.seats[i] == null:
+			var s: Room.Seat = room.join(["", "Aren", "Lyra", "Miro"][i], "", i).seat
+			s.motor.pos = room._ground(seat.motor.pos + Vector3(4.0 + i * 5.0, 6.0, -6.0 - i * 4.0))
+			s.yaw = 1.0 * i
+
+
 func _become(who: String) -> void:
 	for i in Kit.PEOPLE.size():
 		if Kit.PEOPLE[i].name == who:
@@ -161,6 +218,61 @@ func _foe(kind: String, ahead: float, aside := 0.0) -> Hostile:
 			h._enter(Hostile.State.AWAKE)
 			return h
 	return null
+
+
+## What a player sees from where players stand, with nothing drawn over it: the pictures to hold against docs/concept.
+## [name, who, where they stand, what they look at]
+const VISTAS := [
+	["shelter", "Kira", Vector3(-1.6, 14, 122), Vector3(18, 20, -60)],
+	["shore", "Silva", Vector3(58, 1, 52), Vector3(-54, 34, -140)],
+	["ice", "Kira", Vector3(30, 0.3, 30), Vector3(-54, 26, -140)],
+	["ice_night", "Silva", Vector3(30, 0.3, 30), Vector3(-10, 34, -140), "night"],
+	["shore_night", "Kira", Vector3(40, 1, 62), Vector3(94, 8, -10), "night"],
+	["village", "Silva", Vector3(98, 4, 112), Vector3(134, 8, 80), "dusk"],
+	["trestle", "Silva", Vector3(-134, 22, -34), Vector3(-97, 26, -88)],
+	["forest", "Eli", Vector3(-112, 9, 78), Vector3(-116, 10, 30)],
+	["cliffs", "Boden", Vector3(34, 1, -78), Vector3(40, 24, -122)],
+	["relay", "Kira", Vector3(-34, 40, -112), Vector3(-54, 46, -142)],
+	["sanctuary", "Eli", Vector3(-98.5, 30.6, -102.5), Vector3(-123, 33, -112.5)],
+	["hamlet", "Silva", Vector3(108, 4, 104), Vector3(134, 6, 80)],
+	["dome", "Boden", Vector3(84, 45, -116), Vector3(72, 50, -147)],
+]
+
+
+func _vistas() -> void:
+	for v: Array in VISTAS:
+		await _scene("vista_" + v[0], 0.9, func() -> void:
+			_become(v[1])
+			client.sky.change(v[4] if v.size() > 4 else "clear", true)
+			seat.lamp = 1 if v.size() > 4 else 0
+			_place(v[2], 0.0)
+			var to: Vector3 = v[3] - seat.motor.pos
+			client.input.yaw = atan2(-to.x, -to.z)
+			seat.motor.facing = client.input.yaw + PI
+			client.input.pitch = clampf(atan2(to.y - 1.7, Vector2(to.x, to.z).length()), -0.3, 0.25)
+			client.rig.snap()
+			for layer in client.find_children("*", "CanvasLayer", true, false):
+				layer.visible = false)
+	# Walk on, then look back at what was left in the snow.
+	for hurt: bool in [false, true]:
+		await _scene("vista_trail_" + ("red" if hurt else "clean"), 0.5, func() -> void:
+			_become("Silva")
+			client.sky.change("dusk" if hurt else "clear", true)
+			seat.lamp = 1 if hurt else 0
+			_place(Vector3(100, 4, 104), 0.0)
+			client.input.yaw = -0.6
+			for k in 9:
+				seat.hp = 22 if hurt else 100
+				seat.hurt_at = room.tick
+				_hold(Vector2(0, -1), 0)
+				await _wait(0.35)
+			client.input.release_all()
+			client.input.yaw += PI
+			client.input.pitch = -0.30
+			for layer in client.find_children("*", "CanvasLayer", true, false):
+				layer.visible = false)
+	for layer in client.find_children("*", "CanvasLayer", true, false):
+		layer.visible = true
 
 
 ## The same places under every sky the story can bring.
@@ -249,6 +361,19 @@ func _fights() -> void:
 		var h := _foe("sentinel", 5.0)
 		await _wait(0.3)
 		room.arms.strike(h, 0, 999, true, Vector3(-2, 1, -2), 100.0, h.global_position + Vector3.UP * 1.4))
+	for part: Array in [["cut", "sentinel", Hostile.State.WINDUP, Hostile.WINDUP_TIME, 2.2], ["leap", "sentinel", Hostile.State.CROUCH, Hostile.CROUCH_TIME, 5.5], ["fan", "warden", Hostile.State.FAN, Hostile.FAN_TIME, 8.0],
+			["slam", "warden", Hostile.State.SLAM, Hostile.SLAM_TIME, 5.0], ["floored", "sentinel", Hostile.State.FLOORED, Hostile.FLOORED_TIME, 4.0], ["wake", "sentinel", Hostile.State.WAKE, Hostile.WAKE_TIME, 4.0],
+			["chase", "sentinel", Hostile.State.AWAKE, 0.0, 14.0]]:
+		for k in 4:
+			await _scene("foe_%s_%d" % [part[0], k], 0.0, func() -> void:
+				for h in room.hostiles:
+					h.global_position = h.home + Vector3(0, 0, 0) if h.home.distance_to(seat.motor.pos) > 40.0 else Vector3(-150, 60, -150)
+				await stand.call("Kira")
+				seat.hp = 90
+				var h := _foe(part[1], part[4], 1.2)
+				h._enter(part[2], part[3])
+				h.awake = part[0] != "wake"
+				await _wait(0.12 + maxf(part[3], 0.8) * [0.15, 0.45, 0.75, 1.0][k]))
 	await _scene("wolf", 1.7, func() -> void:
 		await stand.call("Silva")
 		_foe("sentinel", 11.0, 2.0)

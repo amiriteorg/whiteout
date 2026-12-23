@@ -3,7 +3,7 @@ class_name Lamps
 ## wherever painted geometry is marked as glowing (COLOR.a), a light goes in front of it.
 
 const MERGE := 3.4  # glowing faces closer than this share a light
-const COLOUR := Color(1.0, 0.62, 0.28)
+const COLOUR := Color(1.0, 0.75, 0.12)
 
 
 ## Adds the lights for one placed model. `at`: where it stands.

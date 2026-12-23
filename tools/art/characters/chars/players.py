@@ -261,7 +261,7 @@ def eli_coat(rig, S, gw, belt, hem, rh, rt, phs, col, trim, rows=7, band=.13, ed
 def tracker():
     sc = [(-.070, 1.475, -.085), (-.098, 1.375, -.165), (-.108, 1.255, -.190), (-.112, 1.130, -.205), (-.114, 1.000, -.215)]
     d = dims(.085, .400, .430, .084, 1.005, 1.165, 1.420, 1.492, .158, 1.355, .252, .232, 12, (-.062, .080, .152, .021), (0, 1.185, -.115), sc, 1.075, .375, .285, .135, coat_open=1,
-             calm=.30, scarf_sim=dict(k=7.0, k2=5.0, damp=2.6, grav=9.8, drag=.9, quad=.30, flut=1.1),
+             hand_s=1.04, calm=.30, scarf_sim=dict(k=7.0, k2=5.0, damp=2.6, grav=9.8, drag=.9, quad=.30, flut=1.1),
              hair_1=(0, 1.62, -.10), hair_2=(0, 1.57, -.14), hair_tip=(0, 1.51, -.155))
     rig = Human(d)
     S = Sculpt()
@@ -356,7 +356,7 @@ def courier():
     # the spanner on the pack swings from the scarf chain
     sc = [(.085, .985, -.385), (.088, .930, -.388), (.090, .875, -.390), (.091, .820, -.392), (.092, .765, -.394)]
     d = dims(.095, .390, .425, .118, 1.000, 1.165, 1.430, 1.500, .228, 1.340, .262, .242, 16, (-.074, .096, .176, .023), (0, 1.235, -.115), sc, 1.045, .660, .27, .18,
-             calm=.30, scarf_sim=dict(k=26.0, k2=60.0, damp=5.0, grav=9.8, drag=.8, flut=.15), grip=.085)
+             calm=.30, scarf_sim=dict(k=26.0, k2=60.0, damp=5.0, grav=9.8, drag=.8, flut=.15), grip=.085, hand_s=1.36)
     rig = Human(d)
     S = Sculpt()
     gw = garment_w(rig, 1.010, .66)

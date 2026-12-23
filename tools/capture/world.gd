@@ -1,5 +1,6 @@
 extends SceneTree
-## Renders the valley from fixed viewpoints: tools/godot.sh --path game -s ../tools/capture/world.gd -- --out=DIR [--mood=NAME] [--only=a,b]
+## Renders the valley from fixed viewpoints: tools/godot.sh --path game -s ../tools/capture/world.gd -- --out=DIR [--mood=NAME] [--only=a,b] [--open]
+## The sealed doors are the game's to place; here they stand shut, or swung in with --open.
 
 const VIEWS := {
 	"opening": [Vector3(4, 19.5, 137), Vector3(20, 14, -60)],
@@ -14,6 +15,41 @@ const VIEWS := {
 	"air_south": [Vector3(-20, 70, 150), Vector3(10, 10, -40)],
 	"air_west": [Vector3(-170, 80, -20), Vector3(0, 5, -20)],
 	"air_out": [Vector3(0, 60, 0), Vector3(200, 40, 60)],
+	"north": [Vector3(10, 60, -40), Vector3(10, 24, -150)],
+	"south": [Vector3(10, 60, 10), Vector3(0, 12, 130)],
+	"east": [Vector3(20, 60, -20), Vector3(150, 20, -40)],
+	"west": [Vector3(-20, 60, -10), Vector3(-150, 16, -30)],
+	"lodge_north": [Vector3(-2, 17, 108), Vector3(18, 26, -150)],
+	"falls": [Vector3(20, 9, -70), Vector3(40, 24, -122)],
+	"falls_east": [Vector3(84, 24, -84), Vector3(92, 28, -120)],
+	"falls_west": [Vector3(-44, 18, -74), Vector3(-48, 26, -112)],
+	"ice_arch": [Vector3(12, 12, -96), Vector3(14, 30, -150)],
+	"sanctuary": [Vector3(-98.5, 30.6, -102.5), Vector3(-123, 32.4, -112.5)],
+	"sanctuary_door": [Vector3(-110.5, 30.0, -107.6), Vector3(-119.6, 31.4, -111.7)],
+	"sanctuary_in": [Vector3(-120.4, 30.6, -112.0), Vector3(-126.4, 30.4, -114.3)],
+	"sanctuary_air": [Vector3(-88, 46, -92), Vector3(-119, 30, -111)],
+	"eyrie": [Vector3(61.5, 51.2, -148.5), Vector3(54, 53, -162)],
+	"eyrie_in": [Vector3(56.6, 51.7, -160.4), Vector3(51, 52.4, -166)],
+	"eyrie_air": [Vector3(26, 66, -140), Vector3(54, 52, -162)],
+	"arch": [Vector3(-108, 25, -77), Vector3(-97, 24, -88)],
+	"hollow": [Vector3(93.87, 19.75, -118.0), Vector3(86, 20.3, -117.4)],
+	"hollow_out": [Vector3(93.87, 19.75, -118.0), Vector3(99, 20.6, -112)],
+	"perch": [Vector3(14, 16.2, 131), Vector3(8, 16.4, 140)],
+	"walker": [Vector3(-36, 7, 74), Vector3(-58, 6.5, 46)],
+	"ledge": [Vector3(-191, 60.4, -65), Vector3(-60, 20, -40)],
+	"crown": [Vector3(4, 49, -136), Vector3(18, 44, -156)],
+	"ravine": [Vector3(-106, 6, -47), Vector3(-119, 8, -60)],
+	"dome": [Vector3(80, 47, -121), Vector3(72, 50, -147)],
+}
+
+# What a player sees: feet at the first point, walking toward the second. The camera hangs where the game's own does.
+const WALKS := {
+	"uplift_lake": [Vector2(0.5, 126.5), Vector2(6, 60)],
+	"uplift_trestle": [Vector2(-134.3, -31.5), Vector2(-100, -84)],
+	"uplift_forest": [Vector2(-116.2, 59.5), Vector2(-124, 50)],
+	"uplift_cliff": [Vector2(-37, -86), Vector2(-49, -112)],
+	"uplift_relay": [Vector2(-74, -124), Vector2(-56, -141)],
+	"uplift_sanctuary": [Vector2(-104.5, -103.3), Vector2(-121, -112)],
 }
 
 
@@ -27,6 +63,16 @@ func _run() -> void:
 	var root_node := Node3D.new()
 	root.add_child(root_node)
 	var world := WorldBuilder.build(root_node, true)
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(WorldBuilder.LAYOUT))
+	for key: String in layout.get("seals", {}):
+		var at: Array = layout.seals[key]
+		var door: Node3D = (load("res://assets/models/seal_door.glb") as PackedScene).instantiate()
+		WorldBuilder.paint(door, "seal_door")
+		door.transform = Transform3D(Basis(Vector3.UP, at[3]), Vector3(at[0], at[1], at[2]))
+		if o.has("open"):
+			(door.get_node("Left") as Node3D).rotation.y = deg_to_rad(100)
+			(door.get_node("Right") as Node3D).rotation.y = deg_to_rad(-100)
+		root_node.add_child(door)
 	var sky := Atmosphere.new()
 	root_node.add_child(sky)
 	sky.adopt(world)
@@ -38,16 +84,25 @@ func _run() -> void:
 	camera.far = 2600.0
 	root_node.add_child(camera)
 	var only: PackedStringArray = String(o.get("only", "")).split(",", false)
-	for name: String in VIEWS:
-		if not only.is_empty() and not name in only:
+	for name: String in VIEWS.keys() + WALKS.keys():
+		if not only.is_empty() and not name in only and not (name.begins_with("uplift") and "uplift" in only):
 			continue
-		camera.look_at_from_position(VIEWS[name][0], VIEWS[name][1])
+		if name in WALKS:
+			await physics_frame
+			var a: Vector2 = WALKS[name][0]
+			var way := (WALKS[name][1] - a as Vector2).normalized()
+			var ray := PhysicsRayQueryParameters3D.create(Vector3(a.x, 60, a.y), Vector3(a.x, -10, a.y), Config.LAYER_WORLD)
+			var feet: Vector3 = root_node.get_world_3d().direct_space_state.intersect_ray(ray).position
+			var eye := feet + Vector3(-way.x * 3.0 - way.y * 0.5, 1.7, -way.y * 3.0 + way.x * 0.5)
+			camera.look_at_from_position(eye, eye + Vector3(way.x, -0.06, way.y))
+		else:
+			camera.look_at_from_position(VIEWS[name][0], VIEWS[name][1])
 		for i in 12:
 			sky.update(0.016)
 			fx.weather(0.016, sky.wind, sky.snow)
 			await process_frame
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(String(o.out).path_join("%s_%s.png" % [name, sky.mood]))
+		root.get_texture().get_image().save_png(String(o.out).path_join("%s_%s%s.png" % [name, sky.mood, "_open" if o.has("open") else ""]))
 		print(name, " draws=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			" tris=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	quit()

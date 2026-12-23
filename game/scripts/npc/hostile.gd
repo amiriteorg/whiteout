@@ -9,7 +9,7 @@ extends CharacterBody3D
 ## Fairness: nothing hits without a wind-up of at least 0.6 s, a wind-up commits near its end so stepping aside works, and at most
 ## PACK of them press one person at a time.
 
-enum State { STILL, STALK, AWAKE, WINDUP, STRIKE, RECOVER, THROW, DOWN, SEARCH, STAGGER, FLOORED, CROUCH, LEAP, SECOND, DODGE, FAN, SLAM, HORN }
+enum State { STILL, STALK, AWAKE, WINDUP, STRIKE, RECOVER, THROW, DOWN, SEARCH, STAGGER, FLOORED, CROUCH, LEAP, SECOND, DODGE, FAN, SLAM, HORN, WAKE }
 
 const SPECS := {
 	"sentinel": {"hp": 110, "wake_at": 70, "stalk": 6.4, "chase": 5.2, "reach": 2.1, "damage": 28, "sight": 26.0, "height": 1.9, "poise": 60.0},
@@ -41,6 +41,7 @@ const DODGE_TIME := 0.45
 const STAGGER_TIME := 0.6
 const FLOORED_TIME := 1.9  # 0.8 down, 1.1 getting up
 const DOWN_TIME := 75.0
+const WAKE_TIME := 0.9  # frost cracking off as it straightens; you have that long
 const SEARCH_TIME := 9.0
 const PACK := 2  # how many press one player at a time; the rest circle
 const CALL := 28.0  # how far one of them passes on what it has seen
@@ -281,6 +282,11 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 				out.append(["horn", global_position])
 			if timer == 0.0:
 				_enter(State.AWAKE)
+		State.WAKE:
+			if target != null:
+				_face(target - global_position, 2.5)
+			if timer == 0.0:
+				_enter(State.AWAKE)
 		State.STAGGER, State.FLOORED:
 			if timer == 0.0:
 				_steady = 1.6
@@ -399,9 +405,11 @@ func damage(amount: int, by: int, push := Vector3.ZERO, poise := 0.0) -> bool:
 
 
 func wake() -> void:
-	awake = true
-	if state in [State.STILL, State.STALK, State.SEARCH]:
+	if not awake and state in [State.STILL, State.STALK, State.SEARCH, State.CROUCH]:
+		_enter(State.WAKE, WAKE_TIME)
+	elif state in [State.STILL, State.STALK, State.SEARCH]:
 		_enter(State.AWAKE)
+	awake = true
 
 
 ## A shot somewhere near. The ones standing about go to see.

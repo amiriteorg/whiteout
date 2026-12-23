@@ -8,8 +8,9 @@ signal footstep(foot_position: Vector3, running: bool)
 const LOOPS := ["idle", "idle_look", "walk", "run", "sprint", "walk_back", "strafe_l", "strafe_r", "fall", "slide", "glide", "aim_idle", "talk",
 	"talk_b", "sit", "downed", "revive", "dead", "ride", "ride_fast", "hang", "cast_hold", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready",
 	"shield_up", "staff_charge", "lantern", "glide_l", "glide_r", "glide_dive", "glide_flare", "stalk", "chase", "search", "listen"]
-const STATES := ["loco", "jump", "double_jump", "fall", "slide", "glide", "dash", "downed", "roll", "windup", "strike", "throw", "talk", "sit", "dead",
-	"revive", "victory", "land_hard", "ride", "ride_fast", "cast_hold", "mount", "mantle", "slam", "stagger", "knockdown", "crouch", "lunge", "cut_b", "fan", "ground_slam", "horn", "sidestep"]
+const STATES := ["loco", "idle", "idle_look", "jump", "double_jump", "fall", "slide", "glide", "dash", "downed", "roll", "windup", "strike", "throw", "talk", "sit", "dead",
+	"revive", "victory", "land_hard", "ride", "ride_fast", "cast_hold", "mount", "mantle", "slam", "stagger", "knockdown", "crouch", "lunge", "cut_b", "fan", "ground_slam", "horn", "sidestep", "stalk",
+	"chase", "search", "listen", "wake", "cut_a", "get_up", "sidestep_l", "sidestep_r"]
 ## What the arms hold ready, by weapon, and what they do once. All of it runs through one blend each, whichever clip is picked.
 const HOLDS := ["aim_idle", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready", "shield_up", "bow_draw", "staff_charge", "lantern"]
 const ACTS := ["fire", "reload", "interact", "cast", "veil", "bow_loose", "crossbow_fire", "crossbow_reload", "staff_bolt", "staff_orb", "axe_a", "axe_b", "axe_c", "shield_hit",
@@ -22,12 +23,14 @@ const INSTEAD := {"jump": "fall", "double_jump": "fall", "glide": "fall", "ride"
 	"fan": "throw", "ground_slam": "windup", "horn": "throw", "sidestep": "strafe_l", "bow_aim": "aim_idle", "crossbow_aim": "aim_idle", "staff_aim": "aim_idle",
 	"axe_ready": "aim_idle", "shield_up": "aim_idle", "bow_draw": "bow_aim", "staff_charge": "staff_aim", "lantern": "aim_idle", "bow_loose": "fire", "crossbow_fire": "fire",
 	"crossbow_reload": "reload", "staff_bolt": "fire", "staff_orb": "cast", "axe_a": "interact", "axe_b": "interact", "axe_c": "interact", "shield_hit": "hit", "shield_parry": "hit",
-	"call": "interact", "plant": "interact", "glide_l": "glide", "glide_r": "glide", "glide_dive": "glide", "glide_flare": "glide"}
+	"call": "interact", "plant": "interact", "glide_l": "glide", "glide_r": "glide", "glide_dive": "glide", "glide_flare": "glide",
+	"stalk": "walk", "chase": "run", "search": "idle_look", "listen": "idle", "wake": "idle", "cut_a": "strike", "get_up": "idle", "sidestep_l": "strafe_l", "sidestep_r": "strafe_r"}
 const RIG := "res://assets/models/characters/%s.glb"
 
 static var _material: Material
 static var _libraries := {}
 
+var wounded := 0.0  # 0 to 1, how badly; it shows in the snow behind them
 var character := ""
 var speed_scale := 1.0
 var pitch := 0.0
@@ -138,9 +141,11 @@ func _build_tree(player: AnimationPlayer) -> void:
 	aim.filter_enabled = true
 	for path in filter:
 		aim.set_filter_path(path, true)
+	graph.add_node("gait", AnimationNodeTimeScale.new())
+	graph.connect_node("gait", 0, "state")
 	_pick(graph, "hold", HOLDS, 0.12)
 	graph.add_node("aim", aim)
-	graph.connect_node("aim", 0, "state")
+	graph.connect_node("aim", 0, "gait")
 	graph.connect_node("aim", 1, "hold")
 	_pick(graph, "acts", ACTS, 0.0)
 	graph.add_node("hit_clip", _clip("hit"))
@@ -343,7 +348,7 @@ func lantern(delta: float, on: bool, dark: float) -> void:
 		else:
 			_lamp.add_child(_plain_lantern())
 		_flame = OmniLight3D.new()
-		_flame.light_color = Color(1.0, 0.60, 0.27)
+		_flame.light_color = Color(1.0, 0.76, 0.10)
 		_flame.omni_range = 13.0
 		_flame.omni_attenuation = 1.15
 		_flame.light_specular = 0.0
@@ -397,6 +402,16 @@ func _plain_lantern() -> Node3D:
 
 func mouth() -> Vector3:
 	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("head")).origin + global_basis.orthonormalized() * Vector3(0, 0.05, 0.16)
+
+
+## For whoever is told what to do frame by frame: a Still One has no controls to read, only what the host says it is doing.
+func pose(delta: float, facing: float, clip: String, pace := 1.0, planted := true) -> void:
+	rotation.y = facing
+	_pivot.rotation = _pivot.rotation.lerp(Vector3.ZERO, 1.0 - exp(-8.0 * delta))
+	tree.set("parameters/gait/scale", pace)
+	tree.set("parameters/aim/blend_amount", 0.0)
+	footing.weight = 1.0 if planted and visible else 0.0
+	play_state(clip)
 
 
 ## Puts the hips where the saddle is, turned the way the animal's back is turned.

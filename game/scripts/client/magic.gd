@@ -292,6 +292,15 @@ func rebuild_air() -> void:
 	_fixed = _air.size()
 
 
+## Where air can be seen going up, for the compass.
+func rising() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for node in _air:
+		if node.visible:
+			out.append(node.position)
+	return out
+
+
 ## Keeps one column of visible air under every manta.
 func moving_air(columns: Array[Array]) -> void:
 	var fixed := _fixed

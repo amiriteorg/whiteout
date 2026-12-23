@@ -6,6 +6,7 @@ const FOV := 54.0
 
 var camera := Camera3D.new()
 var steady := false  # reduced motion: no roll, no field-of-view kicks
+var shake := 1.0
 var _pivot := Vector3.ZERO
 var _distance := 3.8
 var _side := Config.SHOULDER
@@ -27,7 +28,7 @@ func _init() -> void:
 
 func kick(amount: float) -> void:
 	if not steady:
-		_shake = minf(_shake + amount, 0.6)
+		_shake = minf(_shake + amount * shake, 0.6)
 
 
 func snap() -> void:
@@ -88,6 +89,7 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 	var jitter := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * _shake * 0.12
 	camera.global_transform = Transform3D(basis_ * Basis(Vector3.BACK, _roll), shoulder + back * _distance + basis_ * jitter)
 	camera.fov = _fov
+	RenderingServer.global_shader_parameter_set("hero", Vector4(_pivot.x, _pivot.y, _pivot.z, 0.0))
 
 
 ## Slow drift for the title screen.
@@ -97,3 +99,29 @@ func orbit(delta: float, centre: Vector3, from: Vector3, time: float) -> void:
 	camera.look_at(centre + Vector3(sin(time * 0.037) * 8.0, 0, 0))
 	camera.fov = 48.0
 	_placed = false
+	RenderingServer.global_shader_parameter_set("hero", Vector4(0, 0, 0, 1))
+
+
+## Two people talking: from behind one shoulder, with the other's face where the light is.
+func converse(delta: float, feet: Vector3, other: Vector3) -> void:
+	var to := Vector3(other.x - feet.x, 0, other.z - feet.z)
+	var way := to.normalized() if to.length() > 0.2 else Vector3.FORWARD
+	var side := way.cross(Vector3.UP)
+	var from := feet + Vector3.UP * 1.62 - way * 0.95 + side * 0.62
+	var query := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 1.5, from, Config.LAYER_WORLD)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		from = hit.position.lerp(feet + Vector3.UP * 1.5, 0.15)
+	var goal := Transform3D(Basis.IDENTITY, from).looking_at(other + Vector3.UP * 1.22 + side * 0.12)
+	camera.global_transform = camera.global_transform.interpolate_with(goal, 1.0 - exp(-4.5 * delta))
+	_fov = lerpf(_fov, 36.0, 1.0 - exp(-4.0 * delta))
+	camera.fov = _fov
+	_placed = false
+
+
+func regard(from: Vector3, at: Vector3, fov: float) -> void:
+	camera.global_position = from
+	camera.look_at(at)
+	camera.fov = fov
+	_placed = false
+	RenderingServer.global_shader_parameter_set("hero", Vector4(0, 0, 0, 1))

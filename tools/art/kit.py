@@ -5,55 +5,10 @@ import numpy as np
 from wo import palette as P
 from wo.mesh import Mesh, rot, euler, ring, save_single
 from wo.noise import value
+import botany as BO
+import verge as VG
 
 GEN = "tools/art/kit.py"
-
-
-def spruce(seed, H, R, tiers, seg, lean=0.0):
-    """Irregular drooping tiers: snow on top of each bough skirt, dark needles below and at the tips."""
-    rnd = random.Random(seed)
-    m = Mesh()
-    m.loft([ring((0, -.25, 0), .05 * H ** .7, .05 * H ** .7, 5), ring((0, H * .3, 0), .035 * H ** .7, .035 * H ** .7, 5)],
-           [P.WOOD_DARK, P.WOOD_DARK], cap0=False, cap1=False)
-    y0 = H * 0.13
-    for t in range(tiers):
-        u = t / (tiers - 1)
-        yb = y0 + (H * 0.80 - y0) * u ** 0.92
-        r = R * (1 - u) ** 0.85 + R * 0.17
-        hh = (H - y0) / tiers * (1.75 - 0.35 * u)
-        top = min(yb + hh, H)
-        n = seg if t < tiers - 2 else max(5, seg - 2)
-        ph = rnd.random() * 6.28
-        apex = np.array([rnd.uniform(-.03, .03) * R, top if t < tiers - 1 else H, rnd.uniform(-.03, .03) * R])
-        ap = m.add_v([apex])
-        mid, tip, notch = [], [], []
-        for i in range(n):
-            a = ph + 2 * math.pi * (i + rnd.uniform(-.18, .18)) / n
-            rr = r * rnd.uniform(.82, 1.12)
-            dy = rnd.uniform(-.10, .10) * hh
-            ca, sa = math.cos(a), math.sin(a)
-            mid.append(m.add_v([[ca * rr * .56, yb + hh * .30 + dy, sa * rr * .56]]))
-            tip.append(m.add_v([[ca * rr, yb - hh * .10 + dy, sa * rr]]))
-            b = ph + 2 * math.pi * (i + .5) / n
-            rn = r * rnd.uniform(.60, .70)
-            notch.append(m.add_v([[math.cos(b) * rn, yb + hh * .10, math.sin(b) * rn]]))
-        c0 = m.add_v([[0, yb + hh * .22, 0]])
-        snow = P.mix(P.SNOW, P.SNOW_DEEP, rnd.uniform(0, .25))
-        for i in range(n):
-            j = (i + 1) % n
-            g = P.mix(P.SPRUCE, P.SPRUCE_LIGHT, rnd.uniform(-.1, .6))
-            d = P.mix(P.SPRUCE_DARK, P.SPRUCE, rnd.uniform(0, .4))
-            snowy = rnd.random() < (.62 if t < tiers - 1 else .8)
-            m.add_f([ap, mid[j], mid[i]], snow if snowy else g, 0)
-            # bough: snow pad then green tip
-            m.add_f([mid[i], notch[i], tip[i]], g if rnd.random() < .7 else snow, 0)
-            m.add_f([mid[i], tip[i], notch[i - 1]], snow if rnd.random() < .45 else g, 0)
-            m.add_f([mid[i], mid[j], notch[i]], g, 0)
-            m.add_f([c0, tip[i], notch[i]], d, 0)
-            m.add_f([c0, notch[i - 1], tip[i]], d, 0)
-    if lean:
-        m.map(lambda p: p + np.array([lean * (p[1] / H) ** 2, 0, 0]))
-    return m, dict(dist=1.3, strength=.55, floor=.35)
 
 
 def birch(seed, H, lean, fork):
@@ -246,47 +201,6 @@ def lantern():
     return m, dict(dist=.4, strength=.55, ground=0.0)
 
 
-def grass():
-    """Seven bent golden blades."""
-    rnd = random.Random(5)
-    m = Mesh()
-    for i in range(8):
-        a = i * 2.399
-        r = .05 + .10 * rnd.random()
-        h = rnd.uniform(.38, .72)
-        d = np.array([math.cos(a), 0, math.sin(a)])
-        s = np.array([-d[2], 0, d[0]]) * .024
-        b = d * r
-        lean = rnd.uniform(.12, .32)
-        k = b + d * lean * .35 + np.array([0, h * .62, 0])
-        t = b + d * lean + np.array([0, h, 0])
-        q = m.add_v([b - s - [0, .06, 0], b + s - [0, .06, 0], k + s * .9, k - s * .9, t])
-        lo, hi = P.mix(P.GRASS, P.WOOD, .25), P.GRASS_LIGHT
-        sg = m.sg()
-        m.add_f([q, q + 1, q + 2, q + 3], [lo, lo, P.GRASS, P.GRASS], sg)
-        m.add_f([q + 3, q + 2, q + 4], [P.GRASS, P.GRASS, hi], sg)
-    return m, dict(ao=False)
-
-
-def spruce_lod(H, R, tiers):
-    """Three-sided nested cones, snow planes on the lit side."""
-    m = Mesh()
-    for t in range(tiers):
-        u = t / tiers
-        yb = H * (.10 + .80 * u)
-        top = min(H, yb + H / tiers * 1.75) if t < tiers - 1 else H
-        r = (R * (1 - u) ** .85 + R * .12) * .92
-        n = 5
-        rg = m.add_v(ring((0, yb, 0), r, r, n, phase=t * .7))
-        a = m.add_v([[0, top, 0]])
-        for i in range(n):
-            j = (i + 1) % n
-            m.add_f([rg + i, rg + j, a], P.mix(P.SNOW, P.SPRUCE, .12) if (i + t) % 2 == 0 else P.mix(P.SPRUCE, P.SPRUCE_LIGHT, .25), 0)
-        if t == 0:
-            m.add_f([rg + i for i in range(n)][::-1], P.SPRUCE_DARK, 0)
-    return m, dict(ao=False)
-
-
 def birch_lod(H, lean, seed):
     rnd = random.Random(seed)
     m = Mesh()
@@ -305,41 +219,6 @@ def birch_lod(H, lean, seed):
         q = m.add_v([c - w, c + w, e, (c + e) / 2 + np.array([math.sin(a) * L * .4, L * .35, -math.cos(a) * L * .4])])
         m.add_f([q, q + 1, q + 2], P.TWIG, 0)
         m.add_f([q + 1, q, q + 3], P.TWIG, 0)
-    return m, dict(ao=False)
-
-
-def shrub():
-    """Leafless frosted bush."""
-    rnd = random.Random(31)
-    m = Mesh()
-    for i in range(11):
-        a = i * 2.4
-        d = np.array([math.cos(a) * .5, 1.0, math.sin(a) * .5]) * rnd.uniform(.55, .95)
-        p0 = np.array([math.cos(a) * .06, -.05, math.sin(a) * .06])
-        p1 = p0 + d * .55 + [0, .05, 0]
-        p2 = p0 + d * 1.0 + np.array([rnd.uniform(-.15, .15), .1, rnd.uniform(-.15, .15)])
-        m.tube([p0, p1, p2], [.022, .015, .004], [P.TWIG, P.TWIG, P.mix(P.TWIG, P.SNOW, .6)], 3, cap0=False, cap1=False)
-        e = p1 + np.array([rnd.uniform(-.3, .3), .28, rnd.uniform(-.3, .3)])
-        m.tube([p1, e], [.012, .003], [P.TWIG, P.mix(P.TWIG, P.SNOW, .7)], 3, cap0=False, cap1=False)
-    m.loft([ring((0, -.06, 0), .5, .44, 7), ring((.03, .10, 0), .26, .22, 7)], [P.SNOW] * 2, cap0=False, smooth=False)
-    return m, dict(dist=.4, strength=.55)
-
-
-def berry():
-    """Bare stems with ember berries."""
-    rnd = random.Random(33)
-    m = Mesh()
-    for i in range(5):
-        a = i * 2.4
-        d = np.array([math.cos(a) * .42, 1.0, math.sin(a) * .42]) * rnd.uniform(.65, 1.0)
-        p0 = np.array([math.cos(a) * .05, -.05, math.sin(a) * .05])
-        p1, p2 = p0 + d * .55, p0 + d + np.array([rnd.uniform(-.12, .12), 0, rnd.uniform(-.12, .12)])
-        m.tube([p0, p1, p2], [.017, .012, .005], [P.TWIG, P.WOOD_DARK, P.WOOD_DARK], 3, cap0=False, cap1=False)
-        for k in range(2):
-            e = p1 + (p2 - p1) * (.2 + .4 * k) + np.array([rnd.uniform(-.2, .2), .14, rnd.uniform(-.2, .2)])
-            m.tube([p1 + (p2 - p1) * (.4 * k), e], [.009, .004], [P.WOOD_DARK] * 2, 3, cap0=False, cap1=False)
-            m.blob(e, .036, P.EMBER, 4, 2, smooth=False)
-        m.blob(p2, .042, P.EMBER_LIGHT, 4, 2, smooth=False)
     return m, dict(ao=False)
 
 
@@ -512,26 +391,33 @@ def crystal_prism():
 
 
 KIT = {
-    "spruce_a": lambda: spruce(11, 9.2, 2.35, 7, 7),
-    "spruce_b": lambda: spruce(23, 6.6, 2.05, 6, 8, .15),
-    "spruce_c": lambda: spruce(37, 3.4, 1.25, 4, 7),
+    **VG.MODELS,
+    "spruce_a": BO.spruce_asym, "spruce_b": BO.spruce_laden, "spruce_c": BO.fir,
     "birch_a": lambda: birch(4, 8.8, .9, 8),
     "birch_b": lambda: birch(9, 7.2, -.8, 7),
     "birch_c": lambda: birch(14, 5.2, 1.0, 6),
-    "spruce_a_lod": lambda: spruce_lod(9.2, 2.35, 5), "spruce_b_lod": lambda: spruce_lod(6.6, 2.05, 4), "spruce_c_lod": lambda: spruce_lod(3.4, 1.25, 3),
+    "spruce_a_lod": lambda: BO.conifer_lod(11.0, 2.75, 4, .15, (.9, .1), (-.7, 0), .8, 3, n=3), "spruce_b_lod": lambda: BO.conifer_lod(9.0, 2.75, 4, .14, (.2, .1), seed=5, n=3),
+    "spruce_c_lod": lambda: BO.conifer_lod(10.5, 1.75, 4, .12, snow=.6, seed=8, n=3),
     "birch_a_lod": lambda: birch_lod(8.8, .9, 4), "birch_b_lod": lambda: birch_lod(7.2, -.8, 9), "birch_c_lod": lambda: birch_lod(5.2, 1.0, 14),
     "rock_a": lambda: hull_rock(3, (1.55, 1.05, 1.2), 26),
     "rock_b": lambda: hull_rock(8, (.95, 1.6, .9), 24),
     "rock_c": lambda: hull_rock(15, (.70, .46, .6), 18),
     "snowbank_a": lambda: snowbank(2, 5.4, 2.6, .85, .12),
     "snowbank_b": lambda: snowbank(6, 3.4, 1.9, .6, -.15),
-    "shrub_a": shrub, "berry_a": berry, "grass_tuft": grass,
+    "shrub_a": lambda: BO.willow(31, 0), "berry_a": BO.lingonberry, "grass_tuft": BO.grass,
+    "pine_a": BO.pine, "pine_a_lod": BO.pine_lod, "trunk_a": BO.dead_trunk, "trunk_a_lod": BO.dead_trunk_lod, "sapling_a": BO.sapling,
+    "sapling_a_lod": lambda: BO.conifer_lod(2.3, .92, 2, .10, seed=4, n=3, wood=.05),
+    "rushes_a": BO.rushes, "heather_a": BO.heather, "branch_a": BO.fallen_branch, "moss_a": BO.frosted_moss, "reeds_a": BO.icy_reeds, "willow_a": BO.willow,
+    "rushes_a_lod": lambda: BO.tuft_lod(P.GRASS, .10, 1.1, .1), "heather_a_lod": lambda: BO.tuft_lod(BO.HEATHER, .30, .26, .35), "branch_a_lod": lambda: BO.tuft_lod(BO.BARK, .45, .25, .2),
+    "moss_a_lod": lambda: BO.tuft_lod(BO.MOSS, .40, .28, .35), "reeds_a_lod": lambda: BO.tuft_lod(BO.ICE, .10, .9, .2), "willow_a_lod": lambda: BO.tuft_lod(BO.TWIG_RED, .28, .9, .2),
     "fence": fence, "rail_fence": rail_fence, "crate": crate, "barrel": barrel, "woodpile": woodpile, "lantern": lantern,
     "banner": banner, "scarf_branch": scarf_branch,
     "journal": journal, "ledger": ledger, "radio": radio, "tape": tape, "satchel": satchel, "map_note": map_note, "crystal_prism": crystal_prism,
 }
 COLLIDERS = {
-    "spruce_a": {"shape": "cylinder", "r": .32, "h": 5.0}, "spruce_b": {"shape": "cylinder", "r": .28, "h": 4.0}, "spruce_c": {"shape": "cylinder", "r": .22, "h": 2.4},
+    "verge_a": {"shape": "box", "size": [1.6, 1.15, 1.25]}, "verge_b": {"shape": "box", "size": [3.0, .30, .42]}, "verge_c": None, "verge_d": {"shape": "box", "size": [2.5, 2.1, 1.35]},
+    "spruce_a": {"shape": "cylinder", "r": .34, "h": 6.0}, "spruce_b": {"shape": "cylinder", "r": .30, "h": 5.0}, "spruce_c": {"shape": "cylinder", "r": .24, "h": 5.0},
+    "pine_a": {"shape": "cylinder", "r": .42, "h": 2.2}, "trunk_a": {"shape": "cylinder", "r": .42, "h": 6.0}, "sapling_a": None,
     "birch_a": {"shape": "cylinder", "r": .24, "h": 6.0}, "birch_b": {"shape": "cylinder", "r": .20, "h": 5.0}, "birch_c": {"shape": "cylinder", "r": .16, "h": 4.0},
     "rock_a": {"shape": "box", "size": [2.3, 1.5, 1.8]}, "rock_b": {"shape": "box", "size": [1.4, 2.4, 1.3]}, "rock_c": {"shape": "box", "size": [1.0, .6, .85]},
     "fence": {"shape": "box", "size": [2.2, 1.1, .3]}, "rail_fence": {"shape": "box", "size": [3.2, 1.1, .3]},
@@ -542,4 +428,5 @@ COLLIDERS = {
 
 def build(name, path):
     m, bk = KIT[name]()
-    return save_single(path, name, m, GEN, double=name in ("grass_tuft",), **bk)
+    from manifest import BOTANY
+    return save_single(path, name, m, BO.GEN if name in BOTANY else VG.GEN if name in VG.MODELS else GEN, double=name in ("grass_tuft",), **bk)

@@ -7,3 +7,4 @@ shader = ExtResource("1")
 shader_parameter/ramp_lo = -0.1
 shader_parameter/ramp_hi = 0.35
 shader_parameter/rim = 0.55
+shader_parameter/dab = 0.0

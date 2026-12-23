@@ -153,7 +153,7 @@ def stepped(S, KC, y, phis, col, h=.030, wd=9):
 def mira():
     """The ranger of the valley: green coat to the shins, fur on the hood, one plait forward over the shoulder."""
     d = dims(.085, .400, .430, .083, 1.005, 1.165, 1.420, 1.492, .150, 1.350, .250, .230, 12, (-.062, .080, .150, .021), (0, 1.20, -.17), back_scarf(1.30, -.14), 1.080, .360, .290, .135, coat_open=1, sit_coat={"coat.fwd": 42, "coat.back": 58}, dead_coat={"coat.side": 14, "coat.fwd": -4, "coat.back": -15, "coat.back2": -8},
-             hair_1=(0, 1.60, -.12), hair_2=(0, 1.55, -.155), hair_tip=(0, 1.49, -.17), hair_sim=dict(k=70.0, k2=30.0, damp=4.0, grav=9.8, drag=1.6, flut=.4))
+             hand_s=1.04, hair_1=(0, 1.60, -.12), hair_2=(0, 1.55, -.155), hair_tip=(0, 1.49, -.17), hair_sim=dict(k=70.0, k2=30.0, damp=4.0, grav=9.8, drag=1.6, flut=.4))
     rig = Human(d)
     S = Sculpt()
     gw = garment_w(rig, 1.050, .36, split=True)
@@ -225,7 +225,7 @@ def anemometer(S, a, b, w, col=lin("#4A4A52")):
 
 def ivar():
     """The weather observer: an old man in blue wool with his instruments about him."""
-    d = dims(.088, .360, .390, .095, .930, 1.090, 1.345, 1.415, .165, 1.275, .240, .220, 14, (-.068, .086, .160, .022), (0, 1.17, -.19), back_scarf(1.25, -.17), 1.010, .440, .290, .155, coat_open=1, sit_coat={"coat.fwd": 34, "coat.back": 50}, dead_coat={"coat.side": 14, "coat.fwd": -6, "coat.back": -13, "coat.back2": -8})
+    d = dims(.088, .360, .390, .095, .930, 1.090, 1.345, 1.415, .165, 1.275, .240, .220, 14, (-.068, .086, .160, .022), (0, 1.17, -.19), back_scarf(1.25, -.17), 1.010, .440, .290, .155, hand_s=1.12, coat_open=1, sit_coat={"coat.fwd": 34, "coat.back": 50}, dead_coat={"coat.side": 14, "coat.fwd": -6, "coat.back": -13, "coat.back2": -8})
     rig = Human(d)
     S = Sculpt()
     gw = garment_w(rig, .980, .44, split=True)
@@ -370,7 +370,7 @@ def runa():
 
 def soren():
     """The lodge keeper: broad, sleeves rolled, an apron and a towel, his beard kept short."""
-    d = dims(.092, .345, .375, .118, .900, 1.070, 1.330, 1.400, .205, 1.245, .235, .215, 24, (-.072, .092, .168, .022), (0, 1.16, -.21), back_scarf(1.22, -.21), .985, .640, .290, .215)
+    d = dims(.092, .345, .375, .118, .900, 1.070, 1.330, 1.400, .205, 1.245, .235, .215, 24, (-.072, .092, .168, .022), (0, 1.16, -.21), back_scarf(1.22, -.21), .985, .640, .290, .215, hand_s=1.30)
     rig = Human(d)
     S = Sculpt()
     ph = [p + (4 if (p // 24) % 2 else 0) for p in range(0, 360, 24)]
@@ -450,7 +450,7 @@ def soren():
 
 def aksel():
     """The courier: yellow coat with a fur hood, small pack and bedroll, hair tied up out of the way."""
-    d = dims(.082, .365, .395, .083, .945, 1.100, 1.340, 1.410, .146, 1.275, .235, .215, 13, (-.062, .078, .148, .020), (0, 1.09, -.115), back_scarf(1.27, -.14), 1.035, .580, .240, .135)
+    d = dims(.082, .365, .395, .083, .945, 1.100, 1.340, 1.410, .146, 1.275, .235, .215, 13, (-.062, .078, .148, .020), (0, 1.09, -.115), back_scarf(1.27, -.14), 1.035, .580, .240, .135, hand_s=1.04)
     rig = Human(d)
     S = Sculpt()
     ph = [p + (4 if (p // 24) % 2 else 0) for p in range(0, 360, 24)]

@@ -1,18 +1,29 @@
 shader_type spatial;
-render_mode specular_disabled;
-// Lake: painted plates, wind-laid snow with crisp edges, sky tint at grazing angles, one broad warm sun streak.
+render_mode specular_disabled, depth_draw_always;
+#include "air.gdshaderinc"
+#include "snow.gdshaderinc"
+#include "brush.gdshaderinc"
+// Lake: clear plates over dark water, wind-laid snow with crisp edges, white cracks with emerald light hanging under them,
+// and a mirror of whatever stands on the far side: the frame drawn so far, looked up where the bounced ray leaves it.
 // 1 - COLOR.a = how much snow has gathered (1 at the shore).
 uniform vec3 snow : source_color = vec3(0.925, 0.918, 0.945);
 uniform vec3 sky_tint : source_color = vec3(0.80, 0.78, 0.92);
 uniform vec3 sun_tint : source_color = vec3(1.0, 0.76, 0.70);
-uniform float fresnel_max = 0.42;
 uniform float streak = 0.55;
 uniform float drift = 0.10;
-uniform vec3 to_sun = vec3(-0.83, 0.33, -0.44);
+uniform vec3 to_sun = vec3(-0.80661, 0.40674, -0.42888);
 uniform float ramp_lo = 0.0;
 uniform float ramp_hi = 0.40;
 
+uniform sampler2D frame : hint_screen_texture, filter_linear, repeat_disable;
+uniform vec3 sky_low : source_color = vec3(0.95, 0.72, 0.74);  // what the mirror shows when the ray leaves the frame
+uniform float mirror = 0.86;
+uniform vec3 emerald : source_color = vec3(0.20, 0.80, 0.76);
+uniform vec3 deep_water : source_color = vec3(0.09, 0.32, 0.42);
+
 varying vec3 wpos;
+varying float glint;
+varying float ragged;
 
 // COLOR_0 is stored linear (glTF). Compatibility reads ALBEDO/EMISSION as sRGB, so encode once, per vertex.
 vec3 to_screen(vec3 c) {
@@ -38,21 +49,81 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+// Plates: x = distance to the nearest crack in cells, y = which plate.
+vec2 plates(vec2 p) {
+	vec2 cell = floor(p), f = p - cell;
+	float d1 = 9.0, d2 = 9.0, id = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 o = vec2(float(x), float(y));
+			float h = h21(cell + o + 3.7);
+			vec2 at = o + 0.5 + 0.42 * vec2(sin(h * 91.0), cos(h * 57.0)) - f;
+			float d = dot(at, at);
+			if (d < d1) { d2 = d1; d1 = d; id = h; }
+			else if (d < d2) { d2 = d; }
+		}
+	}
+	return vec2(sqrt(d2) - sqrt(d1), id);
+}
+
 void fragment() {
 	vec2 q = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * wpos.xz;
-	float n = vn(q * vec2(0.045, 0.16)) * 0.62 + vn(q * vec2(0.17, 0.52) + 9.1) * 0.38;
-	float n3 = vn(q * vec2(0.37, 1.9) + 4.7);
-	float s = smoothstep(0.0, 0.05, n + (1.0 - COLOR.a) * 0.62 + drift - 0.80);
+	float far = length(VERTEX);
+	vec4 b = brush_at(q * vec2(0.8, 1.3), far);
+	ragged = b.g - 0.5;
+	// Snow the wind has left: broad flat floes, thick at the shore, thin streaks further out.
+	float n = vn(q * vec2(0.034, 0.095)) * 0.66 + vn(q * vec2(0.12, 0.34) + 9.1) * 0.34;
+	float s = smoothstep(0.0, 0.022, n + ragged * 0.030 + (1.0 - COLOR.a) * 0.62 + drift - 0.80);
+	vec2 bent = wpos.xz + (texture(snow_detail, wpos.xz * 0.021).aa - 0.5) * vec2(7.0, -7.0);
+	vec2 plate = plates(bent * 0.115);
+	float wide = 0.014 + 0.062 * smoothstep(0.50, 0.68, texture(snow_detail, wpos.xz * 0.009 + 0.4).a);
+	float aa = clamp(far * 0.0011, 0.004, 0.10);
+	float crack = smoothstep(wide + aa, wide * 0.4, plate.x + ragged * 0.018) * mix(1.0, 0.45, smoothstep(30.0, 160.0, far));
+	Snow laid = snow_at(wpos, far, VIEW, s);
+	NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(laid.lean, 0.0)).xyz);
+	glint = laid.glint;
+
+	// Under the surface. The deeper something hangs, the more it slides as you pass over it.
+	vec3 down = wpos - CAMERA_POSITION_WORLD;
+	vec2 slide = down.xz / max(-down.y, 0.6);
+	float close = smoothstep(75.0, 10.0, far);
+	vec3 tint = min(COLOR.rgb * vec3(1.05, 1.04, 1.12) + vec3(0.08, 0.05, 0.06), vec3(1.0));
+	vec3 ice = pigment(mix(deep_water, tint, 0.52 + 0.30 * plate.y * close + 0.18 * (1.0 - close)), b, 0.30);
+	vec2 below = plates((bent + slide * 0.42) * 0.115);                       // the same crack, seen half a metre down
+	float sheet = smoothstep(0.24, 0.20, below.x) * (0.30 + 0.30 * step(below.x, 0.13) + 0.40 * step(below.x, 0.055));
+	float facet = step(0.45, fract(below.y * 13.0));
+	float glow = sheet * close * (0.30 + 0.70 * facet) * (1.0 - s);
+	ice = mix(ice, emerald, glow * mix(0.52, 0.72, to_sun_dark.w));
+	vec4 lower = texture(snow_detail, wpos.zx * 0.021 + slide.yx * 0.016 + 0.4);
+	ice = mix(ice, ice * vec3(0.62, 0.76, 0.84), smoothstep(0.42, 0.60, lower.a) * close * 0.7);
+	vec2 b_at = wpos.xz * 5.0 + slide * 0.6;
+	float b_pick = h21(floor(b_at));
+	float bubble = step(0.92, b_pick) * smoothstep(0.55, 0.66, lower.b + 0.2) * smoothstep(0.10 + 0.22 * fract(b_pick * 91.0), 0.05, length(fract(b_at) - 0.5));
+	ice = mix(ice, vec3(0.86, 0.95, 0.97), bubble * smoothstep(20.0, 5.0, far) * 0.5);
+
+	// The mirror. Long brushed streaks: the further the bounced ray travels, the more it is drawn out up and down.
 	vec3 v = normalize(VIEW);
-	float up = clamp(dot(NORMAL, v), 0.0, 1.0);
-	float f = pow(1.0 - up, 4.0) * fresnel_max * (1.0 - s);
-	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-v, NORMAL), 0.0)).xyz;
-	float g = pow(clamp(dot(normalize(vec3(r.x, r.y * 0.3, r.z)), normalize(vec3(to_sun.x, to_sun.y * 0.3, to_sun.z))), 0.0, 1.0), 20.0);
-	ALBEDO = mix(min(COLOR.rgb * 1.12, vec3(1.0)), snow * mix(vec3(1.0), vec3(0.92, 0.94, 0.98), smoothstep(0.45, 0.70, n3)), s) * (1.0 - f);
-	EMISSION = sky_tint * f * 0.80 + sun_tint * (g * streak * (1.0 - s) * (0.2 + f));
+	vec3 flat_up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	vec3 lie = normalize(flat_up + (VIEW_MATRIX * vec4((lower.x - 0.5) * 0.10 + ragged * 0.020, 0.0, (lower.y - 0.5) * 0.05 + ragged * 0.030, 0.0)).xyz);
+	vec3 bounce = reflect(-v, lie);
+	vec4 seen = PROJECTION_MATRIX * vec4(VERTEX + bounce * 170.0, 1.0);
+	vec2 at = seen.xy / max(seen.w, 0.001) * 0.5 + 0.5;
+	vec3 up_way = (INV_VIEW_MATRIX * vec4(bounce, 0.0)).xyz;
+	vec3 sky = mix(sky_low, sky_tint, smoothstep(0.03, 0.42, up_way.y));
+	float inside = smoothstep(0.0, 0.10, at.x) * smoothstep(1.0, 0.90, at.x) * smoothstep(1.0, 0.86, at.y) * step(0.0, at.y) * step(0.0, seen.w);
+	vec3 shown = mix(sky, (textureLod(frame, at, 0.0).rgb + textureLod(frame, at + vec2(0.0, 0.012), 0.0).rgb) * 0.5, inside);
+	float edge = 1.0 - clamp(dot(flat_up, v), 0.0, 1.0);
+	float f = mirror * mix(0.10, 1.0, smoothstep(0.35, 0.97, edge)) * (1.0 - s) * (1.0 - crack * 0.8) * (1.0 - glow * 0.45);
+	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-v, lie), 0.0)).xyz;
+	float g = pow(clamp(dot(normalize(vec3(r.x, r.y * 0.3, r.z)), normalize(vec3(to_sun.x, to_sun.y * 0.3, to_sun.z))), 0.0, 1.0), 60.0);
+
+	vec3 white = pigment(snow, b, 0.12) * laid.tone;
+	ALBEDO = mix(mix(ice, vec3(0.88, 0.95, 0.98), crack), white, s) * (1.0 - f);
+	EMISSION = shown * mix(vec3(0.62, 0.98, 1.04), vec3(1.04), smoothstep(0.75, 0.98, edge)) * f + sun_tint * (g * streak * (1.0 - s) * 0.5) + emerald * glow * (0.10 + 0.16 * to_sun_dark.w);
 	ROUGHNESS = 1.0;
+	FOG = air(CAMERA_POSITION_WORLD, wpos);
 }
 
 void light() {
-	DIFFUSE_LIGHT += LIGHT_COLOR * (smoothstep(ramp_lo, ramp_hi, dot(NORMAL, LIGHT)) * ATTENUATION / PI);
+	DIFFUSE_LIGHT += LIGHT_COLOR * (smoothstep(ramp_lo, ramp_hi, dot(NORMAL, LIGHT)) * smoothstep(0.30, 0.68, ATTENUATION + ragged * 0.6) * (LIGHT_IS_DIRECTIONAL ? cloud_light(wpos) : 1.0) / PI) * (1.0 + glint * 6.0);
 }

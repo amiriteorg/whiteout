@@ -25,10 +25,32 @@ STATIC = {
     "arch": (float(ARCH[0]), float(ARCH[1]), BRIDGE_YAW + PI, None, 9.0, 1.6),
     "relay_station": (-54, -143.5, 0.0, 38.0, 8.6, 4.6),
     "relay_mast": (-72, -150, .3, None, 3.0, 3.0),
-    "observatory": (72, -147, 0.0, 44.0, 5.6, 5.6),
+    "observatory": (72, -147, 0.0, 44.0, 8.4, 8.4),
+    "sanctuary": (*W.SITES["sanctuary"][:2], W.SITES["sanctuary"][3], W.SITES["sanctuary"][2], 5.2, 6.4),
+    "eyrie": (*W.SITES["eyrie"][:2], W.SITES["eyrie"][3], W.SITES["eyrie"][2], 7.6, 7.6),
     "pass_gate": (168, -161.2, math.atan2(-34, 18), 30.0, 11.5, 4.0),
 }
 
+PINES = [(-24, -116, 1.1), (-66, -126, .9), (-151, -84, 1.2), (-90, -52, 1.1), (112, -122, 1.0), (118, -136, 1.2), (30, 100, 1.0), (-88, -66, .9),
+         (150, -120, 1.1), (174, -30, 1.2), (-168, 30, 1.1), (86, -52, 1.2), (-8, -96, 1.0), (44, -78, .9)]
+SNAGS = [(76.5, -29, 1.1), (-62, 24, 1.0), (28, 76, 1.05), (-30, 52, 1.2), (126, -62, 1.0), (-76, -26, 1.1), (36, -96, 1.0), (108, 44, .9)]
+WORLD_SPACE = ["wayside", "lone", "fringe", "falls", "ice_arch"]          # modelled where they stand, against the real terrain mesh
+# frozen water and the feet of the arch keep clear of trees and stones
+STREAMS = [([(90, -130.5), (88.8, -121.4), (89, -112.5), (84, -101), (80, -88)], 3.0), ([(-46, -118), (-45.5, -110), (-46, -101), (-37, -88), (-26, -72)], 3.2),
+           ([(79, -112.5), (99, -114.5)], 3.5), ([(-57, -106), (-35, -103.5)], 3.0), ([(-29, -151), (-19, -151)], 4.5), ([(40, -148), (56, -150)], 5.0)]
+# where the owl comes down: open ground, x, z, yaw (it faces out over the drop)
+PERCHES = [(9, 137.5, 3.14), (122, 75, -1.9), (95, -38, -2.4), (-44, -114.5, .25), (156, -149, -2.6), (-62, 36, 1.2)]
+WALKER = [(-60, 90), (-58, 76), (-60, 64), (-55, 54), (-57, 42), (-51, 34), (-44, 42), (-41, 56), (-44, 72), (-52, 86)]      # along the edge of the west woods and back over the snow
+LEDGE = (-191.0, -65.0)
+STANDS = [
+    ((.5, 126.5), (6, 60), [("verge_c", 4.6, 3.6, .2, .72), ("verge_a", 7.8, 5.4, .3, 1.05), ("verge_c", 3.4, -3.4, -.2, .62), ("verge_b", 8.2, -3.6, .5, .9), ("grass", 5.4, 1.9, 0, 1.2), ("grass", 6.2, -2.0, 0, 1.15), ("grass", 2.6, 2.7, 0, 1.0),
+                            ("verge_c", 12.5, 1.5, 0, .9), ("verge_c", 13.5, -7.0, .3, 1.1)]),
+    ((-134.3, -31.5), (-100, -84), [("verge_a", .8, 4.9, .4, 1.1), ("verge_c", -.6, 3.0, .1, .55), ("verge_c", .4, -3.9, -.2, .75), ("grass", 1.0, 2.7, 0, 1.2), ("grass", .6, -2.6, 0, 1.1), ("grass", 2.2, 5.6, 0, 1.3), ("verge_c", 2.0, -6.2, .3, 1.0)]),
+    ((-116.2, 59.5), (-124, 50), [("verge_c", 3.8, 2.5, .2, .62), ("verge_c", 3.0, -2.7, -.3, .70), ("verge_b", 7.0, -4.2, .8, .95), ("grass", 4.4, 1.9, 0, 1.1), ("grass", 5.6, -2.1, 0, 1.15), ("verge_a", 8.6, 4.4, .3, .9)]),
+    ((-37, -86), (-49, -112), [("verge_a", 5.4, 5.6, .5, 1.15), ("verge_c", 2.6, 4.6, .1, .7), ("verge_d", 9.5, -7.6, .2, 1.2), ("verge_c", 4.6, -5.0, -.2, .9), ("grass", 3.8, 5.0, 0, 1.2), ("grass", 4.2, -4.4, 0, 1.2), ("verge_d", 13.5, 8.6, -.4, 1.35)]),
+    ((-74, -124), (-56, -141), [("verge_c", 3.4, 2.7, .1, .65), ("verge_a", 5.6, 5.2, .2, 1.0), ("grass", 3.6, 2.0, 0, 1.2), ("verge_c", 6.6, -2.9, .4, .6), ("grass", 5.2, -2.1, 0, 1.0), ("verge_c", 9.5, 3.2, 0, .8)]),
+    ((-104.5, -103.3), (-121, -112), [("verge_c", 2.4, 4.4, .2, .72), ("verge_c", 3.4, -4.3, -.2, .78), ("grass", 3.2, 3.6, 0, 1.15), ("grass", 4.2, -3.5, 0, 1.2), ("verge_c", 7.8, 6.4, .3, .95), ("verge_c", 8.4, -6.6, 0, .9), ("grass", 8.6, 5.4, 0, 1.2)]),
+]
 SPAWNS = [(-1.6, 128.6), (1.6, 128.6), (-.7, 126.2), (2.4, 126.0)]
 
 
@@ -84,6 +106,13 @@ def _clear(x, z, pad, sp):
             ok &= ~((np.abs(lx) < 3) & (lz > -4) & (lz < 16))
     for v in sp.values():
         ok &= np.hypot(x - v[0], z - v[1]) > 1.9 + pad
+    ok &= (np.hypot(x - 53, z + 164) > 10.5 + pad) & (np.hypot(x + 124.5, z + 113.5) > 11 + pad) & (np.hypot(x + 111.7, z + 108.9) > 14 + pad)   # eyrie, sanctuary, its forecourt
+    for px, pz, _ in PERCHES:
+        ok &= np.hypot(x - px, z - pz) > 5.5 + pad
+    ok &= W.dist_poly(x, z, np.array(WALKER + WALKER[:1], float))[0] > 2.6 + pad
+    ok &= W.dist_poly(x, z, np.array([(-2, 65.5), (6, 63.5), (14, 61.5), (22, 61)], float))[0] > .7 + pad      # the memory walked along the shore
+    for line, r in STREAMS:
+        ok &= W.dist_poly(x, z, np.array(line, float))[0] > r + pad * .6
     for x0, z0 in SPAWNS:
         ok &= np.hypot(x - x0, z - z0) > 4.0 + pad
     for x0, z0, _ in ENEMIES:
@@ -121,6 +150,89 @@ def forest_density(x, z):
 
 
 _cache = {}
+CELL = 40.0          # the game batches scatter per cell and model, so a stand is kept to few species: fewer draw calls, and more like a real wood
+LEE = 2.78           # trees shaped by the wind all point the same way
+MERGED = ("fence", "rail_fence", "woodpile", "lantern", "banner", "scarf_branch", "rock_a", "rock_b", "rock_c")   # built into wayside.glb; crates and barrels are not: they are loose bodies in the game
+
+
+def cell(x, z):
+    return math.floor(x / CELL), math.floor(z / CELL)
+
+
+def stand(x, z):
+    """The species of a cell: two conifers with their share, two birches, one snowbank, one low plant, one shore plant."""
+    k = cell(x, z)
+    if k not in _cache:
+        q = random.Random(k[0] * 7919 + k[1] * 104729 + 17)
+        a, b = q.choice((("b", "a"), ("b", "a"), ("a", "b"), ("b", "c"), ("c", "b"), ("a", "c")))
+        b1, b2 = q.sample("abc", 2)
+        _cache[k] = {"fir": ("spruce_" + a, "spruce_" + b), "share": q.uniform(.58, .80), "birch": ("birch_" + b1, "birch_" + b2),
+                     "bank": "snowbank_" + q.choice("ab"), "low": (low := q.choice(("heather_a", "berry_a", "moss_a", "willow_a", "berry_a", "shrub_a"))), "bush": low if low in ("berry_a", "shrub_a") else "berry_a", "wood": low, "shore": q.choice(("rushes_a", "reeds_a")),
+                     "verge": q.choice((("verge_a", "verge_c"), ("verge_d", "verge_c"), ("verge_b", "verge_c"), ("verge_a", "verge_b"), ("verge_d", "verge_b")))}
+    return _cache[k]
+
+
+def verges(add, r, sp, out):
+    """Still lifes (verge.py) shoulder to shoulder along the paths: low drifts at the edge, stone and timber behind, thinning out at fifteen metres."""
+    from wo import light
+    L = light.to_sun()
+    shade = math.atan2(-L[0], -L[2])          # drifts turn their hollow side away from the sun, so each shows a lit back and a blue lee
+    trees = np.array([(q[0], q[1]) for k, v in out.items() if k[:4] in ("spru", "birc", "pine", "trun") or k == "_lone" for q in ((t[1], t[2]) if k == "_lone" else t for t in v)])
+    taken, grass, by_hand = [], [], []
+    for name in W.ROUTES:
+        p = W.route(name, 1.0)
+        n = len(p)
+        for near, far, every in ((2.7, 3.9, 4.6), (5.0, 7.4, 5.4), (8.6, 11.5, 8.0), (12.5, 16.0, 11.0)):
+            for side in (-1, 1):
+                s = r.uniform(0, every)
+                while s < n - 1:
+                    i = int(s)
+                    a, b = p[max(i - 1, 0)][:2], p[min(i + 1, n - 1)][:2]
+                    u = (b - a) / (np.linalg.norm(b - a) + 1e-9)
+                    q = p[i][:2] + np.array([-u[1], u[0]]) * side * r.uniform(near, far)
+                    s += every * r.uniform(.7, 1.3)
+                    v, sc, turn = r.uniform(), r.uniform(.78, 1.22) if near > 3 else r.uniform(.45, .72), r.uniform(-.55, .55)
+                    x, z = q[None, 0], q[None, 1]
+                    dr = float(W.route_field(x, z)[0][0])
+                    if dr < near - .2 or float(W.lake_sd(x, z)[0]) < 5.5 or float(W.edge(x, z)[0]) > -3 or float(slope(x, z, 1.6)[0]) > .55:
+                        continue
+                    if not _clear(x, z, 1.9 if near > 3 else .5, sp)[0] or float(W.dist_poly(x, z, W.RAVINE)[0][0]) < 13:
+                        continue
+                    if any(math.hypot(q[0] - t[0], q[1] - t[1]) < (3.6 if near > 3 else 2.9) for t in taken) or np.min(np.hypot(trees[:, 0] - q[0], trees[:, 1] - q[1])) < 1.7:
+                        continue
+                    kinds = stand(q[0], q[1])["verge"]
+                    k = "verge_c" if near < 3 or (v > .80 and near < 9) else kinds[0] if v < .5 else kinds[1]        # what is solid keeps off the path
+                    if k == "verge_d" and dr < 5.4:
+                        k = "verge_c"
+                    taken.append(q)
+                    add(k, q[0], q[1], shade + turn * (2.2 if k == "verge_b" else 1.0), sc)
+                    for g in range(2 if near < 9 else 1):
+                        t, d = r.uniform(0, 6.28), r.uniform(1.0, 2.3) * sc
+                        c = q + np.array([math.sin(t), math.cos(t)]) * d
+                        grass.append((c, r.uniform(.9, 1.45)))
+                        if g == 0:
+                            grass.append((c + r.uniform(-.45, .45, 2), r.uniform(.7, 1.1)))
+    # where people stop and look: composed by hand. feet, way they face, then (kind, metres ahead, metres to the right, turn, size)
+    for (fx, fz), (tx, tz), still in STANDS:
+        u = np.array([tx - fx, tz - fz], float)
+        u /= np.linalg.norm(u)
+        for k, ahead, right, turn, sc in still:
+            q = np.array([fx, fz]) + u * ahead + np.array([-u[1], u[0]]) * right
+            for kk in out:
+                if kk.startswith(("verge", "snowbank")):
+                    out[kk] = [o for o in out[kk] if math.hypot(o[0] - q[0], o[1] - q[1]) > 2.6]
+            if k == "grass":
+                by_hand += [(q + r.uniform(-.5, .5, 2), sc * r.uniform(.8, 1.2)) for _ in range(5)]
+            else:
+                add(k, q[0], q[1], shade + turn, sc)
+                by_hand += [(q + np.array([math.sin(t), math.cos(t)]) * 1.5 * sc, r.uniform(1.0, 1.4)) for t in r.uniform(0, 6.28, 2)]
+    for c, sc in grass:
+        x, z = c[None, 0], c[None, 1]
+        if W.route_field(x, z)[0][0] > 1.4 and W.lake_sd(x, z)[0] > 4.5 and _clear(x, z, .1, sp)[0]:
+            add("grass_tuft", c[0], c[1], r.uniform(0, 6.28), sc)
+    for c, sc in by_hand:
+        if W.route_field(c[None, 0], c[None, 1])[0][0] > 1.2:
+            add("grass_tuft", c[0], c[1], r.uniform(0, 6.28), sc)
 
 
 def scatter():
@@ -145,7 +257,7 @@ def scatter():
     d = d * (1 - W.notch(X, Z))
     dr, _ = W.route_field(X, Z)
     in_woods = np.hypot(X + 112, Z - 58) < 48
-    keep = (r.uniform(0, 1, X.shape) < d) & (dr > np.where(in_woods, 2.6, 3.6)) & (W.lake_sd(X, Z) > 5)
+    keep = (r.uniform(0, 1, X.shape) < d) & (dr > np.where(in_woods, 3.2, 4.4)) & (W.lake_sd(X, Z) > 5)
     keep &= (np.abs(X) < 209) & (np.abs(Z) < 209)
     X, Z, d, b, dr, rim = (q[keep] for q in (X, Z, d, b, dr, rim))
     s = slope(X, Z)
@@ -156,33 +268,47 @@ def scatter():
     ok &= cn > 9
     X, Z, d, b, rim = (q[ok] for q in (X, Z, d, b, rim))
     u = r.uniform(0, 1, (4, len(X)))
+    count = {}
     for i in range(len(X)):
+        count[cell(X[i], Z[i])] = count.get(cell(X[i], Z[i]), 0) + 1
+    # a cell with one or two strays costs as much to draw as a full stand: leave that snow empty
+    wooded = {k for k, c in count.items() if c > 3}
+    for i in range(len(X)):
+        if cell(X[i], Z[i]) not in wooded and max(abs(X[i]), abs(Z[i])) < W.BOUND:
+            continue
         yaw = u[0, i] * 2 * PI
-        if u[1, i] < b[i] and not rim[i]:
-            k = "birch_" + ("a" if u[2, i] < .42 else "b" if u[2, i] < .78 else "c")
-            add(k, X[i], Z[i], yaw, .85 + .4 * u[3, i])
+        st = stand(X[i], Z[i])
+        if max(abs(X[i]), abs(Z[i])) >= W.BOUND:      # out of reach: merged into fringe.glb
+            add("_fringe", X[i], Z[i], yaw, .80 + .55 * u[3, i])
+        elif u[1, i] < b[i] and not rim[i]:
+            add(st["birch"][int(u[2, i] > .6)], X[i], Z[i], yaw, .85 + .4 * u[3, i])
+        elif u[2, i] < .012:
+            add("trunk_a", X[i], Z[i], yaw, .8 + .5 * u[3, i])
+        elif (d[i] < .52 or u[2, i] > .93) and u[1, i] > .80:
+            add("sapling_a", X[i], Z[i], yaw, .7 + .7 * u[3, i])
         else:
-            k = "spruce_" + ("a" if u[2, i] < .46 else "b" if u[2, i] < .80 else "c")
-            add(k, X[i], Z[i], yaw, (.80 + .55 * u[3, i]))
+            k = st["fir"][int(u[2, i] > st["share"])]
+            add(k, X[i], Z[i], LEE + (yaw - PI) * .16 if k == "spruce_a" else yaw, .74 + .52 * u[3, i])
+    def lone(k, x, z, yaw, s):
+        """A tree that stands by itself is part of lone.glb: alone in its cell it would cost two draw calls."""
+        if cell(x, z) in wooded:
+            add(k, x, z, yaw, s)
+        else:
+            out.setdefault("_lone", []).append((k, float(x), float(z), float(yaw), float(s)))
     # hand-placed composition trees: frame of the opening view, lone sentinels on the snow
-    for k, x, z, s_ in (("spruce_a", 14.5, 116, 1.25), ("spruce_b", 18.5, 119.5, 1.2), ("spruce_a", 19.5, 110, 1.05), ("spruce_c", 12.8, 121.5, 1.1),
-                        ("spruce_a", -25, 104, 1.1), ("spruce_b", -20.5, 101, 1.0), ("spruce_c", -14, 102, 1.0),
-                        ("spruce_a", 66, 84, 1.3), ("spruce_c", 69.5, 86.5, 1.0), ("spruce_b", 104, -24.5, 1.1), ("spruce_a", 107, -14, 1.15), ("spruce_a", 105, -2, 1.0),
-                        ("birch_a", 78, 6, 1.0), ("spruce_a", -41, -151, 1.1), ("spruce_b", 82, -153, 1.0), ("spruce_a", 60, -153, .95),
-                        ("spruce_a", 150, 60, 1.2), ("spruce_b", 153, 64, 1.1), ("spruce_a", 142, 100, 1.2), ("spruce_b", 146, 103, 1.0), ("birch_b", 115, 103, 1.0)):
-        add(k, x, z, rnd.random() * 6.28, s_)
-    # ---- rocks ---------------------------------------------------
-    n = 5200
-    x, z = r.uniform(-184, 184, n), r.uniform(-184, 184, n)
-    s = slope(x, z)
-    dr, _ = W.route_field(x, z)
-    lk = W.lake_sd(x, z)
-    w = .035 + .55 * sstep(.45, .9, s) * (s < 1.3) + .22 * np.exp(-((lk - 8) / 3.5) ** 2)
-    ok = (r.uniform(0, 1, n) < w * .36) & (dr > 3.4) & (lk > 5.5) & (W.edge(x, z) < -1) & _clear(x, z, 1.4, sp)
-    ok &= W.dist_poly(x, z, W.RAVINE)[0] > 4
-    for i in np.where(ok)[0]:
-        q = r.uniform()
-        add("rock_" + ("a" if q < .36 else "b" if q < .52 else "c"), x[i], z[i], r.uniform(0, 6.28), r.uniform(.7, 1.7), -.12)
+    for k, x, z, s_ in (("spruce_b", 15.5, 115, 1.20), ("spruce_a", 21.5, 119.5, 1.05), ("spruce_b", 21.5, 109, .92),
+                        ("spruce_b", -25, 104, 1.05), ("spruce_a", -20.5, 100, .85),
+                        ("spruce_a", 66, 84, 1.25), ("sapling_a", 69.5, 86.5, 1.2), ("spruce_b", 104, -24.5, 1.0), ("spruce_b", 107, -14, 1.1), ("spruce_a", 105.5, -1.5, .85),
+                        ("birch_a", 78, 6, 1.0), ("spruce_b", -41, -151, 1.1), ("spruce_a", 60, -128, .7),
+                        ("spruce_b", 150, 60, 1.15), ("spruce_a", 154, 64, .95), ("spruce_b", 142, 100, 1.1), ("spruce_a", 147, 104, .9), ("birch_b", 115, 103, 1.0)):
+        lone(k, x, z, LEE + rnd.uniform(-.5, .5) if k == "spruce_a" else rnd.random() * 6.28, s_)
+    # pines lean out from the lips of the cliffs, dead trunks stand where nothing else does
+    for x, z, s_ in PINES:
+        lone("pine_a", x, z, LEE - PI + rnd.uniform(-.35, .35), s_)
+    for x, z, s_ in SNAGS:
+        lone("trunk_a", x, z, rnd.random() * 6.28, s_)
+    # ---- the first fifteen metres beside every path ----------------
+    verges(add, r, sp, out)
     for k, x_, z_, y_, s_ in (("rock_a", 8.5, 113, .4, 1.3), ("rock_c", 6.4, 114.5, 1.4, 1.2), ("rock_b", 104, -17.2, .5, 1.4), ("rock_a", 87.8, -20.5, 2.0, 1.1), ("rock_c", 85.9, -22, .3, 1.2)):
         add(k, x_, z_, y_, s_, -.1)
     # ---- golden grass, shrubs, berries ----------------------------
@@ -196,27 +322,40 @@ def scatter():
     p = sstep(.60, .86, clump) * (.10 + .75 * np.exp(-((lk - 8.5) / 4.0) ** 2) + .55 * np.exp(-((dr - 4.2) / 1.8) ** 2) + .18 * sstep(.5, .8, big)) * (1 - .6 * f)
     ref = np.exp(-(((x - 3) / 14) ** 2 + ((z - 117) / 9) ** 2)) + np.exp(-(((x - 88) / 9) ** 2 + ((z + 16) / 8) ** 2)) + .8 * np.exp(-(((x - 120) / 14) ** 2 + ((z - 72) / 10) ** 2))
     p = np.clip(p + .30 * ref * sstep(.52, .75, clump), 0, 1)
-    ok = (r.uniform(0, 1, n) < p * 1.9) & (dr > 1.7) & (lk > 5.0) & (W.edge(x, z) < -2)
-    x, z, dr, lk = x[ok], z[ok], dr[ok], lk[ok]
+    ok = (r.uniform(0, 1, n) < p * .80) & (dr > 1.7) & (lk > 5.0) & (W.edge(x, z) < -2)
+    x, z, dr, lk, f = x[ok], z[ok], dr[ok], lk[ok], f[ok]
     ok = (slope(x, z) < .85) & _clear(x, z, .2, sp) & (W.dist_poly(x, z, W.RAVINE)[0] > 13)
-    x, z, dr = x[ok], z[ok], dr[ok]
+    x, z, dr, lk, f = x[ok], z[ok], dr[ok], lk[ok], f[ok]
     q = r.uniform(0, 1, (3, len(x)))
     for i in range(len(x)):
         if q[0, i] < .86:
             add("grass_tuft", x[i], z[i], q[1, i] * 6.28, .75 + .55 * q[2, i])
-        elif q[0, i] < .955 and dr[i] > 2.4:
-            add("shrub_a", x[i], z[i], q[1, i] * 6.28, .8 + .8 * q[2, i])
-        elif dr[i] > 2.0:
-            add("berry_a", x[i], z[i], q[1, i] * 6.28, .8 + .6 * q[2, i])
+        elif dr[i] > 2.4:
+            st = stand(x[i], z[i])
+            k = st["shore"] if lk[i] < 9 and q[0, i] < .93 else st["low"] if q[0, i] < .888 and dr[i] > 3 else st["wood"] if f[i] > .2 else st["bush"]
+            if k not in ("shrub_a", "berry_a") and cell(x[i], z[i]) not in wooded:
+                k = st["bush"]
+            add(k, x[i], z[i], q[1, i] * 6.28, .8 + .7 * q[2, i])
+    # reeds and rushes stand in beds along the shore, willow behind them
+    n = 9000
+    x, z = r.uniform(-75, 135, n), r.uniform(-72, 92, n)
+    lk = W.lake_sd(x, z)
+    bed = value(x, z, 15.0, 411)
+    dr, _ = W.route_field(x, z)
+    ok = (bed > .30) & (((lk > 3.2) & (lk < 6.5)) | ((lk > 9) & (lk < 15) & (r.uniform(0, 1, n) < .22))) & (dr > 3) & (r.uniform(0, 1, n) < .34)
+    ok &= _clear(x, z, .6, sp)
+    for i in np.where(ok)[0]:
+        if cell(x[i], z[i]) in wooded:
+            add(stand(x[i], z[i])["shore"] if lk[i] < 7 else "shrub_a", x[i], z[i], r.uniform(0, 6.28), r.uniform(.8, 1.35))
     # ---- snowbanks along walls and shore ---------------------------
     n = 1500
     x, z = r.uniform(-182, 182, n), r.uniform(-182, 182, n)
     e = W.edge(x, z)
     dr, _ = W.route_field(x, z)
     lk = W.lake_sd(x, z)
-    ok = (((e > -8) & (e < -3)) | ((lk > 6) & (lk < 13)) | (r.uniform(0, 1, n) < .05)) & (dr > 5.5) & (lk > 6) & (e < -2.5) & (slope(x, z) < .5) & _clear(x, z, 2.6, sp)
+    ok = ((e > -8) & (e < -3)) & (dr > 5.5) & (lk > 6) & (e < -2.5) & (slope(x, z) < .5) & _clear(x, z, 2.6, sp)
     for i in np.where(ok)[0][:150]:
-        add("snowbank_" + ("a" if i % 2 else "b"), x[i], z[i], r.uniform(0, 6.28), r.uniform(.8, 1.5), -.05)
+        add(stand(x[i], z[i])["bank"], x[i], z[i], r.uniform(0, 6.28), r.uniform(.8, 1.5), -.05)
     # ---- lived-in props --------------------------------------------
     at = lambda m, k, x, z, yaw=0.0, s=1.0: add(k, *(lambda q: (q[0], q[2]))(to_world(m, (x, 0, z))), yaw + STATIC[m][2], s)
     at("lodge", "woodpile", 6.6, 1.0, PI / 2); at("lodge", "woodpile", 6.6, -1.0, PI / 2); at("lodge", "barrel", -6.3, 2.4); at("lodge", "barrel", -6.5, 1.5, 1)

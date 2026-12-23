@@ -33,6 +33,9 @@ static func parse_client(text: String) -> Dictionary:
 				var arg: Variant = d.get("arg", "")
 				if _text(arg, 0, 200):
 					return {"t": "act", "req": int(d.req), "target": d.target, "action": d.action, "arg": arg}
+		"say":
+			if _num(d.get("to"), -1, Config.MAX_PLAYERS - 1) and _text(d.get("text"), 1, 200):
+				return {"t": "say", "to": int(d.to), "text": d.text}
 		"ping":
 			if _num(d.get("n"), 0, 1e15):
 				return {"t": "ping", "n": d.n}
@@ -58,7 +61,10 @@ static func _join(d: Dictionary) -> Dictionary:
 	var look: Variant = d.get("look", 0)
 	if not _num(look, 0, Kit.PEOPLE.size() - 1):
 		return {}
-	return {"t": "join", "room": d.room.to_upper(), "name": clean_name(d.name), "build": d.build, "token": token, "look": int(look)}
+	var lang: Variant = d.get("lang", "en")
+	if not lang in ["en", "da"]:
+		lang = "en"
+	return {"t": "join", "lang": lang, "room": d.room.to_upper(), "name": clean_name(d.name), "build": d.build, "token": token, "look": int(look)}
 
 
 static func _input(d: Dictionary) -> Dictionary:

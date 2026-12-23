@@ -108,6 +108,12 @@ static func build(parent: Node, visual: bool) -> World:
 					Lamps.add(world.root, model, one, _item_transform(i), world.lamps)
 				one.free()
 	_far_nodes(world, world.root, far, TREE_NEAR)
+	if visual:
+		for model: String in layout.get("lamps", {}):  # built into the scenery, but they still burn
+			var one: Node3D = (load(MODELS % model) as PackedScene).instantiate()
+			for i: Array in layout.lamps[model]:
+				Lamps.add(world.root, model, one, _item_transform(i), world.lamps)
+			one.free()
 	for key: String in layout.get("seals", {}):
 		var at: Array = layout.seals[key]
 		var door := _place(world.root, "seal_door", Transform3D(Basis(Vector3.UP, at[3]), Vector3(at[0], at[1], at[2])), visual)
@@ -335,8 +341,8 @@ static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -
 ## The GLBs carry vertex colour only; the game decides which painted material each one gets.
 static func paint(node: Node, model: String) -> void:
 	var which := "paint"
-	for rule: Array in [["terrain", "snow_terrain"], ["ice", "ice"], ["spruce", "spruce"], ["birch", "birch"], ["grass", "grass"], ["shrub", "grass"],
-			["berry", "grass"], ["outer", "snow_terrain"], ["backdrop", "backdrop"]]:
+	for rule: Array in [["terrain", "snow_terrain"], ["ice_arch", "paint"], ["ice", "ice"], ["spruce", "spruce"], ["pine", "spruce"], ["sapling", "spruce"], ["birch", "birch"],
+			["grass", "grass"], ["shrub", "grass"], ["berry", "grass"], ["reeds", "grass"], ["rushes", "grass"], ["willow", "grass"], ["outer", "snow_terrain"], ["backdrop", "backdrop"]]:
 		if model.begins_with(rule[0]):
 			which = rule[1]
 			break

@@ -10,7 +10,7 @@ once() {
   python3 "$HERE/manifest_clean.py"
   local log; log="$(mktemp)"
   if ! "$BLENDER" -b --factory-startup --python-exit-code 1 -P "$HERE/build_all.py" > "$log" 2>&1; then
-    tail -30 "$log"; echo "Blender build failed"; exit 1
+    grep -A20 Traceback "$log"; tail -5 "$log"; echo "Blender build failed"; exit 1
   fi
   grep -E "^terrain|^ice|^outer|^scatter" "$log"; rm -f "$log"
   python3 "$HERE/manifest.py"

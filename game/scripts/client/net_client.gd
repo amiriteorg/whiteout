@@ -86,7 +86,7 @@ func _process(delta: float) -> void:
 				_joined_sent = true
 				if not OS.has_feature("web"):
 					_ws.set_no_delay(true)
-				_queue(Protocol.encode("join", {"room": room, "name": player_name, "build": Config.BUILD, "token": token, "look": look}))
+				_queue(Protocol.encode("join", {"room": room, "name": player_name, "build": Config.BUILD, "token": token, "look": look, "lang": Prefs.language()}))
 			while _ws != null and _ws.get_available_packet_count() > 0:
 				var packet := _ws.get_packet()
 				bytes_in += packet.size()

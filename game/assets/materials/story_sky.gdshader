@@ -1,5 +1,6 @@
 shader_type sky;
 #include "air.gdshaderinc"
+#include "brush.gdshaderinc"
 // The painted sky from sky.gdshader, plus what the story needs: stars and an aurora for the night.
 uniform vec3 zenith : source_color = vec3(0.55, 0.64, 0.85);
 uniform vec3 body : source_color = vec3(0.72, 0.69, 0.87);
@@ -21,19 +22,15 @@ float h21(vec2 p) {
 	p += dot(p, p + 34.345);
 	return fract(p.x * p.y);
 }
-// The same noise, but it meets itself after `period` cells, so a full turn of the head shows no seam.
-float ring(vec2 p, float period) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float a = mod(i.x, period), b = mod(i.x + 1.0, period);
-	return mix(mix(h21(vec2(a, i.y)), h21(vec2(b, i.y)), f.x), mix(h21(vec2(a, i.y + 1.0)), h21(vec2(b, i.y + 1.0)), f.x), f.y);
-}
 float vn(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+float bank(vec2 at) {
+	return texture(snow_detail, at * vec2(0.046, 0.088)).a * 0.54 + texture(snow_detail, at * vec2(0.130, 0.215) + 0.37).a * 0.34 + texture(snow_detail, at * vec2(0.31, 0.52) + 0.71).a * 0.12;
 }
 
 void sky() {
@@ -47,39 +44,65 @@ void sky() {
 	c = mix(c, ground, smoothstep(0.02, -0.10, y));
 	float sd = dot(d, s);
 	c += sun_col * vec3(1.0, 0.62, 0.45) * pow(max(sd, 0.0), 10.0) * 0.16 * glow;
-	c = mix(c, mix(vec3(1.0, 0.80, 0.68), sun_col, night), pow(max(sd, 0.0), 90.0) * 0.6 * glow);
+	c = mix(c, mix(vec3(1.0, 0.80, 0.68), sun_col, night), pow(max(sd, 0.0), 90.0) * 0.25 * glow);
 
 	if (night > 0.01 && y > 0.0) {
-		vec2 g = vec2(atan(d.x, -d.z) * 60.0, y * 95.0);
-		float star = h21(floor(g));
-		float point = smoothstep(0.42, 0.05, length(fract(g) - 0.5));
-		c += vec3(0.85, 0.9, 1.0) * step(0.972, star) * point * smoothstep(0.03, 0.3, y) * night * (0.55 + 0.45 * sin(TIME * 1.5 + star * 900.0));
+		// Two sizes of star, sown on the ceiling of the sky so they do not swell towards the zenith.
+		vec3 wide = d * 1.0;
+		for (int k = 0; k < 2; k++) {
+			float many = k == 0 ? 74.0 : 150.0;
+			vec2 g = vec2(atan(wide.x, -wide.z) * many * sqrt(max(1.0 - y * y, 0.05)), asin(clamp(y, -1.0, 1.0)) * many * 1.15);
+			float star = h21(floor(g) + float(k) * 17.0);
+			float size = k == 0 ? 0.13 + 0.10 * fract(star * 71.0) : 0.15;
+			float point = smoothstep(size, size * 0.25, length(fract(g) - 0.3 - 0.4 * vec2(fract(star * 37.0), fract(star * 53.0))));
+			c += vec3(0.85, 0.92, 1.0) * step(k == 0 ? 0.955 : 0.93, star) * point * smoothstep(0.03, 0.3, y) * night * (k == 0 ? 0.95 : 0.45) * (0.7 + 0.3 * sin(TIME * 1.5 + star * 900.0));
+		}
 	}
 	if (aurora > 0.01 && y > 0.02) {
-		// Two slow curtains across the north: a bright lower hem fading upward, broken by vertical rays.
+		// Three curtains hang across the north and fold as they go: a bright lower hem, tall rays, violet where they thin out.
 		vec3 light = vec3(0.0);
-		for (int i = 0; i < 2; i++) {
+		float turn = atan(d.x, -d.z);
+		for (int i = 0; i < 3; i++) {
 			float k = float(i);
-			float a = atan(d.x, -d.z) + k * 0.9;
-			float hem = 0.20 + 0.13 * k + 0.07 * sin(a * 2.3 + TIME * 0.06 + k * 2.0) + 0.05 * sin(a * 5.1 - TIME * 0.09);
-			float h = (y - hem) / (0.34 - 0.08 * k);
-			float curtain = smoothstep(-0.05, 0.03, h) * pow(max(1.0 - h, 0.0), 2.2) * step(h, 1.0);
-			float rays = 0.45 + 0.55 * vn(vec2(a * 26.0 + sin(TIME * 0.11) * 2.0, TIME * 0.22 + k * 9.0));
-			float reach = smoothstep(2.4, 0.7, abs(a - k * 0.6));
-			light += mix(vec3(0.30, 0.95, 0.72), vec3(0.62, 0.42, 0.95), clamp(h * 1.3, 0.0, 1.0)) * curtain * rays * reach * (0.75 - 0.2 * k);
+			float a = turn + k * 0.7 - 0.5;
+			float fold = 0.09 * sin(a * 2.1 + TIME * 0.05 + k * 2.2) + 0.05 * sin(a * 4.7 - TIME * 0.08 + k) + 0.022 * sin(a * 11.0 + TIME * 0.13);
+			float hem = 0.13 + 0.15 * k + fold;
+			float tall = 0.44 - 0.07 * k;
+			float h = (y - hem) / tall;
+			float rays = 0.40 + 0.60 * vn(vec2(a * 30.0 + sin(TIME * 0.11 + a * 3.0) * 1.6, TIME * 0.20 + k * 9.0)) * (0.6 + 0.4 * vn(vec2(a * 84.0, k * 5.0 + TIME * 0.31)));
+			float curtain = smoothstep(-0.045, 0.02, h) * pow(max(1.0 - h, 0.0), 1.7) * step(h, 1.0);
+			float hot = smoothstep(-0.03, 0.02, h) * smoothstep(0.22, 0.0, h);
+			float reach = smoothstep(2.7, 0.9, abs(a - k * 0.5));
+			vec3 tone = mix(vec3(0.10, 0.92, 0.50), vec3(0.42, 0.30, 0.78), smoothstep(0.35, 0.95, h));
+			light += (tone * curtain * (0.35 + 0.75 * rays) + vec3(0.30, 0.55, 0.38) * hot * rays) * reach * (0.76 - 0.18 * k);
 		}
 		c += light * aurora;
 	}
 
-	vec2 q = vec2((atan(d.x, -d.z) / TAU + 0.5) * 26.0 + TIME * 0.004, y * 17.0);
-	vec2 r = q + vec2(0.0, 0.55);
-	float n = ring(q, 26.0) * 0.60 + ring(q * vec2(2.5, 2.1) + 7.0, 65.0) * 0.28 + ring(q * vec2(5.0, 4.3) + 2.0, 130.0) * 0.12;
-	float n2 = ring(r, 26.0) * 0.60 + ring(r * vec2(2.5, 2.1) + 7.0, 65.0) * 0.28 + 0.06;
-	float win = smoothstep(0.10, 0.20, y) * smoothstep(0.62, 0.34, y);
-	float m = smoothstep(0.560, 0.605, n) * win * cloud_amount;
-	float shade = smoothstep(-0.06, 0.12, n2 - n + 0.02);
-	c = mix(c, mix(cloud_lit, cloud_shade, shade * (1.0 - 0.5 * az)), m * 0.80);
-	c = mix(c, sun_col, smoothstep(0.99885, 0.99905, sd) * glow * (1.0 - night));
+	float turn_ = atan(d.x, -d.z) / TAU + 0.5;
+	vec4 dabs = textureLod(brush, vec2(turn_ * 9.0, y * 4.6), 0.5);
+	c = pigment(c, dabs, 0.13 * smoothstep(-0.02, 0.10, y));
+	// Clouds lie on a flat ceiling, so they shrink and crowd together towards the horizon: long wind-drawn banks with a lit edge.
+	float m = 0.0;
+	if (y > 0.01) {
+		vec2 at = mat2(vec2(0.94, 0.34), vec2(-0.34, 0.94)) * (d.xz / (y + 0.17)) + vec2(TIME * 0.0022, 0.0);
+		vec2 bend = texture(snow_detail, at * vec2(0.021, 0.034) + 0.21).aa - 0.5;
+		float n = bank(at + bend * 1.5) + (dabs.g - 0.5) * 0.050 + (dabs.r - 0.5) * 0.085;
+		float n2 = bank(at + bend * 1.5 - normalize(s.xz) * mat2(vec2(0.94, 0.34), vec2(-0.34, 0.94)) * 0.30);
+		float low = smoothstep(0.015, 0.10, y) * smoothstep(0.80, 0.30, y);
+		m = smoothstep(0.572, 0.602, n + (low - 1.0) * 0.10) * low * cloud_amount;
+		float edge = smoothstep(0.70, 0.59, n);                       // thin towards the rim, where the light comes through
+		float facing = clamp(0.5 + (n - n2) * 5.0 + (dabs.r - 0.5) * 0.5, 0.0, 1.0);
+		vec3 lit = mix(cloud_lit, sun_col, az * az * 0.45 * (1.0 - night));
+		c = mix(c, mix(cloud_shade, lit, clamp(facing * 0.75 + edge * 0.45, 0.0, 1.0)), m * mix(0.86, 0.62, edge));
+		// High, thin streaks above them.
+		float wisp = texture(snow_detail, at * vec2(0.030, 0.190) + bend * 0.12 + 0.63).a * 0.6 + texture(snow_detail, at * vec2(0.085, 0.46) + 0.11).a * 0.4;
+		c = mix(c, mix(cloud_lit, vec3(1.0), 0.35), smoothstep(0.54, 0.74, wisp) * smoothstep(0.16, 0.42, y) * (1.0 - m) * 0.22 * cloud_amount * (1.0 - 0.8 * night));
+	}
+	// A pale disc in a coral haze.
+	float core = max(sd, 0.0);
+	c += vec3(1.0, 0.50, 0.36) * (pow(core, 700.0) * 0.20 + pow(core, 60.0) * 0.13) * glow * (1.0 - night);
+	c = mix(c, sun_col, smoothstep(0.99975, 0.99981, sd) * (1.0 - night) * min(glow, 1.0) * (1.0 - 0.6 * m));
 	if (night > 0.01 && sd > 0.98) {
 		// The moon: larger than life, cold, with its seas.
 		vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), s));
