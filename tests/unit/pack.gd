@@ -1,11 +1,12 @@
 extends SceneTree
 ## How the Still Ones hunt, over seconds: when shot from far off, at a wall, several round one player, and while somebody watches.
-## tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/pack.gd
+## tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/pack.gd [-- --party=5]  (more than one: only the figure on the ice)
 
 const S := Hostile.State
 
 var room := Room.new()
 var seat: Room.Seat
+var others: Array[Room.Seat] = []  # they stand by the lodge and look away
 var open := Vector3.ZERO
 var checks := 0
 var failures := 0
@@ -34,13 +35,45 @@ func _run() -> void:
 	await _ticks(30)
 	room.animals.clear()
 	room.caller._until = 1 << 40
+	var party := int(Args.parse().get("party", 1))
+	for i in range(1, party):
+		others.append(room.join("P%d" % i, "", i % 5).seat)
+	await _on_the_ice()
+	if party > 1:
+		_done()
+		return
 	open = room._ground(Vector3(8, 20, -240), 60.0)  # level snow
 	await _shot_from_afar()
 	await _at_a_wall()
 	await _watched()
 	await _round_one()
+	_done()
+
+
+func _done() -> void:
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+## The first walk: a figure out on the ice, gone when they look again, once.
+func _on_the_ice() -> void:
+	var it: Hostile = room.hostiles.filter(func(h: Hostile) -> bool: return h.id == Hostile.FIGURE.id)[0]
+	var stood := it.global_position
+	check(it.home.distance_to(stood) > 100.0 and room._ground(stood + Vector3.UP * 4.0).distance_to(stood) < 0.1, "a figure stands on the ice, far from its place")
+	var walk: Vector3 = room.world.landmarks.refuge
+	var in_view := 0
+	for share: float in [0.4, 0.45, 0.5, 0.55]:
+		_put(room._ground(walk.lerp(room.world.landmarks.cabin, share) + Vector3.UP * 30.0, 90.0))
+		var to: Vector3 = room.world.landmarks.cabin - seat.motor.pos
+		seat.yaw = atan2(-to.x, -to.z)
+		await _ticks(12)
+		in_view += int(it.observed)
+	check(in_view >= 3, "whoever walks to the cabin has it in view: at %d of 4 places" % in_view)
+	await _ticks(60)
+	check(it.global_position == stood and it.target_id < 0 and it.state == S.STILL, "it stands while they look")
+	seat.yaw += PI
+	await _ticks(30)
+	check(it.global_position == it.home and not it.figure, "and is gone when they look again")
 
 
 ## Somebody who shoots from beyond its leash is hunted for a while, and then let go.

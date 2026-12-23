@@ -51,6 +51,10 @@ const APART_TICKS := 24  # between two blows at one player, so that each can be 
 const PACK := 2  # how many press one player at a time; the rest circle
 const CALL := 28.0  # how far one of them passes on what it has seen
 
+## Out on the ice when the party first comes down from the lodge, one of them stands and looks up at the path. Once it has been seen and
+## then not been watched for a moment it is gone, back to its own place in the birch wood. Once a game; it never does anything there.
+const FIGURE := {"id": 113, "at": Vector3(50, 0, 14), "yaw": -0.15, "seen": 60, "gone": 15, "near": 20.0}
+
 static var pressing := {}  # player id -> how many are striking at them right now; the room clears it every tick
 static var hunting := {}  # player id -> ids of everything that is after them, so each can take a side
 static var due := {}  # player id -> ticks at which blows meant for them land
@@ -113,6 +117,10 @@ static func create(new_id: int, new_kind: String, at: Vector3, facing: float) ->
 	h.home_yaw = facing
 	h.yaw = facing
 	h.position = at
+	if new_id == FIGURE.id:
+		h.figure = true
+		h.position = FIGURE.at
+		h.yaw = FIGURE.yaw
 	h._rng.seed = new_id * 7919
 	h._side = 1.0 if new_id % 2 == 0 else -1.0
 	var shape := CollisionShape3D.new()
@@ -145,6 +153,9 @@ func attacking() -> bool:
 ## ["strike", id, damage, push], ["throw", from, velocity, damage], ["ring", at], ["horn", at].
 func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 	_now = now
+	if figure:
+		_stand_there(targets)
+		return
 	timer = maxf(timer - Config.DT, 0.0)
 	var pace := 0.45 if chill > 0 else 1.0
 	chill = maxi(chill - 1, 0)
@@ -338,6 +349,26 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 		history.pop_front()
 
 
+func _stand_there(targets: Dictionary) -> void:
+	_watched += int(observed)
+	_unwatched = 0 if observed else _unwatched + 1
+	var near := false
+	for feet: Vector3 in targets.values():
+		near = near or feet.distance_to(global_position) < FIGURE.near
+	if near or _watched >= FIGURE.seen and _unwatched >= FIGURE.gone:
+		_leave_there()
+
+
+func _leave_there() -> void:
+	figure = false
+	global_position = home
+	yaw = home_yaw
+	history.clear()
+
+
+var figure := false  # it stands where FIGURE says
+var _watched := 0  # ticks for which somebody has had it in view there
+var _unwatched := 0  # and since anybody had
 var _twice := false
 static var _room := _ball(2.0)
 var _side := 1.0  # which way round it circles
@@ -416,6 +447,9 @@ func _cast_lance(target: Vector3, aside: float, share: float, out: Array[Array])
 func damage(amount: int, by: int, push := Vector3.ZERO, poise := 0.0) -> bool:
 	if state == State.DOWN:
 		return false
+	if figure:
+		_leave_there()
+		return false
 	hp = maxi(hp - amount, 0)
 	if by >= 0:
 		target_id = by
@@ -441,6 +475,7 @@ func damage(amount: int, by: int, push := Vector3.ZERO, poise := 0.0) -> bool:
 
 
 func wake() -> void:
+	figure = false
 	if not awake and state in [State.STILL, State.STALK, State.SEARCH, State.CROUCH]:
 		_enter(State.WAKE, WAKE_TIME)
 	elif state in [State.STILL, State.STALK, State.SEARCH]:
