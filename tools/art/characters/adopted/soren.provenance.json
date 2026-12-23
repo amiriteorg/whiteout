@@ -1,0 +1,153 @@
+{
+ "asset": "Soren (lodge keeper)",
+ "date": "2026-12-23",
+ "service": "Tripo Studio through its MCP server (the project owner's paid Pro account)",
+ "input_images": {
+  "files": [
+   "00_input/body_sheet.jpg",
+   "00_input/head_sheet.jpg"
+  ],
+  "origin": "turnaround sheets supplied by the project owner; each was cut into four views and enlarged twice on our side, and those eight views were sent"
+ },
+ "credits": {
+  "cap": 100,
+  "spent_by_reference_price_list": 100,
+  "actual_charge": "not reported by any tool",
+  "price_source": "credit-rules.md of the tripo-studio-mcp skill"
+ },
+ "steps": [
+  {
+   "n": 1,
+   "tool": "tripo_multiview_to_model",
+   "what": "head and shoulders",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a4f6-9fde-760b-9929-e9fb910f43d2",
+   "model_id": "01a2a4f8-144c-77b8-8712-30f55b30baf1",
+   "export_task_id": "01a2a4f8-688b-71a1-adc7-a11134bdb38d",
+   "inputs": [
+    "00_input/head_front.png",
+    "00_input/head_left.png",
+    "00_input/head_back.png",
+    "00_input/head_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 400000
+   },
+   "reference_credits": 50,
+   "output": "01_hd_head/",
+   "triangles": 389460
+  },
+  {
+   "n": 2,
+   "tool": "tripo_multiview_to_model",
+   "what": "whole figure",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a4f6-93dc-7aef-928e-fd8030616654",
+   "model_id": "01a2a4f7-b75b-7aa0-88b9-0c08e0ab7f3d",
+   "export_task_id": "01a2a4f7-ef31-7954-b419-ac42ca490236",
+   "inputs": [
+    "00_input/body_front.png",
+    "00_input/body_left.png",
+    "00_input/body_back.png",
+    "00_input/body_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 600000
+   },
+   "reference_credits": 50,
+   "output": "02_hd_body/",
+   "triangles": 589788
+  },
+  {
+   "n": 3,
+   "tool": "own work: numpy, scipy, numba, xatlas and Blender (scripts/, order in RECIPE.md)",
+   "reference_credits": 0,
+   "output": "03_low/",
+   "triangles": 10984,
+   "pieces": {
+    "head": 2263,
+    "hair": 2491,
+    "body": 3880,
+    "hands": 1294,
+    "coat_back": 480,
+    "coat_l": 576
+   },
+   "by_hand": [
+    "neck run down into the roll-neck as a plain stump, and painted as plain skin",
+    "the body run's own head removed",
+    "waistcoat below the belt and the apron made two closed pieces with a lining each",
+    "trousers built up to the belt under the waistcoat; the dents the apron had left on the thighs evened out and painted over"
+   ]
+  }
+ ],
+ "decoder": "gltf-transform dequantize",
+ "licence": {
+  "plan": "paid Pro plan, confirmed by the project owner; outputs of a paid plan may be used commercially according to the vendor's pricing and help pages",
+  "caution": "The text of the user agreement was not read by us: the page refuses automated requests.",
+  "terms": "https://www.tripo3d.ai/terms"
+ },
+ "outline_overlap_with_sheet": {
+  "body front": 0.974,
+  "body left": 0.944,
+  "body back": 0.971,
+  "body right": 0.925,
+  "head front": 0.925,
+  "head left": 0.956,
+  "head back": 0.904,
+  "head right": 0.948
+ },
+ "files_sha256": {
+  "00_input/body_back.png": "11b30d018f9e3847040f63db8f4c2f8799c769e70a499029251ef653073c48da",
+  "00_input/body_front.png": "46393328b5794c5f14a60902c59e8e808494613fdc7fd30a7b72a2a3f0c742e9",
+  "00_input/body_left.png": "7fc2f94a053fb148147baf2a7e2639755ae63ae6990e9b84a9646990be56c338",
+  "00_input/body_right.png": "5d273480c281bcb6b9a5f125cafbc0b4dc9bac46ce526566fc9faa724fe904c8",
+  "00_input/body_sheet.jpg": "6cf74617e745d64fb140cb6a7ab479cfc7d3aa0aa70d8530efe5144a1e57794a",
+  "00_input/head_back.png": "cecbc88b4528003327dc0bed3f0a6a0973bc3a3d65ef875ad691de9fb2e52ad4",
+  "00_input/head_front.png": "a31a6316e1a9f706b04963d8fd4b96d66b5f89ccf40b9d2597596fafd032c8d0",
+  "00_input/head_left.png": "d670a062cd7784ade190d4f8071993f84bc337cd7bfc84cc11bc7ca2f66faa14",
+  "00_input/head_right.png": "0922ecfac72151f053851efe12b3ed9e4ebfd4e5d9fdf3969901a041e7f1ebc6",
+  "00_input/head_sheet.jpg": "2edd89e01659d2c42f94e05fa339d8f70f503a70874ee0b8a29a4cc290053e85",
+  "01_hd_head/soren_head_hd_decoded.glb": "79a09690e424648018b39226765e9f11cf9b56c1c8df9e15416d33d82f5eec2c",
+  "01_hd_head/soren_head_hd_meshopt.glb": "71a524da6f53480f07c589456cf209c381ff31c9fa8e31e932f1bde0c9696e41",
+  "02_hd_body/kicp.npy": "b1e53704dd7342bdadfac38ee75fcd245d455043bd0d670a4698a50afb984936",
+  "02_hd_body/soren_body_hd_decoded.glb": "b9d58588e0c431e6304d68ed50285d114bd0efe021c15cbcccc9e458111e66ae",
+  "02_hd_body/soren_body_hd_meshopt.glb": "4b2ce69b874bab5d97e0a7c82a270096e1c4273af6f5053e79cf0c0f963c9b85",
+  "03_low/soren.glb": "7250d1b15751387c442e70ea40eb5fd0fcc1575a457a035eb8d6a34d2953c7a4",
+  "03_low/soren_colour.png": "e467cabe20873eb512faebb2b06c4b9c7d4b19bdf136fd0c21bd8e1c54f951eb",
+  "03_low/soren_joints.json": "846e0c972262582b18fc163b536e96e7a77577cc702794e5d25d11372520d068",
+  "renders/soren_swing.png": "ac5238b6324b855402d2fbef3e7842f8adcf44c3cbbea3943ef0ccf5f46daa6a",
+  "renders/soren_vs_sheet.json": "16fd64b9d4348be0add957cd68292a4027284d01c02d77201690cad91f7af6e7",
+  "renders/soren_vs_sheet.png": "d3bb602e504ab9a4b55312693611027fa16eca3cb987cd3dabc21cfb08e22846",
+  "renders/soren_vs_sheet_body.png": "e77192bc969387f855683999783420b8d4ad0adc054c8fa174e672275bacbc54",
+  "renders/soren_vs_sheet_faces.png": "8393da7b2bf3d71776c58e93d287736c02c567b6f26c33eae1c181b370c19945",
+  "scripts/asm.py": "b57c7bb965a8cd6394c7ecfabdb752daf5a053adacf10888f3b39e044389e6a4",
+  "scripts/cfg.py": "e2a3dd8b3dcc76cc2b2941958cd6d6e3c0c3fe94a48c485e8fa6007c90f1ae9a",
+  "scripts/close.py": "3f1a324c0431f027863ec1ffb618489b69bb60266ff391880df0709888863f44",
+  "scripts/fit_head.py": "a9f53a1f8d10b5a9196e5bec5b299ef5665d97d1db9cd87eade89fccd6261849",
+  "scripts/labbody.py": "68e28a709512966172e7acefea765c49cd8b9c7368a7cc7f79fd1253af805ba5",
+  "scripts/labhead.py": "de1916e26d767f63a2cd3dd5247c84de0abc38c00908eaa9e82aa929042ea0b5",
+  "scripts/low.py": "0a49e026a5222143fad438c82a591c7ecc9caeb71c053cd6c0655d5c512e319d",
+  "scripts/prepare_views.py": "6601b34e6c6cb7fb7b0b8d405bc9b22d47deb176e256351bf90d6d61ee1ca2a4",
+  "scripts/sheet_match.py": "187f2c382f1fdf0f4c460ba65fc6cbdfedd465688b9e25ec69437ddaba8fb891",
+  "scripts/small.py": "da2f73f8d5de8efd89eaa4f6fd067aadcc797402f55d125e1eccb334745a926d"
+ },
+ "in_repository": {
+  "note": "soren.glb is 03_low/soren.glb with its colour picture brought down to 1024 x 1024 by scripts/small.py",
+  "files_sha256": {
+   "tools/art/characters/adopted/soren/soren.glb": "726abc42f224b5f3e2334ea152551597ecec51fe822e4634dc796ba058b484af",
+   "tools/art/characters/adopted/soren/soren_joints.json": "846e0c972262582b18fc163b536e96e7a77577cc702794e5d25d11372520d068",
+   "tools/art/characters/adopted/soren/fit.json": "c436529466159c0951eb4a3115ce71ed6bea8a4c2b561ea9d31319ea96f436b5",
+   "tools/art/characters/adopted/soren/face.json": "e3f96c7dfa4fab7ac64e1c8782920a116d349791c33c49d319b80d946f0fbb39"
+  }
+ }
+}
