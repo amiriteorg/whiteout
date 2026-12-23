@@ -3,7 +3,7 @@
 // Needs playwright-core somewhere Node can find it (NODE_PATH works); it is a test tool, not a dependency of the game.
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -17,8 +17,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
 const check = (ok, what, detail = "") => { if (!ok) failures++; console.log(`${ok ? "  ok  " : " FAIL "} ${what}${detail !== "" ? `  (${detail})` : ""}`); };
 
+// The page carries the stamp of the game it was built from, and a room without the same one turns it away.
+const game = process.env.GAME ?? path.join(root, "game"), stamp = path.join(game, "public_content/build.json"), lent = !existsSync(stamp);
+if (lent) copyFileSync(path.join(root, "build/web/build.json"), stamp);
+process.on("exit", () => lent && rmSync(stamp, { force: true }));
 const kids = [
-  spawn(path.join(root, "tools/godot.sh"), ["--headless", "--path", process.env.GAME ?? path.join(root, "game"), "--", "--server", `--port=${ROOM}`, "--room=WEB123"]),
+  spawn(path.join(root, "tools/godot.sh"), ["--headless", "--path", game, "--", "--server", `--port=${ROOM}`, "--room=WEB123"]),
   spawn(process.execPath, [path.join(root, "server/web.mjs"), `--port=${WEB}`, `--room-port=${ROOM}`, `--bind=${HOST}`]),
 ];
 let log = "";
