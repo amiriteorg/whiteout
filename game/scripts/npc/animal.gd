@@ -90,6 +90,15 @@ func think(s: Senses) -> void:
 	if state == State.FLY:
 		_travel(s, spec.run, true)
 		return
+	if s.dread != Vector3.INF and not s.dread_moves and fear < 0.3 and pos.distance_to(s.dread) < Senses.DREADED:
+		# It is out there and hasn't moved. Everything that lives here stops and looks at the same place.
+		doing = &"still"
+		timer = 0.0
+		state = State.LOOK
+		_turn_to(s.dread - pos, 1.1)
+		return
+	if doing == &"still":
+		doing = &"rest"
 	var kin := _kin(s)
 	var scores := {
 		&"flee": fear * 2.4,
@@ -169,6 +178,9 @@ func _feel(s: Senses) -> Vector3:
 		if d < 22.0 and 1.0 - d / 30.0 > level:
 			level = 1.0 - d / 30.0
 			worst = h.pos
+	if s.dread_moves and pos.distance_to(s.dread) < Senses.DREADED:
+		level = 1.0
+		worst = s.dread
 	for other: String in spec.get("prey_of", []):
 		for a in s.around(pos, 20.0):
 			if a.state == State.PROWL and pos.distance_to(a.pos) > 8.0:

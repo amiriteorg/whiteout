@@ -40,6 +40,7 @@ func _run() -> void:
 
 	await _whom(c)
 	await _the_light(c)
+	await _the_animals(c)
 	await _sent_off(c)
 	await _taken(c)
 	await _ways_out(c)
@@ -86,6 +87,31 @@ func _the_light(c: Caller) -> void:
 	await _ticks(2)
 	check(c.state == Caller.AWAY and c.light == Vector3.INF, "a friend at their side puts it out")
 	_apart()
+
+
+## Everybody can see the animals, so a friend who isn't shown it can still tell where it is.
+func _the_animals(c: Caller) -> void:
+	_hunt(c, one)
+	c._until = room.tick + 100000
+	var deer: Animal = room.animals.filter(func(a: Animal) -> bool: return a.kind == "reindeer")[0]
+	var far: Animal = room.animals.filter(func(a: Animal) -> bool: return a.kind == "reindeer")[-1]
+	deer.pos = room._ground(c.pos + Vector3(14, 6, 10), 40.0)
+	deer.scares.clear()
+	deer.fear = 0.0
+	await _ticks(180)
+	var at := deer.pos
+	var to := Hostile._flat(c.pos - deer.pos).normalized()
+	check(deer.doing == &"still" and Vector3(sin(deer.yaw), 0, cos(deer.yaw)).dot(to) > 0.95, "an animal near it stops and looks at it")
+	await _ticks(60)
+	check(deer.pos.distance_to(at) < 0.05, "and stands quite still")
+	check(far == deer or far.pos.distance_to(c.pos) < Senses.DREADED or far.doing != &"still", "one far away doesn't notice")
+	c.state = Caller.COMING
+	c._until = room.tick + Caller.WARNS + Caller.COMES
+	await _ticks(Caller.WARNS - 10)
+	check(deer.doing == &"flee" and deer.pos.distance_to(c.pos) > at.distance_to(c.pos) + 3.0, "when it moves they all run")
+	c.leave("")
+	await _ticks(20)
+	check(room.animals.all(func(a: Animal) -> bool: return a.doing != &"still"), "once it is gone nobody stands like that")
 
 
 func _sent_off(c: Caller) -> void:

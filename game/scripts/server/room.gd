@@ -679,6 +679,8 @@ func _step_animals() -> void:
 			Hostile.shows[s.id] = (SQUALL_SIGHT if in_squall(s.motor.pos) else ((1.5 if lit(s) else 0.6) if dark else 1.0)) * (0.7 if s.hushed else 1.0)
 			# The lodge's seven flames and a hearth keep it off as well as a roof does.
 			Drifter.roofed[s.id] = s.motor.pos.distance_to(world.landmarks.get("refuge", Vector3.INF)) < 24.0 or spells.warms(s.motor.pos) or not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(s.motor.pos + Vector3.UP * 1.8, s.motor.pos + Vector3.UP * 12.0, Config.LAYER_WORLD)).is_empty()
+	senses.dread = caller.pos if caller.state != Caller.AWAY else Vector3.INF
+	senses.dread_moves = caller.state == Caller.COMING
 	senses.storm = weather in ["storm", "whiteout"]
 	senses.animals = animals
 	senses.index()
