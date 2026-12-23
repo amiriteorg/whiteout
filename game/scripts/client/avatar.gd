@@ -11,11 +11,11 @@ const LOOPS := ["idle", "idle_look", "walk", "run", "sprint", "walk_back", "stra
 	"shield_up", "staff_charge", "lantern", "idle_free", "walk_free", "run_free", "sprint_free", "glide_l", "glide_r", "glide_dive", "glide_flare", "stalk", "chase", "search", "listen"]
 const STATES := ["loco", "idle", "idle_look", "jump", "double_jump", "fall", "slide", "glide", "dash", "downed", "roll", "windup", "strike", "throw", "talk", "sit", "dead",
 	"revive", "victory", "land_hard", "ride", "ride_fast", "cast_hold", "mount", "mantle", "slam", "stagger", "knockdown", "crouch", "lunge", "cut_b", "fan", "ground_slam", "horn", "sidestep", "stalk",
-	"chase", "search", "listen", "wake", "cut_a", "get_up", "sidestep_l", "sidestep_r"]
+	"chase", "search", "listen", "wake", "cut_a", "get_up", "sidestep_l", "sidestep_r", "plunge", "plunge_land"]
 ## What the arms hold ready, by weapon, and what they do once. All of it runs through one blend each, whichever clip is picked.
 const HOLDS := ["aim_idle", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready", "shield_up", "bow_draw", "staff_charge", "lantern", "sword_ready", "sword_guard"]
 const ACTS := ["fire", "reload", "interact", "cast", "veil", "bow_loose", "crossbow_fire", "crossbow_reload", "staff_bolt", "staff_orb", "axe_a", "axe_b", "axe_c", "shield_hit",
-	"shield_parry", "slam", "call", "plant", "shield_bash", "plunge", "sword_a", "sword_b", "sword_c", "sword_thrust", "sword_parry"]
+	"shield_parry", "slam", "call", "plant", "shield_bash", "sword_a", "sword_b", "sword_c", "sword_thrust", "sword_parry"]
 const QUICK := ["fire", "bow_loose", "crossbow_fire", "staff_bolt", "axe_a", "axe_b", "axe_c", "shield_hit", "shield_parry", "shield_bash", "sword_a", "sword_b", "sword_c", "sword_thrust", "sword_parry"]
 const UPPER := ["spine", "chest", "neck", "head", "shoulder_l", "shoulder_r", "upper_arm_l", "upper_arm_r", "lower_arm_l", "lower_arm_r", "hand_l", "hand_r",
 	"hand_socket_r", "hand_socket_l", "finger_l_1", "finger_l_2", "finger_r_1", "finger_r_2", "upper_arm_twist_l", "lower_arm_twist_l", "upper_arm_twist_r", "lower_arm_twist_r"]
@@ -26,12 +26,16 @@ const INSTEAD := {"idle_free": "idle", "walk_free": "walk", "run_free": "run", "
 	"crossbow_reload": "reload", "staff_bolt": "fire", "staff_orb": "cast", "axe_a": "interact", "axe_b": "interact", "axe_c": "interact", "shield_hit": "hit", "shield_parry": "hit",
 	"call": "interact", "plant": "interact", "glide_l": "glide", "glide_r": "glide", "glide_dive": "glide", "glide_flare": "glide",
 	"stalk": "walk", "chase": "run", "search": "idle_look", "listen": "idle", "wake": "idle", "cut_a": "strike", "get_up": "idle", "sidestep_l": "strafe_l", "sidestep_r": "strafe_r",
-	"sword_ready": "axe_ready", "sword_guard": "shield_up", "shield_bash": "shield_parry", "plunge": "axe_c", "sword_a": "axe_a", "sword_b": "axe_b", "sword_c": "axe_c", "sword_thrust": "axe_c",
+	"sword_ready": "axe_ready", "sword_guard": "shield_up", "shield_bash": "shield_parry", "plunge": "fall", "plunge_land": "land_hard", "sword_a": "axe_a", "sword_b": "axe_b", "sword_c": "axe_c", "sword_thrust": "axe_c",
 	"sword_parry": "shield_parry"}
 ## A weapon nobody uses goes on the back after this many seconds, and both arms are free to swing.
 const KEEP_OUT := 4.0
 const RISING := 0.6  # seconds to get up from being down
+## Seconds from the start of `plunge_land` until the edge meets the ground, so it starts that long before the ground is there.
+const DIVE_STRIKES := 0.1
 const REACH_BACK := 0.17  # seconds until the hand is over the shoulder and lets go
+## How the hips go before the arm in each of Weapon.BLOWS: turned away first, then into it (radians, to the left), and how far they sink as it lands (metres).
+const HIPS := [Vector3(-0.17, 0.26, 0.025), Vector3(0.17, -0.26, 0.025), Vector3(-0.14, 0.16, 0.075), Vector3(0.16, -0.26, 0.035), Vector3(-0.20, 0.30, 0.045), Vector3.ZERO]
 ## How far each leans into a run, and how loosely the trunk follows the hips.
 const CARRIAGE := {"scout": Vector2(0.20, 1.2), "tracker": Vector2(0.17, 1.0), "courier": Vector2(0.19, 0.7), "ranger": Vector2(0.14, 0.8), "freya": Vector2(0.17, 1.0)}
 ## And how much of a run is falling forward from the ankles, as every runner does.
@@ -72,6 +76,11 @@ var state := ""
 var frozen := false
 var _caught := 0.0  # seconds left of standing in the moment of a blow
 var _stood := 0.0  # seconds it has been frozen and far away
+var _diving := 0.0  # seconds since this one threw itself at the ground, blade first; 0 when not
+var blows := 0  # how many this one has struck
+var blow := -1  # which of Weapon.BLOWS the arms are at, -1 for none
+var blow_time := 0.0  # seconds into it; it stands still while the body does
+var blow_lands := 0.0  # and when it arrives
 var speaking := 0.0  # seconds of words left, for whoever says something without standing still for it
 var _pivot := Node3D.new()
 var _model: Node3D
@@ -537,6 +546,9 @@ func drive(delta: float, m: Dictionary) -> void:
 	tree.set("parameters/free/blend_position", clampf(gait.y, 0.0, 6.5))
 	tree.set("parameters/pace/scale", pace * speed_scale)
 
+	if _diving > 0.0:
+		_dive(delta, m)
+	_work(delta)
 	var next := "loco"
 	if m.downed:
 		next = "downed"
@@ -544,6 +556,10 @@ func drive(delta: float, m: Dictionary) -> void:
 		next = "ride_fast" if speed > 9.0 else "ride"
 	elif m.thread and speed < 0.6:
 		next = "cast_hold"
+	elif _diving > 0.0:
+		next = "plunge"
+	elif state == "plunge_land" and _hold > (0.22 if speed > 2.0 and m.grounded else 0.0):
+		next = state  # whoever walks on is let go sooner
 	elif m.flying:
 		next = "glide"
 	elif m.dash:
@@ -565,7 +581,7 @@ func drive(delta: float, m: Dictionary) -> void:
 	if hold != _holding:
 		_holding = hold
 		tree.set("parameters/hold/transition_request", hold)
-	_aim_weight = move_toward(_aim_weight, 1.0 if (m.aiming or m.guard or m.drawn > 0.02) and not m.sliding and not m.downed else 0.0, delta * 8.0)
+	_aim_weight = move_toward(_aim_weight, 1.0 if (m.aiming or m.guard or m.drawn > 0.02) and not m.sliding and not m.downed and not next in ["plunge", "plunge_land"] else 0.0, delta * 8.0)
 	tree.set("parameters/aim/blend_amount", _aim_weight)
 
 	# Lean: into acceleration on the ground, into the turn in the air.
@@ -749,9 +765,52 @@ func play_state(next: String, hold := 0.0) -> void:
 	if hold > 0.0:
 		_hold = hold
 	if next != state or hold > 0.0:
-		_change.xfade_time = RISING if state == "downed" else 0.13
+		_change.xfade_time = RISING if state == "downed" else (0.04 if next == "plunge_land" else 0.13)
 		state = next
 		tree.set("parameters/state/transition_request", next)
+
+
+## What of a blow is not in its clip, which moves only the upper body: the hips lead, over whatever the legs are doing.
+func _work(delta: float) -> void:
+	if blow < 0:
+		return
+	if _caught <= 0.0 and _diving <= 0.0:
+		blow_time += delta
+	var way: Vector3 = HIPS[blow] if steed == null else Vector3.ZERO
+	var t := blow_time / maxf(blow_lands, 0.01)
+	var ends := maxf(blow_lands * 2.6, blow_lands + 0.2)
+	var home := 1.0 - smoothstep(blow_lands * 1.3, ends, blow_time)
+	footing.turned = lerpf(way.x * smoothstep(0.0, 0.35, t), way.y, smoothstep(0.35, 0.85, t)) * home
+	footing.sunk = way.z * smoothstep(0.5, 1.1, t) * home
+	if blow_time > ends + Trail.LASTS and _diving <= 0.0:
+		blow = -1
+
+
+## What is in the hand that strikes, or null.
+func blade() -> Node3D:
+	return weapons[_held][0] if weapons.has(_held) else null
+
+
+## Falling blade first: over when the ground is there, or when something else has taken hold of whoever falls.
+func _dive(delta: float, m: Dictionary) -> void:
+	_diving += delta
+	if m.downed or m.mount != 0:
+		_diving = 0.0
+		blow = -1
+		return
+	var ahead: Vector3 = m.vel * DIVE_STRIKES
+	if _diving > 0.05 and ahead.y < 0.0 and is_inside_tree() and not get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.3, global_position + ahead, Config.LAYER_WORLD)).is_empty():
+		_land_dive()
+	elif _diving > 0.25 and (m.grounded or m.vel.y > -6.0):
+		_diving = 0.0
+		blow = -1
+
+
+func _land_dive() -> void:
+	_diving = 0.0
+	blow_time = 0.0
+	play_state("plunge_land", 0.6)
 
 
 func shot(which: String) -> void:
@@ -771,6 +830,15 @@ func turned(in_time: bool) -> void:
 func attack(id: int, step := 0, power := 1.0) -> void:
 	_at_hand()
 	var kind: Dictionary = Weapon.KINDS[id]
+	if kind.how == "melee":
+		blows += 1
+		blow = step
+		blow_time = 0.0
+		blow_lands = DIVE_STRIKES if step == Weapon.PLUNGE else Weapon.landing(kind, step) / 60.0
+	if step == Weapon.PLUNGE and kind.how == "melee":
+		_diving = 0.001
+		tree.set("parameters/act/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+		return
 	match kind.how:
 		"draw":
 			shot("bow_loose" if kind.shaft == "arrow" else ("staff_orb" if power > 0.5 else "staff_bolt"))
@@ -778,7 +846,7 @@ func attack(id: int, step := 0, power := 1.0) -> void:
 			shot("crossbow_fire")
 		"melee":
 			var clip: String = Weapon.BLOWS[step].clip
-			shot({"bash": "shield_bash", "thrust": "sword_thrust", "plunge": "plunge"}.get(clip, ("axe_" if Weapon.covers(kind) else "sword_") + clip))
+			shot({"bash": "shield_bash", "thrust": "sword_thrust"}.get(clip, ("axe_" if Weapon.covers(kind) else "sword_") + clip))
 		_:
 			shot("fire")
 
@@ -806,7 +874,11 @@ func effect(fx: int) -> void:
 		play_state("mantle", 0.5)
 	if fx & PlayerMotor.FX_LAND:
 		_squash_speed = -1.7
-	if fx & PlayerMotor.FX_LAND_HARD and steed == null:
+	if fx & PlayerMotor.FX_PLUNGE:
+		_squash_speed = -2.4
+		if _diving > 0.0 or state != "plunge_land":
+			_land_dive()
+	elif fx & PlayerMotor.FX_LAND_HARD and steed == null:
 		_squash_speed = -3.4
 		play_state("roll" if _loco.length() > 3.0 else "land_hard", 0.5)
 	if fx & PlayerMotor.FX_WINGS and _wing_anim != null and _wing_anim.has_animation("unfold"):
@@ -883,7 +955,7 @@ class AimPose:
 
 	func _process_modification_with_delta(_delta: float) -> void:
 		var s := get_skeleton()
-		if s == null or avatar == null or avatar.state in ["downed", "dead", "glide", "roll", "double_jump", "sit"]:
+		if s == null or avatar == null or avatar.state in ["downed", "dead", "glide", "roll", "double_jump", "sit", "plunge", "plunge_land"]:
 			return
 		var w := avatar._aim_weight
 		for part: Array in [["spine", 0.30 * w], ["chest", 0.45 * w], ["head", 0.2 * w + 0.35 * (1.0 - w)]]:

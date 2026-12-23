@@ -23,8 +23,6 @@ var _lances := {}
 var _beacons: Array[Array] = []  # [node, life, target node or null]
 var _rings: Array[Array] = []
 var _quad := QuadMesh.new()
-var _crescent: ArrayMesh
-var _steel := StandardMaterial3D.new()
 var _icicle := CylinderMesh.new()
 var _drift := Vector3.ZERO
 var _shelter: Array = []
@@ -36,7 +34,7 @@ func _ready() -> void:
 	_build_clods()
 	_build_tracers()
 	_build_prints()
-	_build_blades()
+	_build_icicle()
 
 
 func _glow(colour: Color, shape: int, strength := 1.0) -> ShaderMaterial:
@@ -237,22 +235,7 @@ func _ribbon(node: Node3D, from: Vector3, to: Vector3, width: float) -> void:
 	node.global_transform = Transform3D(Basis(side * width, axis, side.cross(axis).normalized()), (from + to) * 0.5)
 
 
-func _build_blades() -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 14:
-		var a0 := lerpf(-1.15, 1.15, i / 14.0)
-		var a1 := lerpf(-1.15, 1.15, (i + 1) / 14.0)
-		var w0 := 0.34 * sin(i / 14.0 * PI)
-		var w1 := 0.34 * sin((i + 1) / 14.0 * PI)
-		for v: Array in [[a0, 1.7], [a1, 1.7], [a0, 1.7 - w0], [a1, 1.7], [a1, 1.7 - w1], [a0, 1.7 - w0]]:
-			tool.set_uv(Vector2(0.5, 0.5))
-			tool.add_vertex(Vector3(sin(v[0]) * v[1], 0, -cos(v[0]) * v[1]))
-	_crescent = tool.commit()
-	_steel.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_steel.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_steel.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_steel.albedo_color = Color(0.93, 0.97, 1.0, 0.75)
+func _build_icicle() -> void:
 	_icicle.top_radius = 0.0
 	_icicle.bottom_radius = 0.07
 	_icicle.height = 1.7
@@ -266,27 +249,10 @@ func _build_blades() -> void:
 	_icicle.material = material
 
 
-## The path of a blade: a crescent that opens and is gone in a sixth of a second.
-func slash(at: Vector3, yaw: float, which: int) -> void:
-	var node := MeshInstance3D.new()
-	node.mesh = _crescent
-	var m: StandardMaterial3D = _steel.duplicate()
-	node.material_override = m
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-	node.global_position = at
-	node.rotation = Vector3(-0.1, yaw, [0.45, -0.5, 1.25][which])
-	var tween := node.create_tween()
-	tween.tween_property(m, "albedo_color:a", 0.0, 0.17)
-	tween.parallel().tween_property(node, "scale", Vector3.ONE * 1.18, 0.17)
-	tween.tween_callback(node.queue_free)
-
-
 ## One of each thing here at `at`, so that none of them is drawn for the first time in a fight (Warmup).
 func sample(at: Vector3) -> void:
 	puff(at, 3, 0.1, 0.02)
 	spray(at, Vector3.ZERO, 0.1, 0.0)
-	slash(at, 0.0, 0)
 	tracer(at, at + Vector3.UP * 0.1, false)
 	lance(-1, at, Vector3.RIGHT * 0.01)
 	_lances[-1][2] = 0.1
