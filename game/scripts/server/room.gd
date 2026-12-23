@@ -297,7 +297,7 @@ func drop(seat: Seat, left := false) -> void:
 	seat.ready = false
 	if company.lobby:
 		company.tell_lobby()
-	case.party_changed(player_count())
+	case.party_changed(player_count(), seat.id, true)
 
 
 func commands(seat: Seat, cmds: Array, render_tick: float) -> void:

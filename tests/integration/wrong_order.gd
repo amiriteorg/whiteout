@@ -12,6 +12,7 @@ func _evening() -> String:
 			await _stage(stage.id)
 			if stage.id == "accuse":
 				await _race_board(second)
+				await _lost_votes(second)
 			await _finish_stage(stage.id, second)
 		await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.screens.current == "ending"), "all five endings")
 		if room._last_page.outcome != "solved":
@@ -45,3 +46,28 @@ func _race_board(second: bool) -> void:
 	for voter in apps:
 		await _until(func() -> bool: return voter.screens.current == "read", "wrong verdict")
 		_close(voter)
+
+
+func _lost_votes(second: bool) -> void:
+	var a := apps[0]
+	await _visit(a, "board", "propose", "ivar|debt|" + ("b03" if second else "e01"))
+	await _act(apps[2], "board", "vote", "yes")
+	# One yes and one undecided lose signal together. Only one of the three left agreed.
+	for i in [2, 4]:
+		apps[i].net._ws.close(-1)
+	await _until(func() -> bool: return room.player_count() == 3, "lost connections")
+	if room.case.wrong != 1 or room.case.proposal.is_empty() or room.case.proposal.yes.keys() != [a.me]:
+		_fail("disconnected votes carried a verdict")
+		return
+	await _until(func() -> bool: return room.player_count() == 5 and apps[2].screens.current == "vote" and apps[4].screens.current == "vote", "return to ballot")
+	for i in [2, 3]:
+		await _act(apps[i], "board", "vote", "yes")
+	await _until(func() -> bool: return room.case.wrong == 2, "second wrong suspect")
+	for voter in apps:
+		await _until(func() -> bool: return voter.screens.current == "read", "second wrong verdict")
+		_close(voter)
+	# If the proposer vanishes, a new occupant of that seat must not inherit their yes.
+	await _visit(a, "board", "propose", "ivar|debt|" + ("b03" if second else "e01"))
+	await _resume_socket(a)
+	if not room.case.proposal.is_empty() or room.case.wrong != 2:
+		_fail("unattended ballot after the proposer left")

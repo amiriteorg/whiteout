@@ -255,19 +255,27 @@ func vote(player: int, agree: bool) -> String:
 	return ""
 
 
-func party_changed(size: int, gone := -1) -> void:
+func party_changed(size: int, gone := -1, reserved := false) -> void:
 	party_size = maxi(size, 1)
-	if gone >= 0:
+	if gone >= 0 and not reserved:
 		# Whatever a departed player was holding goes to the team, so no clue can leave with them.
 		for id: String in facts:
 			if facts[id].holders.has(gone) and not facts[id].shared:
 				facts[id].shared = true
 				_announce(id)
-		if not proposal.is_empty():
-			proposal.yes.erase(gone)
-			proposal.no.erase(gone)
+	# A dropped connection reserves the papers, never a vote. Nobody can
+	# answer on behalf of the proposer, even if they take the same seat.
+	if proposal.is_empty():
+		return
+	if gone == proposal.by:
+		proposal = {}
+		public.emit("vote", {"open": false, "result": "rejected"})
+		return
+	proposal.yes.erase(gone)
+	proposal.no.erase(gone)
+	_count()
 	if not proposal.is_empty():
-		_count()
+		public.emit("vote", _public_proposal())
 
 
 func winch() -> String:
