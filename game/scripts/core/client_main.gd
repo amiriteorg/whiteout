@@ -163,7 +163,10 @@ func _ready() -> void:
 	hud.watch.connect(_watch_next)
 	screens.play_alone.connect(func(who: String, look: int) -> void: _start_host(who, look, "127.0.0.1"))
 	screens.host.connect(func(who: String, look: int) -> void: _start_host(who, look, "*"))
-	screens.join.connect(func(who: String, look: int, code: String) -> void: _join(who, look, code))
+	screens.join.connect(func(who: String, look: int, code: String) -> void:
+		if code.get_slice("@", 0) != net.room:
+			net.token = ""  # another room, so not the seat this game was still looking for
+		_join(who, look, code))
 	if OS.has_feature("mobile"):
 		DisplayServer.screen_set_keep_on(true)
 	elif OS.has_feature("macos") and OS.has_feature("template") and options.is_empty():
@@ -303,6 +306,8 @@ func _resume_seat() -> bool:
 	# A web invite can name a different room in the same tab. Only reuse the token on the same invite.
 	if screens.web and options.has("room") and str(options.room).to_upper() != seat.room:
 		return false
+	options["room"] = str(seat.room)
+	_title()  # the host may be long gone; whoever wants another room can type its code meanwhile
 	net.token = str(seat.token)
 	_join(str(seat.name), int(seat.look), str(seat.room), str(seat.url))
 	return true
@@ -336,7 +341,9 @@ func _leave() -> void:
 
 func _on_status(state: NetClient.State, detail: String) -> void:
 	var retrying := state == NetClient.State.RETRYING
-	screens.reconnecting(retrying and net.token != "" and (screens.is_open() or not _started))
+	screens.reconnecting(retrying and net.token != "" and (screens.is_open() or not _started) and screens.current != "title")
+	if retrying and net.token != "" and screens.current == "title":
+		screens.set_status("Can't find the last game yet. Still trying. You can join another.")
 	hud.connection = "Connection lost. Rejoining…" if retrying and _started else ""
 	match state:
 		NetClient.State.JOINED:
@@ -1245,7 +1252,7 @@ func _process(delta: float) -> void:
 	sound.music_volume = Prefs.num("music")
 	sound.ambience_volume = Prefs.num("ambience")
 	touch.visible = _started and input.touch_mode and not opening.visible and input.enabled and not player.downed and not screens.is_open() and not chatter.writing
-	hud.set_process_input(not chatter.writing and input.enabled)
+	hud.set_process_input(not chatter.writing and (input.enabled or hud.connection != ""))
 	hud.touch = input.touch_mode
 	map.touch = input.touch_mode
 	chatter.touch = input.touch_mode
