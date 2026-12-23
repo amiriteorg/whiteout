@@ -314,8 +314,8 @@
    "vertices": 6927
   },
   "manta": {
-   "bones": 36,
-   "bytes": 412148,
+   "bones": 45,
+   "bytes": 405380,
    "chains": {
     "fin_l": [
      "fin_l_1",
@@ -338,6 +338,20 @@
      "ribbon_r_3",
      "ribbon_r_4",
      "ribbon_r_5"
+    ],
+    "silk_l": [
+     "silk_l_1",
+     "silk_l_2",
+     "silk_l_3",
+     "silk_l_4",
+     "silk_l_5"
+    ],
+    "silk_r": [
+     "silk_r_1",
+     "silk_r_2",
+     "silk_r_3",
+     "silk_r_4",
+     "silk_r_5"
     ],
     "tail": [
      "tail_1",
@@ -363,11 +377,11 @@
    "kind": "creature",
    "licence": "project-owned original work",
    "materials": 1,
-   "notes": "origin in the body's middle; `turn` banks to its own left and returns to the first frame of glide (mirror the node for the right)",
-   "sha256": "06b16ce4b1b776915f54ccd74f7007a1a8ecc4e8cd73c8dd444c78e8e6c1cf5e",
+   "notes": "origin in the body's middle; the ribbons hang as on the sheet's front view at 5.2 s of glide and trail as on its side view at 0.8 s; `turn` banks to its own left and returns to the first frame of glide (mirror the node for the right)",
+   "sha256": "1204fc71616d6cc055d35bce36b11617e0f6e69bb557f15a0774f9563f528874",
    "speeds": {},
-   "triangles": 2069,
-   "vertices": 6207
+   "triangles": 1538,
+   "vertices": 4614
   },
   "moth": {
    "bones": 0,
@@ -389,11 +403,11 @@
   },
   "musk_ox": {
    "ankle": {
-    "front_foot_l": 0.1,
-    "hind_foot_l": 0.1
+    "front_foot_l": 0.1065,
+    "hind_foot_l": 0.1065
    },
    "bones": 28,
-   "bytes": 376160,
+   "bytes": 546460,
    "chains": {
     "tail": [
      "tail_1",
@@ -403,19 +417,19 @@
    },
    "clips": {
     "graze": {
-     "duration": 4.4,
+     "duration": 5.0,
      "loop": true
     },
     "idle": {
-     "duration": 4.8,
+     "duration": 5.4,
      "loop": true
     },
     "look": {
-     "duration": 2.2,
+     "duration": 2.6,
      "loop": false
     },
     "run": {
-     "duration": 0.5,
+     "duration": 0.6,
      "loop": true,
      "speed": 6.0
     },
@@ -424,7 +438,7 @@
      "loop": false
     },
     "walk": {
-     "duration": 1.0,
+     "duration": 1.1333333333333333,
      "loop": true,
      "speed": 1.2
     }
@@ -439,18 +453,18 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "stamp strikes at 0.84 s with the left forefoot, then rakes back",
-   "sha256": "b5f761812539b6ed1ca9bd214e006a5bba7acc079a2b84938b4786bb2e1c72b0",
+   "sha256": "46f950825156b4762a5912f2b16a0ff9bc02c02b8aa152d0b0b99a82f107f102",
    "speeds": {
     "run": 6.0,
     "walk": 1.2
    },
-   "triangles": 1811,
-   "vertices": 5433
+   "triangles": 2316,
+   "vertices": 6948
   },
   "owl": {
    "ankle": 0.15,
    "bones": 30,
-   "bytes": 914664,
+   "bytes": 1024620,
    "clips": {
     "dive": {
      "duration": 1.2,
@@ -503,19 +517,19 @@
     1.706,
     -0.27
    ],
-   "sha256": "8b8b05b7defbc238b9f955ccbb94d54be1edc7015140294a500d3821f57c1b5f",
+   "sha256": "ce6f307b028f7d3df834204636c399f231841b18da0525d86eaca68ec70b56e8",
    "speeds": {
     "dive": 28.0,
     "fly": 15.0,
     "soar": 17.0
    },
-   "triangles": 4944,
-   "vertices": 14832
+   "triangles": 4893,
+   "vertices": 14679
   },
   "ptarmigan": {
-   "ankle": 0.018,
-   "bones": 21,
-   "bytes": 155596,
+   "ankle": 0.0108,
+   "bones": 20,
+   "bytes": 178132,
    "clips": {
     "fly": {
      "duration": 0.3333333333333333,
@@ -527,11 +541,11 @@
      "loop": false
     },
     "idle": {
-     "duration": 4.0,
+     "duration": 4.8,
      "loop": true
     },
     "takeoff": {
-     "duration": 0.8,
+     "duration": 0.6166666666666667,
      "loop": false
     }
    },
@@ -545,12 +559,12 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "takeoff ends in the first frame of fly, 0.10 m above where it stood",
-   "sha256": "4d14c10aaf993e4150ec1c26137e843b80ee238582362d793612796062fe2a1c",
+   "sha256": "1f96f06e6d434d85e5399c26e139a529e5013495b5de96d93163f56d06be5e4f",
    "speeds": {
     "fly": 11.0
    },
-   "triangles": 689,
-   "vertices": 2067
+   "triangles": 692,
+   "vertices": 2076
   },
   "ribbon_fox": {
    "ankle": {
@@ -688,6 +702,138 @@
    "triangles": 3012,
    "vertices": 9036
   },
+  "snow_leopard": {
+   "ankle": {
+    "front_foot_l": 0.0592,
+    "hind_foot_l": 0.0592
+   },
+   "bones": 28,
+   "bytes": 756236,
+   "chains": {
+    "tail": [
+     "tail_1",
+     "tail_2",
+     "tail_3"
+    ]
+   },
+   "clips": {
+    "growl": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "idle": {
+     "duration": 4.8,
+     "loop": true
+    },
+    "jump": {
+     "duration": 0.85,
+     "loop": false
+    },
+    "look": {
+     "duration": 2.2,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.43333333333333335,
+     "loop": true,
+     "speed": 7.5
+    },
+    "stalk": {
+     "duration": 1.0666666666666667,
+     "loop": true,
+     "speed": 0.7
+    },
+    "trot": {
+     "duration": 0.5,
+     "loop": true,
+     "speed": 2.85
+    },
+    "walk": {
+     "duration": 0.7666666666666667,
+     "loop": true,
+     "speed": 1.05
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/snow_leopard.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 0.64,
+   "id": "snow_leopard",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "height at the shoulder; jump height is animated on the hips, the root stays",
+   "sha256": "b61a0fe19e7988dd84e77d24cb84d6d4aa438ca2a25ce8c4cf58683ac3d0b69c",
+   "speeds": {
+    "run": 7.5,
+    "stalk": 0.7,
+    "trot": 2.85,
+    "walk": 1.05
+   },
+   "triangles": 3444,
+   "vertices": 10332
+  },
+  "snowy_owl": {
+   "ankle": 0.0422,
+   "bones": 29,
+   "bytes": 725568,
+   "clips": {
+    "dive": {
+     "duration": 0.96,
+     "loop": true,
+     "speed": 17.0
+    },
+    "fly": {
+     "duration": 0.6160000000000001,
+     "loop": true,
+     "speed": 8.0
+    },
+    "land": {
+     "duration": 0.8400000000000001,
+     "loop": false
+    },
+    "look": {
+     "duration": 2.4000000000000004,
+     "loop": false
+    },
+    "perch": {
+     "duration": 4.800000000000001,
+     "loop": true
+    },
+    "ruffle": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "soar": {
+     "duration": 3.2,
+     "loop": true,
+     "speed": 10.0
+    },
+    "takeoff": {
+     "duration": 0.8400000000000001,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/snowy_owl.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 0.62,
+   "id": "snowy_owl",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "fold_l/r and wing_l/r_1 swap by scale when the wings open; the lower leg bends backwards at the hock",
+   "sha256": "c88a0a36c32b9d51c529f7b4ba8d69768618ebb81d1f26a98110d9d7fad66a79",
+   "speeds": {
+    "dive": 17.0,
+    "fly": 8.0,
+    "soar": 10.0
+   },
+   "triangles": 3265,
+   "vertices": 9795
+  },
   "spirit_wolf": {
    "ankle": {
     "front_foot_l": 0.096,
@@ -752,25 +898,85 @@
    "triangles": 2469,
    "vertices": 7407
   },
+  "stoat": {
+   "ankle": {
+    "front_foot_l": 0.015,
+    "hind_foot_l": 0.015
+   },
+   "bones": 28,
+   "bytes": 392152,
+   "chains": {
+    "tail": [
+     "tail_1",
+     "tail_2",
+     "tail_3"
+    ]
+   },
+   "clips": {
+    "idle": {
+     "duration": 3.8,
+     "loop": true
+    },
+    "jump": {
+     "duration": 0.62,
+     "loop": false
+    },
+    "look": {
+     "duration": 2.4,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.3,
+     "loop": true,
+     "speed": 3.6
+    },
+    "sniff": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "stand": {
+     "duration": 3.0,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.4,
+     "loop": true,
+     "speed": 0.55
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/stoat.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 0.17,
+   "id": "stoat",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "height at the shoulder; look lifts the head to 0.29 m; jump height is animated on the hips, the root stays",
+   "sha256": "b01f1214cbe22d9862226fb78cdca4e0ab50d18ca1112db34c2cd5351e7323b2",
+   "speeds": {
+    "run": 3.6,
+    "walk": 0.55
+   },
+   "triangles": 1448,
+   "vertices": 4344
+  },
   "wisp": {
    "bones": 23,
-   "bytes": 163648,
+   "bytes": 192800,
    "chains": {
-    "petal": [
-     "petal_1",
-     "petal_2",
-     "petal_3",
-     "petal_4",
-     "petal_5",
-     "petal_6",
-     "petal_7"
+    "cloak_l": [
+     "cloak_l_2",
+     "cloak_l_3"
     ],
-    "petal_in": [
-     "petal_in_1",
-     "petal_in_2",
-     "petal_in_3",
-     "petal_in_4",
-     "petal_in_5"
+    "cloak_r": [
+     "cloak_r_2",
+     "cloak_r_3"
+    ],
+    "flame": [
+     "flame_2",
+     "flame_3"
     ],
     "shard": [
      "shard_1",
@@ -779,6 +985,10 @@
      "shard_4",
      "shard_5",
      "shard_6"
+    ],
+    "tail": [
+     "tail_2",
+     "tail_3"
     ]
    },
    "clips": {
@@ -804,11 +1014,11 @@
    "kind": "creature",
    "licence": "project-owned original work",
    "materials": 1,
-   "notes": "origin at the light; `open` ends wide open and holds there; `fade` starts from drift and ends scaled to 0.01",
-   "sha256": "be41b03583ef7f1cdf54c9525fd70af81e40057bbb11d6598b91b79a106399cd",
+   "notes": "origin at the star; drift stands as on the sheet at its first frame; `open` ends wide open and holds there; `fade` starts from drift and ends scaled to 0.01",
+   "sha256": "bf707c8cee9b67e3feb44c29b13d1b71f5c71332961289bb88f26f19f0c06159",
    "speeds": {},
-   "triangles": 372,
-   "vertices": 1116
+   "triangles": 492,
+   "vertices": 1476
   }
  },
  "notes": {

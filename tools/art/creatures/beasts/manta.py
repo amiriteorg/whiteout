@@ -1,222 +1,326 @@
-"""Sky Manta: 14 m of ice and light that glides. Long neck, wings of lit membrane with a pale leading edge, two silk ribbons behind."""
-from .kit import *
-from .kit import _face
-from .clay import Clay
-from .hunter import ribbon
-PORC, WARM, BLUE, BLUE_D, LAV, SAND = lin("#EEEDF3"), lin("#E3DAD4"), lin("#B4D3EA"), lin("#7FA9D2"), lin("#C3CAE8"), lin("#EBD6BC")
-GLOW, GLOW2 = lin("#A5F6F4"), lin("#DDFFFC")
-SPAN = 7.0
-JX = (.42, 1.9, 3.7, 5.4)             # wing joints out from the middle
+"""The sky manta of docs/concept/turnaround-spirits.jpg, 14 m across: a bird's mask, wings like sails of lit ice under a pale ridge, horns laid back along them, four long ribbons.
+Numbers are shares of the height of the drawing (7.1 m), y counted from the lowest ribbon's tip; the origin of the model lies in the body's middle, at y = .70.
+The sheet draws the ribbons hanging in the front view and trailing in the side view, so the glide passes through both: hanging at 5.2 s, trailing at 0.8 s."""
+from .quad import *
+from .kit import _face, blade, wmix, math, Free, euler_of
+
+H, MID = 7.1, .70
+WHITE, LAV, BLUE, SKY, SAND, SAND1 = lin("#E9E6EE"), lin("#CBD0EE"), lin("#A6C2F4"), lin("#BCD0F4"), lin("#DCCBBE"), lin("#C2B3AA")
+SLATE, STEEL, TEAL, AQUA, GLOW, SPARK = lin("#8CA5C2"), lin("#A2BCD6"), lin("#A4D0DE"), lin("#A6E4EA"), lin("#A2F4F0"), lin("#DCFFFA")
+SILK, SILK1 = lin("#A8C3E4"), lin("#C6E0EE")
+P = lambda x, y, z: Q([x, y - MID, z]) * H
+
+# half cross-sections from the beak back
+BODY = [(.540, (0, .660), (.004, .658), (.008, .648), (.004, .642), (0, .640)), (.500, (0, .702), (.017, .695), (.032, .662), (.018, .644), (0, .634)), (.410, (0, .762), (.037, .750), (.071, .684), (.044, .656), (0, .634)),
+        (.330, (0, .784), (.054, .776), (.095, .697), (.060, .660), (0, .634)), (.230, (0, .793), (.062, .788), (.112, .706), (.070, .650), (0, .622)), (.100, (0, .808), (.062, .800), (.125, .712), (.080, .640), (0, .600)),
+        (-.020, (0, .840), (.070, .828), (.135, .730), (.085, .645), (0, .595)), (-.120, (0, .868), (.060, .845), (.110, .740), (.070, .655), (0, .600)), (-.200, (0, .800), (.045, .775), (.070, .700), (.045, .630), (0, .600))]
+#         the ridge of the wing: x, top, z, height of the pale band
+RIDGE = Q([(.060, .768, .225, .080), (.140, .788, .135, .072), (.220, .815, .045, .068), (.303, .843, -.055, .064), (.403, .897, -.175, .058), (.503, .946, -.305, .050), (.614, .983, -.435, .046), (.748, .998, -.62, .042), (.860, .972, -.74, .032), (.930, .932, -.81, .018), (.985, .888, -.87, .0)])
+#         the edge behind and below it: x, y, z
+EDGE = Q([(.100, .665, .08), (.214, .612, -.09), (.303, .592, -.20), (.442, .603, -.31), (.514, .638, -.365), (.598, .664, -.430), (.645, .710, -.475), (.695, .795, -.545), (.740, .858, -.60), (.800, .912, -.665), (.848, .933, -.71)])
+COLS = [(.09, .10), (.17, .18), (.25, .26), (.33, .34), (.41, .43), (.49, .51), (.57, .585), (.64, .635), (.71, .68), (.775, .725), (.84, .78), (.885, .848)]
+ROWS = (0, .30, .58, .80, 1.0)
+WING, TRAIL = (.06, .27, .52, .76), (.18, .42, .65)
+# the ribbons' courses at the two moments: x, y hanging, y trailing, z
+SILKS = dict(ribbon=[(.075, .630, .630, .05), (.120, .420, .443, -.17), (.178, .325, .385, -.46), (.254, .240, .452, -.75), (.268, .155, .360, -1.02), (.235, .000, .121, -1.23)],
+             silk=[(.095, .625, .615, .00), (.155, .485, .545, -.27), (.272, .405, .505, -.56), (.362, .300, .548, -.82), (.392, .190, .628, -1.09), (.336, .080, .523, -1.336)])
 
 
-def lead(u):
-    """Leading edge: broad shoulder, then swept back and up into a curled tip."""
-    return np.array([.30 + (SPAN - .30) * u, xf.pchip([0, .25, .55, .82, 1], [.10, .46, .98, 1.72, 1.78], np.array([u]))[0], xf.pchip([0, .16, .38, .65, .86, 1], [1.05, 1.18, .95, .05, -1.25, -2.65], np.array([u]))[0]])
-
-
-def trail(u):
-    e = lead(u)
-    z = xf.pchip([0, .18, .40, .62, .84, 1], [-2.05, -2.30, -2.45, -2.35, -2.40, -2.68], np.array([u]))[0]
-    d = xf.pchip([0, .3, .7, 1], [-.12, -.34, -.24, 0], np.array([u]))[0]
-    return np.array([e[0] - .10 * math.sin(math.pi * u), e[1] + d, z])
+def at(T, x):
+    return Q([xf.pchip(T[:, 0], T[:, i], Q([x], float))[0] for i in range(1, T.shape[1])])
 
 
 def build():
-    B = [("root", None, (0, 0, 0)), ("body", "root", (0, 0, 0)), ("chest", "body", (0, .02, .75)), ("neck", "chest", (0, .10, 1.55)), ("head", "neck", (0, .22, 2.35)), ("jaw", "head", (0, .12, 2.55)), ("tail_1", "body", (0, 0, -1.2)), ("tail_2", "tail_1", (0, -.03, -2.2))]
+    ridge = lambda x: at(RIDGE, x)
+    B = [("root", None, (0, 0, 0)), ("body", "root", (0, 0, 0)), ("chest", "body", P(0, .71, .08)), ("neck", "chest", P(0, .71, .20)), ("head", "neck", P(0, .715, .32)), ("tail_1", "body", P(0, .72, -.10)), ("tail_2", "tail_1", P(0, .66, -.20))]
+    bend = {}
     for k, s in (("l", 1), ("r", -1)):
         p = "chest"
-        for i, x in enumerate(JX):
-            e = lead((x - .30) / (SPAN - .30))
-            B.append(("wing_%s_%d" % (k, i + 1), p, (s * x, e[1], .25 if i == 0 else e[2] - .5)))
+        for i, x in enumerate(WING):
+            y, z, h = ridge(max(x, .06))
+            B.append(("wing_%s_%d" % (k, i + 1), p, P(s * x, y - h * .5, z)))
             p = "wing_%s_%d" % (k, i + 1)
-        for i, x in enumerate((1.3, 3.0, 4.6)):         # the trailing edge flexes behind the arm
-            e = trail((x - .30) / (SPAN - .30))
-            B.append(("wing_%s_trail_%d" % (k, i + 1), "wing_%s_%d" % (k, i + 1), (s * x, e[1] + .05, -.95 - .12 * i)))
-        B.append(("fin_%s_1" % k, "tail_1", (s * .32, -.12, -.7)))
-        B.append(("fin_%s_2" % k, "tail_1", (s * .30, .16, -1.3)))
-        p = "tail_2"
-        for i in range(5):
-            t = i / 5
-            B.append(("ribbon_%s_%d" % (k, i + 1), p, (s * (.14 + .95 * t ** .8), -.05 - 1.05 * math.sin(t * 2.3) * (1 if s > 0 else .72), -2.45 - 9.2 * t)))
-            p = "ribbon_%s_%d" % (k, i + 1)
-    sk = Free(B)
-    J = sk.J
-    S = Sculpt()
-    rg = rnd(8)
-    c = Clay(.10)
-    bd, ch, nk, hd, t1, t2 = ({n: 1.0} for n in ("body", "chest", "neck", "head", "tail_1", "tail_2"))
-    c.egg((0, 0, .35), (.56, .36, 1.15), wmix(bd, ch, .5), .2)
-    c.egg((0, -.02, -.75), (.42, .30, 1.0), bd, .3)
-    c.limb((0, .02, .9), (0, .20, 2.35), (.44, .33), (.24, .23), (ch, nk), .2)
-    c.limb((0, 0, -1.2), (0, -.03, -2.75), (.30, .22), (.09, .08), (t1, t2), .2)
-    # head: a long mask, narrow at the snout, with a crest running back over the neck
-    c.egg((0, .25, 2.42), (.27, .23, .40), hd, .10)
-    c.limb((0, .22, 2.6), (0, .03, 3.30), (.20, .165), (.070, .065), hd, .12)
-    c.egg((.13, .32, 2.62), (.09, .06, .22), hd, .05, xf.ry(12), both=True)
-    skin(S, c, 420, .055, lambda p, n: mix(PORC, WARM, .7) if n[1] < -.25 else (mix(BLUE, LAV, .5) if n[1] > .55 and p[2] < 2.9 else PORC))
-    j = Clay(.05)
-    j.limb((0, .07, 2.50), (0, -.045, 3.16), (.14, .07), (.05, .035), {"jaw": 1.0}, .05)
-    skin(S, j, 26, .04, lambda p, n: WARM)
-    q = xf.unit(np.array([.90, .26, .36]))
-    p, n = c.cast(np.array([.10, .235, 2.70]) + q, -q)
-    eye(S, p + q * .012, q, .085, hd, lin("#6FE9F5"), lin("#2C3448"), .95, 14)
-    for s in (1, -1):               # brow and crest plates
-        for y, z, dx, dy, l, wd in ((.36, 2.78, .20, .12, .95, .24), (.37, 2.50, .42, .26, .90, .26), (.20, 2.34, .75, .02, .80, .26), (.05, 2.40, .60, -.30, .70, .24)):
-            p, n = c.cast(np.array([s * .15, y, z]) + np.array([s * dx, .7 if y > .3 else dy, 0]) * 1.2, -np.array([s * dx, .7 if y > .3 else dy, 0]))
-            leaf(S, p, (s * dx, dy, -1), l, wd, n, PORC if y > .3 else mix(PORC, WARM, .5), hd, .15, sink=.02, curl=.06, wide=.35)
-    # overlapping plates from neck to rump, blue along the back, warm below
-    for r, (z, m, l, wd) in enumerate(((2.10, 9, .62, .30), (1.70, 10, .74, .36), (1.22, 9, .84, .42), (-.90, 6, .86, .36), (-1.45, 6, .80, .30), (-1.95, 5, .72, .24))):
-        for i in range(m):
-            a = 2 * math.pi * (i + .5 * (r % 2)) / m
-            d = np.array([math.sin(a), math.cos(a), 0])
-            if r == 2 and abs(d[1]) < .5:
-                continue
-            p, n = c.cast(np.array([0, .10 * xf.sm(.5, 2.2, np.array([z]))[0], z]) + d * 1.4, -d)
-            leaf(S, p, (d[0] * .10, d[1] * .08, -1), l * (1 + rg.uniform(-.1, .1)), wd, n + rg.uniform(-.08, .08, 3), mix(mix(BLUE, LAV, rg.rand()), PORC, .35) if d[1] > .2 else mix(PORC, WARM, .3 + .5 * rg.rand()), c.weights(p[None])[0], .14, sink=.03, curl=.05, back=d[1] < 0)
-    # ---- wings: an irregular net of facets, a lit pane in the middle of each
-    U = np.array([0, .07, .15, .23, .315, .40, .49, .58, .67, .755, .835, .905, .965])
-    V_ = np.array([0, .10, .27, .46, .66, .84, 1.0])
-    nu, nv = len(U), len(V_)
-
-    def wt(x, v):
-        w = {"wing_l_1": 1.0}
-        for i in (1, 2, 3):
-            t = float(xf.sm(JX[i] - .45, JX[i] + .45, x))
-            if t:
-                w = wmix(w, {"wing_l_%d" % (i + 1): 1.0}, t)
-        a = float(xf.sm(.40, .90, v)) * .9
-        if a > 0 and x < 6.4:
-            tr = {"wing_l_trail_1": 1.0}
-            for i, q in ((2, 2.2), (3, 3.9)):
-                t = float(xf.sm(q - .5, q + .5, x))
-                if t:
-                    tr = wmix(tr, {"wing_l_trail_%d" % i: 1.0}, t)
-            w = wmix(w, tr, a * float(xf.sm(6.4, 5.4, x)))
-        r = float(xf.sm(.95, .35, x))
-        if r > 0:            # root melts into the flank
-            w = wmix(w, {"chest": 1.0} if v < .5 else wmix({"chest": 1.0}, {"body": .5, "tail_1": .5}, (v - .5) * 2), r)
-        return w
-    top, bot, W = np.zeros((nu, nv, 3)), np.zeros((nu, nv, 3)), []
-    for i, u in enumerate(U):
-        a, b = lead(u), trail(u)
-        th = .17 * (1 - u) ** .7 + .012
-        for k, v in enumerate(V_):
-            uu = u + (rg.uniform(-.018, .018) if 0 < i < nu - 1 and 0 < k < nv - 1 else 0)
-            vv = v + (rg.uniform(-.035, .035) if 0 < k < nv - 1 else 0)
-            a_, b_ = (lead(uu), trail(uu)) if uu != u else (a, b)
-            p = a_ + (b_ - a_) * vv
-            p[1] += .20 * math.sin(math.pi * min(1, vv * 1.2)) * (1 - u) ** .5       # arched, like a sail
-            h = th * (1 - vv) ** .8 * min(1, .25 + 6 * vv)
-            top[i, k], bot[i, k] = p + [0, h, 0], p - [0, h * .55 + .006, 0]
-            W.append(wt(p[0], v))
-    tip = lead(1.0)
-    M = Sculpt()
-
-    def tint(u, v, up):
-        lit = math.exp(-((u - .36) / .20) ** 2 - ((v - .66) / .30) ** 2)            # brightest behind the middle of the wing
-        lit = max(lit, .75 * math.exp(-((u - .62) / .16) ** 2 - ((v - .85) / .22) ** 2))
-        c_ = mix(BLUE_D if not up else BLUE, LAV, .5 * rg.rand())
-        c_ = mix(c_, PORC, max(0, 1 - v * 3.2) if v < .3 else .25 * rg.rand())
-        c_ = mix(c_, SAND, float(xf.sm(.74, .98, u)) * (.7 if up else .35))
-        k = lit * (.75 + .5 * rg.rand())
-        if k > .42:
-            return mix(mix(lin("#B9E4FA"), GLOW, min(1, k * 1.2)), GLOW2, min(1, max(0, k - .7) * 2)), .86
-        return mix(c_, lin("#BFEFF6"), min(1, k * 1.8)), 0.0
-    for g_, up in ((top, True), (bot, False)):
-        i0 = M.mark()
-        for q, w in zip(g_.reshape(-1, 3), W):
-            M.add_v([q], w)
-        T_ = M.add_v([tip], wt(tip[0], 0))
-        v = [q for q in g_.reshape(-1, 3)]
-        n_ = np.array([0, 1.0 if up else -1.0, 0])
-        for i in range(nu - 1):
-            for k in range(nv - 1):
-                a, b, c_, d = i * nv + k, (i + 1) * nv + k, (i + 1) * nv + k + 1, i * nv + k + 1
-                for t in (((a, b, c_), (a, c_, d)) if (i + k) % 2 else ((a, b, d), (b, c_, d))):
-                    m = np.mean([v[x] for x in t], 0)
-                    cc, e = tint(float(np.mean([U[x // nv] for x in t])), float(np.mean([V_[x % nv] for x in t])), up)
-                    _face(M, i0, v, [(t, cc)], n_, e)
-        for k in range(nv - 1):
-            a, b = (nu - 1) * nv + k, (nu - 1) * nv + k + 1
-            f = [i0 + a, i0 + b, T_]
-            nn = np.cross(v[b] - v[a], tip - v[a])
-            M.add_f(f if nn @ n_ > 0 else [f[1], f[0], f[2]], mix(PORC, SAND, .6), 0, 0)
-    us = [0, .08, .17, .27, .38, .50, .62, .73, .83, .91, .97, 1.0]          # the pale leading edge
-    pts = [lead(u) + [0, .01, .02] for u in us]
-    M.pole(pts, [(.15 * (1 - u) ** .8 + .014, .11 * (1 - u) ** .8 + .012) for u in us], [mix(PORC, SAND, .8 * xf.sm(.55, 1, np.array([u]))[0]) for u in us], 6, [wt(lead(u)[0], 0) for u in us], up=(0, 1, 0))
-    for i in range(9):          # feathers of ice along the shoulder, half covering the pane
-        u = .02 + .060 * i
-        a, b = lead(u), trail(u)
-        d = xf.unit(b - a) + [.16 + .3 * u, .01, 0]
-        leaf(M, a + [0, .13 * (1 - u), -.06], d, 1.25 - .80 * u, .74 - .42 * u, (0, 1, .25), mix(PORC, LAV, .4 * rg.rand()), wmix(wt(a[0], 0), wt(a[0], .5), .3), .12, sink=.02, curl=.03, back=False)
-    S.add(M)
-    o = Sculpt()
-    o.merge(M, np.diag([-1.0, 1, 1]))
-    o.w = [{b.replace("wing_l", "wing_r"): x for b, x in w.items()} for w in o.w]
-    S.merge(o)
-    # ---- fins and ribbons
-    for k, s in (("l", 1), ("r", -1)):
-        for n, a, d, l, wd, up_, col in (("fin_%s_1", (.30, -.14, -.65), (.62, -.34, -1), 2.1, .46, (.3, 1, .2), mix(BLUE, PORC, .4)), ("fin_%s_2", (.24, .16, -1.25), (.42, .62, -1), 1.9, .40, (.8, .5, .2), mix(LAV, PORC, .4))):
-            a, d = np.array(a) * [s, 1, 1], xf.unit(np.array(d) * [s, 1, 1])
-            pts = [a, a + d * l * .35, a + d * l * .70 + [0, .08 * l, -.03 * l], a + d * l * .80 + [0, .20 * l * (1 if "2" in n else .4), -.24 * l]]
-            blade(S, pts, [wd * .5, wd, wd * .62, 0], np.array(up_) * [s, 1, 1], [mix(PORC, col, .4), col, mix(col, GLOW2, .5)], {n % k: 1.0}, .10, under=[col, mix(col, GLOW, .3), GLOW2])
-        nm = ["ribbon_%s_%d" % (k, i + 1) for i in range(5)]
-        P0 = np.array([J[n] for n in nm] + [J[nm[-1]] + [s * .20, .22 if s > 0 else -.05, -1.75]])
-        t = np.linspace(0, 5, 16)
-        pts = np.stack([xf.pchip(np.arange(6), P0[:, a], t) for a in range(3)], 1)
-        wd = [.12 + .52 * math.sin(math.pi * min(1, (x / 5) ** .75)) ** .9 for x in t]
-        nr = [np.array([s * .75 * math.sin(x * 1.05 + .4), 1.0, .15 * math.cos(x)]) for x in t]
-        R = [lin("#F4F4FA"), lin("#E2F1FC"), lin("#C9ECFC"), lin("#C6F2FC"), lin("#D9E6FF"), lin("#EDDFFC")]
-        cs = [mix(R[int(min(x, 4.999))], R[int(min(x, 4.999)) + 1], min(x, 4.999) % 1) * (1 + .04 * (-1) ** i) for i, x in enumerate(t[:-1])]
-        ribbon(S, pts, wd, nr, cs, .86, nm, t2)
-    C = {}
-
-    def wave(p, C_, a=1.0):
-        """One slow stroke: the shoulder leads and the wave runs out to the tips, and from the tail down the ribbons."""
-        o = {"root.y": -.34 * a * C_(.02), "body.pitch": 2.2 * a * C_(.27), "chest.pitch": -2.0 * a * C_(.33), "neck.pitch": 3 * a * C_(.40) - 3, "head.pitch": -3.4 * a * C_(.46) + 4, "head.yaw": 5 * C_(.15), "neck.yaw": 4 * C_(.10), "body.roll": 1.6 * C_(.6), "tail_1.pitch": -4 * a * C_(.42), "tail_2.pitch": -5 * a * C_(.52), "tail_1.yaw": 2.5 * C_(.3), "tail_2.yaw": 3 * C_(.4)}
-        for k, s in (("l", 1), ("r", -1)):
-            d = .015 * s
-            for i, (m, am, ph) in enumerate(((1, 11, 0), (-1, 9, .11), (-1, 10, .22), (2, 12, .33))):
-                o["wing_%s_%d.roll" % (k, i + 1)] = s * (m + a * am * C_(ph + d) + .8 * C_(ph + .3, 2))
-                o["wing_%s_%d.pitch" % (k, i + 1)] = -a * (1.5 + i) * C_(ph + .25 + d)
-            for i in range(3):
-                o["wing_%s_trail_%d.pitch" % (k, i + 1)] = a * 9 * C_(.27 + .09 * i + d) + 2 * C_(.5 + .1 * i, 2)
-            o["fin_%s_1.pitch" % k] = 6 * a * C_(.50)
-            o["fin_%s_1.roll" % k] = s * 7 * a * C_(.45)
-            o["fin_%s_2.roll" % k] = -s * 6 * a * C_(.55)
+        for i, x in enumerate(TRAIL):                                                  # the sail swings on the ridge
+            y, z, h = ridge(x)
+            B.append(("wing_%s_trail_%d" % (k, i + 1), "wing_%s_%d" % (k, i + 1), P(s * x, y - h * .8, z)))
+        B.append(("fin_%s_1" % k, "chest", P(s * .08, .66, .12)))
+        B.append(("fin_%s_2" % k, "head", P(s * .07, .79, .20)))
+        for n, R in SILKS.items():
+            a = [P(s * x, y, z) for x, y, _, z in R]
+            b = [P(s * x, y, z) for x, _, y, z in R]
+            r = [(u + v) / 2 for u, v in zip(a, b)]
+            p, W = "body", dict(a=np.eye(3), b=np.eye(3))
             for i in range(5):
-                q = .0 if s > 0 else .09
-                o["ribbon_%s_%d.pitch" % (k, i + 1)] = (4 + 2.2 * i) * C_(.60 + q + .14 * i)
-                o["ribbon_%s_%d.yaw" % (k, i + 1)] = (2.5 + 1.6 * i) * C_(.35 + q + .15 * i)
-                o["ribbon_%s_%d.roll" % (k, i + 1)] = 2.5 * C_(.2 + q + .13 * i)
+                m = "%s_%s_%d" % (n, k, i + 1)
+                B.append((m, p, r[i]))
+                p = m
+                e = {}
+                for q, c in (("a", a), ("b", b)):                                      # how each bone turns to reach the course
+                    w = np.asarray(xf.between(xf.unit(r[i + 1] - r[i]), xf.unit(c[i + 1] - c[i]))).reshape(3, 3)
+                    e[q] = Q([float(np.ravel(v)[0]) for v in euler_of((W[q].T @ w)[None])])
+                    W[q] = w
+                bend[m] = e
+    sk = Free(B)
+    S = Coat()
+    body(S)
+    M_ = Sculpt()
+    wing(M_)
+    S.merge(M_)
+    o = Sculpt()
+    o.merge(M_, np.diag([-1.0, 1, 1]))
+    o.w = [flip(w) for w in o.w]
+    S.merge(o)
+    for n in SILKS:
+        for k, s in (("l", 1), ("r", -1)):
+            silk(S, sk, n, k)
+    return sk, S, clips(sk, bend), {}
+
+
+def body(S):
+    hd, nk, ch, bd = ({n: 1.0} for n in ("head", "neck", "chest", "body"))
+
+    def paint(V, N):
+        z, y = V[:, 2] / H, V[:, 1] / H + MID
+        up, side = N[:, 1], np.abs(N[:, 0])
+        c = np.where((up > .72)[:, None], WHITE, LAV)
+        c = np.where(((z < .16) & (up > .1))[:, None], BLUE, c)
+        c = np.where(((z > .16) & (z < .37) & (up > .05) & (up <= .80))[:, None], BLUE, c)      # the blue behind the eye
+        c = np.where(((z > .37) & (up > .05) & (up <= .80))[:, None], WHITE * .95, c)
+        c = np.where((up > .80)[:, None], np.where((V[:, 0] > 0)[:, None], WHITE, WHITE * .95), c)     # the pale mask and the parting along the back
+        c = np.where((up < -.10)[:, None], np.where((z < -.02)[:, None], LAV, SAND1), c)       # sand underneath, up to the edge of the mask
+        c = np.where((up < -.75)[:, None], np.where((z < -.02)[:, None], LAV, SAND), c)
+        return np.where((z > .53)[:, None], WHITE * .95, c)
+    V, T = loft(S, section(BODY, H), paint, [hd, hd, hd, hd, nk, ch, ch, bd, bd], crisp=1.0, light=.12, rear=True)
+    S.v[-len(V):] = [Q(v) - [0, MID * H, 0] for v in S.v[-len(V):]]
+    V = V - [0, MID * H, 0]
+    net = Net(V, T)
+    almond(S, net, P(.0475, .729, .408), Q([.80, .36, .48]), .040 * H, .0165 * H, 38, hd)
+    for s in (1, -1):
+        m = Q([s, 1.0, 1.0])
+        q = lambda *p: P(*p) * m
+        # the cheek of the mask, drawn out into the pale front of the wing
+        V = Q([q(.066, .738, .352), q(.100, .752, .285), q(.150, .776, .160), q(.074, .686, .392), q(.122, .700, .290), q(.196, .730, .110), q(.128, .664, .205), q(.060, .640, .240), q(.060, .770, .240)])
+        i = S.mark()
+        for v, w in zip(V, [hd, nk, ch, hd, nk, ch, nk, nk, nk]):
+            S.add_v([v], w)
+        o = Q([.6 * s, .1, .7])
+        for f, c in (((0, 3, 4, 1), WHITE), ((1, 4, 5, 2), WHITE * .95), ((4, 6, 5), LAV)):
+            _face(S, i, V, [(f, c)], o)
+        _face(S, i, V, [((0, 1, 8), SKY), ((1, 2, 8), BLUE)], Q([.2 * s, 1.0, .1]))
+        _face(S, i, V, [((3, 7, 4), SAND1), ((4, 7, 6), SAND1 * .92), ((6, 7, 5), LAV * .8)], Q([.1 * s, -1.0, .1]))
+        # the blue shoulder between the neck and the ridge
+        blade(S, [q(.020, .858, -.105), q(.085, .840, -.065), q(.155, .812, .000), q(.260, .800, .030)], [w * H for w in (.110, .120, .095, 0)], Q([.15 * s, .75, .65]), [SKY, BLUE, BLUE], ch, .06, cols2=[LAV, SKY, SKY], back=False)
+        # horn, laid back over the root of the wing
+        blade(S, [q(.070, .790, .180), q(.078, .845, -.020), q(.086, .898, -.200), q(.099, .978, -.440)], [w * H for w in (.050, .060, .042, 0)], Q([.35 * s, .75, .75]), [SKY, LAV, LAV], {"head": .4, "neck": .6}, .22, cols2=[LAV, WHITE, WHITE], under=[SKY, LAV, LAV])
+        # two sand-coloured fins on either side of the keel
+        blade(S, [q(.070, .672, .180), q(.150, .612, .080), q(.225, .562, .000), q(.271, .522, -.055)], [w * H for w in (.075, .085, .050, 0)], Q([.35 * s, -.45, .85]), [SAND1, SAND, SAND], {"fin_%s_1" % ("l" if s > 0 else "r"): 1.0}, .12, cols2=[SAND1 * .94, SAND1, SAND1], under=[LAV, SAND, SAND])
+    V = Q([P(0, .632, .270), P(.085, .650, .150), P(-.085, .650, .150), P(0, .600, .050), P(0, .487, .044)])        # the keel
+    i = S.add_v(V, ch)
+    for f, c, o in (((0, 1, 4), SAND, (1, 0, 1)), ((0, 2, 4), SAND1, (-1, 0, 1)), ((1, 3, 4), SAND1, (1, 0, -1)), ((2, 3, 4), SAND1 * .9, (-1, 0, -1))):
+        _face(S, i, V, [(f, c)], Q(o, float))
+    t1, t2 = {"tail_1": 1.0}, {"tail_1": .4, "tail_2": .6}                              # the long pale kite over the rump
+    V = Q([P(0, .885, -.110), P(.050, .800, -.170), P(-.050, .800, -.170), P(0, .780, -.215), P(.068, .690, -.185), P(-.068, .690, -.185), P(0, .670, -.215), P(0, .495, -.135), P(0, .640, -.150)])
+    i = S.mark()
+    for v, w in zip(V, [bd, t1, t1, t1, t1, t1, t1, {"tail_2": 1.0}, t1]):
+        S.add_v([v], w)
+    for f, c in (((0, 1, 3), LAV), ((0, 2, 3), WHITE), ((1, 4, 6, 3), SKY), ((2, 5, 6, 3), LAV), ((4, 7, 6), LAV), ((5, 7, 6), WHITE)):
+        _face(S, i, V, [(f, c)], Q([0, .1, -1.0]))
+    _face(S, i, V, [((4, 8, 7), SAND1), ((5, 8, 7), SAND1)], Q([0, -.2, 1.0]))
+
+
+def almond(S, net, at, n, half, high, slant, w):
+    """The eye of the mask: a dark leaf pointed towards the beak, the lit iris a smaller leaf in it."""
+    shape = [(.95, .30), (.55, .95), (-.10, .72), (-1.05, -.25), (-.10, -.66), (.62, -.72)]
+    for s in (1, -1):
+        M = Q([s, 1.0, 1.0])
+        nn, c = xf.unit(n * M), at * M
+        c = net.ray(c + nn * half * 8, -nn)[0]
+        out = xf.unit(np.cross([0, 1.0, 0], nn)) * s
+        up, a = np.cross(nn, out) * s, np.radians(slant)
+        u = xf.unit(out * np.cos(a) + up * np.sin(a))
+        v = np.cross(nn, u) * s
+        for k, (r, d, col, em) in enumerate(((1.0, (0, 0), lin("#35566F"), 0), (.76, (.02, -.10), lin("#8FD3E2"), .5), (.40, (.10, .0), lin("#3F83A0"), .2), (.26, (.02, .28), lin("#F6FBFF"), .8))):
+            V = [c + u * (x * r + d[0]) * half + v * (y * r + d[1]) * high + nn * half * (.10 + .06 * k) for x, y in shape]
+            i = S.add_v(V, w)
+            _face(S, i, V, [((0, j, j + 1), col) for j in range(1, 5)], nn, em)
+
+
+def bones(x, v):
+    """Of a place x out along the wing, v down the sail."""
+    w = {"wing_l_1": 1.0}
+    for i in (1, 2, 3):
+        t = float(xf.sm(WING[i] - .06, WING[i] + .06, x))
+        if t:
+            w = wmix(w, {"wing_l_%d" % (i + 1): 1.0}, t)
+    a = float(xf.sm(0, .55, v)) * float(xf.sm(.80, .58, x))
+    if a:
+        tr = {"wing_l_trail_1": 1.0}
+        for i, q in ((2, .30), (3, .53)):
+            t = float(xf.sm(q - .08, q + .08, x))
+            if t:
+                tr = wmix(tr, {"wing_l_trail_%d" % i: 1.0}, t)
+        w = wmix(w, tr, a)
+    r = float(xf.sm(.16, .06, x))
+    return wmix(w, {"chest": 1.0}, r) if r else w
+
+
+def wing(S):
+    """The left one."""
+    ridge = lambda x: at(RIDGE, x)
+    xs = [.060, .12, .18, .25, .32, .40, .48, .56, .645, .73, .81, .875, .93, .985]                    # the ridge: a white face in front, a blue one on top, sand underneath
+    V, W = [], []
+    for x in xs:
+        y, z, h = ridge(x)
+        V += [P(x, y, z), P(x, y - h, z + .020 * (h > 0)), P(x, y - h * .75, z - .062 * min(1, h / .045))]
+        W += [bones(x, 0)] * 3
+    i = S.mark()
+    for v, w in zip(V, W):
+        S.add_v([v], w)
+    for k in range(len(xs) - 1):
+        a, b = 3 * k, 3 * k + 3
+        f = min(1, max(0, (xs[k] - .50) / .30))
+        q = 1 + .05 * (-1) ** k
+        _face(S, i, V, [((a, a + 1, b + 1, b), np.clip(mix(WHITE, SAND, .75 * f * f) * q, 0, 1))], Q([.5, .1, .8]))
+        _face(S, i, V, [((a, a + 2, b + 2, b), np.clip(mix(mix(BLUE, LAV, f), WHITE, .5 * f) * q, 0, 1))], Q([-.4, .8, -.5]))
+        _face(S, i, V, [((a + 1, a + 2, b + 2, b + 1), mix(SLATE, SAND, .3 + .7 * f) * .95)], Q([0, -1.0, 0]))
+    # ---- the sail
+    n, m = len(COLS), len(ROWS)
+    g = np.zeros((n, m, 3))
+    w = {}
+    jit = rnd(5)
+    for a, (xr, xt) in enumerate(COLS):
+        y, z, h = ridge(xr)
+        r, t = Q([xr, y - h * .85, z - .012]), Q([xt, *at(EDGE, xt)])
+        for b, v in enumerate(ROWS):
+            inner = 0 < a < n - 1 and 0 < b < m - 1
+            vv = v + (jit.uniform(-.10, .10) if inner else 0)
+            q = r + (t - r) * vv + ([jit.uniform(-.026, .026), 0, 0] if inner else 0)
+            q[2] -= .035 * math.sin(math.pi * vv)
+            g[a, b] = P(*q)
+            w[a, b] = bones(q[0], v)
+    face = Q([.70, -.15, .55])
+    for side in (1, -1):
+        i = S.mark()
+        G = g.reshape(-1, 3) + face * side * .012
+        for a in range(n):
+            for b in range(m):
+                S.add_v([G[a * m + b]], w[a, b])
+        for a in range(n - 1):
+            for b in range(m - 1):
+                c = [a * m + b, (a + 1) * m + b, (a + 1) * m + b + 1, a * m + b + 1]
+                for t in (((0, 1, 2), (0, 2, 3)) if (a + b) % 2 else ((0, 1, 3), (1, 2, 3))):
+                    f = [c[k] for k in t]
+                    if np.linalg.norm(np.cross(G[f[1]] - G[f[0]], G[f[2]] - G[f[0]])) < 1e-6:
+                        continue
+                    x, y = np.mean([(COLS[k // m][0], ROWS[k % m]) for k in f], 0)
+                    col, em = pane(x, y, jit.rand())
+                    _face(S, i, G, [(f, col)], face * side, em)
+    # threads of light in the ice, from the ridge to the edge
+    for a, x in ((2, .02), (4, -.02), (6, .03), (8, .0)):
+        for side in (1, -1):
+            c = [g[a, 0], g[a, 1], g[min(a + 1, n - 1), 2], g[min(a + 1, n - 1), 3], g[a + (x > 0), m - 1]]
+            v = []
+            for k, q in enumerate(c):
+                e = xf.unit(np.cross(c[min(k + 1, 4)] - c[max(k - 1, 0)], face)) * .0023 * H * (1 if 0 < k < 4 else .2)
+                v += [q + face * side * .040 - e, q + face * side * .040 + e]
+            i = S.mark()
+            ij = [(a, 0), (a, 1), (min(a + 1, n - 1), 2), (min(a + 1, n - 1), 3), (a + (x > 0), m - 1)]
+            for k, q in enumerate(v):
+                S.add_v([q], w[ij[k // 2]])
+            for k in range(0, 8, 2):
+                _face(S, i, v, [((k, k + 1, k + 3, k + 2), mix(AQUA, SPARK, .3 + .1 * k))], face * side, .15 + .07 * k)
+    # the feather that closes the sail below
+    blade(S, [P(.095, .685, .115), P(.214, .628, -.045), P(.330, .604, -.175), P(.450, .606, -.330)], [q * H for q in (.050, .058, .040, 0)], face, [STEEL, mix(STEEL, LAV, .5), LAV], [bones(.09, 0), bones(.214, 1), bones(.33, 1), bones(.45, 1)], .10,
+          cols2=[SLATE, STEEL, mix(STEEL, LAV, .5)])
+
+
+def pane(x, v, r):
+    """Dark ice under the ridge, light that gathers along the lower edge."""
+    lit = max(math.exp(-((x - .37) / .16) ** 2 - ((v - .86) / .30) ** 2), math.exp(-((x - .62) / .13) ** 2 - ((v - .72) / .34) ** 2))
+    lit *= .72 + .5 * r
+    c = mix(mix(SLATE, STEEL, min(1, v * 1.3 + .4 * r)), TEAL, min(1, max(0, (x - .45) / .30)) * .9)
+    if lit > .80:
+        return SPARK, .80
+    if lit > .48:
+        return mix(AQUA, GLOW, r), .66
+    if lit > .25:
+        return mix(TEAL, AQUA, r), .35
+    return c, .10
+
+
+def silk(S, sk, n, k):
+    """A ribbon: a flat lens of four planes that narrows to a point."""
+    nm = ["%s_%s_%d" % (n, k, i + 1) for i in range(5)]
+    s = 1 if k == "l" else -1
+    end = SILKS[n][5]
+    N = Q([sk.J[b] for b in nm] + [P(s * end[0], (end[1] + end[2]) / 2, end[3])])
+    t = np.linspace(0, 5, 19)
+    pts = [Q([xf.pchip(np.arange(6), N[:, a], Q([u]))[0] for a in range(3)]) for u in t]
+    W = []
+    for u in t:
+        i = min(int(round(u)), 5)
+        if i in (0, 5):
+            W.append({nm[0 if i == 0 else 4]: 1.0})
+        else:
+            q = float(xf.sm(i - .5, i + .5, u))
+            W.append(wmix({nm[i - 1]: 1.0}, {nm[i]: 1.0}, q))
+    wd = [xf.pchip([0, 1, 2.5, 4, 5], [.032, .034, .028, .027, .002], Q([u]))[0] * H for u in t]
+    i = S.pole(pts, [(a, a * .92) for a in wd], [mix(SILK, SILK1, u / 5) * (1 + .04 * (-1) ** j) for j, u in enumerate(t)], 4, W, up=(0, 1, 0), phase=0)
+    return i
+
+
+def clips(sk, bend):
+    A = 2 * math.pi * .8 / 6.0                                                          # 0.8 s before and after the top of the stroke the wings stand as they are modelled
+    c0, s0 = math.cos(A), math.sin(A)
+
+    def wave(p, C_=None):
+        """One slow stroke in six seconds: the shoulder leads, the wave runs out to the tips; the sail streams back as the wings come down."""
+        a = 2 * np.pi * np.asarray(p, float)
+        w = (np.cos(a) - c0) / (1 + c0)                                                 # .2 at the top, 0 at the two moments of the sheet, -1 at the bottom
+        v = np.sin(a) * (np.cos(a) - c0)                                                # 0 at the two moments as well
+        o = {"root.y": .55 * v - .10 * w, "body.pitch": -2.2 * v, "chest.pitch": 2.0 * w, "neck.pitch": -2.5 * v, "head.pitch": 2.5 * v - 2 * w, "head.yaw": 4 * v, "neck.yaw": 3 * v, "tail_1.pitch": 6 * w, "tail_2.pitch": 8 * w + 6 * v}
+        for k, s in (("l", 1), ("r", -1)):
+            for i, (am, lag) in enumerate(((17, 3), (12, 7), (9, 10), (9, 13))):
+                o["wing_%s_%d.roll" % (k, i + 1)] = s * (am * w - lag * v)
+                o["wing_%s_%d.pitch" % (k, i + 1)] = -2.0 * v
+                o["wing_%s_%d.yaw" % (k, i + 1)] = s * (11, 8, 5, 3)[i] * w      # and reaches forward
+            for i in range(3):
+                o["wing_%s_trail_%d.pitch" % (k, i + 1)] = -(52 + 6 * i) * w + (10 + 3 * i) * v
+            o["fin_%s_1.pitch" % k] = -10 * w + 6 * v
+            o["fin_%s_1.roll" % k] = s * 6 * v
+            o["fin_%s_2.pitch" % k] = 3 * w - 2 * v
+        for m, e in bend.items():
+            i = int(m[-1])
+            f = np.sin(a) / s0
+            for j, x in enumerate(("yaw", "pitch", "roll")):
+                o[m + "." + x] = (e["a"][j] + e["b"][j]) / 2 + (e["b"][j] - e["a"][j]) / 2 * f
+            d = (-1) ** i
+            o[m + ".pitch"] = o[m + ".pitch"] + d * (3 + 1.2 * i) * w + (1 + .7 * i) * (1 if m[0] == "r" else -1) * v
+            o[m + ".yaw"] = o[m + ".yaw"] + (1 + .5 * i) * v * (1 if "_l_" in m else .6)
         return o
-    C["glide"] = sk.clip(6.0, True, wave)
+    C = {"glide": sk.clip(6.0, True, wave)}
 
     def turn(p, C_):
-        z = wave(np.zeros(1), lambda ph, h=1: np.cos(-2 * np.pi * h * ph))
+        z = wave(np.zeros(1))
         o = {k: np.full(len(p), float(np.atleast_1d(v)[0])) for k, v in z.items()}
-        e = lambda a, b, lag=0.0: xf.sm(.02 + lag, .34 + lag, p) * xf.sm(.98, .62 + lag * .5, p)
-        b = e(0, 1)
+        e = lambda lag=0.0: xf.sm(.02 + lag, .34 + lag, p) * xf.sm(.98, .62 + lag * .5, p)
+        b = e()
         add = lambda k, v: o.__setitem__(k, o.get(k, 0) + v)
-        add("body.roll", -34 * b)                       # leans into a turn to its left
-        add("body.yaw", 14 * b)
-        add("body.pitch", -5 * b)
-        add("neck.yaw", 20 * e(0, 1, -.02))
-        add("head.yaw", 18 * e(0, 1, -.02))
-        add("neck.roll", 14 * b)
-        add("tail_1.yaw", 9 * e(0, 1, .06))
-        add("tail_2.yaw", 10 * e(0, 1, .10))
-        add("root.y", .25 * b)
+        for k, v in (("body.roll", -34 * b), ("body.yaw", 14 * b), ("body.pitch", -5 * b), ("neck.yaw", 16 * e(-.02)), ("head.yaw", 16 * e(-.02)), ("neck.roll", 14 * b), ("tail_1.yaw", 9 * e(.06)), ("tail_2.yaw", 10 * e(.10)), ("root.y", .25 * b)):
+            add(k, v)                                                                   # leans into a turn to its left
         for i in range(4):
-            add("wing_l_%d.roll" % (i + 1), -5 * e(0, 1, .03 * i))
-            add("wing_r_%d.roll" % (i + 1), -(4 + 2 * i) * e(0, 1, .03 * i))
-        for k in "lr":
-            for i in range(5):
-                add("ribbon_%s_%d.yaw" % (k, i + 1), 11 * e(0, 1, .06 + .04 * i))
-                add("ribbon_%s_%d.pitch" % (k, i + 1), 5 * np.sin(2 * np.pi * (p - .08 * i)) * np.sin(np.pi * p))
+            add("wing_l_%d.roll" % (i + 1), -5 * e(.03 * i))
+            add("wing_r_%d.roll" % (i + 1), -(4 + 2 * i) * e(.03 * i))
+        for i in range(3):
+            for k in "lr":
+                add("wing_%s_trail_%d.pitch" % (k, i + 1), 16 * e(.04 * i))
+        for m in bend:
+            i = int(m[-1]) - 1
+            add(m + ".yaw", 8 * e(.06 + .04 * i))
+            add(m + ".pitch", 3 * np.sin(2 * np.pi * (p - .08 * i)) * np.sin(np.pi * p) ** 2)
         return o
     C["turn"] = sk.clip(4.0, False, turn)
-    return sk, S, C, {}
+    return C
 
 
-SPEC = dict(height=2.2, budget=3000, ao=.6, loops=["glide"], notes="origin in the body's middle; `turn` banks to its own left and returns to the first frame of glide (mirror the node for the right)")
+SPEC = dict(height=2.2, budget=3000, ao=.6, loops=["glide"], notes="origin in the body's middle; the ribbons hang as on the sheet's front view at 5.2 s of glide and trail as on its side view at 0.8 s; `turn` banks to its own left and returns to the first frame of glide (mirror the node for the right)")
