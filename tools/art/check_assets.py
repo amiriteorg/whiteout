@@ -137,6 +137,10 @@ class Convex:
         return hi if hi >= lo and hi <= y0 else None
 
 
+# the four rooms the case is worked out in: what they held before they were furnished; 2,500 triangles each on top of that
+FURNISHED = {"cabin": 3416, "storage_office": 3288, "relay_station": 3384, "observatory": 4974}
+
+
 def main():
     models = os.path.join(M.A, "models")
     man = json.load(open(os.path.join(M.A, "MANIFEST.json")))
@@ -144,7 +148,7 @@ def main():
     L = json.load(open(os.path.join(ROOT, M.LAYOUT)))
     G = {}
     print("1. files, node names, budgets")
-    budget = {"falls": 8000, "ice_arch": 5000, "viaduct": 3600, "floes": 2200, "wayside": 16000, "cliffs": 11000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 64000, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, "pier": 1500, "boat": 1500,
+    budget = {"falls": 8000, "ice_arch": 5000, "viaduct": 3600, "floes": 2200, "wayside": 16000, "cliffs": 11000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 64000, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, **{k: v + 2500 for k, v in FURNISHED.items()}, "pier": 1500, "boat": 1500,
               **{k: 450 for k in M.TREES}, **{k + "_lod": 90 for k in M.TREES}, **{k: 450 for k in M.VERGES}, **{k + "_lod": 24 for k in M.VERGES}, **{k: 200 for k in ("rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "fence", "crate", "lantern")},
               "grass_tuft": 24}
     missing = [k for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS + M.ANCIENT if not os.path.exists(os.path.join(models, k + ".glb"))]
@@ -187,6 +191,9 @@ def main():
        "seal_door has Left and Right on their hinges at x = -1.8 and 1.8, each with its own collider")
     ok(len(hulls("perch")) >= 1, "perch has colliders")
     nc = [k for k in M.STRUCT if not any(n["name"].endswith("-convcolonly") for n in G[k].g["nodes"])]
+    far = [k for k in FURNISHED if '"PATH:%sRoom": {\n"mesh_instance/cast_shadow": 0,\n"mesh_instance/visibility_range_end": 34.0' % "".join(w.capitalize() for w in k.split("_")) not in open(os.path.join(models, k + ".glb.import")).read()
+           or not any(n["name"] == "".join(w.capitalize() for w in k.split("_")) + "Room" for n in M.drawn(G[k].g))]
+    ok(not far, "the furnishings of all %d rooms are a mesh of their own that is not drawn beyond 34 m %s" % (len(FURNISHED), far or ""))
     ok(not nc, "every structure has -convcolonly boxes %s" % (nc or ""))
     bad = [f["path"] for f in man["files"] if not os.path.exists(os.path.join(ROOT, f["path"])) or M.sha(os.path.join(ROOT, f["path"])) != f["sha256"]]
     ok(not bad, "manifest sha256 matches all %d files %s" % (len(man["files"]), bad or ""))

@@ -65,6 +65,22 @@ const WALKS := {
 	"uplift_sanctuary": [Vector2(-104.5, -103.3), Vector2(-121, -112)],
 }
 
+# Inside the four rooms where the case is solved: [building, eye, what it looks at], in the building's own space. The eye hangs where the player's camera would.
+const ROOMS := {
+	"room_cabin_a": ["cabin", Vector3(-1.4, 2.2, 2.6), Vector3(0.0, 1.0, -2.2)],
+	"room_cabin_b": ["cabin", Vector3(2.9, 2.2, 2.4), Vector3(-1.8, 0.9, -1.4)],
+	"room_cabin_c": ["cabin", Vector3(-2.7, 2.2, -2.4), Vector3(2.0, 0.9, 1.2)],
+	"room_storage_a": ["storage_office", Vector3(0.6, 2.1, 2.4), Vector3(-0.4, 1.0, -2.3)],
+	"room_storage_b": ["storage_office", Vector3(3.4, 2.1, 2.3), Vector3(-2.6, 0.9, -1.2)],
+	"room_storage_c": ["storage_office", Vector3(-3.0, 2.1, 0.9), Vector3(2.6, 1.0, -1.4)],
+	"room_relay_a": ["relay_station", Vector3(0.0, 2.1, 3.3), Vector3(-1.0, 1.0, -3.0)],
+	"room_relay_b": ["relay_station", Vector3(6.1, 2.2, 3.2), Vector3(-3.6, 0.9, -1.8)],
+	"room_relay_c": ["relay_station", Vector3(-6.1, 2.2, 3.2), Vector3(3.6, 0.9, -1.8)],
+	"room_archive_a": ["observatory", Vector3(0.3, 2.1, 3.9), Vector3(-0.6, 1.2, -3.4)],
+	"room_archive_b": ["observatory", Vector3(-3.4, 2.2, 2.4), Vector3(2.2, 1.0, -2.0)],
+	"room_archive_c": ["observatory", Vector3(3.4, 2.2, 2.4), Vector3(-2.2, 1.0, -2.0)],
+}
+
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -97,8 +113,8 @@ func _run() -> void:
 	camera.far = 2600.0
 	root_node.add_child(camera)
 	var only: PackedStringArray = String(o.get("only", "")).split(",", false)
-	for name: String in VIEWS.keys() + WALKS.keys():
-		if not only.is_empty() and not name in only and not (name.begins_with("uplift") and "uplift" in only):
+	for name: String in VIEWS.keys() + WALKS.keys() + ROOMS.keys():
+		if not only.is_empty() and not name in only and not (name.begins_with("uplift") and "uplift" in only) and not (name.begins_with("room_") and "rooms" in only):
 			continue
 		if name in WALKS:
 			await physics_frame
@@ -108,8 +124,13 @@ func _run() -> void:
 			var feet: Vector3 = root_node.get_world_3d().direct_space_state.intersect_ray(ray).position
 			var eye := feet + Vector3(-way.x * 3.0 - way.y * 0.5, 1.7, -way.y * 3.0 + way.x * 0.5)
 			camera.look_at_from_position(eye, eye + Vector3(way.x, -0.06, way.y))
+		elif name in ROOMS:
+			var room: Transform3D = (root_node.get_node(ROOMS[name][0]) as Node3D).transform
+			camera.look_at_from_position(room * (ROOMS[name][1] as Vector3), room * (ROOMS[name][2] as Vector3))
 		else:
 			camera.look_at_from_position(VIEWS[name][0], VIEWS[name][1])
+		for i in 50 if name in ROOMS else 0:  # the lamps in a room take a few seconds to come up
+			sky.update(0.1)
 		for i in 12:
 			sky.update(0.016)
 			fx.weather(0.016, sky.wind, sky.snow)
