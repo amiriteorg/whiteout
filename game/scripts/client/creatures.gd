@@ -34,9 +34,11 @@ const POSES := {
 	Hostile.State.HORN: [[0.0, "horn", 1.0]], Hostile.State.THROW: [[0.0, "throw", 1.0]], Hostile.State.WAKE: [[0.0, "wake", 1.0]],
 }
 const CUT := [[0.0, "windup", 1.0], [0.35, "cut_a", 1.0]]  # a sentinel's blow: raised first, then the cut, which lands when the host says it does
+const STRIDE := 1.1  # metres between two prints of theirs
 const GAITS := {"sentinel": {"stalk": 6.4, "chase": 5.2}, "warden": {"stalk": 2.2, "chase": 2.6}}  # metres a second the clips were made for
 
 signal frosted(at: Vector3)
+signal stepped(at: Vector3, facing: float, side: float)  # a Still One's foot, whether anybody is looking or not
 signal cracked(at: Vector3)  # a neck of ice, turning
 
 var _heeds := 0.0
@@ -154,8 +156,10 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 		avatar.process_mode = Node.PROCESS_MODE_DISABLED
 		return
 	avatar.process_mode = Node.PROCESS_MODE_INHERIT
-	avatar.position = now[0]
 	var state: int = now[2][0]
+	if not avatar is Titan and state != Hostile.State.DOWN:
+		_tread(h, avatar.position, now[0], now[1])
+	avatar.position = now[0]
 	h.hp = now[2][1]
 	if state != h.state:
 		h.state = state
@@ -199,6 +203,16 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 		avatar.pose(delta, now[1], gait, clampf(speed / GAITS[h.kind][gait], 0.35, 1.5))
 	else:
 		avatar.pose(delta, now[1], "search" if state == Hostile.State.SEARCH else ("listen" if state == Hostile.State.STILL and id % 3 == 0 else "idle_look" if state == Hostile.State.RECOVER else "idle"))
+
+
+## Prints lie a stride apart. A jump further than anything walks in a frame is one put back in its place, and leaves none.
+func _tread(h: Dictionary, from: Vector3, to: Vector3, facing: float) -> void:
+	var gone := Vector2(to.x - from.x, to.z - from.z).length()
+	h["stride"] = h.get("stride", 0.0) + gone if gone < 1.5 and h.avatar.visible else 0.0
+	if h.stride > STRIDE:
+		h.stride -= STRIDE
+		h["side"] = -h.get("side", 1.0)
+		stepped.emit(to, facing, h.side)
 
 
 var _tick := 0.0

@@ -169,6 +169,7 @@ func _ready() -> void:
 	player.acted.connect(_on_local_fx)
 	player.fired.connect(_on_local_shot)
 	creatures.hostile_state.connect(_on_hostile_state)
+	creatures.stepped.connect(_on_tread)
 	input.ui_action.connect(_on_ui)
 	touch.ui_action.connect(_on_ui)
 	hud.ui_action.connect(_on_ui)
@@ -816,9 +817,12 @@ func _on_event(e: Array) -> void:
 			if int(e[1]) == me:
 				rig.snap()
 		"npc_down":
+			if int(e[2]) == me:
+				hud.hit_marker(false)
 			var h: Variant = creatures.hostiles.get(int(e[1]))
 			if h != null:
 				var at: Vector3 = h.avatar.position
+				_cut(at)
 				fx.puff(at + Vector3.UP, 30, 4.5, 0.42, Color(0.93, 0.93, 1.0), 0.4, 0.5, 1.1)
 				var away := Vector3(e[3], e[4], e[5]) if e.size() > 5 else Vector3.ZERO
 				if h.kind == "drifter":  # nothing in it to break: it comes apart into cloth and cold
@@ -839,7 +843,11 @@ func _on_event(e: Array) -> void:
 				var at := Vector3(e[3], e[4], e[5])
 				battle.chip(at, (at - h.avatar.position).normalized() * Vector3(1, 0.2, 1), int(e[2]))
 				h.avatar.shot("hit")
+				_cut(at)
+				if battle.passes(at):
+					hud.hit_marker(false)
 		"swing":
+			_swung[int(e[1])] = _server_tick
 			if int(e[1]) != me and avatars.has(int(e[1])):
 				avatars[int(e[1])].swing(int(e[2]))
 				sound.play("swing", _where(int(e[1])), -2.0)
@@ -852,9 +860,8 @@ func _on_event(e: Array) -> void:
 				avatars[int(e[1])].attack(int(e[3]), 0, e[10])
 				_weapon_sound(int(e[3]), Vector3(e[4], e[5], e[6]), e[10], -3.0)
 		"bolt_end":
-			battle.ended(e)
-			if int(e[2]) == 2 and int(e[6]) >= 0:
-				sound.play("hit_stone", Vector3(e[3], e[4], e[5]), 1.0)
+			if battle.ended(e) and int(e[2]) == 2 and int(e[6]) >= 0:
+				hud.hit_marker(false)
 		"ring":
 			battle.wave(Vector3(e[1], e[2], e[3]))
 			if Vector3(e[1], e[2], e[3]).distance_to(player.view_position) < 25.0:
@@ -1230,6 +1237,16 @@ func _on_shot(who: int, end: Vector3, hit: int, id: int) -> void:
 			hud.hit_marker(hit == 3)
 
 
+## A blade or a mace went in: the host doesn't say whose blow it was, but it lands a few ticks after somebody next to it swung.
+func _cut(at: Vector3) -> void:
+	for who: int in _swung:
+		if _server_tick - _swung[who] < 20.0 and _where(who).distance_to(at) < 4.0:
+			sound.play("hit_stone", at, 3.0, 0.75)
+			if who == me:
+				hud.hit_marker(false)
+			return
+
+
 func _weapon_sound(id: int, at: Vector3, power: float, volume: float) -> void:
 	var clip: String = "swing" if Weapon.KINDS[id].how == "melee" else ["shot_burst", "shot_rifle", "bow", "crossbow", "staff"][id]
 	sound.play(clip, at, volume + (6.0 if id == 1 else 0.0), lerpf(1.25, 0.9, power) if id in [2, 4] else 1.0)
@@ -1288,6 +1305,8 @@ func _on_hostile_state(_id: int, kind: String, state: int, at: Vector3) -> void:
 				sound.play("wake", at, 6.0, 0.8 if kind == "warden" else 1.0)
 		Hostile.State.WINDUP, Hostile.State.CROUCH:
 			sound.play("throw", at, 4.0, 0.55)
+		Hostile.State.SECOND, Hostile.State.THROW:
+			sound.play("throw", at, 4.0, 0.7)
 		Hostile.State.SLAM:
 			sound.play("stone", at, 4.0, 1.7)
 		Hostile.State.FAN:
@@ -1675,17 +1694,17 @@ func _update_avatars(delta: float) -> void:
 			_bleeding(id, a.position, float(states[id][10]), Kit.by_model(a.character))
 
 
-var _breaths := {}
+var _swung := {}  # player id -> server tick of their last swing
 
 
 ## Warm breath in the cold: slow when standing, quick after a run.
 func _breathe(a: Avatar, delta: float, speed: float) -> void:
-	var left: float = _breaths.get(a, 1.0) - delta * (1.0 + speed * 0.22)
+	var left: float = a.get_meta(&"breath", 1.0) - delta * (1.0 + speed * 0.22)
 	if left <= 0.0:
 		left = 3.4
 		if a.visible and a.position.distance_to(rig.camera.global_position) < 14.0:
 			fx.puff(a.mouth(), 4, 0.35, 0.07, Color(1, 1, 1, 0.32), 0.4, 0.02, 1.1)
-	_breaths[a] = left
+	a.set_meta(&"breath", left)
 
 
 ## Puts the animal under its rider, or takes it away again.
@@ -2282,6 +2301,17 @@ func _on_footstep(at: Vector3, running: bool, a: Avatar, mine: bool) -> void:
 			fx.puff(hit.position, 4, 1.1, 0.13, Color(0.95, 0.94, 0.99), 0.6, 0.08, 0.5)
 		else:
 			fx.spray(hit.position + back * 0.12, back, 1.0, sky.darkness())
+
+
+## A Still One makes no sound. What it leaves is this.
+func _on_tread(at: Vector3, facing: float, side: float) -> void:
+	if at.distance_to(rig.camera.global_position) > 45.0:
+		return
+	var hit := get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.5, Config.LAYER_WORLD))
+	if not hit.is_empty() and not WorldBuilder.wet(world, hit.position) and not WorldBuilder.on_boards(world, hit.position):
+		Fx.foot = side
+		fx.print_at(hit.position, hit.normal, facing, (hit.collider as Node).is_in_group(&"ice"))
 
 
 func _update_sound(delta: float) -> void:

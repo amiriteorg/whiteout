@@ -237,10 +237,11 @@ static func _chunk_long() -> Mesh:
 	return tool.commit()
 
 
-func ended(e: Array) -> void:
+## Returns whether it was one's own.
+func ended(e: Array) -> bool:
 	var id := int(e[1])
 	if not _bolts.has(id):
-		return
+		return false
 	var b: Dictionary = _bolts[id]
 	_bolts.erase(id)
 	var at := Vector3(e[3], e[4], e[5])
@@ -254,10 +255,10 @@ func ended(e: Array) -> void:
 		break_up(at, [ICE, SNOW], 12 if full else 5, 6.0 if full else 3.5, 0.13)
 		sound.play("bloom" if full else "shatter", at, 2.0 if full else -4.0, 1.4)
 		_drop(b)
-		return
+		return b.mine
 	if int(e[2]) == 0:
 		_drop(b)
-		return
+		return b.mine
 	b.trail.queue_free()
 	var node: Node3D = b.node
 	if int(e[2]) == 2 and creatures.hostiles.has(int(e[6])):
@@ -276,6 +277,15 @@ func ended(e: Array) -> void:
 		var old: Node3D = _stuck.pop_front()
 		if is_instance_valid(old):
 			old.queue_free()
+	return b.mine
+
+
+## Whether one's own bolt is at this place: a crossbow's goes on through the first it hits, and the host only says where it ended.
+func passes(at: Vector3) -> bool:
+	for b: Dictionary in _bolts.values() + _mine:
+		if b.mine and b.pos.distance_to(at) < 2.5:
+			return true
+	return false
 
 
 ## The bone nearest to `at`, to hang an arrow on: it goes wherever that part of the body goes.

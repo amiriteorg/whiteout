@@ -19,6 +19,7 @@ const SPECS := {
 }
 const RADIUS := 0.45
 const LEASH := 55.0
+const GRUDGE := 600  # ticks for which whoever hurt it is hunted past the leash
 const WINDUP_TIME := 0.8
 const STRIKE_TIME := 0.35
 const RECOVER_TIME := 1.1
@@ -45,11 +46,18 @@ const FLOORED_TIME := 1.9  # 0.8 down, 1.1 getting up
 const DOWN_TIME := 75.0
 const WAKE_TIME := 0.9  # frost cracking off as it straightens; you have that long
 const SEARCH_TIME := 9.0
+const APART := 4.2  # metres from the player at which those circle
+const APART_TICKS := 24  # between two blows at one player, so that each can be seen coming
 const PACK := 2  # how many press one player at a time; the rest circle
 const CALL := 28.0  # how far one of them passes on what it has seen
 
+## Out on the ice when the party first comes down from the lodge, one of them stands and looks up at the path. Once it has been seen and
+## then not been watched for a moment it is gone, back to its own place in the birch wood. Once a game; it never does anything there.
+const FIGURE := {"id": 113, "at": Vector3(50, 0, 14), "yaw": -0.15, "seen": 60, "gone": 15, "near": 20.0}
+
 static var pressing := {}  # player id -> how many are striking at them right now; the room clears it every tick
 static var hunting := {}  # player id -> ids of everything that is after them, so each can take a side
+static var due := {}  # player id -> ticks at which blows meant for them land
 static var known := {}  # player id -> [where, tick, seen from]
 static var way: Way
 
@@ -81,6 +89,7 @@ var _stuck := 0.0
 var _detour := 0.0
 var _seen_at := 0  # ticks since the target was last visible
 var _poise := 0.0
+var _grudge := 0  # until this tick
 var _steady := 0.0  # seconds before it can be thrown off balance again
 var _shove := Vector3.ZERO
 var _lunge_cooldown := 1.0
@@ -108,7 +117,12 @@ static func create(new_id: int, new_kind: String, at: Vector3, facing: float) ->
 	h.home_yaw = facing
 	h.yaw = facing
 	h.position = at
+	if new_id == FIGURE.id:
+		h.figure = true
+		h.position = FIGURE.at
+		h.yaw = FIGURE.yaw
 	h._rng.seed = new_id * 7919
+	h._side = 1.0 if new_id % 2 == 0 else -1.0
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = RADIUS
@@ -139,6 +153,9 @@ func attacking() -> bool:
 ## ["strike", id, damage, push], ["throw", from, velocity, damage], ["ring", at], ["horn", at].
 func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 	_now = now
+	if figure:
+		_stand_there(targets)
+		return
 	timer = maxf(timer - Config.DT, 0.0)
 	var pace := 0.45 if chill > 0 else 1.0
 	chill = maxi(chill - 1, 0)
@@ -219,7 +236,9 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 			var whole := WINDUP_TIME if state == State.WINDUP else SECOND_TIME
 			if target != null and timer > whole * 0.4:
 				_face(target - global_position, 6.0)  # commits for the last part, so sidestepping works
-			if timer == 0.0:
+			if observed and _shy() and _faced(targets):
+				_enter(State.STALK)  # held by a look, its arm raised
+			elif timer == 0.0:
 				var first := state == State.WINDUP
 				for pid: int in targets:
 					if _in_reach(targets[pid]):
@@ -304,6 +323,7 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 				global_position = home
 				yaw = home_yaw
 				target_id = -1
+				_grudge = 0
 				_enter(State.STILL)
 
 	walk *= pace
@@ -329,7 +349,33 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 		history.pop_front()
 
 
+func _stand_there(targets: Dictionary) -> void:
+	_watched += int(observed)
+	_unwatched = 0 if observed else _unwatched + 1
+	var near := false
+	for feet: Vector3 in targets.values():
+		near = near or feet.distance_to(global_position) < FIGURE.near
+	if near or _watched >= FIGURE.seen and _unwatched >= FIGURE.gone:
+		_leave_there()
+
+
+func _leave_there() -> void:
+	figure = false
+	global_position = home
+	yaw = home_yaw
+	history.clear()
+
+
+var figure := false  # it stands where FIGURE says
+var _watched := 0  # ticks for which somebody has had it in view there
+var _unwatched := 0  # and since anybody had
 var _twice := false
+static var _room := _ball(2.0)
+var _side := 1.0  # which way round it circles
+var _turned := 0
+var _elbow := Vector3.ZERO
+var _waited := -10  # the last tick on which it did
+var _round := Vector3.ZERO  # how it walks there
 
 
 ## True in the one tick in which the timer goes past `left`.
@@ -341,8 +387,22 @@ func _shy() -> bool:
 	return not awake and kind != "warden"
 
 
+## Whether somebody is turned towards it. What stands at a player's very back is in their picture too, but they aren't looking at it.
+func _faced(targets: Dictionary) -> bool:
+	for pid: int in views:
+		if targets.has(pid) and Vector3(-sin(views[pid]), 0, -cos(views[pid])).dot(_flat(global_position - targets[pid])) > 0.0:
+			return true
+	return false
+
+
 func _rouse() -> void:
 	_enter(State.AWAKE if awake or kind == "warden" else State.STALK)
+
+
+static func _ball(radius: float) -> SphereShape3D:
+	var ball := SphereShape3D.new()
+	ball.radius = radius
+	return ball
 
 
 func _halt() -> void:
@@ -387,9 +447,14 @@ func _cast_lance(target: Vector3, aside: float, share: float, out: Array[Array])
 func damage(amount: int, by: int, push := Vector3.ZERO, poise := 0.0) -> bool:
 	if state == State.DOWN:
 		return false
+	if figure:
+		_leave_there()
+		return false
 	hp = maxi(hp - amount, 0)
 	if by >= 0:
 		target_id = by
+		_seen_at = 0
+		_grudge = _now + GRUDGE
 	if hp == 0:
 		target_id = -1
 		_enter(State.DOWN, DOWN_TIME)
@@ -410,6 +475,7 @@ func damage(amount: int, by: int, push := Vector3.ZERO, poise := 0.0) -> bool:
 
 
 func wake() -> void:
+	figure = false
 	if not awake and state in [State.STILL, State.STALK, State.SEARCH, State.CROUCH]:
 		_enter(State.WAKE, WAKE_TIME)
 	elif state in [State.STILL, State.STALK, State.SEARCH]:
@@ -432,23 +498,26 @@ func position_at(ticks_ago: float) -> Vector3:
 
 func _approach(target: Vector3) -> Vector3:
 	var to := _flat(target - global_position)
+	var before := yaw
 	_face(to, 9.0)
 	var pack: int = pressing.get(target_id, 0)
 	var level := absf(target.y - global_position.y) < 1.6
-	if to.length() < spec.reach * 0.85 and level:
+	if to.length() < spec.reach * 0.85 and level and _sees(target):
 		if pack >= PACK:
+			return _wait(to, before)
+		if not _book([WINDUP_TIME, WINDUP_TIME + STRIKE_TIME + SECOND_TIME] if awake and kind == "sentinel" else [WINDUP_TIME]):
 			return Vector3.ZERO
 		pressing[target_id] = pack + 1
 		_enter(State.WINDUP, WINDUP_TIME)
 		return Vector3.ZERO
 	if kind == "sentinel" and _lunge_cooldown == 0.0 and pack < PACK and level and to.length() > LUNGE_FROM and to.length() < LUNGE_TO and _sees(target):
 		var turned: bool = not views.has(target_id) or Vector3(-sin(views[target_id]), 0, -cos(views[target_id])).dot(to.normalized()) > 0.1
-		if awake or turned:  # an unwoken one only leaps at a turned back
+		if (awake or turned) and _book([CROUCH_TIME + LEAP_TIME * 0.6]):  # an unwoken one only leaps at a turned back
 			pressing[target_id] = pack + 1
 			_enter(State.CROUCH, CROUCH_TIME)
 			return Vector3.ZERO
-	if pack >= PACK and to.length() < 6.0:
-		return to.normalized().rotated(Vector3.UP, 1.45 if id % 2 == 0 else -1.45) * spec.chase * 0.6
+	if pack >= PACK and to.length() < (7.5 if _now - _waited < 3 else 6.0):
+		return _wait(to, before)
 	var goal := target
 	if kind == "sentinel" and to.length() > 7.0 and views.has(target_id):
 		# Each takes its own side: the first keeps the eyes busy, the others go round behind, wider the more of them there are.
@@ -456,7 +525,58 @@ func _approach(target: Vector3) -> Vector3:
 		var side := (1.0 if place % 2 == 0 else -1.0) * (0.35 + 0.45 * floorf((place + 1) * 0.5))
 		var behind := Vector3(sin(views[target_id]), 0, cos(views[target_id])).rotated(Vector3.UP, side)
 		goal += behind * minf(to.length() * (0.25 if place == 0 else 0.6), 11.0)
-	return _go(goal, spec.chase if state == State.AWAKE else spec.stalk)
+	var speed: float = spec.chase if state == State.AWAKE else spec.stalk
+	var walk := _go(goal, speed)
+	if to.length() < 8.0:
+		_elbow = _elbow.lerp(_elbow_room(), 0.12)
+		walk = (walk + _elbow * speed).limit_length(speed)
+		yaw = before
+		_face(walk, 9.0)
+	return walk
+
+
+## Whether blows that land this many seconds from now leave the player time between them and those already on the way. If so they're on the way too.
+func _book(landing: Array) -> bool:
+	var coming: Array = (due.get(target_id, []) as Array).filter(func(at: int) -> bool: return at > _now - APART_TICKS and at < _now + 200)
+	for after: float in landing:
+		for at: int in coming:
+			if absi(_now + roundi(after * Config.TICK_RATE) - at) < APART_TICKS:
+				return false
+	for after: float in landing:
+		coming.append(_now + roundi(after * Config.TICK_RATE))
+	due[target_id] = coming
+	return true
+
+
+## Away from its own kind where they stand closer than two metres.
+func _elbow_room() -> Vector3:
+	var away := Vector3.ZERO
+	if (hunting.get(target_id, []) as Array).size() < 2:
+		return away
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _room
+	query.transform.origin = global_position + Vector3.UP
+	query.collision_mask = Config.LAYER_NPCS
+	query.exclude = [get_rid()]
+	for hit in get_world_3d().direct_space_state.intersect_shape(query, 4):
+		var from := _flat(global_position - (hit.collider as Node3D).global_position)
+		away += from.normalized() * clampf(2.2 - from.length(), 0.0, 1.2)
+	return away
+
+
+## Two are at them already. The others walk round at a few steps' distance, one way or the other, and turn back when they meet.
+func _wait(to: Vector3, before: float) -> Vector3:
+	var round_ := to.normalized().rotated(Vector3.UP, PI * 0.5 * _side)
+	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP, global_position + Vector3.UP + round_ * 2.2, Config.LAYER_NPCS | Config.LAYER_WORLD, [get_rid()])
+	if _now >= _turned + 40 and not get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+		_side = -_side
+		_turned = _now
+	var walk: Vector3 = _steer(round_ + to.normalized() * clampf(to.length() - APART, -1.5, 1.0) + _elbow_room()) * spec.chase * 0.6
+	_waited = _now
+	_round = _round.lerp(walk, 0.1)
+	yaw = before
+	_face(_round, 5.0)
+	return _round
 
 
 ## Straight there when nothing is in the way, otherwise along the map of the valley.
@@ -512,6 +632,8 @@ func _look_for(targets: Dictionary) -> void:
 			_seen_at = 0
 			last_known = current
 			known[target_id] = [current, _now, global_position]
+		if _now < _grudge:
+			return
 		if _seen_at < 420 and global_position.distance_to(home) < LEASH and global_position.distance_to(current) < LEASH:
 			return
 		target_id = -1
