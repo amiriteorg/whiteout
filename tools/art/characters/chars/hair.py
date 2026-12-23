@@ -176,7 +176,7 @@ def knit_hat(S, c, pitch, st, col, ribs=14, w=None):
     S.add(soft.grade(form.planes(m, .035, 4, 1.4, .6, 0, .5), .94, 1.04))
 
 
-def kira4(S, skull, o, H, free, col, wool, bob, r):
+def kira4(S, skull, o, H, free, col, wool, bob, r, skin):
     """The sheet's head: a knitted hat pulled down behind, its big bobble at the back of the crown; under it a short bob, parted in the middle like a curtain,
     that turns out at the jaw and flips up at the nape. bob: where the bobble sits."""
     from . import wander, form, soft
@@ -193,26 +193,22 @@ def kira4(S, skull, o, H, free, col, wool, bob, r):
             q = 1 + (q - 1) * min(1.0, (t + .012) / .014)
             v[:] = at + ax * t + np.array([v[0], 0, 0]) * q + fw * f_ * q
     mass(S, o, H, [(-.095, .27, -.44, -.12), (-.04, .32, -.45, -.08), (.08, .355, -.43, .03), (.20, .385, -.42, .06), (.32, .385, -.36, .10), (.44, .37, -.30, .14)], lo)
-    pol = lambda a, r_, y: X(math.sin(math.radians(a)) * r_, y, math.cos(math.radians(a)) * r_)
-    # the bob behind: one body of hair that sweeps out from under the hat, its lower edge cut into points
-    A = np.arange(-9, 10)
-    long_ = [.5, 0, 1, .25, .85, .1, 1, .3, .7, 0]
-    G = []
-    for r_, y in ((.375, .42), (.430, .27), (.490, .165)):
-        G.append([pol(180 + 11.2 * j, r_ + .012 * (j % 2), y) for j in A])
-    G.append([pol(180 + 11.2 * j, .565 + .040 * long_[abs(j)], .100 - .010 * long_[abs(j)] - .02 * abs(j) / 9) for j in A])
-    G.append([pol(180 + 11.2 * (j + (0 if long_[abs(j)] > .4 else .35 * np.sign(j))), .575 + .175 * long_[abs(j)], .070 - .010 * long_[abs(j)] - .03 * abs(j) / 9) for j in A])
-    m = Sculpt()
-    m.sheet(np.array([[(q[1] * (1 - .13 * min(1.0, abs(q[1]) / .5)), q[2], q[3]) for q in g] for g in G], float) * H + o, lambda i, j: (c, hi, c, lo, c, hi)[(j + i // 3) % 6], .045 * H, dk(col, .35), ref=(o[0], o[1] + .2 * H, o[2]), w=K.w if hasattr(K, "w") else HEAD)
-    S.add(soft.grade(m, .86, 1.05))
-    for s in (1, -1):          # over the ear, up under the hat
-        K.lock([(lambda p: p if s > 0 else mir([p])[0])(X(*q)) for q in ((.31, .66, .10), (.350, .50, .07), (.350, .36, .05), (.350, .26, .04))], [.26, .30, .26, .10], .040, lo)
+    mid, W = (0, 1.300, -.010), K.w
+    for a_, g, r1, y1, far, y, q_ in ((122, 21, .112, 1.236, .142, 1.206, lo), (-122, 21, .112, 1.236, .142, 1.206, lo), (160, 23, .112, 1.230, .138, 1.203, c), (-160, 23, .112, 1.230, .138, 1.203, lo),
+                                      (104, 20, .118, 1.254, .150, 1.232, c), (-104, 20, .118, 1.254, .150, 1.232, c), (140, 25, .122, 1.250, .160, 1.232, hi), (-140, 25, .122, 1.250, .160, 1.232, hi), (180, 24, .122, 1.247, .160, 1.241, c)):
+        pol = lambda a, r_, y: (math.sin(math.radians(a)) * r_ * .94, y, -.004 + math.cos(math.radians(a)) * r_)          # behind: broad locks that swing out from under the hat, their points turned up
+        side = lambda e: [pol(a_ + e * g, .084, 1.286 - .012 * (g > 22)), pol(a_ + e * g, r1, y1 + .012), pol(a_ + e * g * .62, r1 + .55 * (far - r1), y1 - .010), pol(a_ + 5 * (1 if a_ < 0 else -1) * (abs(a_) < 180), far, y)]
+        leaf(S, side(-1), side(1), .010, q_, mid, W)
+    F = lambda x, y, d=.006: (x, y, skin.z(x, y) + d)
     for s in (1, -1):
-        m = (lambda p: p) if s > 0 else mir
-        K.lock(m([X(.34, .40, .03), X(.405, .27, .03), X(.460, .175, .03), X(.575, .085, .04)]), [.26, .30, .24, 0], .055, hi if s > 0 else c, side=.3 * s)
-        K.lock(m([X(.34, .34, .08), X(.390, .19, .07), X(.415, .06, .07), X(.450, -.055, .08)]), [.26, .28, .20, 0], .050, lo, side=.3 * s)
-        K.lock(m([X(.275, .66, .225), X(.372, .47, .165), X(.405, .28, .140), X(.398, .11, .150), X(.350, -.045, .165)]), [.22, .25, .23, .17, 0], .048, c if s > 0 else hi, side=.3 * s)
-        K.lock(m([X(.030, .790, .290), X(.170, .695, .345), X(.306, .565, .300), X(.366, .39, .235), X(.352, .17, .215)]), [.20, .21, .17, .13, 0], .044, hi if s > 0 else c, side=-.3 * s)
+        m = lambda P: [(s * q[0],) + tuple(q[1:]) for q in P]
+        L = lambda A, B, lift, q, **k: leaf(S, m(A), m(B), lift, q, mid, W, **k)
+        L([(.072, 1.266, .012), (.082, 1.244, .018), (.080, 1.214, .014), (.106, 1.200, .000)], [(.080, 1.266, -.050), (.106, 1.250, -.044), (.118, 1.224, -.034), (.106, 1.200, .000)], .010, lo)        # below the ear, two points
+        L([(.078, 1.262, .000), (.098, 1.252, .006), (.114, 1.236, .000), (.136, 1.222, -.022)], [(.080, 1.268, -.060), (.112, 1.262, -.054), (.130, 1.246, -.046), (.136, 1.222, -.022)], .009, c)
+        # before the ear: the long lock, its point beside the jaw
+        L([(.070, 1.340, .080), (.0705, 1.300, .074), (.0690, 1.262, .068), (.062, 1.230, .058), (.056, 1.202, .050)], [(.100, 1.345, .030), (.1020, 1.300, .034), (.1010, 1.262, .026), (.088, 1.228, .026), (.056, 1.202, .050)], .010, c, lit=.06)
+        # the curtain: from the parting over the temple down to the cheek
+        L([F(-.002, 1.391, .002), F(.0235, 1.3680), F(.0540, 1.3440), F(.0660, 1.3200, .008), (.0680, 1.290, .082), (.0690, 1.258, .076)], [F(.030, 1.398, .001), (.072, 1.377, .086), (.1010, 1.342, .056), (.1040, 1.312, .046), (.0940, 1.284, .052), (.0690, 1.258, .076)], .009, hi, r=.55, n=8)
     for ch, sg in zip(free, (1, -1)):
         J, nm = wander.chain_of(ch)
         loose(S, J, wander.along(J, nm), hi if sg > 0 else c, [(0, .008 * sg, -.25, .95, .036, 0)], .010)
@@ -270,6 +266,42 @@ def yarn3(S, c, r, col, w):
 
 
 # ------------------------------------------------------------------ ELI
+def leaf(S, A, B, lift, col, c, w=HEAD, r=.5, n=6, lit=.10, shade=.14, tip=True):
+    """A big crisp lock between two drawn edges. A, B: its edges from the root to the point, in metres of the figure; between them a ridge that stands lift off, one
+    plane lit and one in shade. c: a place inside the head, away from which the lock faces. tip: both edges end in one point."""
+    def even(P):
+        P = np.asarray(P, float)
+        t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+        q = np.linspace(0, 1, n)
+        return np.stack([xf.pchip(list(t / t[-1]), list(P[:, k]), q) for k in range(3)], -1)
+    A, B, c = even(A), even(B), np.asarray(c, float)
+    s0, rows = S.mark(), []
+    for i in range(n):
+        if tip and i == n - 1:
+            e = S.add_v([(A[i] + B[i]) / 2], None)
+            rows.append([e] * 4)
+            continue
+        m = A[i] * (1 - r) + B[i] * r
+        t = xf.unit(A[min(i + 1, n - 1)] + B[min(i + 1, n - 1)] - A[max(i - 1, 0)] - B[max(i - 1, 0)])
+        u = np.cross(t, B[i] - A[i])
+        u = xf.unit(u if u @ (m - c) > 0 else -u)
+        k = lift * (.55, 1.0)[min(i, 1)] * (1 - .55 * (i / (n - 1)) ** 2)
+        b = S.add_v([A[i], m + u * k, B[i], m - u * k * .7], None)
+        rows.append([b, b + 1, b + 2, b + 3])
+    tone = (lt(col, lit), dk(col, shade), dk(col, .40), dk(col, .40))
+    for a, b in zip(rows[:-1], rows[1:]):
+        for j in range(4):
+            f = [a[j], b[j], b[(j + 1) % 4], a[(j + 1) % 4]]
+            f = [x for m, x in enumerate(f) if x != f[m - 1]]
+            if len(f) > 2:
+                S.add_f(f, tone[j])
+    for q in (rows[0], rows[-1]):
+        if len(set(q)) == 4:
+            S.add_f(q, tone[1])
+    S._outward(s0)
+    S.weigh(s0, w)
+
+
 def mass(S, o, H, st, col, w=HEAD, n=12, lo=.88):
     """The body of the hair as one closed form. st in head heights: [(y, half width, back, front)] from the nape up."""
     from . import soft, form
@@ -279,38 +311,44 @@ def mass(S, o, H, st, col, w=HEAD, n=12, lo=.88):
     S.add(soft.grade(m, lo, 1.05))
 
 
-def eli3(S, skull, o, H, free, col=lin("#352B2C")):
-    """Uncombed, in few big leaves with points that break the outline: three over the crown, two out to each side, a swallow's tail behind, a fringe parted over
-    his left eye and swept to his right, tufts at the nape. Every tip is read off the sheet, in head heights."""
-    from . import wander
+def eli4(S, skull, o, H, free, col, skin):
+    """Uncombed, in few big leaves with crisp points, parted over his left eye. Every edge is read off the enlarged sheet, across and up from the front, in depth from
+    the side."""
+    from . import wander, form, soft
     K = Hair(S, skull, o, H, HEAD)
-    c, hi, lo = col, lt(col, .10), dk(col, .10)
-    K.cap([(0, 52), (26, 49), (50, 33), (70, 12), (86, -2), (112, -14), (140, -26), (180, -30)], lo, lift=.020, rows=3, seed=6, tones=(0,), w=HEAD)
-    mass(S, o, H, [(.12, .19, -.34, -.14), (.26, .260, -.45, -.12), (.42, .312, -.555, -.08), (.57, .350, -.610, -.02), (.71, .368, -.560, .11), (.84, .345, -.440, .24), (.935, .265, -.300, .24), (.985, .13, -.14, .13)], lo)
-    for p, w_, q, sd in (([(.02, .98, -.10), (.04, .915, -.36), (.03, .78, -.57), (.00, .635, -.745)], (.26, .52, .46, 0), hi, .3),              # behind: two points over each other
-                         ([(.02, .78, -.52), (.02, .67, -.625), (.00, .58, -.68), (-.02, .485, -.725)], (.34, .50, .40, 0), c, -.3),
-                         ([(.10, .955, -.10), (.27, .86, -.32), (.36, .69, -.48), (.41, .54, -.60)], (.24, .46, .42, 0), c, -.3),
-                         ([(-.10, .955, -.10), (-.27, .86, -.32), (-.36, .69, -.48), (-.41, .55, -.60)], (.24, .46, .42, 0), hi, .3),
-                         ([(.00, .60, -.58), (.01, .44, -.60), (.00, .27, -.50), (.00, .08, -.37)], (.36, .50, .38, 0), lo, .3),                    # the nape
-                         ([(.20, .62, -.48), (.265, .44, -.47), (.25, .27, -.39), (.21, .06, -.29)], (.28, .38, .28, 0), c, .3),
-                         ([(-.20, .62, -.48), (-.265, .44, -.47), (-.25, .27, -.39), (-.21, .06, -.29)], (.28, .38, .28, 0), c, -.3),
-                         ([(.22, .86, .00), (.36, .73, -.05), (.415, .61, -.05), (.500, .485, -.02)], (.20, .36, .28, 0), lo, .3),                   # her left side
-                         ([(.10, .965, .05), (.25, .935, .04), (.385, .82, .02), (.555, .665, .00)], (.24, .42, .36, 0), hi, .3),
-                         ([(-.02, .955, .05), (-.27, .87, .06), (-.44, .70, .04), (-.635, .525, .02)], (.24, .46, .42, 0), c, -.3),                 # her right side
-                         ([(.00, .985, .05), (-.22, .98, .06), (-.37, .90, .04), (-.530, .845, .02)], (.20, .36, .30, 0), hi, -.3),
-                         ([(.06, .955, .10), (.05, 1.045, -.06), (.02, 1.045, -.26), (.00, .985, -.47)], (.22, .40, .36, 0), c, .3),               # the crown
-                         ([(.09, .96, .06), (-.06, 1.030, .04), (-.18, 1.050, .02), (-.330, 1.055, .00)], (.20, .30, .22, 0), hi, .3),
-                         ([(.05, .95, .06), (.09, 1.035, .04), (.09, 1.110, -.02)], (.16, .17, 0), c, -.3)):
-        K.lock([X(*a) for a in p], list(w_), .070, q, side=sd, n=6)
-    for p, w_, q, sd in (([(.10, .945, .14), (-.16, .93, .24), (-.35, .78, .23), (-.465, .615, .17)], (.20, .38, .32, 0), lo, .35),
-                         ([(.12, .945, .13), (-.10, .915, .265), (-.265, .755, .335), (-.305, .425, .250)], (.20, .42, .36, 0), c, .35),
-                         ([(.14, .945, .14), (.03, .905, .290), (-.105, .775, .410), (-.085, .545, .420)], (.18, .36, .30, 0), hi, .35),
-                         ([(.12, .945, .14), (.235, .885, .250), (.325, .75, .265), (.350, .470, .225)], (.16, .34, .30, 0), c, -.35)):
-        K.lock([X(*a) for a in p], list(w_), .058, q, side=sd, n=6)
+    c, hi, lo = col, lt(col, .10), dk(col, .12)
+    K.cap([(0, 58), (26, 52), (50, 33), (70, 12), (86, -2), (112, -14), (140, -26), (180, -30)], lo, lift=.012, rows=3, seed=6, tones=(0,), w=HEAD)
+    m = Sculpt()          # the body of it: big planes, widest above the ears, cut in to the nape
+    body = [(1.512, .034, -.062, -.018), (1.545, .058, -.092, -.012), (1.590, .076, -.118, .012), (1.630, .083, -.116, .046), (1.664, .080, -.102, .080), (1.690, .062, -.080, .088), (1.706, .034, -.050, .066)]
+    form.tube(m, [(y, -x, x, zb, zf) for y, x, zb, zf in body], lo, HEAD, 10, True, True, 2.2)
+    S.add(soft.grade(m, .90, 1.05))
+    mid = (0, 1.610, -.010)
+    F = lambda x, y, d=.006: (x, y, skin.z(x, y) + d)
+    L = lambda A, B, lift, q, **k: leaf(S, A, B, lift, q, mid, HEAD, **k)
     for s in (1, -1):
-        m = (lambda p: p) if s > 0 else mir
-        K.lock(m([X(.325, .74, .165), X(.350, .58, .125), X(.348, .46, .105), X(.332, .36, .130)]), [.18, .20, .14, 0], .045, lo, side=.2)
-        K.lock(m([X(.275, .46, -.25), X(.300, .33, -.23), X(.278, .22, -.20), X(.312, .125, -.13)]), [.18, .19, .11, 0], .034, c, side=.2)       # the tuft that shows under the ear
+        M = lambda P: [(s * q[0],) + tuple(q[1:]) for q in P]
+        # behind: two big points over each other, and the plane under them down to the nape
+        L(M([(.000, 1.560, -.092), (.000, 1.530, -.080), (.004, 1.497, -.050)]), M([(.062, 1.565, -.070), (.056, 1.530, -.056), (.004, 1.497, -.050)]), .010, lo, n=5)
+        L(M([(.040, 1.575, -.090), (.034, 1.535, -.076), (.050, 1.499, -.036)]), M([(.078, 1.580, -.040), (.070, 1.535, -.030), (.050, 1.499, -.036)]), .010, c, n=5)
+        L(M([(.004, 1.660, -.092), (.004, 1.625, -.116), (.026, 1.590, -.138)]), M([(.074, 1.660, -.062), (.078, 1.610, -.082), (.026, 1.590, -.138)]), .012, c)
+        L(M([(.040, 1.672, -.050), (.050, 1.630, -.096), (.076, 1.585, -.108)]), M([(.080, 1.660, -.010), (.092, 1.612, -.050), (.076, 1.585, -.108)]), .012, hi if s > 0 else c)
+        L(M([(.000, 1.698, -.040), (.000, 1.672, -.092), (.012, 1.628, -.142)]), M([(.058, 1.690, -.030), (.066, 1.656, -.080), (.012, 1.628, -.142)]), .012, hi)
+        # over the ear and down before it
+        L(M([(.066, 1.655, .064), (.0705, 1.610, .056), (.0710, 1.580, .050), (.0680, 1.541, .036)]), M([(.084, 1.655, .020), (.088, 1.612, .010), (.084, 1.588, .014), (.0680, 1.541, .036)]), .008, lo if s > 0 else c)
+        L(M([(.070, 1.545, -.010), (.070, 1.525, .000), (.073, 1.505, -.004)]), M([(.074, 1.545, -.044), (.076, 1.525, -.036), (.073, 1.505, -.004)]), .007, lo, n=4)          # the tuft under the ear
+    # his left: from the parting out over the temple, two points
+    L([F(.052, 1.648), (.070, 1.622, .080), (.088, 1.606, .052), (.1150, 1.598, .008)], [(.074, 1.672, .050), (.090, 1.648, .024), (.104, 1.622, .008), (.1150, 1.598, .008)], .010, lo)
+    L([F(.033, 1.678, .010), F(.054, 1.646, .012), (.084, 1.632, .060), (.1290, 1.632, .006)], [(.040, 1.700, .060), (.072, 1.688, .026), (.098, 1.664, .006), (.1290, 1.632, .006)], .012, hi)
+    # his right: the big sweep, three points
+    L([(-.022, 1.662, .104), (-.050, 1.638, .098), (-.078, 1.612, .076), (-.1530, 1.601, .024)], [(-.040, 1.692, .072), (-.080, 1.676, .044), (-.110, 1.650, .020), (-.1530, 1.601, .024)], .013, c)
+    L([(-.010, 1.690, .090), (-.050, 1.676, .078), (-.088, 1.660, .056), (-.1270, 1.677, .024)], [(-.004, 1.708, .050), (-.040, 1.708, .030), (-.080, 1.694, .012), (-.1270, 1.677, .024)], .012, hi)
+    # over the brow: swept off the parting to his right
+    L([(.028, 1.688, .092), (-.010, 1.670, .118), (-.040, 1.640, .116), (-.066, 1.612, .092), (-.076, 1.590, .070)], [(.018, 1.700, .070), (-.036, 1.690, .090), (-.074, 1.660, .080), (-.092, 1.622, .056), (-.076, 1.590, .070)], .010, c, n=7, lit=.05)
+    L([(.034, 1.676, .108), (.022, 1.659, .128), (.006, 1.638, .134), (-.012, 1.620, .128)], [(-.006, 1.694, .092), (-.018, 1.672, .124), (-.021, 1.648, .136), (-.012, 1.620, .128)], .010, hi)
+    # the crown: one lock combed back, one forward, a wisp that stands up
+    L([(-.038, 1.694, .040), (-.038, 1.690, -.010), (-.014, 1.692, -.086)], [(.052, 1.692, .040), (.046, 1.690, -.010), (-.014, 1.692, -.086)], .024, c)
+    L([(.046, 1.690, .080), (.006, 1.696, .094), (-.040, 1.697, .086), (-.0790, 1.721, .062)], [(.044, 1.708, .026), (.006, 1.719, .018), (-.038, 1.716, .020), (-.0790, 1.721, .062)], .010, hi)
+    L([(.002, 1.712, .060), (.010, 1.724, .054), (.019, 1.740, .040)], [(.040, 1.704, .044), (.032, 1.720, .040), (.019, 1.740, .040)], .007, c, n=4)
     for ch, sg in zip(free, (1, -1)):
         J, nm = wander.chain_of(ch)
         loose(S, J, wander.along(J, nm), c, [(0, .006 * sg, -.2, .72, .040, 0)], .012)

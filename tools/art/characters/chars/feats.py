@@ -93,17 +93,18 @@ def moves(rig, st, B, air, add, keyed):
     hold = dict(at("l", (.17, 0, 0), (-1, 0, .12), (0, 0, 1), w=1, world=1, **c(1)), **at("r", (-.17, 0, 0), (1, 0, .12), (0, 0, 1), w=1, world=1, **c(-1)))
     # at the start the arms are all but straight: whoever is short has jumped for it
     hz0, S_ = .10, rig.J["upper_arm_l"]
-    r_ = .96 * A + .06
+    r_ = (.96 - .06 * rig.short) * A + .06
+    sh_ = 26 * rig.short                                         # short arms: the shoulders do the rest
     hy0 = (LEDGE[0] - np.sqrt(r_ ** 2 - min(LEDGE[1] + .06 - hz0, .8 * r_) ** 2) - .05 - S_[1]) / L
     hy0 = max(hy0, -.06)
     Y = lambda t: float(root_path(np.array(t))[0]) / L
     over = lambda t, f: hh(LEDGE[0] + f * L) - Y(t)              # hips f leg lengths above the ledge
     hang = lambda t, up: hy0 + up / L - Y(t)                     # hips at a height that belongs to the wall, not to the moving root
     r = keyed(.5, [
-        (0, dict({"h.y": hy0, "h.pitch": 4, "h.z": hz0 / L, "spine.pitch": -4, "chest.pitch": -4, "aB.shup": 22, "lB.ik": 0, "lL.swing": 30, "lL.knee": 56, "lR.swing": 2, "lR.knee": 24, "lB.ankle": -34, "grip_l.w": 1, "grip_r.w": 1, "gaze.pitch": -20, "fB.y": .2, "fB.z": 0})),
-        (.09, {"h.y": hang(.09, -.02), "h.pitch": 9, "lL.swing": 66, "lL.knee": 92, "lR.swing": 38, "lR.knee": 78, "aB.shup": 24, "h.z": (hz0 - .03) / L, "gaze.pitch": -10}),
-        (.19, {"h.y": over(.19, .08), "h.pitch": 34, "h.z": .03, "spine.pitch": 10, "chest.pitch": 6, "lL.swing": 86 - 22 * wide, "lL.knee": 136 + 6 * wide, "lL.ankle": 34, "lR.swing": 20, "lR.knee": 62, "aB.shup": 16, "gaze.pitch": 8}),
-        (.27, {"h.y": over(.27, .45), "h.pitch": 48, "h.z": .10 - .08 * wide, "spine.pitch": 16, "chest.pitch": 10, "lL.ik": 0, "lL.swing": 140, "lL.knee": 142, "lL.ankle": 52, "grip_l.w": 1, "grip_r.w": 1, "lR.swing": 34, "lR.knee": 96, "aB.shup": 8, "gaze.pitch": 16, "fL.y": .14, "fL.z": .42, "fR.y": .24, "fR.z": -.10}),
+        (0, dict({"h.y": hy0, "h.pitch": 4, "h.z": hz0 / L, "spine.pitch": -4, "chest.pitch": -4, "aB.shup": 22 + sh_, "aB.shfwd": .5 * sh_, "lB.ik": 0, "lL.swing": 30, "lL.knee": 56, "lR.swing": 2, "lR.knee": 24, "lB.ankle": -34, "grip_l.w": 1, "grip_r.w": 1, "gaze.pitch": -20, "fB.y": .2, "fB.z": 0})),
+        (.09, {"h.y": hang(.09, -.02), "h.pitch": 9, "lL.swing": 66, "lL.knee": 92, "lR.swing": 38, "lR.knee": 78, "aB.shup": 24 + sh_, "h.z": (hz0 - .03) / L, "gaze.pitch": -10}),
+        (.19, {"h.y": over(.19, .08), "h.pitch": 34, "h.z": .03, "spine.pitch": 10, "chest.pitch": 6, "lL.swing": 86 - 22 * wide, "lL.knee": 136 + 6 * wide, "lL.ankle": 34, "lR.swing": 20, "lR.knee": 62, "aB.shup": 16 + .6 * sh_, "gaze.pitch": 8}),
+        (.27, {"h.y": over(.27, .45), "h.pitch": 48, "h.z": .10 - .08 * wide, "spine.pitch": 16, "chest.pitch": 10, "lL.ik": 0, "lL.swing": 140, "lL.knee": 142, "lL.ankle": 52, "grip_l.w": 1, "grip_r.w": 1, "lR.swing": 34, "lR.knee": 96, "aB.shup": 8, "aB.shfwd": 0, "gaze.pitch": 16, "fL.y": .14, "fL.z": .42, "fR.y": .24, "fR.z": -.10}),
         (.335, {"h.y": -.33, "h.pitch": 42, "h.z": .22, "spine.pitch": 16, "chest.pitch": 10, "lL.ik": 1, "lR.ik": .2, "fL.y": 0, "fL.z": .32, "fR.y": .27, "fR.z": .02, "lR.swing": 96, "lR.knee": 116, "grip_l.w": .8, "grip_r.w": .8, "gaze.pitch": 14}),
         (.41, {"h.y": -.24, "h.pitch": 26, "h.z": .07, "spine.pitch": 10, "chest.pitch": 6, "lR.ik": 1, "fR.y": .12, "fR.z": .02, "fR.pitch": -14, "grip_l.w": .2, "grip_r.w": .2, "aB.shup": 2, "gaze.pitch": 8}),
         (.46, {"h.y": -.09, "h.pitch": 12, "h.z": .02, "fR.y": 0, "fR.z": -.02, "fR.pitch": 0, "grip_l.w": 0, "grip_r.w": 0}),

@@ -442,13 +442,13 @@ def catch(S, p, root, col, w, r=.026, pad=None):
     S.add(m)
 
 
-def bedroll(S, c, r, hl, col, leather, w, xs=(-.42, .42), n=9):
-    """A tight roll in nine long planes, the winding seen at its ends, two broad straps."""
+def bedroll(S, c, r, hl, col, leather, w, xs=(-.42, .42), n=9, mid=.5):
+    """A tight roll in nine long planes, the winding seen at its ends, two broad straps. mid: where its inner corners lie; under a strap they darken the whole plane."""
     c = np.asarray(c, float)
     a = (np.arange(n) + .3) * 2 * math.pi / n
     cr = np.stack([0 * a, np.cos(a), np.sin(a)], 1)
     m = Sculpt()
-    m.shell([cr * r * k + [x, 0, 0] for x, k in ((-hl, .97), (-hl * .5, 1.0), (hl * .5, 1.0), (hl, .97))], col, None, True, True, capcol=dk(col, .12))
+    m.shell([cr * r * k + [x, 0, 0] for x, k in ((-hl, .97), (-hl * mid, 1.0), (hl * mid, 1.0), (hl, .97))], col, None, True, True, capcol=dk(col, .12))
     m = bevel(m, .007, 60, .10)
     for s in (1, -1):
         sp = [np.array([s * (hl + .002), math.cos(i * 1.05) * r * (.72 - .056 * i), math.sin(i * 1.05) * r * (.72 - .056 * i)]) for i in range(12)]

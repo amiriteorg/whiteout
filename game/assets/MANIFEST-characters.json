@@ -1,5 +1,6 @@
 {
  "external_sources": [
+  "tools/art/characters/adopted/scout.provenance.json",
   "tools/art/characters/adopted/warden.provenance.json"
  ],
  "files": {
@@ -251,7 +252,7 @@
   },
   "chest": {
    "bones": 0,
-   "bytes": 93232,
+   "bytes": 224616,
    "creator": "WHITEOUT character_art (procedural, no external sources)",
    "file": "models/characters/chest.glb",
    "generator": "tools/art/characters/build.py",
@@ -260,15 +261,35 @@
    "licence": "project-owned original work",
    "materials": 1,
    "nodes": {
+    "Hum": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Ice": [
+     0.0,
+     0.0,
+     0.0
+    ],
     "Lid": [
      0.0,
      0.36,
      -0.268
+    ],
+    "Lock": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Runes": [
+     0.0,
+     0.0,
+     0.0
     ]
    },
-   "sha256": "8804c3099b6568f043924ee6bbc200e9937a17307ab17e9bc4dc90553d25804b",
-   "triangles": 1114,
-   "vertices": 2340
+   "sha256": "73c04f99491dcd0b5d0dd8562f046c5b255d13ea9a09109849ad3ae65ec59fbb",
+   "triangles": 2596,
+   "vertices": 5613
   },
   "courier": {
    "bones": 63,
@@ -694,142 +715,6 @@
    "sha256": "f478c72c9ff23a27eafe423e3d5f6e5acb4926a48d620fdc2a07741bdce2fab1",
    "triangles": 896,
    "vertices": 1821
-  },
-  "d20": {
-   "bones": 0,
-   "bytes": 80276,
-   "creator": "WHITEOUT character_art (procedural, no external sources)",
-   "faces": {
-    "1": [
-     -0.0,
-     -0.18142,
-     0.98341,
-     0.0
-    ],
-    "10": [
-     0.4917,
-     0.15712,
-     0.85165,
-     -0.09071
-    ],
-    "11": [
-     -0.09071,
-     0.85165,
-     -0.15712,
-     -0.4917
-    ],
-    "12": [
-     -0.43564,
-     0.79559,
-     0.14677,
-     0.3946
-    ],
-    "13": [
-     0.79559,
-     0.43564,
-     0.3946,
-     -0.14677
-    ],
-    "14": [
-     0.09071,
-     0.73953,
-     0.45066,
-     0.4917
-    ],
-    "15": [
-     -0.21318,
-     -0.14677,
-     0.79559,
-     0.54777
-    ],
-    "16": [
-     0.70488,
-     0.30389,
-     0.05606,
-     -0.63848
-    ],
-    "17": [
-     0.73953,
-     -0.09071,
-     0.4917,
-     -0.45066
-    ],
-    "18": [
-     0.40099,
-     0.58241,
-     -0.40099,
-     -0.58241
-    ],
-    "19": [
-     0.40099,
-     0.40099,
-     0.58241,
-     -0.58241
-    ],
-    "2": [
-     0.58241,
-     0.58241,
-     -0.40099,
-     0.40099
-    ],
-    "20": [
-     0.0,
-     0.98341,
-     0.18142,
-     0.0
-    ],
-    "3": [
-     0.58241,
-     -0.40099,
-     -0.58241,
-     0.40099
-    ],
-    "4": [
-     0.14677,
-     -0.3946,
-     0.43564,
-     0.79559
-    ],
-    "5": [
-     -0.05606,
-     -0.63848,
-     0.70488,
-     -0.30389
-    ],
-    "6": [
-     0.14677,
-     -0.21318,
-     -0.54777,
-     0.79559
-    ],
-    "7": [
-     -0.3946,
-     -0.14677,
-     0.79559,
-     -0.43564
-    ],
-    "8": [
-     0.45066,
-     -0.4917,
-     -0.09071,
-     0.73953
-    ],
-    "9": [
-     -0.4917,
-     -0.45066,
-     0.73953,
-     0.09071
-    ]
-   },
-   "file": "models/characters/d20.glb",
-   "generator": "tools/art/characters/build.py",
-   "id": "d20",
-   "kind": "prop",
-   "licence": "project-owned original work",
-   "materials": 1,
-   "sha256": "52783e85eb7349c8836b9855b305670c37ce047ac1fd03ac5a15e00746bf55f7",
-   "triangles": 1196,
-   "vertices": 1784
   },
   "eagle": {
    "bones": 18,
@@ -2681,7 +2566,7 @@
   },
   "scout": {
    "bones": 69,
-   "bytes": 3040512,
+   "bytes": 3528536,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -3066,16 +2951,17 @@
      "loop": false
     }
    },
-   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "creator": "WHITEOUT character_art, on a base mesh generated with Tripo Studio",
    "file": "models/characters/scout.glb",
    "generator": "tools/art/characters/build.py",
    "id": "scout",
    "kind": "person",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
-   "sha256": "41261e4f5efc2e6e260c696948111b1c631c49dd5c800e1f3ce38d3dacc7e275",
-   "triangles": 9983,
-   "vertices": 13997
+   "provenance": "tools/art/characters/adopted/scout.provenance.json",
+   "sha256": "0c93dc9dda0dededd34698caa56a34e3df76f5251c21db907a1db88abe196617",
+   "triangles": 15997,
+   "vertices": 13270
   },
   "sentinel": {
    "bones": 41,
@@ -3894,7 +3780,7 @@
   },
   "tracker": {
    "bones": 69,
-   "bytes": 3013244,
+   "bytes": 2966920,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -4286,9 +4172,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "c550d1dcd4c60d31c70d67d59a840ca76f99c136b3d833516ad49b985ae2af0f",
-   "triangles": 10176,
-   "vertices": 13597
+   "sha256": "fb1f805bbe506cd7abfb2fc819fb1f39e979a22756d4da7ad6cb47152469539a",
+   "triangles": 9428,
+   "vertices": 12888
   },
   "warden": {
    "bones": 46,
@@ -4793,12 +4679,11 @@
  "notes": {
   "colour": "COLOR_0 is linear, alpha = 1 - emission; Godot Compatibility needs linear-to-sRGB in the shader",
   "events": "seconds into the clip: when the string lets go, the staff looses or the blow lands; slam leave = off the ground, call voice = the shout, plant place = the thing stands, mantle hands_off, open give / let_go / up = the lid moves / leaves the hands / stands",
-  "faces": "d20: the turn (x, y, z, w) that puts this number on top, upright for a viewer who looks from +Z",
   "flight": "glide_l, glide_r, glide_dive and glide_flare blend with glide; they bank and pitch the chest and so the wings on back_socket by themselves: about 25 degrees of bank, 47 nose down, 14 nose up. Do not add the same turn to the model",
   "hands": "short_bow, shield and lantern go on hand_socket_l, everything else on hand_socket_r; arrow and bolt go on the bone `string` of their weapon",
   "hang": "a set of wings goes on back_socket; in hang, glide and flap the fists are 0.27 m to each side, 0.60 up and 0.34 forward of it, chest axes",
   "lantern": "lantern.glb hangs along -X, because the back of the left hand is up in the clip `lantern`; turn it 90 degrees about Z to stand it upright in the world. All of it hangs on the bone swing, which turns about the bail: play its clip swing in step with lantern, or drive the bone so that its -X stays plumb while the bearer runs. Flame is the place for the light and follows the bone",
-  "lid": "chest: turn the node Lid by up to -100 degrees about X to open it",
+  "lid": "chest: turn the node Lid by up to -100 degrees about X to open it. How it is shut: show one of the nodes Ice, Lock, Runes and Hum and hide the others; they lie on the shut lid, so hide the last one too when it opens",
   "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
   "mantle": "made for a ledge 1.6 m above the root with its edge 0.36 m ahead. While it plays the game lifts the root by root.up [metres, from, to] and pushes it forward by root.forward, both as smoothstep(from, to, t); it ends standing 0.20 m in from the edge. A higher or lower ledge: move the start of the root, not the clip",
   "open": "stand with the middle of the chest lid.chest_ahead metres in front, its lock towards the person; Lid turns by -degrees * (gives[0] * smoothstep(gives[1], gives[2], t) + flies[0] * smoothstep(flies[1], flies[2], t))",

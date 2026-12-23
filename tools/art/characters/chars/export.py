@@ -14,9 +14,13 @@ class Out(Glb):
         self.g["accessors"].append({"bufferView": self._view(a.tobytes()), "componentType": SHORT, "count": int(a.shape[0]), "type": typ, "normalized": True})
         return len(self.g["accessors"]) - 1
 
-    def mesh(self, name, pos, nrm, col, idx, mat, joints=None, weights=None):
-        """Adds TEXCOORD_0: metres on the bind pose, seen along the axis each facet faces most (y: x,z; x: z,y; z: x,y). The painterly shader lays its
+    def mesh(self, name, pos, nrm, col, idx, mat, joints=None, weights=None, uv=None):
+        """uv: the mesh's own, for a picture. Without it, adds TEXCOORD_0: metres on the bind pose, seen along the axis each facet faces most (y: x,z; x: z,y; z: x,y). The painterly shader lays its
         brush strokes with them. A corner shared by facets that face different axes is doubled."""
+        if uv is not None:
+            i = super().mesh(name, pos, nrm, col, idx, mat, joints, weights)
+            self.g["meshes"][i]["primitives"][0]["attributes"]["TEXCOORD_0"] = self.accessor(uv, FLOAT, "VEC2", 34962)
+            return i
         pos, idx = np.asarray(pos, float), np.asarray(idx).reshape(-1, 3)
         fn = np.abs(np.cross(pos[idx[:, 1]] - pos[idx[:, 0]], pos[idx[:, 2]] - pos[idx[:, 0]]))
         ax = np.where((fn[:, 1] >= fn[:, 0]) & (fn[:, 1] >= fn[:, 2]), 1, np.where(fn[:, 0] >= fn[:, 2], 0, 2))
@@ -28,6 +32,13 @@ class Out(Glb):
         i = super().mesh(name, p, pick(nrm), pick(col), inv.reshape(-1), mat, pick(joints), pick(weights))
         self.g["meshes"][i]["primitives"][0]["attributes"]["TEXCOORD_0"] = self.accessor(uv, FLOAT, "VEC2", 34962)
         return i
+
+    def picture(self, mat, name, data, mime):
+        """Gives material mat a colour texture."""
+        self.g["images"] = [{"name": name, "bufferView": self._view(data), "mimeType": mime}]
+        self.g["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}]
+        self.g["textures"] = [{"source": 0, "sampler": 0}]
+        self.g["materials"][mat]["pbrMetallicRoughness"]["baseColorTexture"] = {"index": 0}
 
     def clip(self, name, t, tracks, thin=()):
         """tracks: [(node, path, array)]; tracks that never move keep a single key. thin: nodes that get along with every third key."""
@@ -68,7 +79,10 @@ def skinned(path, name, sculpt, skel, clips, trans=("hips",), ao=None, material=
         for k, (b, v) in enumerate(sorted(d.items(), key=lambda a: -a[1])[:4]):
             J[i, k], W[i, k] = idx[b], v
     W /= W.sum(1, keepdims=True)
-    mesh = g.mesh("Body", p, n, c, tri, g.material(material), J, W)
+    mat, image = g.material(material), getattr(sculpt, "image", None)
+    if image:
+        g.picture(mat, name + "_colour", image[0], image[1])
+    mesh = g.mesh("Body", p, n, c, tri, mat, J, W, uv=sculpt.uv if image else None)
     top = g.node(name)
     nodes = {}
     for b in skel.names:

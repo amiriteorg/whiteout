@@ -147,8 +147,8 @@ def evaluate(rig, P, fps=30.0, loop=False, T=None, chains=None, autodrop=True):
                 W = W * (1 - ww)[:, None] + hp / A * ww[:, None]
                 Dh2 = xf.blend(Dh2, hr, ww)
             bw = P.g("bar.w")
-            if bw.max() > 0:       # the hand comes over the bar from behind: palm on it, curled fingers down the front
-                Db = G["chest"] @ xf.rx(46) @ np.array([[0, 0, -s], [0, -1.0, 0], [-1.0 * s, 0, 0]]).T
+            if bw.max() > 0:       # the hand comes over the bar from behind: palm on it, curled fingers down the front; a short arm reaches up to it
+                Db = G["chest"] @ xf.rx(46 - 44 * rig.short) @ np.array([[0, 0, -s], [0, -1.0, 0], [-1.0 * s, 0, 0]]).T
                 Wb = X["back_socket"] + xf.mv(G["chest"], BAR * [s, 1, 1]) - xf.mv(Db, np.array([-s * .032, rig.grip[1], 0.0]))
                 W = W * (1 - bw)[:, None] + Wb * bw[:, None]
                 Dh2 = xf.blend(Dh2, Db, bw)

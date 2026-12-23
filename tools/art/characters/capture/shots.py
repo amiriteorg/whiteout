@@ -25,6 +25,7 @@ def stage(folder):
     mat = os.path.join(ROOT, "game/assets/materials/")
     s = open(mat + "figure.gdshader").read()
     s = s.replace('#include "air.gdshaderinc"', "").replace('#include "brush.gdshaderinc"', open(mat + "brush.gdshaderinc").read().replace("global uniform", "uniform"))
+    s = s.replace("global uniform vec4 people_light;", "uniform vec4 people_light = vec4(0.52, 0.59, 0.85, 1.0);")      # a clear day, as in project.godot
     s = "\n".join("\tcloud = 1.0;" if "cloud_light(" in x else x for x in s.splitlines() if "FOG = " not in x)
     open(os.path.join(folder, "figure.gdshader"), "w").write(s)
 
@@ -120,9 +121,10 @@ for s in SETS:
                 it.append(dict(model=ch(a), pos=[(i - 1.5) * sc * .95, 0, 0], yaw=yw, clip=cl, time=tt))
             y = {"frost_staff": 0, "lamp_staff": -.12, "axe": .14, "bell_mace": .16}.get(a, 0)
             shots.append(dict(out=OUT + "/arm_%s.png" % a, size=(1500, 420), ground=False, items=it, cam=dict(pos=[0, y + .6 * sc, 5], target=[0, y, 0], ortho=sc * 1.09)))
-        shots.append(dict(out=OUT + "/arm_chest.png", size=(1500, 520), items=[dict(model=ch("chest"), pos=[-1.5, 0, 0], yaw=25), dict(model=ch("chest"), pos=[0, 0, 0], yaw=25, turn=dict(node="Lid", x=-100)), dict(model=ch("chest"), pos=[1.5, 0, 0], yaw=200)], cam=dict(pos=[0, 2.0, 5], target=[0, .32, 0], ortho=1.6)))
-        man = json.load(open(os.path.join(ROOT, "game/assets/MANIFEST-characters.json")))["files"].get("d20", {}).get("faces") or json.load(open(os.environ["D20"]))["faces"]
-        shots.append(dict(out=OUT + "/arm_d20.png", size=(1500, 640), ground=False, items=[dict(model=ch("d20"), pos=[(i % 10 - 4.5) * .125, 0, (i // 10 - .5) * .15], quat=man[str(i + 1)]) for i in range(20)] + [dict(model=ch("d20"), pos=[(i - 4.5) * .125, 0, .235], yaw=37 * i, quat=None) for i in range(10)], cam=dict(pos=[0, 1.6, .62], target=[0, 0, .08], ortho=.55)))
+        it = [dict(model=ch("chest"), pos=[-1.5, 0, 0], yaw=25, show=""), dict(model=ch("chest"), pos=[0, 0, 0], yaw=25, show="", turn=dict(node="Lid", x=-100)), dict(model=ch("chest"), pos=[1.5, 0, 0], yaw=200, show="")]
+        shut = [dict(model=ch("chest"), pos=[(i - 1.5) * 1.25, 0, 0], yaw=18, show=n) for i, n in enumerate(("Ice", "Lock", "Runes", "Hum"))]
+        shots.append(dict(out=OUT + "/arm_chest.png", size=(1500, 520), items=it, cam=dict(pos=[0, 2.0, 5], target=[0, .32, 0], ortho=1.6)))
+        shots.append(dict(out=OUT + "/arm_shut.png", size=(2000, 520), items=shut, cam=dict(pos=[0, 2.0, 5], target=[0, .32, 0], ortho=1.3)))
     elif s == "lantern":                 # stood upright (it hangs along -X, as the hand wants it)
         q = lambda d: [math.sin(math.radians(d) / 2) * math.sqrt(.5), math.sin(math.radians(d) / 2) * math.sqrt(.5), math.cos(math.radians(d) / 2) * math.sqrt(.5), math.cos(math.radians(d) / 2) * math.sqrt(.5)]
         shots.append(dict(out=OUT + "/lantern.png", size=(1500, 620), ground=False, items=[dict(model=ch("lantern"), pos=[(i - 1.5) * .30, 0, 0], quat=q(d)) for i, d in enumerate((90, 60, 20, 0))], cam=dict(pos=[0, .10, 5], target=[0, -.17, 0], ortho=.46)))

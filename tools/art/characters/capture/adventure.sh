@@ -13,7 +13,7 @@ mkdir -p "$O"
 if on weapons; then
   shoot "$T" arms x
   magick \( "$T"/arm_{short_bow,crossbow}.png +append \) \( "$T"/arm_{frost_staff,axe}.png +append \) \( "$T"/arm_{shield,bell_mace}.png +append \) \( "$T"/arm_{arrow,bolt}.png +append \) -append "$T/a.png"; jpg "$T/a.png" 2000 weapons
-  magick "$T"/arm_{chest,d20}.png -append "$T/a.png"; jpg "$T/a.png" 1500 chest-and-d20
+  magick "$T"/arm_{chest,shut}.png -append "$T/a.png"; jpg "$T/a.png" 1500 chest
   shoot "$T" "hold:bow_draw@0+bow_aim@0+crossbow_aim@0+staff_aim@0+staff_charge@0+axe_ready@0+shield_up@0:q" $P4
   magick "$T"/hold_{scout,tracker,courier,ranger}_q.png -append "$T/a.png"; jpg "$T/a.png" 2000 weapons-in-hand
 fi

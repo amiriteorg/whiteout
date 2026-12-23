@@ -2,6 +2,7 @@ extends Node3D
 # Renders the shots listed in the JSON file given after `--`. GLBs are loaded at run time, so no import step is needed.
 var mat := ShaderMaterial.new()
 var cache := {}
+var pictures := {}
 var stage: Node3D
 var cam := Camera3D.new()
 var env := Environment.new()
@@ -46,9 +47,19 @@ func model(path: String) -> Node3D:
 		cache[path] = doc.generate_scene(st)      # once: a second call on the same state renames the bones
 	return cache[path].duplicate()
 
+func worn(own: BaseMaterial3D) -> ShaderMaterial:      # a hero with a picture of their own wears it, as Avatar.paint() does
+	if own == null or own.albedo_texture == null:
+		return mat
+	if not pictures.has(own.albedo_texture):
+		var m: ShaderMaterial = mat.duplicate()
+		m.set_shader_parameter("painted", own.albedo_texture)
+		m.set_shader_parameter("grain", 0.0)
+		pictures[own.albedo_texture] = m
+	return pictures[own.albedo_texture]
+
 func paint(n: Node) -> void:
 	if n is MeshInstance3D:
-		n.material_override = mat
+		n.material_override = worn(n.mesh.surface_get_material(0) as BaseMaterial3D)
 	for c in n.get_children():
 		paint(c)
 
@@ -110,6 +121,9 @@ func shot(s: Dictionary) -> void:
 		n.rotation_degrees.y = float(it.get("yaw", 0))
 		if it.get("quat") != null:
 			n.quaternion = Quaternion(it.quat[0], it.quat[1], it.quat[2], it.quat[3])
+		if it.has("show"):                  # how a chest is shut: one of these at a time
+			for own: String in ["Ice", "Lock", "Runes", "Hum"]:
+				(n.find_child(own, true, false) as Node3D).visible = own == it.show
 		if it.has("turn"):
 			(n.find_child(it.turn.node, true, false) as Node3D).rotation_degrees.x = float(it.turn.x)
 		n.scale = Vector3.ONE * float(it.get("scale", 1))

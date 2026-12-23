@@ -2,7 +2,7 @@
 docs/04e asks for behind them (pack, bedroll, lantern, a scarf that streams, a coat in tails)."""
 import math
 import numpy as np
-from . import xf
+from . import xf, faces
 from .rig import Human
 from .parts import *
 from .kit import *
@@ -103,9 +103,9 @@ def scout():
     S.add(m)
     soft.girdle(S, TC, BELT, .062, LEATH, BUCK, .054, 5, .012, high=.052)
     m = Sculpt()
-    strap(m, KC, [(-6, .872), (-15, .850), (-26, .826)], .028, .007, LEATH, .012, edge=lt(LEATH, .10))
+    strap(m, KC, [(-2, .872), (-9, .850), (-16, .826)], .028, .007, LEATH, .012, edge=lt(LEATH, .10))
     S.add(soft.bevel(m, .003, 60))
-    soft.belt_bag(S, KC, -44, .762, (.112, .148, .046), POU, lt(POU, .25), {"hips": .84, "coat_r_1": .16}, 4, -.036)
+    soft.belt_bag(S, KC, -31, .762, (.112, .148, .046), POU, lt(POU, .25), {"hips": .84, "coat_r_1": .16}, 4, -.036)
     # ---------------- the pack on its two straps, the roll below it
     for s in (1, -1):
         m = Sculpt()
@@ -140,8 +140,8 @@ def scout():
             soft.cuff(m, soft.arm_t(rig), .316, .392, .054, .056, TRIM, .014, n=10, depth=1.12)
             soft.mitt(m, rig, 1.18, GLO, wrist=.034, flare=.038, long=.026, thumb=.010, lean=.06)
         S.add(arm_part(rig, k, arm))
-    hd, o, H = heads.head(S, rig, heads.KIRA, sh("#F6CBAA"), sh("#DC8468"), sh("#4E3029"), sh("#55433A"), .240, neck=.040)
-    hair.kira4(S, hd, o, H, (kb, kc), sh("#96452F"), WOOL, (0, 1.440, -.120), .055)
+    hd, o, H = faces.head(S, rig, faces.KIRA, .240, sh("#F2BF9B"), sh("#CC8F70"), sh("#E48C70"), sh("#482C26"), sh("#4B3D37"), neckcol=sh("#AD7F65"))
+    hair.kira4(S, hd, o, H, (kb, kc), sh("#96452F"), WOOL, (0, 1.446, -.110), .057, faces.Skin(faces.KIRA))
     # quick, short, bouncy: more steps for the same way, high knees, arms close and fast
     st = dict(hold="one", glider=1, shrug=20, tempo=1.0, stance={"h.y": -.014}, gaze=2,          # shrug: short arms reach up to the glider with the whole shoulder
               gait=dict(pace=.84, walk=dict(bob=.046, lift=(.16, .20, .04), arm=(2, 30), roll=4.5, hyaw=13), run=dict(arm=(0, 46), elbow=(74, 20), bob=-.092, lift=(.42, .42, .08)), sprint=dict(bob=-.080)),
@@ -267,8 +267,8 @@ def tracker():
             soft.cuff(m, soft.arm_t(rig), .384, .492, .072, .080, TRIM, .014, n=10)
             soft.mitt(m, rig, 1.34, GLO, long=.060, thumb=.010)
         S.add(arm_part(rig, k, arm))
-    hd, o, H = heads.head(S, rig, heads.ELI, sh("#F4C6A4"), sh("#D98468"), sh("#453833"), sh("#7A5438"), .238, neck=.046)
-    hair.eli3(S, hd, o, H, (kb, kc), sh("#51433D"))
+    hd, o, H = faces.head(S, rig, faces.ELI, .238, sh("#EBB08D"), sh("#C27E5E"), sh("#DE8868"), sh("#2C2324"), sh("#4C382C"), neckcol=sh("#A0765C"))
+    hair.eli4(S, hd, o, H, (kb, kc), sh("#483C3C"), faces.Skin(faces.ELI))
     st = dict(hold="one", glider=1, tempo=1.06, stance={"h.y": -.006, "aB.abd": 8, "head.pitch": 0}, idle={"h.x": -.055, "h.roll": -4, "aR.ik": 0, "aL.elbow": 22, "aL.swing": 2, "fL.x": .03, "fL.z": .09, "head.yaw": 3},
               gait=dict(walk=dict(roll=3.5, arm=(0, 28), bob=.026), run=dict(arm=(2, 44), bob=-.070), sprint=dict(arm=(4, 60))),
               free=dict(walk=dict(arm=(0, 30), cyaw=12), run=dict(arm=(-6, 50), elbow=(84, 20), cyaw=19), sprint=dict(arm=(-4, 66), elbow=(92, 24), cyaw=21)))
