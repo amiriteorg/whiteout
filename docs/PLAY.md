@@ -15,9 +15,9 @@ One to five players, two stories in the same valley. No spoilers here.
 ### Friends without the app
 The Mac that hosts can hand the game to any browser on the same Wi-Fi (Safari, Chrome, iPhone, iPad, Mac):
 
-1. Open WHITEOUT on the Mac and tap **Host for friends**.
-2. In a terminal, in this folder: `tools/play_together.sh`. It checks the package, then shows an address and a QR code.
-3. The friends scan it, write a name and join. Hold the phone sideways. Leave the terminal open while you play.
+1. On the Mac, double-click **Play together.command** in this folder. It opens the game.
+2. Tap **Host for friends**. The window that opened now shows an address and a QR code; the lobby shows the address too.
+3. The friends scan it, write a name and join. Hold the phone sideways. Leave that window open while you play.
 
 `tools/play_together.sh --room` starts a room without the app, for a party that plays entirely in browsers.
 It only listens on your own network. The app runs faster than the browser, so give the app to the slowest device.
