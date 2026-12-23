@@ -103,6 +103,16 @@ func _cabin() -> void:
 	check(_last(two).marker == "woods", "a shared journal points both to the birches")
 	c.examine(two.id, "clue_woods")
 	check(_last(one).marker == "relay", "both numbers lead to the relay")
+	c.console("console_a", 4)
+	c.console("console_b", 6)
+	c.examine(one.id, "clue_relay_a")
+	check(_last(one).marker == "relay", "one record alone still needs the other")
+	c.examine(one.id, "clue_relay_b", "force")
+	check(_last(one).marker == "" and _last(one).text.contains("rucksack"), "both private records call for sharing")
+	c.share(one.id, "e02")
+	check(_last(one).marker == "" and _last(two).marker == "relay", "only one holder has both records")
+	c.share(one.id, "e03")
+	check(_last(one).marker == "archive" and _last(two).marker == "archive", "the archive marker returns for both")
 
 
 func _bridge() -> void:
@@ -119,6 +129,10 @@ func _bridge() -> void:
 	c.share(two.id, "b02")
 	check(_last(one).get("marker") == "hamlet" and _last(two).get("marker") == "bridge", "sharing the key moves only the flag reader on to the store")
 	c.examine(one.id, "clue_storage", "8382")
+	check(_last(one).marker == "" and _last(one).text.contains("rucksack"), "once the book is open the holder should share it, not search the store again")
+	check(_last(two).marker == "bridge" and not _last(two).text.contains("rygsæk"), "another player's paper does not move my marker")
+	room.baseline(one)
+	check(_last(one).marker == "" and _last(one).text.contains("rucksack"), "the private sharing prompt survives a reconnect")
 	room.guide.step()
 	room.tick += Wayfarer.STUCK
 	room.guide.step()
@@ -128,6 +142,9 @@ func _bridge() -> void:
 	c.examine(two.id, "clue_ridge")
 	check(_last(two).marker == "pass" and _last(one).marker == "archive", "only the holder of the strip goes on to the pass")
 	c.examine(two.id, "clue_pass", "594")
+	check(_last(two).marker == "" and _last(two).text.contains("rygsæk"), "the letter holder has a Danish sharing prompt")
+	c.console("console_a", 1)
+	check(_last(two).marker == "" and _last(two).text.contains("rygsæk"), "a public update keeps the holder's private prompt")
 	c.share(two.id, "b05")
 	c.console("console_a", 7)
 	c.console("console_b", 2)

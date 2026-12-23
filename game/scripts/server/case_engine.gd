@@ -40,10 +40,11 @@ static func from_file(path: String) -> CaseEngine:
 ## if the lock is already open and all that remains is to share the result.
 func marker(player: int) -> String:
 	var s: Dictionary = data.stages[stage]
+	var needs: Array = s.done.get("all", [])
+	if player >= 0 and data.has("sharing") and not needs.is_empty() and needs.all(func(need: String) -> bool:
+		return need.begins_with("team:") and _has_group(need.trim_prefix("team:"), player)):
+		return ""
 	if s.has("via"):
-		for need: String in s.done.get("all", []):
-			if need.begins_with("team:") and _has_group(need.trim_prefix("team:"), player):
-				return s.marker
 		for stop: Dictionary in s.via:
 			var known: Dictionary = facts.get(stop.fact, {})
 			if known.is_empty() or not (known.shared or known.holders.has(player)):
@@ -53,7 +54,9 @@ func marker(player: int) -> String:
 
 func objective(player := -1) -> Dictionary:
 	var s: Dictionary = data.stages[stage]
-	return {"stage": s.id, "text": s.objective, "marker": marker(player), "weather": s.weather, "hold": snappedf(hold_left, 0.1),
+	var target := marker(player)
+	var text: String = data.sharing.text if target == "" else s.objective
+	return {"stage": s.id, "text": text, "marker": target, "weather": s.weather, "hold": snappedf(hold_left, 0.1),
 		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome,
 		"open": open_spots(), "traces": traces, "body": data.scenes.has("body")}
 

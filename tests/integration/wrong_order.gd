@@ -260,6 +260,11 @@ func _find(a: App, id: String) -> void:
 	for other in apps:
 		if other.screens.facts.has(id) != (other.me < 2):
 			_fail("wrong reader for simultaneous lock " + id)
+		if other.me < 2:
+			if other.map.goal != Vector3.INF or other.hud.marker != Vector3.INF or not other.hud.objective.contains("rucksack"):
+				_fail("reader sent back to an opened lock " + id)
+		elif other.map.goal == Vector3.INF or other.hud.objective.contains("rucksack"):
+			_fail("other players lost their goal before the find was shared")
 	await _act(apps[1], "fact", "share", id)
 	await _until(func() -> bool: return apps.all(func(other: App) -> bool: return other.screens.facts.get(id, {}).get("shared", false)), "two readers sharing " + id)
 
