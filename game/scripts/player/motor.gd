@@ -909,7 +909,16 @@ static func _guard(body: CharacterBody3D, start: Vector3) -> Vector3:
 	# Keep the rest of the slide, e.g. a Frost Dash along the ice.
 	var slide := clear + (start + travel - clear).slide(normal) + normal * 0.013
 	query.transform.origin = slide.snappedf(0.0001) + up
-	if not _clear_path(space, centre, query):
+	var clean := _clear_path(space, centre, query)
+	if travel.y > 0.0 and (not clean or normal.dot(travel.normalized()) < -0.99):
+		# No face to slide along. Whoever jumps with the stick held against a ledge keeps the jump and loses only the way forward.
+		var back := -Vector3(travel.x, 0, travel.z).normalized()
+		var rise := start + Vector3.UP * travel.y + back * 0.013
+		query.transform.origin = rise.snappedf(0.0001) + up
+		if back != Vector3.ZERO and _clear_path(space, centre, query):
+			body.global_position = rise
+			return back
+	if not clean:
 		# A second face meets the first. Leave a little room to steer away from the seam.
 		normal = Vector3.UP if body.is_on_floor() and body.is_on_wall() else -travel.normalized()
 		slide = clear + normal * 0.013
