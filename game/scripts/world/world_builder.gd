@@ -1,6 +1,13 @@
 class_name WorldBuilder
 ## Builds the valley from the public layout file. Server and client run the same code; only `visual` differs.
 
+## Clefts between rock, wall and ground that held whoever ran into them. Each is filled with a post, see _plug().
+const PINCHES: Array[Vector3] = [
+	Vector3(118.02, 3.23, 101.18), Vector3(-86.26, 4.6, 34.08), Vector3(174.4, 9.8, 161.7), Vector3(-164.6, 50.2, -191.8),
+	Vector3(-65.59, 29.3, -115.11), Vector3(74.78, 31.08, -110.66), Vector3(-83.6, 40.2, -143.85), Vector3(103.94, 2.08, -15.47),
+	Vector3(104.6, 2.21, -16.11), Vector3(-73.76, 40.23, -147.6), Vector3(131.28, 3.66, 100.92),
+	Vector3(87.54, 40.07, -145.6), Vector3(19.86, 0.5, 57.7),
+]
 const LAYOUT := "res://public_content/world_metadata/valley_layout.json"
 const MODELS := "res://assets/models/%s.glb"
 const CELL := 40.0  # scatter is batched per cell so what is behind the camera or far away costs nothing
@@ -101,6 +108,8 @@ static func build(parent: Node, visual: bool) -> World:
 	colliders.collision_layer = Config.LAYER_WORLD
 	colliders.collision_mask = 0
 	world.root.add_child(colliders)
+	for at in PINCHES:
+		_plug(colliders, at)
 	var far := {}
 	for model: String in layout.scatter:
 		var entry: Dictionary = layout.scatter[model]
@@ -423,6 +432,18 @@ static func water() -> ShaderMaterial:
 
 static func _item_transform(i: Array) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, i[3]).scaled(Vector3.ONE * float(i[4])), Vector3(i[0], i[1], i[2]))
+
+
+## A round post nobody sees, tall enough that nobody ends up on top of it, where two walls meet too tightly to walk out of again.
+static func _plug(body: StaticBody3D, at: Vector3) -> void:
+	var post := CapsuleShape3D.new()
+	post.radius = 0.55
+	post.height = 4.0
+	var node := CollisionShape3D.new()
+	node.name = "pinch"
+	node.shape = post
+	node.position = at + Vector3.UP * 0.9
+	body.add_child(node)
 
 
 static func _scatter_colliders(body: StaticBody3D, entry: Dictionary) -> void:

@@ -53,6 +53,23 @@ func _run() -> void:
 	if (seat.motor.pos - trapped).dot(Vector3.FORWARD.rotated(Vector3.UP, 0.9)) < 1.0:
 		failures += 1
 		print(" FAIL  stuck between the observatory and the hill at ", seat.motor.pos)
+	# The clefts that once held people: run at each from all round, and leave again.
+	for at in WorldBuilder.PINCHES:
+		var held := 0
+		for d in 24:
+			var from := room._ground(at + Vector3(sin(TAU * d / 24.0) * 3.0, 2.5, cos(TAU * d / 24.0) * 3.0), 8.0)
+			if from == Vector3.INF or not room._ground(from + Vector3.UP * 40.0, 39.0) == Vector3.INF:
+				continue
+			var s := PlayerMotor.MotorState.new()
+			s.who = d % HEROES
+			s.pos = from + Vector3.UP * 0.05
+			for i in 120:
+				var yaw := atan2(s.pos.x - at.x, s.pos.z - at.z)
+				PlayerMotor.step(body, s, Vector2(0, -1), yaw, 0.0, Config.B_SPRINT | (Config.B_JUMP if d % 2 and i % 40 < 10 else 0))
+			held += int(s.grounded and not _free(body, s.pos, s.who))
+		if held:
+			failures += 1
+			print(" FAIL  the cleft at %s held %d of those who ran into it" % [at, held])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(o.get("seed", 1))
 	var marks: Array = room.world.landmarks.values()
