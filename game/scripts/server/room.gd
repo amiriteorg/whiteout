@@ -1142,7 +1142,7 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 			seat.stats.found += case.facts.size() - before
 			return code
 		"talk":
-			return case.talk(seat.id, target.trim_prefix("npc_"))
+			return case.talk(seat.id, target.trim_prefix("npc_"), first.state in [First.UP, First.KNEELING])
 		"ask":
 			var before := case.facts.size()
 			var code := case.ask(seat.id, target.trim_prefix("npc_"), arg)

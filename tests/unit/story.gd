@@ -8,6 +8,7 @@ var room: Room
 var one: Room.Seat
 var two: Room.Seat
 var inbox := {}
+var voices := {}
 
 
 func _initialize() -> void:
@@ -38,6 +39,7 @@ func _run() -> void:
 	_opening()
 	_chapters()
 	_camera()
+	_voices()
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
 
@@ -159,11 +161,14 @@ func _camera() -> void:
 func _chapters() -> void:
 	var c := room.case
 	check(_messages(one, "chapter").is_empty(), "the opening and baseline contain no later chapters")
+	_greet("arrival")
 	c.examine(one.id, "body")
+	_greet("body")
 	c.examine(one.id, "clue_cabin")
 	c.examine(two.id, "clue_woods")
 	c.console("console_a", 4)
 	c.console("console_b", 6)
+	_greet("relay")
 	check(room.residents.size() == 4 and room.residents.all(func(r: Resident) -> bool: return r.act == Resident.Act.STARE and r.goal == room.world.landmarks.relay), "all four turn to the relay")
 	c.examine(one.id, "clue_relay_a")
 	c.share(one.id, "e02")
@@ -172,14 +177,56 @@ func _chapters() -> void:
 	c.examine(one.id, "clue_archive_b", "force")
 	check(c.stage_id() == "observatory" and _messages(two, "chapter").size() == 4, "finding the recording alone doesn't announce it")
 	check(not str(inbox[two.id]).contains(c.data.facts.e10.text) and not str(inbox[two.id]).contains(room.company.said_in("da", c.data.facts.e10.text)), "the other player has not heard the recording")
+	for npc: String in c.data.npcs:
+		c.talk(two.id, npc)
+		check(_messages(two, "dlg").back().text == room.company.said_in("da", voices[npc].relay), npc + " does not mention a tape held by somebody else")
+	_greet("recording")
 	c.share(one.id, "e10")
+	for npc: String in c.data.npcs:
+		c.talk(two.id, npc)
+		check(_messages(two, "dlg").back().text == room.company.said_in("da", voices[npc].recording), npc + " reacts to the shared tape in Danish")
 	check(_messages(two, "chapter").back().title == "Det sidste opkald", "the shared tape brings the next chapter in Danish")
 	c.propose(one.id, "mira", "diversion", ["e01", "e02", "e09", "e10"])
 	check(_messages(one, "chapter").size() == 5, "a proposal alone reveals nothing")
 	c.vote(two.id, true)
+	_greet("verdict")
 	check(room.residents.all(func(r: Resident) -> bool: return r.goal == room.world.landmarks.lake), "at the verdict everybody looks towards the ice")
 	c.winch()
 	c.tick_hold(CaseEngine.HOLD_SECONDS)
 	room.baseline(one)
 	var seen := _messages(one, "chapter").map(func(m: Dictionary) -> String: return m.id)
 	check(seen == ["his_last_day", "relay", "station_records", "observatory", "accuse", "pass", "hold", "leave"], "every chapter once, no replay on reconnect")
+
+
+func _greet(moment: String) -> void:
+	for npc: String in room.case.data.npcs:
+		room.case.talk(one.id, npc)
+		var line: String = _messages(one, "dlg").back().text
+		var earlier: Dictionary = voices.get_or_add(npc, {})
+		check(line != "" and line not in earlier.values(), npc + " has new words at " + moment)
+		earlier[moment] = line
+
+
+func _voices() -> void:
+	var c := room.case
+	c.talk(one.id, "mira")
+	var topics: Array = _messages(one, "dlg").back().topics
+	check(not topics.any(func(t: Array) -> bool: return t[0] == "alibi") and c.ask(one.id, "mira", "alibi") != "", "Mira cannot repeat her alibi after confessing")
+	for npc: String in c.data.npcs:
+		for topic: String in ["orm", "lamps", "lake", "neighbour"]:
+			check(c.ask(one.id, npc, topic) == "" and _messages(one, "dlg").back().text != "", npc + " answers about " + topic)
+	one.motor.pos = room.first.stones[0].pos
+	check(room._act(one, "stone_0", "strike", "") == "" and room.first.state == First.UP, "the party wakes the First")
+	for r in room.residents:
+		one.motor.pos = r.pos
+		var npc := r.key.trim_prefix("npc_")
+		check(room._act(one, r.key, "talk", "") == "" and _messages(one, "dlg").back().text not in voices[npc].values(), npc + " sees it get up")
+	var other := CaseEngine.from_file(room.case_path)
+	var answers := []
+	other.private.connect(func(_id: int, kind: String, fields: Dictionary) -> void:
+		if kind == "dlg":
+			answers.append(fields.text))
+	other._mark("unsolved")
+	for npc: String in c.data.npcs:
+		other.talk(0, npc)
+		check(answers.back() not in voices[npc].values() and not answers.back().contains("Mira"), npc + " gives nothing away after a failed accusation")

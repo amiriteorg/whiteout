@@ -126,21 +126,25 @@ func console(which: String, value: int) -> String:
 	return ""
 
 
-func talk(player: int, npc: String) -> String:
+func talk(player: int, npc: String, first_up := false) -> String:
 	if not data.npcs.has(npc):
 		return "unknown"
 	for g: Dictionary in data.npcs[npc].greeting:
-		if _met(g.requires, player):
+		if (first_up or not g.get("first_up", false)) and _met(g.requires, player):
 			_dialogue(player, npc, g.text)
 			return ""
 	return "unknown"
+
+
+func _can_ask(t: Dictionary, player: int) -> bool:
+	return not tokens.has(t.get("until", "")) and _met(t.requires, player)
 
 
 func ask(player: int, npc: String, topic: String) -> String:
 	if not data.npcs.has(npc):
 		return "unknown"
 	for t: Dictionary in data.npcs[npc].topics:
-		if t.id == topic and _met(t.requires, player):
+		if t.id == topic and _can_ask(t, player):
 			_mark("asked:%s.%s" % [npc, topic])
 			for token: String in t.get("sets", []):
 				_mark(token)
@@ -315,7 +319,7 @@ func _public_proposal() -> Dictionary:
 func _dialogue(player: int, npc: String, text: String) -> void:
 	var topics := []
 	for t: Dictionary in data.npcs[npc].topics:
-		if _met(t.requires, player):
+		if _can_ask(t, player):
 			topics.append([t.id, t.label, tokens.has("asked:%s.%s" % [npc, t.id])])
 	private.emit(player, "dlg", {"npc": npc, "name": data.suspects[npc], "text": text, "topics": topics})
 
