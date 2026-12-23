@@ -52,6 +52,15 @@ func _run() -> void:
 	glide.vel = Vector3(0.018, -0.0658, -0.017) / Config.DT
 	PlayerMotor._move(seat.body, glide, false)
 	_safe(edge, glide.pos, "short step against cliff")
+	# The new observatory wall brushes the outside of an owl's capsule before the dive starts.
+	edge = Vector3(75.05892, 55.273273, -143.23743)
+	glide = PlayerMotor.MotorState.new()
+	glide.pos = edge
+	glide.vel = Vector3(23.68057, -29.61456, -2.512207)
+	PlayerMotor._move(seat.body, glide, false)
+	_safe(edge, glide.pos, "grazing the observatory")
+	if glide.pos.y > edge.y - 0.3:
+		_fail("lost the dive along a wall", edge, glide.pos)
 	var runs := int(args.get("runs", 100))
 	for label: String in TARGETS:
 		var shapes := room.world.root.get_node(label).find_children("*", "CollisionShape3D", true, false)
