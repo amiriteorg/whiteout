@@ -58,6 +58,8 @@ func _run() -> void:
 	await _new_room()
 	_only_there()
 	await _new_room()
+	await _listener_leaves()
+	await _new_room()
 	await _again()
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
@@ -103,6 +105,18 @@ func _only_there() -> void:
 		check(room._act(party[0], "clue_cabin", action, "mira|diversion|e01") == "unknown", "no %s away from the board" % action)
 	_at(party[0], "lift")
 	check(room._act(party[0], "lift", "winch", "") == "" and room.case.stage_id() == "hold", "it does at the lift")
+
+
+## Whoever stayed to listen closes the game before the last page. The page still says who it was.
+func _listener_leaves() -> void:
+	room.case.outcome = "solved"
+	room.first.state = First.KNEELING
+	room.first._end("listen", 1)
+	room.drop(party[1], true)
+	while not room.ended:
+		await physics_frame
+	check(room.seats[1] == null and _last(party[0], "end").who == "P1", "the last page names the one who stayed (%s)" % _last(party[0], "end").get("who"))
+	check(str(_last(party[0], "end").night).contains("P1"), "and so does the night")
 
 
 func _again() -> void:
