@@ -1,5 +1,6 @@
 extends SceneTree
-## What a fight tells the one who fights, on the real client against its own server: a sound and a marker for every weapon's hit.
+## What a fight tells the one who fights, on the real client against its own server: a sound and a marker for every weapon's hit, a sound before
+## every blow, and prints where a Still One walked.
 ## tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/felt.gd -- --solo
 
 const S := Hostile.State
@@ -65,6 +66,7 @@ func _run() -> void:
 	open = room._ground(Vector3(8, 20, -240), 60.0)
 	await _frames(60)
 	await _hits()
+	await _warnings()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -97,6 +99,22 @@ func _hits() -> void:
 			hand.buttons = 0
 			var hits: int = ears.heard.filter(func(c: String) -> bool: return c in ["hit_stone", "shatter", "bloom"]).size()
 			check(h.hp < before and hits > 0 and marked, "%s with %s: %d damage, %d sounds, %s" % [Kit.PEOPLE[who].name, Weapon.KINDS[id].name, before - h.hp, hits, "marked" if marked else "not marked"])
+
+
+## Nothing is raised without being heard.
+func _warnings() -> void:
+	for state: S in [S.WINDUP, S.SECOND, S.CROUCH, S.THROW, S.FAN, S.SLAM]:
+		_place()
+		var h := _foe("warden" if state in [S.THROW, S.FAN, S.SLAM] else "sentinel", 5.0)
+		h.awake = true
+		h.hushed_until = 1 << 40
+		await _frames(60)
+		h.hushed_until = 0
+		ears.heard.clear()
+		h.target_id = seat.id
+		h._enter(state, 2.0)
+		await _frames(30)
+		check("throw" in ears.heard or "stone" in ears.heard, "%s is heard" % S.keys()[state])
 
 
 func _frames(n: int) -> void:

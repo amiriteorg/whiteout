@@ -1278,6 +1278,8 @@ func _on_hostile_state(_id: int, kind: String, state: int, at: Vector3) -> void:
 				sound.play("wake", at, 6.0, 0.8 if kind == "warden" else 1.0)
 		Hostile.State.WINDUP, Hostile.State.CROUCH:
 			sound.play("throw", at, 4.0, 0.55)
+		Hostile.State.SECOND, Hostile.State.THROW:
+			sound.play("throw", at, 4.0, 0.7)
 		Hostile.State.SLAM:
 			sound.play("stone", at, 4.0, 1.7)
 		Hostile.State.FAN:
