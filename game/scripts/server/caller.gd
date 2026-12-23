@@ -91,7 +91,7 @@ func step() -> void:
 
 ## Not while the story needs everybody in one place.
 func _may() -> bool:
-	return not room.ended and not room.case.stage_id() in ["hold", "leave"]
+	return not room.ended and room.first.state == First.QUIET and not room.case.stage_id() in ["hold", "leave"]
 
 
 func _fit(seat: Room.Seat) -> bool:

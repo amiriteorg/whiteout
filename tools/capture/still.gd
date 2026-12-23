@@ -2,6 +2,8 @@ extends SceneTree
 ## A figure by itself on grey: turnaround, face, and moments out of its clips.
 ##   tools/godot.sh --path game --resolution 1800x1200 -s ../tools/capture/still.gd -- --out=DIR [--who=sentinel] [--file=/any.glb]
 
+const DIRS := ["characters", "enemies", "creatures"]
+const FIRST := [["listen", 0.5], ["stand_up", 0.45], ["loom", 0.5], ["walk", 0.3], ["sweep", 0.5], ["ring", 0.5], ["call", 0.5], ["kneel", 1.0]]
 const MOMENTS := [["idle", 0.5], ["stalk", 0.3], ["chase", 0.25], ["windup", 0.9], ["cut_a", 0.45], ["lunge", 0.5], ["listen", 0.5], ["stagger", 0.4]]
 
 
@@ -35,18 +37,21 @@ func _run() -> void:
 			from.append_from_file(args.file, state)
 			body = from.generate_scene(state)
 		else:
-			body = load("res://assets/models/characters/%s.glb" % who).instantiate()
+			for d: String in DIRS:
+				if ResourceLoader.exists("res://assets/models/%s/%s.glb" % [d, who]):
+					body = load("res://assets/models/%s/%s.glb" % [d, who]).instantiate()
 		root.add_child(body)
 		for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 			m.material_override = Avatar.paint(m)
 		var play: AnimationPlayer = body.find_children("*", "AnimationPlayer", true, false)[0]
-		var clip: Array = ["idle", 0.2] if i < 4 else MOMENTS[i - 4]
+		var clip: Array = [play.get_animation_list()[0] if not play.has_animation("idle") else "idle", 0.2] if i < 4 else (FIRST if who == "first" else MOMENTS)[i - 4]
 		play.play(clip[0])
 		play.seek(play.get_animation(clip[0]).length * clip[1], true)
 		play.pause()
 		var row := i / 4
 		body.position = Vector3((i % 4 - 1.5) * 1.75, (1 - row) * 2.3 - 1.0, 0)
 		body.rotation.y = [0.0, -PI / 2, PI, PI / 2][i] if i < 4 else 0.75
+		body.scale *= float(args.get("scale", "1"))
 		made.append(body)
 	lens.size = 7.0
 	lens.position = Vector3(0, 0.05, 20)

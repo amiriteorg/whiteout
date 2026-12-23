@@ -159,7 +159,7 @@ func burst(at: Vector3, radius: float, amount: int, push: float, poise: float, b
 		if h.state == Hostile.State.DOWN or not h.active:
 			continue
 		var middle: Vector3 = h.global_position + Vector3.UP * h.spec.height * 0.5
-		var d := maxf(middle.distance_to(at) - Hostile.RADIUS, 0.0)
+		var d := maxf(middle.distance_to(at) - Hostile.girth(h.kind), 0.0)
 		if d < radius:
 			var share := 1.0 - 0.6 * d / radius
 			strike(h, by, roundi(amount * share), false, Hostile._flat(middle - at).normalized() * push * share, poise * share, middle)
@@ -209,7 +209,7 @@ func _swing(seat: Room.Seat, power: float, kind: Dictionary) -> void:
 			continue
 		var to := h.position_at(room.tick - SWING_DELAY - seat.render_tick) - seat.motor.pos
 		var flat := Vector3(to.x, 0, to.z)
-		if flat.length() > kind.range or absf(to.y) > 1.8 or flat.length() > 0.7 and flat.normalized().dot(ahead) < SWING_ARC:
+		if flat.length() > kind.range + Hostile.girth(h.kind) - Hostile.RADIUS or absf(to.y) > 1.8 or flat.length() > 0.7 and flat.normalized().dot(ahead) < SWING_ARC:
 			continue
 		if not h._sees(seat.motor.pos):
 			continue
@@ -237,7 +237,7 @@ func _first_hostile(from: Vector3, dir: Vector3, reach: float, lag: float, skip:
 		if h.state == Hostile.State.DOWN or not h.active or h.id in skip:
 			continue
 		var then := h.position_at(lag)
-		var distance := Aim.ray_capsule(from, dir, then, Hostile.RADIUS + 0.1, h.spec.height)
+		var distance := Aim.ray_capsule(from, dir, then, Hostile.girth(h.kind) + 0.1, h.spec.height)
 		if distance < reach:
 			reach = distance
 			best = {"h": h, "distance": distance, "head": from.y + dir.y * distance > then.y + h.spec.height - 0.42}
@@ -246,6 +246,7 @@ func _first_hostile(from: Vector3, dir: Vector3, reach: float, lag: float, skip:
 
 func _heard(at: Vector3, reach: float) -> void:
 	room.noise.append([at, room.tick + 30])
+	room.first.sound(at, reach)
 	for h in room.hostiles:
 		if h.active and h.global_position.distance_to(at) < reach:
 			h.hear(at)

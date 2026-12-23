@@ -93,8 +93,10 @@ async function main() {
   check(new Set(d.welcome.roster.map((r) => r[2])).size === 4, "and four different characters although all asked for the same one");
   const tokens = [a, b, c, d].map((p) => p.welcome.token);
   check(tokens.every((t) => /^[0-9a-f]{32}$/.test(t)) && new Set(tokens).size === 4, "each with its own 128-bit token");
-  const e = new Client("Ed");
-  check((await e.join())?.code === "room_full", "a fifth is told the room is full");
+  const e = new Client("Ed"); await e.join();
+  check(e.welcome?.t === "welcome" && new Set(e.welcome.roster.map((r) => r[0])).size === 5, "a fifth gets the last seat");
+  const f = new Client("Fy");
+  check((await f.join())?.code === "room_full", "a sixth is told the room is full");
   await a.until(() => a.snap && b.snap && c.snap && d.snap);
 
   console.log("moving");

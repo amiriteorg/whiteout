@@ -7,6 +7,7 @@ signal hostile_state(id: int, kind: String, state: int, at: Vector3)
 signal came(kind: String, at: Vector3)  # a spirit steps out of the snow, or back into it
 
 const HOSTILE_VIEW := 105.0
+const GIANT_VIEW := 420.0  # the First: a shape on the ice from anywhere round the lake
 const ANIMAL_VIEW := 140.0
 const WILDLIFE := "res://assets/models/wildlife/%s.glb"
 const CREATURE := "res://assets/models/creatures/%s.glb"
@@ -51,7 +52,7 @@ func reset(hostile_list: Array, fauna: Array) -> void:
 	animals.clear()
 	_material = load("res://assets/materials/character.tres")
 	for h: Array in hostile_list:
-		var avatar := Avatar.create(h[1], false)
+		var avatar: Avatar = Titan.rise() if h[1] == "first" else Avatar.create(h[1], false)
 		avatar.visible = false
 		add_child(avatar)
 		hostiles[int(h[0])] = {"kind": h[1], "track": Track.new(), "avatar": avatar, "state": -1, "hp": 100.0, "fade": 0.0, "clock": 0.0}
@@ -106,7 +107,7 @@ func update(delta: float, tick: float, eye: Vector3, watcher := Vector3.INF) -> 
 func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vector3) -> void:
 	var avatar: Avatar = h.avatar
 	var now: Array = h.track.at(tick)
-	if now.is_empty() or eye.distance_to(now[0]) > HOSTILE_VIEW or tick - h.track.samples[-1][0] > 60.0:
+	if now.is_empty() or eye.distance_to(now[0]) > (GIANT_VIEW if avatar is Titan else HOSTILE_VIEW) or tick - h.track.samples[-1][0] > 60.0:
 		avatar.visible = false
 		avatar.process_mode = Node.PROCESS_MODE_DISABLED
 		return
@@ -128,6 +129,9 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 	if now[2][2] & 2 and avatar.visible and randf() < delta * 9.0:
 		frosted.emit(now[0] + Vector3(randf_range(-0.4, 0.4), randf_range(0.2, 1.8), randf_range(-0.4, 0.4)))
 	if down:
+		return
+	if avatar is Titan:
+		(avatar as Titan).act(now[1], state, Vector2(now[3].x, now[3].z).length())
 		return
 	var steps: Array = POSES.get(state, [])
 	if state in [Hostile.State.WINDUP, Hostile.State.STRIKE]:
@@ -314,7 +318,7 @@ func first_hit(from: Vector3, step: Vector3) -> float:
 	var best := length
 	for h: Dictionary in hostiles.values():
 		if h.avatar.visible and h.state != Hostile.State.DOWN and h.avatar.position.distance_squared_to(from) < 900.0:
-			best = minf(best, Aim.ray_capsule(from, step / length, h.avatar.position, Hostile.RADIUS + 0.1, Hostile.SPECS[h.kind].height))
+			best = minf(best, Aim.ray_capsule(from, step / length, h.avatar.position, Hostile.girth(h.kind) + 0.1, Hostile.SPECS[h.kind].height))
 	return best / length
 
 

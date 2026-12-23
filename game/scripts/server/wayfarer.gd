@@ -152,6 +152,9 @@ func _known(tale: Dictionary) -> bool:
 		if r.begins_with("opened:"):
 			if not room.opened.has(r.trim_prefix("opened:")):
 				return false
+		elif r.begins_with("stage:"):
+			if room.case.stage_id() != r.trim_prefix("stage:"):
+				return false
 		elif not room.case._met([r], -1):
 			return false
 	for r: String in tale.get("until", []):

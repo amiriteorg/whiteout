@@ -21,7 +21,7 @@
     {"id": "station_records", "objective": "The relay is humming. Search the station's records.", "marker": "relay", "weather": "dusk", "done": {"all": ["team:motive", "team:contradiction"]}},
     {"id": "observatory", "objective": "Something recorded that night. The recorder feeds the observatory on the ridge.", "marker": "archive", "weather": "night", "done": {"all": ["team:corroboration"]}},
     {"id": "accuse", "objective": "Go back to the lodge. Lay the evidence on the board and name the killer.", "marker": "refuge", "weather": "night", "done": {"any": ["solved", "unsolved"]}},
-    {"id": "pass", "objective": "The storm is here. Reach the mountain pass and start the gate winch.", "marker": "pass", "weather": "storm", "done": {"any": ["winch"]}},
+    {"id": "pass", "objective": "Leave over the mountain pass, or go down to the bell stones on the lake and end it.", "marker": "pass", "weather": "storm", "done": {"any": ["winch"]}},
     {"id": "hold", "objective": "The gate is rising. Hold them off.", "marker": "pass", "weather": "whiteout", "done": {"any": ["gate_open"]}},
     {"id": "leave", "objective": "The gate is open. Get everyone through.", "marker": "pass", "weather": "lull", "done": {"any": ["escaped"]}}
   ],
@@ -102,6 +102,15 @@
   "endings": {
     "solved": {"title": "The relay falls silent", "text": "You came down the far side with the spool in your pack. Behind you the hum stopped. On the lake, one by one, they stood still again."},
     "unsolved": {"title": "Nobody was ever charged", "text": "You got out. In spring they found Aksel's tracks preserved in the ice, and a ring of others around them. The relay keeper's post has been filled again. She came with excellent references."},
+    "sleep": {"title": "The valley sleeps", "text": "You stood beside it until there was nothing left to hear. First the stone went quiet, then the lake, and last of all the one who had held them both. In the morning the ice was empty. The tracks all led away from it, and none of them were in a hurry.",
+      "solved": "Mira was waiting in the lodge with her coat on. She said it was the first night in three years she hadn't heard it.",
+      "unsolved": "Four people sat in the lodge and praised the quiet. One of them meant it more than the others. You never found out which."},
+    "listen": {"title": "Somebody has to listen", "text": "%s put both hands on the stone, and the others heard the hum stop as if a door had been shut on it. They waited for a word. It took them a while to understand that it had already been said.",
+      "solved": "Mira was taken down to the valley in the spring. There is a lamp in the lodge window that faces the lake, and somebody trims it every evening. An old man, mostly.",
+      "unsolved": "The one who killed Aksel still sends a card at midwinter. There is a lamp in the lodge window that faces the lake, and somebody trims it every evening."},
+    "broken": {"title": "All of them awake", "text": "It broke the way any ice breaks. For a moment it was perfectly quiet. Then, all over the valley, everything that had stood still for a very long time turned its head.",
+      "solved": "You had the right name, and nobody left to tell it to. The lodge burned its last lamp oil on the fourth night.",
+      "unsolved": "Nobody asked who killed Aksel any more. There were too many others to ask about."},
     "lost": {"title": "The seventh flame is out", "text": "There is no light at the lodge now. By morning the snow has closed the path to the door, and there are new figures standing on the lake. They face the relay. They are listening."}
   },
   "chain": ["Aksel was going to the relay to meet Mira, alone, at nine.", "She had sold the winter's fuel and medicine and altered the manifest.", "She said she left at six. Her key sent the tone at 21:14.", "The recording has her voice over the tone while he begs her to stop.", "Ivar was with his dog, Runa was at the gatehouse, and Soren was counting flour."],
@@ -267,17 +276,17 @@
     },
     "pass": {
      "at": [
-      136,
-      -136,
-      220
+      13,
+      96,
+      10
      ],
-     "text": "Well. You've said it, and now the weather is answering. Up to the pass, all of you. Stay close enough to touch.",
+     "text": "Well. You've said it, and the weather is answering. There are two ways to end a night like this. Over the pass, and you're home. Or down on the ice, and it's over. Those aren't the same thing.",
      "help": [
       {
-       "text": "There's a gate up there, and a winch. It's slow. They aren't."
+       "text": "At the pass there's a gate and a winch. It's slow. They aren't. On the lake there are five stones and somebody who has been listening to them."
       },
       {
-       "text": "One of you turns the winch. The others stand with their backs to it and look. At all of them, all the time."
+       "text": "For the pass: one of you turns the winch, the others look at them, all the time. For the lake: strike a stone and stay beside it. Three stones at once. It is blind, so somebody has to be loud somewhere else."
       },
       {
        "text": "Start the winch beside the gate and stay near it until it's up. Don't chase anything. Then everybody goes through, and nobody goes back for a hat."
@@ -328,7 +337,15 @@
       "opened:sanctuary"
      ],
      "text": "Walk as you'd walk past a sleeping child that bites. Light the bowls. When she lifts her head, be furniture."
-    }
+    },
+    {"id": "ice", "label": "What is it that stands on the lake?", "requires": ["stage:pass"],
+     "text": "The First. Somebody had to listen to the mountain, and it said it would. That was before there were names, so nobody could thank it. The others learned it from that one. What it hears, they hear."},
+    {"id": "bind", "label": "How do we stop it?", "requires": ["stage:pass"],
+     "text": "It can't see you. It goes to whoever is loudest and hits there. So one of you strikes a stone and stays with it, quietly, and another runs and shouts on the far side of the ice. When three stones hold it, it kneels. If nobody makes a sound it goes and pulls the threads out again. It's thorough."},
+    {"id": "choose", "label": "And when it kneels?", "requires": ["stage:pass"],
+     "text": "Then you have a minute, and all of you have to mean it. Stand still beside it, every one of you, and it will sleep. Or one of you keeps a hand on its stone and does the listening from now on. Or you break it. People always want to break it. I'd ask first who has been keeping the others quiet."},
+    {"id": "stood", "label": "You know a lot about it.", "requires": ["stage:pass"],
+     "text": "I stood next to it. Eleven winters, I think. You don't count when you're listening. Then a dog came by and licked my hand until I was annoyed enough to move. That's the whole secret, if you want one. Somebody has to come and be a nuisance."}
    ]
   },
   "hollow": {"title": "What the door kept", "text": "A small bronze bell, wrapped in seven scarves. On the stone beneath it, in a careful hand: We did not kill it. We sang until it slept, and then we stopped, so that it would have nothing to wake for. Whoever carries this away carries the quiet too. Keep it.\n\nYour own footsteps sound further off than they did."},

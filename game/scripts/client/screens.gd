@@ -960,7 +960,9 @@ func ending(e: Dictionary, mine: int) -> void:
 	left.custom_minimum_size.x = 490
 	across.add_child(left)
 	left.add_child(Look.paragraph(e.title, Look.serif, 40, Look.IVORY, 490))
-	left.add_child(Look.paragraph(e.text, Look.sans, 17, Look.IVORY, 490))
+	left.add_child(Look.paragraph(tr(e.text) % e.who if e.get("who", "") != "" else e.text, Look.sans, 17, Look.IVORY, 490))
+	if e.has("after"):
+		left.add_child(Look.paragraph(e.after, Look.sans, 17, Color(Look.IVORY, 0.92), 490))
 	var lost: bool = e.outcome == "lost"
 	left.add_child(Look.label("What put the seven out" if lost else "What happened", Look.serif, 25, Look.AMBER))
 	for line: String in e.chain:

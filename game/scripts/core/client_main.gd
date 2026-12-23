@@ -74,6 +74,10 @@ var _chest_near := ""
 var trove := Trove.new()
 var stalker := Stalker.new()
 var flames := Flames.new()
+var ritual := Ritual.new()
+var _stone_near := -1
+var _beside_it := false
+var _was_doing := false
 var _sign_near := -1
 var _steed_near := {}
 var _residents := {}  # name -> {track, act}
@@ -99,7 +103,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		get_tree().quit(1)
 		return
-	for n: Node in [net, input, sky, fx, sound, creatures, whale, vapour, magic, battle, procession, cavern, trove, stalker, flames, rig, player, quality]:
+	for n: Node in [net, input, sky, fx, sound, creatures, whale, vapour, magic, battle, procession, cavern, trove, stalker, flames, ritual, rig, player, quality]:
 		add_child(n)
 	if world.root.has_node("backdrop"):
 		sky.adopt(world)
@@ -124,6 +128,7 @@ func _ready() -> void:
 	trove.setup(fx, sound)
 	stalker.setup(fx, sound)
 	flames.setup(world, fx, sound)
+	ritual.setup(world, fx, sound, magic, creatures)
 	battle.setup(world, fx, sound, creatures)
 	battle.look_of = func(id: int) -> String: return roster[id][1] if roster.has(id) else "scout"
 	creatures.frosted.connect(func(at: Vector3) -> void: fx.puff(at, 3, 0.5, 0.09, Color(0.78, 0.94, 1.0), 0.6, 0.05, 0.8))
@@ -476,6 +481,9 @@ func _on_welcome(m: Dictionary) -> void:
 	stalker.me = me
 	stalker.reset(m.get("snare", {}))
 	flames.show_lit(int(m.get("flames", Flames.ALL)), true)
+	ritual.reset(m.get("first", {}))
+	if ritual.body() != null:
+		ritual.body().stepped.connect(_on_giant_step)
 	hud.flames = flames.lit
 	hud._flame_left = 0.0
 	_carry(m.get("relics", []))
@@ -621,8 +629,8 @@ func _on_event(e: Array) -> void:
 				var at: Vector3 = h.avatar.position
 				fx.puff(at + Vector3.UP, 30, 4.5, 0.42, Color(0.93, 0.93, 1.0), 0.4, 0.5, 1.1)
 				var away := Vector3(e[3], e[4], e[5]) if e.size() > 5 else Vector3.ZERO
-				battle.fall_apart("shards_warden" if h.kind == "warden" else "shards_still", h.avatar.global_transform, away.limit_length(6.0))
-				battle.shatter(at, away.limit_length(6.0), h.kind == "warden")
+				battle.fall_apart({"warden": "shards_warden", "first": "shards_first"}.get(h.kind, "shards_still"), h.avatar.global_transform, away.limit_length(6.0))
+				battle.shatter(at, away.limit_length(6.0), h.kind != "sentinel")
 				sound.play("shatter", at, 4.0, 0.7)
 				sound.play("down", at, 0.0)
 			if int(e[2]) == me:
@@ -712,6 +720,13 @@ func _on_event(e: Array) -> void:
 				hud.pings.append({"who": int(e[1]), "at": _where(int(e[1])), "kind": &"danger", "name": _name_of(int(e[1])), "left": 9.0})
 		"goes":
 			stalker.goes(Vector3(e[1], e[2], e[3]), e[4])
+		"first":
+			var word := ritual.heard(e, me, _name_of)
+			if word != "":
+				hud.toast(word, 5.0)
+			if e[1] in ["wake", "kneel", "end"] and player.view_position.distance_to(world.landmarks.lake) < 90.0:
+				rig.kick(0.6)
+				_buzz(120)
 		"flame":
 			_on_flame(int(e[1]), e[2], int(e[3]))
 		"held":
@@ -884,7 +899,7 @@ func _on_objective(m: Dictionary) -> void:
 	magic.light_trail(m.marker)
 	map.goal = world.landmarks[m.marker] if world.landmarks.has(m.marker) else Vector3.INF
 	map.objective = m.text
-	sky.change(options.get("sky", m.weather), before == "")
+	sky.change(options.get("sky", "night" if ritual.state != Ritual.QUIET else m.weather), before == "")
 	_refresh_props()
 	if before != "" and before != m.stage:
 		sound.ui("bell", -6.0)
@@ -959,7 +974,7 @@ func _on_vote(m: Dictionary) -> void:
 
 
 func _on_refused(code: String) -> void:
-	var text: String = {"locked": "It's dead without the relay running", "range": "Too far away", "too_early": "Not yet", "cooldown": "Your eyes need a moment",
+	var text: String = {"locked": "It's dead without the relay running", "range": "Too far away", "too_early": "Not yet", "cooldown": "Your eyes need a moment", "resting": "It is still ringing. Try another", "taken": "Somebody else has a hand on it",
 		"not_yours": "You don't have that", "wary": "It doesn't trust you yet. Come slowly", "mounted": "Get off first", "lamp": "Light your lantern first"}.get(code, "")
 	if text != "":
 		hud.toast(text, 2.0)
@@ -1172,7 +1187,20 @@ func _process(delta: float) -> void:
 	_go_under()
 	cavern.update(delta, player.view_position if _started else rig.camera.global_position)
 	trove.update(delta, rig.camera)
-	hud.busy = trove.busy()
+	ritual.update(delta)
+	hud.busy = trove.busy() + ritual.busy()
+	var doing := ritual.line()
+	if doing != "":
+		hud.objective = doing  # counts down, so it doesn't announce itself afresh every second
+	elif _was_doing:
+		hud.set_objective(case_state.get("text", ""))
+	if (doing != "") != _was_doing:
+		_was_doing = doing != ""
+		if doing != "" and case_state.has("weather"):
+			sky.change(options.get("sky", "night"))  # the storm holds its breath while the First is up
+		elif ritual.state == Ritual.QUIET and case_state.has("weather"):
+			sky.change(options.get("sky", case_state.weather))
+		hud.remind()
 	stalker.steady = rig.steady
 	var voice := stalker.update(delta, _render_tick(), rig.camera)
 	if voice != "" and not hud.mates.is_empty():
@@ -1466,7 +1494,7 @@ func _update_hud() -> void:
 			hud.threats.append(at)
 	hud.in_danger = false
 	for h: Dictionary in creatures.hostiles.values():
-		if h.avatar.visible and not h.state in [Hostile.State.STILL, Hostile.State.DOWN] and h.avatar.position.distance_to(player.view_position) < 32.0:
+		if h.avatar.visible and not h.state in [Hostile.State.STILL, Hostile.State.DOWN, Hostile.State.KNEEL, Hostile.State.HUSHED] and h.avatar.position.distance_to(player.view_position) < 32.0:
 			hud.in_danger = true
 	hud.mates.clear()
 	_friend_down = -1
@@ -1484,6 +1512,8 @@ func _update_hud() -> void:
 	_deep_near = cavern.nearest(player.motor.pos) if player.motor.mount == 0 else ""
 	_chest_near = trove.nearest(player.motor.pos) if player.motor.mount == 0 else ""
 	_sign_near = stalker.nearest(player.motor.pos) if player.motor.mount == 0 else -1
+	_stone_near = ritual.nearest(player.motor.pos) if player.motor.mount == 0 and case_state.get("stage", "") in ["pass", "hold", "leave"] else -1
+	_beside_it = player.motor.mount == 0 and ritual.beside(player.motor.pos)
 	_steed_near = creatures.rideable(player.motor.pos, 4.4) if player.motor.mount == 0 else {}
 	touch.mounted = player.motor.mount != 0
 	hud.prompt = ""
@@ -1498,6 +1528,12 @@ func _update_hud() -> void:
 	elif _sign_near >= 0:
 		hud.prompt = "Touch the stone"
 		hud.prompt_at = Snare.stone_at(stalker.middle, _sign_near) + Vector3.UP * 1.4
+	elif _stone_near >= 0:
+		hud.prompt = "Strike the stone"
+		hud.prompt_at = Rite.stone_at(world, _stone_near) + Vector3.UP * 1.6
+	elif _beside_it and ritual.holder in [-1, me]:
+		hud.prompt = "Let go" if ritual.holder == me else "Take its place"
+		hud.prompt_at = ritual.body().position + Vector3.UP * 1.5
 	elif _deep_near != "":
 		hud.prompt = cavern.prompt_for(_deep_near)
 		hud.prompt_at = Grotto.spots(world)[_deep_near] + Vector3.UP * 0.8
@@ -1590,6 +1626,14 @@ func _on_ui(action: StringName) -> void:
 			if stone >= 0:
 				avatars[me].shot("interact")
 				_act("sign_%d" % stone, "touch", "")
+				return
+			if _stone_near >= 0:
+				avatars[me].shot("interact")
+				_act(Rite.target(_stone_near), "strike", "")
+				return
+			if _beside_it:
+				avatars[me].shot("interact")
+				_act("first", "listen", "")
 				return
 			var deep := cavern.nearest(player.motor.pos)
 			if deep != "":
@@ -1840,7 +1884,7 @@ func _update_sound(delta: float) -> void:
 	var dread := stage in ["observatory", "accuse", "pass", "hold"]
 	var danger := stalker.near
 	for h: Dictionary in creatures.hostiles.values():
-		if h.avatar.visible and not h.state in [Hostile.State.STILL, Hostile.State.DOWN, Hostile.State.SEARCH]:
+		if h.avatar.visible and not h.state in [Hostile.State.STILL, Hostile.State.DOWN, Hostile.State.SEARCH, Hostile.State.KNEEL, Hostile.State.HUSHED]:
 			danger = maxf(danger, 1.0 - h.avatar.position.distance_to(player.view_position) / 50.0)
 	var relay := 0.0
 	if case_state.get("relay", false):
@@ -1851,6 +1895,15 @@ func _update_sound(delta: float) -> void:
 		"slide": clampf(speed / 14.0, 0.0, 0.4) if m.sliding and m.grounded else 0.0, "relay_tone": relay,
 		"music_calm": 0.0 if dread or danger > 0.2 else 0.34, "music_dread": 0.42 if dread or danger > 0.2 else 0.0,
 	}, rig.camera.global_position, not dread)
+
+
+## It is heavy, and the ice carries it.
+func _on_giant_step(at: Vector3) -> void:
+	var near := 1.0 - at.distance_to(player.view_position) / 45.0
+	fx.puff(at, 10, 1.6, 0.2, Color(0.93, 0.95, 1.0), 0.3, 0.2, 0.8)
+	sound.play("land", at, 12.0, 0.45)
+	if near > 0.0:
+		rig.kick(0.3 * near)
 
 
 func _on_quality(level: int) -> void:

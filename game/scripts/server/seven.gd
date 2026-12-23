@@ -42,7 +42,7 @@ func step() -> void:
 
 ## Once somebody is through the gate the night is as good as won, and it can't be taken from them.
 func _counts() -> bool:
-	return not room.ended and not room.seats.any(func(s: Room.Seat) -> bool: return s != null and s.escaped)
+	return not room.ended and not room.first.over() and not room.seats.any(func(s: Room.Seat) -> bool: return s != null and s.escaped)
 
 
 func lose(why: String, seat: Room.Seat) -> void:

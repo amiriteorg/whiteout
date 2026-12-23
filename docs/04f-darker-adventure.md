@@ -21,6 +21,12 @@ This overrides 01, 04, 04c and 09 where they differ. What it changes:
 7. **Blood and what was done are shown**, in the low-poly manner of `04c-dark-side.md`: stylised, never a realistic body, and it can be turned off.
 8. **Each map is its own story**, vast and free to roam in any order.
 
+9. **The night has more than one end.** Built (`server/first.gd`, `npc/listener.gd`, `client/ritual.gd`, `client/titan.gd`): the First has stood on the lake
+   from the start, and faces somewhere else each time the story moves on and nobody is looking. Once a name has been said the party chooses: over the
+   pass, or down to the five bell stones round it. It is blind and goes for whatever is loudest, so some have to be loud far off while others stand quietly by a stone;
+   three threads at once and it kneels for a minute. All stand still beside it and the valley sleeps; one of them takes its place; or they break it, and
+   everything it kept quiet wakes. Orm says what it is, and how he knows.
+
 ## What comes first (owner, the same night)
 
 > but none of it matters if we can get the characters looking right, the objects, animals, vegetation, physics, ambience. all of that matters

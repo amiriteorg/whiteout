@@ -36,6 +36,7 @@ class World:
 	var far_nodes: Array[MeshInstance3D] = []
 	var grass_nodes: Array[MultiMeshInstance3D] = []
 	var lamps: Array[OmniLight3D] = []  # what glows, once it is dark enough to matter
+	var bell_stones: Array[Node3D] = []  # round the First, on the lake
 
 
 ## Returns null when the layout is missing or from another version; nothing can run without a valley.
@@ -83,6 +84,8 @@ static func build(parent: Node, visual: bool) -> World:
 		var node := _place(world.root, item.model, at, visual)
 		if visual:
 			Lamps.add(world.root, item.model, node, at, world.lamps)
+
+	world.bell_stones = Rite.build(world, visual)
 
 	var colliders := StaticBody3D.new()
 	colliders.name = "ScatterColliders"

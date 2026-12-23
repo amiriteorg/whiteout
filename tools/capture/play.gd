@@ -144,6 +144,7 @@ func _run() -> void:
 		room._act(seat, "self", "again", "")
 		await _wait(0.5)
 		_lodge_front(9.0))
+	await _the_first()
 	# Orm: his light from far off, and close by.
 	await _scene("orm_far", 1.0, func() -> void:
 		client.screens.close()
@@ -1233,6 +1234,79 @@ func _chest(i: int) -> void:
 
 
 ## Puts Orm where he waits in `stage`, whoever is looking.
+## The First: far off by day, woken, held, striking, on its knees, and the three last pages.
+func _the_first() -> void:
+	var f := room.first
+	var at := f.body.home
+	var begin := func(stage: String, sky: String) -> void:
+		client.screens.close()
+		client.sky.change(sky, true)
+		room.case.outcome = "solved"
+		room.case.stage = room.case.data.stages.find_custom(func(s: Dictionary) -> bool: return s.id == stage)
+		room.case.public.emit("obj", room.case.objective())
+	var bind := func(n: int) -> void:
+		for i in n:
+			f.stones[i].struck = true
+			f.stones[i].bound = true
+			f.stones[i].order = i + 1
+			room.events.append(["first", "bound", i, i + 1])
+	await _scene("first_far", 1.0, func() -> void:
+		client.sky.change("clear", true)
+		_look_at(at, 46.0, 0.3))
+	await _scene("first_dusk", 1.0, func() -> void:
+		client.sky.change("dusk", true)
+		_look_at(at + Vector3.UP * 2.0, 13.0, f.body.yaw + 0.6)
+		client.input.pitch = 0.1)
+	await _scene("first_stone", 1.0, func() -> void:
+		begin.call("pass", "storm")
+		_look_at(f.stones[0].pos, 2.4, 0.4 + PI))
+	await _scene("first_wake", 2.6, func() -> void:
+		begin.call("pass", "night")
+		_look_at(at + Vector3.UP * 2.0, 12.0, 0.4)
+		seat.motor.pos = at + Vector3(4, 0, 12)
+		f.act(seat, "stone_0", "strike")
+		f.stones[0].struck = true
+		f.state = First.UP
+		f.body.stand_up()
+		room.events.append(["first", "wake", 0]))
+	await _scene("first_held", 1.6, func() -> void:
+		begin.call("pass", "night")
+		f.state = First.UP
+		bind.call(2)
+		f.body._enter(Hostile.State.AWAKE)
+		f.body.mind(at + Vector3(0, 0, 40), 60.0)
+		_look_at(at + Vector3.UP * 2.5, 15.0, 0.5))
+	await _scene("first_sweep", 0.9, func() -> void:
+		f.body._enter(Hostile.State.WINDUP, Listener.SWEEP)
+		_look_at(f.body.global_position + Vector3.UP * 2.0, 8.0, f.body.yaw + 0.3))
+	await _scene("first_kneel", 3.4, func() -> void:
+		begin.call("pass", "night")
+		f.state = First.UP
+		bind.call(3)
+		await _wait(0.2)
+		_look_at(f.body.global_position + Vector3.UP * 1.5, 7.5, f.body.yaw + 0.5))
+	await _scene("first_still", 2.6, func() -> void:
+		_look_at(f.body.global_position + Vector3.UP * 1.0, 3.2, f.body.yaw - 0.4))
+	for how: String in ["sleep", "listen", "broken"]:
+		await _scene("first_" + how, 8.6, func() -> void:
+			client.screens.close()
+			if room.ended:
+				room._act(seat, "self", "again", "")
+				await _wait(0.6)
+			begin.call("pass", "night")
+			f.state = First.UP
+			bind.call(3)
+			_look_at(at + Vector3.UP * 2.0, 9.0, 0.6)
+			await _wait(0.4)
+			if how == "broken":
+				room.arms.strike(f.body, 0, 99999, false, Vector3.ZERO, 0.0, at + Vector3.UP * 2.0)
+			else:
+				f._end(how, 0 if how == "listen" else -1)
+			await _wait(1.2)
+			await _shot("first_%s_moment" % how))
+	client.screens.close()
+
+
 func _orm(stage: String) -> void:
 	room.case.stage = room.case.data.stages.find_custom(func(s: Dictionary) -> bool: return s.id == stage)
 	var g := room.guide

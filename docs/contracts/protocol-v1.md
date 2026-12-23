@@ -38,6 +38,10 @@ Added since, for what hunts the party and for the chests. Who is told is part of
 | `ev` `sign` / `cracks` / `freed` | everybody | `[stone, got, right]` / `[share]` / `[id, how]`, how: `signs`, `broken`, `thawed`, `lost` |
 | `welcome.flames` / `ev` `flame` | everybody | how many of the seven burn / `[burning, why, id]`, why: `snow` (left lying), `ice` (left in the ring), `chest`, `signs` |
 | `end` with `outcome` `lost` | everybody | the seventh is out: `chain` is empty, no `culprit`, `out` is `[why, id, name]` for each flame lost |
+| `act` `stone_0`…`stone_4` `strike`; `first` `listen` | client | strike a bell stone on the lake; put a hand on the First's stone, or take it away again. Refusals: `too_early` (no name said yet), `range`, `resting`, `taken` |
+| `welcome.first` | everybody | `{state, struck, bound, left}`; state 0 listening, 1 up, 2 on its knees, 3 over |
+| `ev` `first` | everybody | `wake id`, `ring stone id`, `hold stone 0..1`, `bound stone count`, `loose stone count`, `kneel seconds`, `hush 0..1`, `hand id 0..1` (-1: nobody), `rise`, `quiet`, `end how id` |
+| `end` with `outcome` `sleep`, `listen`, `broken` | everybody | the First's three endings: also `after` (what became of the case) and `who` (the name for the `%s` in `text`) |
 | `act` `sign_0..5` `touch` | from a client | refused with `range` from inside the ring |
 | `ev` `chest_at` / `chest_open` | everybody | state of a chest being worked on / `[id, quiet]` |
 

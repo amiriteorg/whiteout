@@ -14,6 +14,7 @@ const SIGHT_COOLDOWN := 9 * Config.TICK_RATE
 const SIGHT_RANGE := 60.0
 const REGEN_DELAY := 6 * Config.TICK_RATE
 const NPC_RANGE := 110.0
+const GIANT_RANGE := 430.0
 const ANIMAL_RANGE := 150.0
 const ANIMAL_EVERY := 6
 const LANCE_RADIUS := 0.55
@@ -135,6 +136,7 @@ var guide := Wayfarer.new(self)
 var hoard := Hoard.new(self)
 var caller := Caller.new(self)
 var seven := Seven.new(self)
+var first := First.new(self)
 var loose: Loose
 var rings: Array[Dictionary] = []  # frost running over the ground: {pos, r, hit}
 
@@ -188,6 +190,7 @@ func _populate() -> void:
 		var h := Hostile.create(100 + i, "warden" if i % 4 == 3 else "sentinel", Vector3(e[0], e[1], e[2]), e[3])
 		add_child(h)
 		hostiles.append(h)
+	first.reset()
 	var n := 200
 	for kind: String in world.wildlife:
 		for area: Array in world.wildlife[kind]:
@@ -287,7 +290,7 @@ func welcome(seat: Seat) -> String:
 	return Protocol.encode("welcome", {
 		"wilds": tonight,
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
-		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "relics": seat.relics,
+		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "first": first.welcome(), "relics": seat.relics,
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
 			func(h: Hostile) -> Array: return [h.id, h.kind]),
@@ -350,6 +353,7 @@ func _physics_process(_delta: float) -> void:
 	hoard.step()
 	caller.step()
 	seven.step()
+	first.step()
 	if tick % ANIMAL_EVERY == 0:
 		_step_animals()
 		_step_squall()
@@ -400,6 +404,8 @@ func _step_seat(seat: Seat) -> void:
 			arms.fire(seat)
 	if fx != 0:
 		events.append(["fx", seat.id, fx])
+		if fx & (PlayerMotor.FX_DASH | PlayerMotor.FX_LAND_HARD | PlayerMotor.FX_SPELL_A | PlayerMotor.FX_SPELL_B):
+			first.sound(seat.motor.pos, 20.0)
 		if fx & (PlayerMotor.FX_SPELL_A | PlayerMotor.FX_SPELL_B):
 			vigil.noise(seat, Vigil.SPELL)
 		if fx & PlayerMotor.FX_DASH:
@@ -463,6 +469,8 @@ func _step_hostiles() -> void:
 			near = minf(near, s.motor.pos.distance_to(h.global_position))
 		h.active = near < ENEMY_WAKE_RANGE
 		if not h.active:
+			continue
+		if tick < h.hushed_until and h.state != Hostile.State.DOWN:
 			continue
 		if (tick + h.id) % 3 == 0:
 			h.observed = _is_observed(h, eyes) or tick < h.held_by_stone
@@ -919,8 +927,8 @@ func _step_case() -> void:
 	if stage == "hold":
 		if tick >= _wave_at:
 			_wave_at = tick + 9 * Config.TICK_RATE
-			_send_wave()
-	elif stage == "leave" and not ended:
+			_send_wave(_spot("lift"), clampi(player_count(), 2, 4))
+	elif stage == "leave" and not ended and not first.over():
 		var here := 0
 		var living := 0
 		for s in seats:
@@ -937,19 +945,18 @@ func _step_case() -> void:
 			_finish()
 
 
-## Two of the farthest-from-view Still Ones arrive at the pass, already awake.
-func _send_wave() -> void:
+## Some of the farthest-from-view Still Ones arrive round a place, already awake.
+func _send_wave(to: Vector3, many: int) -> void:
 	var sent := 0
-	var many := clampi(player_count(), 2, 4)
 	for h in hostiles:
-		if sent == many or h.state == Hostile.State.AWAKE or h.observed:
+		if sent == many or h is Listener or h.state == Hostile.State.AWAKE or h.observed:
 			continue
-		if h.home.distance_to(world.landmarks["pass"]) > 60.0 and h.state != Hostile.State.STILL:
+		if h.home.distance_to(to) > 60.0 and h.state != Hostile.State.STILL:
 			continue
 		var angle := rng.randf() * TAU
-		var around: Vector3 = _spot("lift") + Vector3(cos(angle), 0, sin(angle)) * 24.0
+		var around := to + Vector3(cos(angle), 0, sin(angle)) * 24.0
 		var ground := _ground(around + Vector3.UP * 14.0)
-		if ground == Vector3.INF or absf(ground.y - _spot("lift").y) > 7.0:
+		if ground == Vector3.INF or absf(ground.y - to.y) > 7.0:
 			continue
 		h.global_position = ground
 		h.home = ground
@@ -984,7 +991,7 @@ func _close(fields: Dictionary) -> void:
 
 ## Returns true when a shield turned the blow at the last moment.
 func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO) -> bool:
-	if seat == null or not seat.alive() or seat.escaped:
+	if seat == null or not seat.alive() or seat.escaped or first.over():
 		return false
 	seat.hurt_at = tick
 	if from != Vector3.INF and seat.weapon.blocking():
@@ -1062,6 +1069,9 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 	var stone := caller.act(seat, target, action)
 	if stone != "?":
 		return stone
+	var ice := first.act(seat, target, action)
+	if ice != "?":
+		return ice
 	var there := vigil.act(seat, target, action)
 	if there != "?":
 		return there
@@ -1266,7 +1276,7 @@ func _snapshot() -> void:
 		var npcs := []
 		for h in hostiles:
 			var p := h.global_position
-			if p.distance_to(s.motor.pos) < NPC_RANGE:
+			if p.distance_to(s.motor.pos) < (GIANT_RANGE if h is Listener else NPC_RANGE):
 				npcs.append([h.id, _r(p.x), _r(p.y), _r(p.z), _r(h.yaw), h.state, int(100.0 * h.hp / h.full),
 					int(h.observed and h.state == Hostile.State.STALK) | int(h.chill > 0) << 1])
 		var out := {"k": tick, "a": s.last_seq, "me": s.motor.pack(), "wp": s.weapon.pack(), "p": players, "n": npcs}

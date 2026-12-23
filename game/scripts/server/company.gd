@@ -160,6 +160,7 @@ func _mark(seat: Room.Seat, kind: String) -> String:
 	if room.tick < seat.marked_at + MARK_EVERY:
 		return "cooldown"
 	seat.marked_at = room.tick
+	room.first.sound(seat.motor.pos, 26.0)  # a shout: the one way to be loud without doing anything
 	var from := seat.motor.pos + Vector3.UP * Aim.pivot_height(seat.motor.mount)
 	var dir := Aim.direction(seat.yaw, seat.pitch)
 	var hit := room.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * MARK_REACH, Config.LAYER_WORLD | Config.LAYER_NPCS))
