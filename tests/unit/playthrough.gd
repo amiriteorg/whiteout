@@ -83,7 +83,7 @@ func _run() -> void:
 	_flood(room.world.spawns[0].origin)
 	print("walkable cells: %d (%.0f m2) in %.1f s" % [cells.size(), cells.size() * CELL * CELL, (Time.get_ticks_msec() - began) / 1000.0])
 	for key: String in room.world.spots:
-		_stands[key] = _stand_for(key)
+		_stands[key] = _stand_for(_spot(key))
 		check(_stands[key] != Vector3.INF, "%s can be reached on foot" % key)
 	if failures == 0:
 		if story == "borrowed_light":
@@ -407,18 +407,24 @@ func _on_send(seat: Room.Seat, text: String) -> void:
 
 
 ## The nearest walkable place that satisfies the server's own reach rule, or INF.
-func _stand_for(key: String) -> Vector3:
+func _stand_for(place: Vector3) -> Vector3:
 	var best := Vector3.INF
 	var space := room.get_world_3d().direct_space_state
 	for c: Vector3i in cells:
 		var p := nav.get_point_position(cells[c])
-		if p.distance_to(_spot(key)) < minf(best.distance_to(_spot(key)), Room.INTERACT_RANGE - 0.5) \
-				and WorldBuilder.can_reach(space, p, _spot(key), Room.INTERACT_RANGE):
+		if p.distance_to(place) < minf(best.distance_to(place), Room.INTERACT_RANGE - 0.5) \
+				and WorldBuilder.can_reach(space, p, place, Room.INTERACT_RANGE):
 			best = p
 	return best
 
 
+## People stroll a few steps from their post, and stand still there while a hunter is about: go to where they are.
 func _at(key: String) -> Vector3:
+	for r in room.residents:
+		if r.key == key and r.pos.distance_to(r.post) > 0.5:
+			var beside := _stand_for(r.pos)
+			if beside != Vector3.INF:
+				return beside
 	return _stands[key]
 
 

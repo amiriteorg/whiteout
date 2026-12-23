@@ -7,6 +7,7 @@ from .mesh import Mesh, rot, euler, ring, add_box_colliders
 from .glb import Glb
 
 UP = np.array([0, 1.0, 0])
+SILVER = P.lin("#BDB1B0")          # old paint and old wood after thirty winters
 
 
 class B:
@@ -55,8 +56,9 @@ class B:
         self.inner.update(range(n, len(self.m.f)))
 
     # ---- walls ------------------------------------------------------
-    def boards(self, o, ux, uy, W, H, bw, cols, top=None):
-        """Boards along uy filling a W x H rect. top(s) gives the height at s for gables."""
+    def boards(self, o, ux, uy, W, H, bw, cols, top=None, age=None):
+        """Boards along uy filling a W x H rect. top(s) gives the height at s for gables.
+        age: (foot, height) of an outer wall. Snow and splashing water have silvered its boards from the foot up, some more than others; under the eaves the paint is still deep."""
         n = max(1, round(W / bw))
         o, ux, uy = np.asarray(o, float), np.asarray(ux, float), np.asarray(uy, float)
         for i in range(n):
@@ -73,6 +75,12 @@ class B:
             i0 = self.m.add_v(pts)
             lo = P.mix(c, P.SHADOW * .7, .22)
             cs = [lo, lo] + [c] * (len(pts) - 2)
+            if age:
+                w = random.Random(int(abs(pts[0][0]) * 991 + abs(pts[0][2]) * 577 + i))
+                bare = w.uniform(.34, .74) + (.22 if w.random() < .2 else 0)
+                for k, q in enumerate(pts):
+                    u = float(np.clip((q[1] - age[0]) / age[1], 0, 1))
+                    cs[k] = P.mix(P.mix(cs[k], SILVER, bare * (1 - u) + .12 * bare), P.mix(c, P.WOOD_DARK, .5), .30 * max(0, u - .55) / .45)
             self.m.add_f([i0 + k for k in range(len(pts))], cs, 0)
 
     def courses(self, o, ux, uy, W, H, bw, cols):
@@ -109,7 +117,7 @@ class B:
         for s0, s1, y0, y1 in rects:
             if s1 - s0 < .01 or y1 - y0 < .01:
                 continue
-            (self.courses if stone else self.boards)(a + u * s0 + UP * y0 + n * t / 2, u, UP, s1 - s0, y1 - y0, bw, ext)
+            (self.courses if stone else self.boards)(a + u * s0 + UP * y0 + n * t / 2, u, UP, s1 - s0, y1 - y0, bw, ext, **({} if stone else {"age": (y, h)}))
             if inner:
                 self.inside(lambda: self.boards(a + u * s1 + UP * y0 - n * t / 2, -u, UP, s1 - s0, y1 - y0, bw * 2, inn))
             if solid:
@@ -252,8 +260,9 @@ class B:
             ang = math.degrees(math.atan2(drop, D))
             self.collide(put(0, .14 - drop / 2, D / 2), (W, .30, math.hypot(D, drop)), R @ rot("x", ang))
 
-    def banked(self, a, b, h, reach=1.1, k=4):
-        """Snow the wind has packed against a wall that runs from a to b (plan; the open air on the right of travel), as high as h."""
+    def banked(self, a, b, h, reach=1.1, k=4, ground=None):
+        """Snow the wind has packed against a wall that runs from a to b (plan; the open air on the right of travel), as high as h. ground: how far the slope lies below
+        the floor at each of the k + 1 stations, where a house stands on a hillside."""
         a, b = np.array([a[0], 0, a[1]], float), np.array([b[0], 0, b[1]], float)
         u = (b - a) / np.linalg.norm(b - a)
         n = np.cross(u, UP)
@@ -262,7 +271,7 @@ class B:
             f = i / k
             t = (.10 if i in (0, k) else self.rnd.uniform(.72, 1.08)) * h
             r = reach * (.45 if i in (0, k) else self.rnd.uniform(.85, 1.2))
-            o = a + (b - a) * f
+            o = a + (b - a) * f - UP * (ground[i] if ground else 0)
             rs.append(np.array([o - n * .05 + UP * t, o + n * r * .16 + UP * t * .97, o + n * r * .46 + UP * t * .60, o + n * r * .84 + UP * t * .14, o + n * r * 1.15 - UP * .30, o - n * .05 - UP * .30]))
         self.m.loft(rs if np.cross(rs[0][1] - rs[0][0], rs[0][2] - rs[0][1]) @ (b - a) > 0 else [r[::-1] for r in rs], [P.SNOW] * len(rs), smooth=True, cap0=False, cap1=False)
 

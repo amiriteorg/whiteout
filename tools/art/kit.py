@@ -177,24 +177,11 @@ def hull_rock(seed, size, npts, snow_line=.62, sink=.2):
 
 
 def snowbank(seed, L, D, H, crest):
-    """Wind-carved drift with one crisp crest."""
-    m = Mesh()
-    nx, prof = 13, [(-1.0, -.18), (-.62, .16), (-.24, .62), (.02, 1.0), (.20, .93), (.40, .45), (.72, .10), (1.0, -.18)]
-    rows = []
-    for i in range(nx):
-        u = -1 + 2 * i / (nx - 1)
-        e = max(0, 1 - abs(u) ** 2.2)
-        s = .8 + .35 * float(value(u * 3, seed, 1, seed))
-        row = []
-        for (d, h) in prof:
-            row.append([u * L / 2, max(h * H * e * s, -.12) if h > 0 else -.12, d * D / 2 * (.35 + .65 * e) + crest * (u * u - .3) * D])
-        rows.append(m.add_v(row))
-    sgs = [m.sg(), m.sg()]
-    for i in range(nx - 1):
-        for j in range(len(prof) - 1):
-            a, b, c, d = rows[i] + j, rows[i] + j + 1, rows[i + 1] + j + 1, rows[i + 1] + j
-            m.add_f([a, b, c, d], P.SNOW if j < 4 else P.mix(P.SNOW, P.SNOW_DEEP, .35), sgs[0] if j < 4 else sgs[1])
-    return m, dict(dist=.8, strength=.55, ground=-.02)
+    """Snow the wind has laid against something: a wave with a soft lip and, in its lee, the plump heap that slid off it. The hems run out under the ground."""
+    r, m = random.Random(seed), Mesh()
+    VG.drift(m, (0, 0, 0), L, D, H, crest * D, r, nu=9)
+    VG.dome(m, (r.choice((-1, 1)) * L * .24, 0, D * .34), L * .19, D * .26, H * .62, r, 7)
+    return m, dict(dist=.8, strength=.4, ground=-.10)
 
 
 def fence():
