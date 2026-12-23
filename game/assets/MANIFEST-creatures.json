@@ -450,7 +450,7 @@
   "owl": {
    "ankle": 0.15,
    "bones": 30,
-   "bytes": 914664,
+   "bytes": 1024620,
    "clips": {
     "dive": {
      "duration": 1.2,
@@ -503,14 +503,14 @@
     1.706,
     -0.27
    ],
-   "sha256": "8b8b05b7defbc238b9f955ccbb94d54be1edc7015140294a500d3821f57c1b5f",
+   "sha256": "ce6f307b028f7d3df834204636c399f231841b18da0525d86eaca68ec70b56e8",
    "speeds": {
     "dive": 28.0,
     "fly": 15.0,
     "soar": 17.0
    },
-   "triangles": 4944,
-   "vertices": 14832
+   "triangles": 4893,
+   "vertices": 14679
   },
   "ptarmigan": {
    "ankle": 0.0108,
