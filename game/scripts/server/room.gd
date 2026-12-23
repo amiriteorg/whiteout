@@ -324,6 +324,8 @@ func welcome(seat: Seat) -> String:
 func baseline(seat: Seat) -> void:
 	case.baseline(seat.id)
 	tell(seat, "goal", {"text": seat.personal.text, "goal": seat.personal.goal, "stat": seat.personal.stat})
+	if ended:
+		tell(seat, "end", _last_page)
 
 
 func player_count() -> int:

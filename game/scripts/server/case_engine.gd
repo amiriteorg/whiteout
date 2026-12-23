@@ -75,6 +75,7 @@ func examine(player: int, spot: String, answer := "", opens := -1) -> String:
 		private.emit(player, "read", {"title": scene.title, "text": scene.text})
 		for token: String in scene.sets:
 			_mark(token)
+		_try_relay()
 		public.emit("obj", objective())
 		return ""
 	for id: String in data.facts:
@@ -122,8 +123,7 @@ func console(which: String, value: int) -> String:
 	if value < 1 or value > int(data.puzzle.max):
 		return "range"
 	consoles[dial] = value
-	if consoles.channel == int(data.puzzle.channel) and consoles.bearing == int(data.puzzle.bearing) and tokens.has("seen:body"):
-		_mark("relay_on")
+	_try_relay()
 	public.emit("obj", objective())
 	return ""
 
