@@ -375,9 +375,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "5eee215348d36f6b8762684536639fd51545127b52f45d2b6f12e54784484297",
-   "bytes": 365684,
-   "triangles": 4407,
+   "sha256": "127275c941f193367143f6270a034faa702e1ad1ee2147eff2371e8f4d2f0958",
+   "bytes": 399032,
+   "triangles": 4647,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
   },
