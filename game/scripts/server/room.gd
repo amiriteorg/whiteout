@@ -1150,8 +1150,6 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 		return "downed"
 	match action:
 		"share":
-	if action == "vote":  # lying in the snow takes nobody's say away
-		return case.vote(seat.id, arg == "yes")
 			return case.share(seat.id, arg)
 		"pin", "unpin":
 			return case.pin(arg, action == "pin") if target == "board" else "unknown"
