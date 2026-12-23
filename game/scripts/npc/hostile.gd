@@ -440,7 +440,7 @@ func _approach(target: Vector3) -> Vector3:
 	_face(to, 9.0)
 	var pack: int = pressing.get(target_id, 0)
 	var level := absf(target.y - global_position.y) < 1.6
-	if to.length() < spec.reach * 0.85 and level:
+	if to.length() < spec.reach * 0.85 and level and _sees(target):
 		if pack >= PACK:
 			return Vector3.ZERO
 		pressing[target_id] = pack + 1

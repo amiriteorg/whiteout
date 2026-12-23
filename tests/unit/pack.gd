@@ -36,6 +36,7 @@ func _run() -> void:
 	room.caller._until = 1 << 40
 	open = room._ground(Vector3(8, 20, -240), 60.0)  # level snow
 	await _shot_from_afar()
+	await _at_a_wall()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -55,6 +56,36 @@ func _shot_from_afar() -> void:
 		seat.yaw = PI
 		await _ticks(1800)
 		check(h.state == S.STILL and Hostile._flat(h.global_position - h.home).length() < 2.0, "and after a while it lets them be and goes home")
+
+
+## With a wall between them it goes round. It doesn't swing at the planks.
+func _at_a_wall() -> void:
+	_clear()
+	_put(open)
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(5, 4, 0.3)
+	wall.add_child(shape)
+	wall.collision_layer = Config.LAYER_WORLD
+	room.add_child(wall)
+	wall.global_position = open + Vector3(0, 1.5, -0.9)
+	await _ticks(2)
+	var h := _foe("sentinel", 2.0)
+	h.wake()
+	h.target_id = seat.id
+	var blind := 0
+	var was := -1
+	for i in 900:
+		await _ticks(1)
+		if h.state != was:
+			was = h.state
+			blind += int(was == S.WINDUP and not h._sees(seat.motor.pos))
+		if not blows.is_empty():
+			break
+	check(blind == 0, "nothing winds up for a blow at a wall: %d times" % blind)
+	check(not blows.is_empty(), "it finds the way round one")
+	wall.free()
 
 
 func _heard(_to: Room.Seat, text: String) -> void:
