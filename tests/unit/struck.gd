@@ -33,6 +33,7 @@ func _run() -> void:
 			["RelayMast", Battle.Stuff.IRON, "the mast is iron"], ["StonesArchive", Battle.Stuff.ROCK, "a boulder is stone"]]:
 		_side(part[0], part[1], part[2])
 	await _pauses()
+	await _sheds()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	battle.free()
 	quit(1 if failures else 0)
@@ -68,6 +69,37 @@ func _pauses() -> void:
 		await apart.call(12)
 		var again: float = await apart.call(5)
 		check(runs > 0.01 and held < runs * 0.2 and again > 0.01, "%s stops when a blow lands and goes on after (%.0f, %.0f, %.0f mm)" % [kind, runs * 1000.0, held * 1000.0, again * 1000.0])
+	creatures.free()
+
+
+## The snow bursts off a Still One as it wakes. It does not grow back between two blows, only when it stands there whole again.
+func _sheds() -> void:
+	const S := Hostile.State
+	var creatures := Creatures.new()
+	root.add_child(creatures)
+	for kind: String in ["sentinel", "warden"]:
+		creatures.reset([[5, kind]], [])
+		var body: Avatar = creatures.hostiles[5].avatar
+		var seen := {"most": 0.0, "least": 9.0}
+		body.skeleton.skeleton_updated.connect(func() -> void:
+			for bone: String in ["rime_hood", "rime_l", "rime_r"]:
+				var wide := body.skeleton.get_bone_pose_scale(body.skeleton.find_bone(bone)).x
+				seen.most = maxf(seen.most, wide)
+				seen.least = minf(seen.least, wide))
+		var tick := 0.0
+		var said := {}
+		for part: Array in [["before", S.STILL, 40], ["", S.WAKE, 54], ["", S.AWAKE, 20], ["recover", S.RECOVER, 50], ["", S.WINDUP, 20], ["search", S.SEARCH, 50], ["", S.DOWN, 60], ["", S.STILL, 40], ["whole", S.STILL, 10]]:
+			seen.most = 0.0
+			seen.least = 9.0
+			for i in part[2]:
+				tick += 1.0
+				creatures.snapshot(tick, [[5, 0.0, 0.0, 0.0, 0.0, part[1], 60, 0]], null)
+				creatures.update(1.0 / 60.0, tick, Vector3(0, 1, 4), Vector3(0, 1, 4))
+				await process_frame
+			said[part[0]] = [seen.least, seen.most]
+		check(said.before[0] > 0.95, "%s has snow on it while it stands still (%.2f)" % [kind, said.before[0]])
+		check(said.recover[1] < 0.05 and said.search[1] < 0.05, "%s grows none back between two blows (%.2f, %.2f)" % [kind, said.recover[1], said.search[1]])
+		check(said.whole[0] > 0.95, "%s has it again when it is whole again (%.2f)" % [kind, said.whole[0]])
 	creatures.free()
 
 

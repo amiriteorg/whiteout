@@ -11,6 +11,7 @@ var gaze := Vector3.INF  # world point to look at
 var carriage := Vector2.ZERO  # how far the trunk leans, radians: forward, and to its left
 var turned := 0.0  # how far the hips turn to the left without the shoulders and the feet, radians, and how far they sink, metres
 var sunk := 0.0
+var bare := PackedInt32Array()  # bones whose part has come off: they stay shrunk to nothing, whatever the clip says
 var weight := 1.0  # 0 turns the legs off (far away, sitting, in the air)
 
 ## Shared by everyone: where the camera is, what the wind does, and how far away this is still worth its cost.
@@ -118,6 +119,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	var s := get_skeleton()
 	if s == null or body == null:
 		return
+	for bone in bare:
+		s.set_bone_pose_scale(bone, Vector3.ONE * 0.01)
 	if absf(turned) + sunk > 0.002 and _hips >= 0 and _legs.size() == 2:
 		_twist(s)
 	_on = move_toward(_on, weight if grounded else 0.0, delta * 6.0)

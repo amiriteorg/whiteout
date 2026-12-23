@@ -37,6 +37,7 @@ const KEEP_OUT := 4.0
 const RISING := 0.6  # seconds to get up from being down
 ## Seconds from the start of `plunge_land` until the edge meets the ground, so it starts that long before the ground is there.
 const DIVE_STRIKES := 0.1
+const RIME := ["rime_hood", "rime_l", "rime_r"]  # what lies on a Still One until it wakes
 const REACH_BACK := 0.17  # seconds until the hand is over the shoulder and lets go
 ## How the hips go before the arm in each of Weapon.BLOWS: turned away first, then into it (radians, to the left), and how far they sink as it lands (metres).
 const HIPS := [Vector3(-0.17, 0.26, 0.025), Vector3(0.17, -0.26, 0.025), Vector3(-0.14, 0.16, 0.075), Vector3(0.16, -0.26, 0.035), Vector3(-0.20, 0.30, 0.045), Vector3.ZERO]
@@ -950,6 +951,15 @@ func muzzle_position() -> Vector3:
 
 func hand_position() -> Vector3:
 	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("hand_r")).origin
+
+
+## The snow on its head and shoulders is off for good, or back.
+func shed(off: bool) -> void:
+	if off == footing.bare.is_empty():
+		footing.bare.clear()
+		for bone in RIME:
+			if off and skeleton.find_bone(bone) >= 0:
+				footing.bare.append(skeleton.find_bone(bone))
 
 
 ## Holds the current pose exactly, the way a statue does.

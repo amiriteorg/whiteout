@@ -34,6 +34,7 @@ const POSES := {
 	Hostile.State.HORN: [[0.0, "horn", 1.0]], Hostile.State.THROW: [[0.0, "throw", 1.0]], Hostile.State.WAKE: [[0.0, "wake", 1.0]],
 }
 const CUT := [[0.0, "windup", 1.0], [0.35, "cut_a", 1.0]]  # a sentinel's blow: raised first, then the cut, which lands when the host says it does
+const SNOWED := [Hostile.State.STILL, Hostile.State.STALK, Hostile.State.SEARCH, Hostile.State.HUSHED, Hostile.State.WAKE, Hostile.State.DOWN]  # what it may be with its snow still on
 const STRIDE := 1.1  # metres between two prints of theirs
 const GAITS := {"sentinel": {"stalk": 6.4, "chase": 5.2}, "warden": {"stalk": 2.2, "chase": 2.6}}  # metres a second the clips were made for
 
@@ -208,9 +209,12 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 		h.state = state
 		hostile_state.emit(id, h.kind, state, now[0])
 		if state == Hostile.State.DOWN:
+			avatar.shed(false)
 			for arrow in get_tree().get_nodes_in_group(&"stuck"):
 				if avatar.is_ancestor_of(arrow):
 					arrow.queue_free()  # it broke up; whole again, it stands there without them
+		elif not state in SNOWED:
+			avatar.shed(true)
 		if not (state == Hostile.State.STRIKE or state == Hostile.State.LEAP):  # those go on with what the one before began
 			h.clock = 0.0
 	h.clock += delta
