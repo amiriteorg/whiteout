@@ -273,6 +273,9 @@ func _down_and_ice() -> void:
 	await _until(func() -> bool: return apps.all(func(a: App) -> bool: return not a.player.downed and a.hud.flames == 2), "five returns")
 	# The Gaunt has one ring. Give every player a turn inside, with a different rescuer.
 	for prisoner in apps:
+		# From the lake all eight possible ring sites are in range, whichever
+		# five sites tonight's chests took. At a remote checkpoint none may be.
+		_place(prisoner, room.world.landmarks.lake)
 		if not room.caller._shut_in(room.seats[prisoner.me]):
 			_fail("no room for ice at " + str(room.seats[prisoner.me].motor.pos))
 			return
