@@ -205,7 +205,7 @@ func _forget(client: Client) -> void:
 	_clients.erase(client)
 	if client.seat != null:
 		print("drop seat=%d" % client.seat.id)
-		room.drop(client.seat)
+		room.drop(client.seat, client.ws.get_close_code() == Protocol.LEFT)
 		client.seat = null
 
 

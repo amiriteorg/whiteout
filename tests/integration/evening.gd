@@ -61,11 +61,22 @@ func _run() -> void:
 	for i in range(1, 5):
 		room.join("Friend %d" % i, "", i)
 	await _until(func() -> bool: return client.hud.mates.size() == 4)
+	await _out_and_in(room)
 	await _host_gone()
 	client.queue_free()
 	await create_timer(0.35).timeout
 	print("PASS" if failures == 0 else "FAIL")
 	quit(1 if failures else 0)
+
+
+## Leave is one tap in the menu. Whoever meant to do something else comes straight back with the same code.
+func _out_and_in(room: Room) -> void:
+	client._leave()
+	_check(client.screens.current == "title", "leaving goes to the title")
+	await _until(func() -> bool: return false, 400)
+	client._join("Ada", 1, CODE, "ws://127.0.0.1:%d" % PORT)
+	_check(await _until(func() -> bool: return client._started and client.player.ready_to_play, 4000), "and the place at the table is free to come back to (%s)" % client.screens.current)
+	_check(room.seats.any(func(s: Room.Seat) -> bool: return s != null and s.connected and s.name == "Ada" and s.look == 1), "as the same hero")
 
 
 func _host_gone() -> void:

@@ -633,7 +633,7 @@ func _on_event(e: Array) -> void:
 			if int(e[1]) != me:
 				hud.toast(tr("%s is here") % e[2])
 		"leave":
-			hud.toast(tr("%s lost the way. Holding their place.") % _name_of(int(e[1])))
+			hud.toast(tr("%s has left") % _name_of(int(e[1])) if e.size() > 2 and int(e[2]) == 1 else tr("%s lost the way. Holding their place.") % _name_of(int(e[1])))
 		"gone":
 			var id := int(e[1])
 			if avatars.has(id):

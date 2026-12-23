@@ -42,6 +42,9 @@ func open(to: String, room_code: String, who: String, appearance: int) -> void:
 
 func leave() -> void:
 	token = ""
+	if _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		_ws.close(Protocol.LEFT)
+		_ws = null
 	_close()
 	_set_state(State.OFFLINE)
 

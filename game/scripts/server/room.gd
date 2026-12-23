@@ -271,14 +271,15 @@ func join(player_name: String, token: String, look := 0, lang := "en") -> Dictio
 	return {}
 
 
-func drop(seat: Seat) -> void:
+## `left`: they said goodbye, so nobody holds their place and their hero is free again.
+func drop(seat: Seat, left := false) -> void:
 	seat.connected = false
 	seat.queue.clear()
 	seat.buttons = 0
 	seat.reviving = -1
 	_unseat(seat)
-	seat.held_until = tick + hold_ticks
-	events.append(["leave", seat.id])
+	seat.held_until = tick + (0 if left else hold_ticks)
+	events.append(["leave", seat.id, int(left)])
 	seat.ready = false
 	if company.lobby:
 		company.tell_lobby()
