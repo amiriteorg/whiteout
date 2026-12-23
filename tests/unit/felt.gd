@@ -79,6 +79,7 @@ func _hits() -> void:
 			_place()
 			var melee: bool = Weapon.KINDS[id].how == "melee"
 			var h := _foe("sentinel", 1.8 if melee else 8.0)
+			h.hushed_until = 1 << 40
 			while seat.weapon.id() != id:
 				seat.weapon.slot = 1 - seat.weapon.slot
 			await _frames(40)
@@ -90,8 +91,6 @@ func _hits() -> void:
 			var marked := false
 			for i in 120:
 				hand.buttons = Config.B_AIM * int(not melee) | (Config.B_FIRE if i < 45 else 0)
-				h._halt()
-				h.state = S.HUSHED
 				await _frames(1)
 				marked = marked or client.hud._hit > 0.0
 				if h.hp < before and i > 70:
@@ -162,6 +161,7 @@ func _foe(kind: String, ahead: float) -> Hostile:
 	found.global_position = room._ground(open + Vector3(0, 6, -ahead))
 	found.home = found.global_position
 	found.velocity = Vector3.ZERO
+	found.history.clear()
 	found.hp = found.full
 	found.target_id = -1
 	found._called = true

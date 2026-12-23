@@ -799,6 +799,8 @@ func _on_event(e: Array) -> void:
 			if int(e[1]) == me:
 				rig.snap()
 		"npc_down":
+			if int(e[2]) == me:
+				hud.hit_marker(false)
 			var h: Variant = creatures.hostiles.get(int(e[1]))
 			if h != null:
 				var at: Vector3 = h.avatar.position
