@@ -59,11 +59,13 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 	var want := 3.15
 	var fov := FOV
 	var lift := 0.0
-	if m.mount == PlayerMotor.OWL:
+	var ridden: Dictionary = Beasts.ride(m.mount) if m.mount else {}
+	if ridden.has("air"):
 		want = 11.0 + clampf((speed - 14.0) * 0.12, 0.0, 2.4)
 		fov += 9.0 * smoothstep(10.0, PlayerMotor.OWL_MAX, speed)
-	elif m.mount == PlayerMotor.ELK:
-		want = 4.2 if aiming else 6.6 + clampf((speed - 8.0) * 0.12, 0.0, 1.0)
+	elif m.mount:
+		var tall := Beasts.up(m.mount)
+		want = 3.06 + 0.6 * tall if aiming else 4.7 + tall + clampf((speed - 8.0) * 0.12, 0.0, 1.0)
 		fov = 46.0 if aiming else FOV + clampf((speed - 8.0) * 1.3, 0.0, 10.0)
 	elif m.flying:
 		want = 7.0 + clampf((speed - 12.0) * 0.14, 0.0, 2.6)

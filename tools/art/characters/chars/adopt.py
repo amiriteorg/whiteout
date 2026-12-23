@@ -18,7 +18,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from soften import rounded
-from . import xf, form, soft, wander
+from . import xf, folk, form, others, cloth, soft, wander
 from .form import sh
 from .parts import *
 from .players import dims
@@ -83,7 +83,7 @@ def read(path):
     return out, (raw[v.get("byteOffset", 0):][:v["byteLength"]], im["mimeType"])
 
 
-PLAIN = {"height", "stand", "scale", "arms_at", "toes_out", "toes_left", "hair_front", "jaw", "slim", "coat_leg", "smooth", "hand_in", "hand_s", "cape_arm", "cape_side", "thumb_grown", "fingers", "shirt"}          # angles, shares and what is not measured on the mesh
+PLAIN = {"height", "stand", "scale", "arms_at", "toes_out", "toes_left", "hair_front", "jaw", "slim", "coat_leg", "smooth", "hand_in", "hand_s", "cape_arm", "cape_side", "thumb_grown", "fingers", "shirt", "picture", "clean"}          # angles, shares and what is not measured on the mesh
 
 
 def measures(folder):
@@ -459,7 +459,7 @@ def adopt(name, st, wear=None, sim=None, **more):
     P, F, uv, piece = part(P, F, uv, piece, ["hair", "braid", "beard"], ["cape", "body", "scarf_front", "scarf_back"])
     if "braid" in piece:                             # a long one lies on the coat as well
         P, F, uv, piece = part(P, F, uv, piece, ["braid"], ["coat_r", "coat_l", "coat_back"])
-        uv = wiped(P, F, uv, piece, pic)
+        uv = uv if js.get("clean") else wiped(P, F, uv, piece, pic)          # clean: whoever made the picture has painted that place already
     twin = None
     if "lining" in js:
         P, F, uv, piece, twin = lined_anew(P, F, uv, piece, js["trunk"][2] - z0, js["lining"], js["belt"], js.get("under_robe", 0))
@@ -598,8 +598,10 @@ def adopt(name, st, wear=None, sim=None, **more):
         return wmix({"head": 1.0}, w, .9 * out_ * float(xf.sm(y0 + .02, y0 + .7 * (y1 - y0), p[1])))
 
     def hat(i):
+        if "crown" not in js:
+            return {"head": 1.0}
         r = np.linalg.norm(cr[1] - cr[0]) / 2          # the bobble: a ball between the two places; it nods, but it stays on its thread
-        return wmix({"head": 1.0}, {"crown_1": 1.0}, .5 * float(xf.sm(1.45 * r, 1.1 * r, np.linalg.norm(P[i] - (cr[0] + cr[1]) / 2)))) if "crown" in js else {"head": 1.0}
+        return wmix({"head": 1.0}, {"crown_1": 1.0}, .5 * float(xf.sm(1.45 * r, 1.1 * r, np.linalg.norm(P[i] - (cr[0] + cr[1]) / 2))))
     if cape:
         cf = _chains([bone_name(b_, i) for i in range(4)], sb[:4], sb[4])
         cy0, cy1 = sb[0][1], sb[4][1]
@@ -609,6 +611,8 @@ def adopt(name, st, wear=None, sim=None, **more):
         p = P[i]
         s = float(xf.sm(*js.get("cape_side", (.55, 1.45)), M[i][0] / sho[0]))
         w = wmix(tw(np.array([p[0] * .4, p[1], p[2]])) if p[1] > nk[1] - .06 else {"chest": 1.0}, {"upper_arm_twist_l" if side[i] > 0 else "upper_arm_twist_r": .75, "shoulder_l" if side[i] > 0 else "shoulder_r": .25}, js.get("cape_arm", .62) * s * float(xf.sm(sho[1] + .05, sho[1] - .07, p[1])))
+        if "cape_low" in js:                         # a long one: what hangs below the chest goes with the coat under it
+            w = wmix(w, tw(p) if p[1] > belt else cw(p), float(xf.sm(*js["cape_low"], p[1])) * (1 - .6 * s))
         if cape:
             back = float(xf.sm(cz + .01, cz - .07, p[2]))
             w = wmix(w, cf(p), .85 * back * float(xf.sm(cy0, cy0 - .6 * (cy0 - cy1), p[1])) * (1 - .6 * s))
@@ -687,7 +691,7 @@ def adopt(name, st, wear=None, sim=None, **more):
         F, uv, piece = F[~gone], uv[~gone], piece[~gone]
     S = Figure()
     names = rig.names
-    S.adopt(B, [nw(*[(names[j], W[i, j]) for j in np.nonzero(W[i])[0]]) for i in range(nV)], F, uv, white_spot(pic, uv.reshape(-1, 2), np.arange(len(F) * 3).reshape(-1, 3)))
+    S.adopt(B, [nw(*[(names[j], W[i, j]) for j in np.nonzero(W[i])[0]]) for i in range(nV)], F, uv, white_spot(pic, uv.reshape(-1, 2), np.arange(len(F) * 3).reshape(-1, 3), js.get("picture", 2048)))
     S.rest = dict(piece=piece, joints=J)
     if wear:
         c = Sculpt()
@@ -812,6 +816,21 @@ def ranger():
     return adopt("ranger", st, wear, thigh_r=.105, hair_sim=dict(k=260.0, k2=160.0, damp=60.0, grav=2.0, drag=.4, quad=.10, flut=.3, r=.10, lean="chest", limit=9), sim=dict(locks=dict(k=160.0, k2=120.0, damp=9.0, flut=.2, limit=14)))
 
 
+# ================================================================== EDDA
+def edda():
+    """1.68 m, the lamp-tender: sturdy, unhurried, warm. A mustard coat that swings from the waist, the copper ponytail bobs behind. The sheet leaves her tools off;
+    from us she has the pouch for wicks and flint on the left and the catch on her back, under the hood."""
+    LEATH, POU, STEEL = sh("#5E4A3C"), sh("#6B5145"), sh("#A9A6A4")
+
+    def wear(S, rig, cast, k):
+        p = rig.J["back_socket"]
+        soft.catch(S, p, p[2] + .034, STEEL, {"chest": 1.0}, pad=LEATH)
+        soft.belt_bag(S, cast, 32, .990, (.096, .108, .040), POU, lt(POU, .22), {"hips": .84, "coat_l_1": .16}, 4, -.008)
+    st = dict(bow=dict(x=-.055, z=.038), hold="one", glider=1, shrug=36, shield=.05, cross=.4, step=.05, press=18, deep=.5, tempo=1.14, stance={"h.y": -.012, "aB.abd": 19, "fB.x": .055, "chest.pitch": 1}, idle={"h.x": .050, "h.roll": 3, "spine.roll": -2, "aL.swing": 2, "aL.abd": 23, "aR.abd": 25, "head.yaw": -4, "head.roll": 2, "fR.x": .10, "fR.z": .06},
+              gait=dict(walk=dict(arm=(0, 24), roll=4, bob=.026, sway=.030, lean=4), run=dict(arm=(4, 40), lean=10, clean=5, roll=4), sprint=dict(lean=17)))
+    return adopt("edda", st, wear, reach=.6, thigh_r=.112, shin_r=.095, hair_sim=dict(k=70.0, k2=40.0, damp=7.0, grav=6.0, drag=1.2, quad=.15, flut=.4, r=.12, limit=35))
+
+
 # ================================================================== ORM
 def orm():
     """1.83 m, old and unhurried, in a coat to the shins. The staff is never out of his hand, so nothing hangs on his back; the short braid lies on the hood."""
@@ -819,3 +838,69 @@ def orm():
               gait=dict(walk=dict(arm=(0, 20), roll=3, bob=.022, clean=2, lean=4), run=dict(arm=(4, 34), lean=6, clean=6), sprint=dict(lean=12)))
     return adopt("orm", st, None, thigh_r=.112, shin_r=.095, sit_coat={"coat.fwd": 38, "coat.back": 54}, dead_coat={"coat.side": 14, "coat.fwd": -5, "coat.back": -15, "coat.back2": -8},
                  hair_sim=dict(k=120.0, k2=80.0, damp=40.0, grav=4.0, drag=.8, quad=.10, flut=.3, r=.17, limit=16))
+
+
+# ================================================================== IVAR
+def ivar():
+    """1.72 m, the weather observer: old, upright, his coat open in front below the belt. The sheet shows him without his instruments; he has them from us:
+    the binoculars on the chest, the wind gauge on his back, satchels and rolled readings at the belt."""
+    LEATH, SAT, POU, PAP, IRON = sh("#5B463B"), sh("#7E6650"), sh("#6B5145"), sh("#EED4B4"), sh("#5A5A62")
+
+    def wear(S, rig, cast, k):
+        m = Sculpt()          # from under the beard over the scarf and down to the glasses
+        for s in (1, -1):
+            strap(m, cast, [(s * a, y) for a, y in ((19, 1.345), (17, 1.280), (14, 1.200), (12, 1.105))], .014, .006, LEATH, .006, edge=lt(LEATH, .12))
+        S.add(m)
+        others.binoculars(S, np.array(cast.front(0, 1.060, .040)[0]), {"chest": .55, "spine": .45}, dk(LEATH, .25))
+        others.anemometer(S, (-.135, 1.000, -.176), (-.215, 1.485, -.232), {"chest": .75, "spine": .25}, IRON)
+        S.block((-.145, 1.050, -.160), (.034, .026, .066), LEATH, w={"chest": .75, "spine": .25})          # the loop it is stuck through
+        right, left = {"hips": .84, "coat_r_1": .16}, {"hips": .84, "coat_l_1": .16}
+        soft.belt_bag(S, cast, -44, .900, (.128, .140, .050), SAT, lt(SAT, .22), right, 4, -.008)
+        c = cast.ring(-58, .930, 0)[0]
+        for x, z, h, r in ((-.004, .000, .085, .0165), (.020, .026, .062, .0130)):
+            a = c + [x - .012, -.040, z + .004]
+            soft.roll(S, a, a + [-.010, .040 + h, .008], r, right, PAP, 6)
+        soft.belt_bag(S, cast, 46, .915, (.092, .118, .042), POU, lt(POU, .22), left, -3, -.008)
+        soft.belt_bag(S, cast, 158, .885, (.176, .158, .062), SAT, lt(SAT, .22), {"hips": .80, "coat_b_1": .20}, -2, -.008)
+    st = dict(tempo=1.10, heavy=.4, leg_r=.03, stance={"aB.abd": 13, "fB.x": .05, "chest.pitch": 3, "neck.pitch": 2, "head.pitch": -4}, idle={"aL.abd": 15, "h.x": -.03, "chest.pitch": 3, "aR.ik": 0, "head.pitch": -5})
+    return adopt("ivar", st, wear, thigh_r=.112, shin_r=.095, sit_coat={"coat.fwd": 34, "coat.back": 50}, dead_coat={"coat.side": 14, "coat.fwd": -6, "coat.back": -13, "coat.back2": -8})
+
+
+# ================================================================== MIRA
+def mira():
+    """1.76 m, upright and a little turned away. The plait lies in the middle of the fur and the coat's back, so the quiver hangs to the right of it. The sheet
+    leaves off what they carry; they have it from us: satchel and quiver on one strap that comes out from under the fur, and a pouch."""
+    LEATH, SAT, POU = sh("#5B463B"), sh("#7A5C46"), sh("#6B5145")
+
+    def wear(S, rig, cast, k):
+        m = Sculpt()
+        strap(m, cast, [(-50, 1.010), (-34, 1.040), (-14, 1.085), (6, 1.130), (16, 1.158), (24, 1.185), (31, 1.212), (36, 1.240), (39, 1.265), (42, 1.290)], .030, .008, LEATH, .012, edge=lt(LEATH, .12))
+        for i in range(-4, 0):          # its upper end goes in under the fur
+            m.v[i] = np.asarray(m.v[i], float) + [-.004, .045, -.022]
+        strap(m, cast, [(-50, 1.010), (-70, 1.012), (-95, 1.020), (-120, 1.032), (-140, 1.043)], .030, .008, LEATH, .007, edge=lt(LEATH, .12))          # and on round the hip to the quiver
+        S.add(m)
+        soft.belt_bag(S, cast, -52, .925, (.120, .146, .050), SAT, lt(SAT, .22), {"hips": .84, "coat_r_1": .16}, 4, -.006)
+        soft.belt_bag(S, cast, 56, .945, (.090, .112, .042), POU, lt(POU, .22), {"hips": .84, "coat_l_1": .16}, -3, -.006)
+        q, M = Sculpt(), xf.rx(-8) @ xf.rz(-24)
+        folk.quiver(q, None)
+        S.add(q, M, np.array([-.122, 1.110, -.172]) - M @ [0, 1.225, -.2025], {"chest": .6, "spine": .4})
+    st = dict(tempo=1.08, stance={"aB.abd": 11, "fB.x": .03, "chest.pitch": -2}, idle={"h.x": -.045, "h.roll": -3, "spine.roll": 2, "chest.roll": 1, "fL.x": .06, "fL.z": .06, "chest.pitch": -3, "head.pitch": -1},
+              gait=dict(pace=.9))          # legs shorter than Eli's: at his length of step the planted foot slid when running aslant
+    return adopt("mira", st, wear, thigh_r=.112, shin_r=.095, sit_coat={"coat.fwd": 72, "coat.back": 58}, dead_coat={"coat.side": 14, "coat.fwd": -4, "coat.back": -15, "coat.back2": -8},
+                 hair_sim=dict(k=160.0, k2=100.0, damp=40.0, grav=3.0, drag=.6, quad=.10, flut=.3, r=.12, lean="chest", limit=12))
+
+
+# ================================================================== RUNA
+def runa():
+    """1.75 m to the tip of the hood, which is always up and goes with the head. Poncho over a longer coat, the long end of the scarf on the scarf's bones.
+    The sheet shows her without her satchel; she has it from us, on its strap across the poncho."""
+    LEATH, SAT = sh("#5B463B"), sh("#7A5C46")
+
+    def wear(S, rig, cast, k):
+        for turn in ([(42, 1.300), (28, 1.210), (8, 1.135), (-16, 1.050), (-34, .985)], np.linspace((136, 1.300), (216, .985), 9)):
+            m = Sculpt()
+            strap(m, cast, turn, .030, .008, LEATH, .007, edge=lt(LEATH, .16))
+            S.add(m)
+        cloth.satchel(S, cast, -34, .900, (.165, .165, .066), SAT, {"hips": .62, "spine": .28, "coat_r_1": .10}, .010, 3)
+    st = dict(tempo=1.04, stance={"aB.abd": 9, "h.y": -.006}, idle={"h.x": -.045, "h.roll": -3, "fL.x": .05, "fL.z": .05, "head.roll": -3, "head.pitch": 2})
+    return adopt("runa", st, wear, thigh_r=.108, shin_r=.092, scarf_sim=dict(k=9.0, k2=6.0, damp=2.8, grav=9.8, drag=.9, quad=.28, flut=.9, r=.20))

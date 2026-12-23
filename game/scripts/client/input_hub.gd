@@ -178,6 +178,8 @@ func _on_pad(button: JoyButton, down: bool) -> void:
 				_latched |= Config.B_RELOAD
 		JOY_BUTTON_B when mounted:
 			_button(Config.B_SLIDE, down)
+		JOY_BUTTON_LEFT_STICK when mounted:
+			_button(Config.B_DASH, down)
 		JOY_BUTTON_DPAD_DOWN:
 			if down:
 				_lamp = 0.0

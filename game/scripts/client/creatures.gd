@@ -12,17 +12,19 @@ const ANIMAL_VIEW := 140.0
 const WILDLIFE := "res://assets/models/wildlife/%s.glb"
 const CREATURE := "res://assets/models/creatures/%s.glb"
 const IK_RANGE := 26.0
+## Where the hips of a rider go on those without a bone `seat`: the bone they move with, and how far from it.
+const SADDLES := {"reindeer": ["spine", Vector3(0, 0.40, 0.05)], "musk_ox": ["spine", Vector3(0, 0.74, 0.02)], "manta": ["seat", Vector3(0, 0.35, 0)]}  # those without a seat of their own, or with one a little too deep
 const CLIPS := {
 	Animal.State.IDLE: "idle", Animal.State.GRAZE: "graze", Animal.State.WALK: "walk", Animal.State.RUN: "run", Animal.State.LOOK: "look",
 	Animal.State.FLY: "fly", Animal.State.SOAR: "soar", Animal.State.PERCH: "perch", Animal.State.HOWL: "howl", Animal.State.BOW: "bow",
 	Animal.State.CROUCH: "crouch", Animal.State.PROWL: "prowl", Animal.State.LEAP: "leap", Animal.State.STAND: "stand", Animal.State.RISE: "rise",
 	Animal.State.BLOCK: "block", Animal.State.SLAM: "slam", Animal.State.RUBBLE: "rubble", Animal.State.SWIM: "swim", Animal.State.BREACH: "breach",
 	Animal.State.VANISH: "vanish", Animal.State.DRIFT: "drift", Animal.State.GLIDE: "glide", Animal.State.STAMP: "stamp", Animal.State.GROWL: "growl",
-	Animal.State.DIVE: "dive", Animal.State.HIDDEN: "idle", Animal.State.RIDDEN: "idle",
+	Animal.State.DIVE: "dive", Animal.State.HIDDEN: "idle", Animal.State.RIDDEN: "idle", Animal.State.BITE: "bite", Animal.State.LIMP: "walk",
 }
 const FALLBACK := {"graze": "sniff", "howl": "idle", "look": "bend", "bend": "idle", "sniff": "idle", "walk": "hop", "hop": "idle", "vanish": "fade", "fade": "idle",
-	"growl": "idle", "block": "stand", "stamp": "idle", "prowl": "stalk", "stalk": "walk", "crouch": "idle", "perch": "idle", "dive": "soar", "glide": "fly", "soar": "fly", "leap": "jump",
-	"jump": "run", "bow": "idle", "rise": "stand", "slam": "block", "rubble": "stand"}
+	"growl": "idle", "block": "stand", "stamp": "idle", "prowl": "stalk", "stalk": "walk", "crouch": "lie", "lie": "idle", "perch": "idle", "dive": "soar", "glide": "fly", "soar": "fly", "leap": "jump",
+	"jump": "run", "bow": "graze", "bite": "strike", "strike": "growl", "rise": "stand", "slam": "block", "rubble": "stand"}
 const ONCE := ["look", "jump", "land", "bow", "rear", "ruffle", "takeoff", "turn", "beckon", "vanish", "leap", "open", "fade", "bend", "rise", "block", "slam",
 	"settle", "breach", "howl", "stamp", "hop", "bite"]
 const GHOSTLY := ["ribbon_fox", "spirit_wolf", "lynx"]  # they come out of the snow and go back into it
@@ -44,7 +46,8 @@ const OWN_LIGHT := {
 	"hare": PEARL, "owl": PEARL, "snowy_owl": PEARL, "ptarmigan": PEARL, "stoat": PEARL, "snow_leopard": PEARL, "eagle": PEARL, "raven": Color(0.56, 0.52, 0.88, 0.8),
 }
 const STRIDE := 1.1  # metres between two prints of theirs
-const GAITS := {"sentinel": {"stalk": 6.4, "chase": 5.2}, "warden": {"stalk": 2.2, "chase": 2.6}}  # metres a second the clips were made for
+const SMALL := 0.78  # a frostling is a Still One that never got big
+const GAITS := {"frostling": {"stalk": 6.4 * SMALL, "chase": 5.2 * SMALL}, "sentinel": {"stalk": 6.4, "chase": 5.2}, "warden": {"stalk": 2.2, "chase": 2.6}}  # metres a second the clips were made for
 
 signal frosted(at: Vector3)
 signal stepped(at: Vector3, facing: float, side: float)  # a Still One's foot, whether anybody is looking or not
@@ -56,6 +59,7 @@ var _heeds_at := Vector3.ZERO
 var hostiles := {}  # id -> {kind, track, avatar, state, hp}
 var animals := {}  # id -> {kind, track, node, anim, clip}
 static var _hide: ShaderMaterial
+static var _coats := {}  # picture -> hide with that picture on it
 
 
 ## What beasts and Still Ones are painted with. A material of their own, so that the blood on them can be switched off (see `drain`).
@@ -65,8 +69,22 @@ static func hide_of() -> ShaderMaterial:
 	return _hide
 
 
+## The hide, with the model's own picture on it where it has one (as Avatar.paint does for people).
+static func coat(mesh: MeshInstance3D) -> ShaderMaterial:
+	var own := mesh.mesh.surface_get_material(0) as BaseMaterial3D
+	if own == null or own.albedo_texture == null:
+		return hide_of()
+	if not _coats.has(own.albedo_texture):
+		var m: ShaderMaterial = hide_of().duplicate()
+		m.set_shader_parameter("painted", own.albedo_texture)
+		m.set_shader_parameter("grain", 0.0)
+		_coats[own.albedo_texture] = m
+	return _coats[own.albedo_texture]
+
+
 static func drain(on: bool) -> void:
-	hide_of().set_shader_parameter("drained", float(on))
+	for m: ShaderMaterial in [hide_of()] + _coats.values():
+		m.set_shader_parameter("drained", float(on))
 
 
 func reset(hostile_list: Array, fauna: Array) -> void:
@@ -77,7 +95,9 @@ func reset(hostile_list: Array, fauna: Array) -> void:
 	hostiles.clear()
 	animals.clear()
 	for h: Array in hostile_list:
-		var avatar: Avatar = Titan.rise(h[1]) if h[1] in ["first", "drifter"] else Avatar.create(h[1], false)
+		var avatar: Avatar = Titan.rise(h[1]) if h[1] in ["first", "drifter"] else Avatar.create("sentinel" if h[1] == "frostling" else h[1], false)
+		if h[1] == "frostling":
+			avatar.scale = Vector3.ONE * SMALL
 		avatar.visible = false
 		avatar.wear(hide_of())
 		add_child(avatar)
@@ -95,11 +115,13 @@ func _add_animal(id: int, kind: String) -> void:
 	node.visible = false
 	node.process_mode = Node.PROCESS_MODE_DISABLED
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = hide_of()
+		mesh.material_override = coat(mesh)
 		mesh.set_instance_shader_parameter(&"moonlit", OWN_LIGHT.get(kind, AURORA))
 	var anim: AnimationPlayer = node.find_children("*", "AnimationPlayer", true, false)[0]
 	for clip in anim.get_animation_list():
-		anim.get_animation(clip).loop_mode = Animation.LOOP_NONE if String(clip) in ONCE else Animation.LOOP_LINEAR
+		anim.get_animation(clip).loop_mode = Animation.LOOP_NONE if String(clip) in ONCE or kind == "bear" and String(clip) in ["stand", "strike"] else Animation.LOOP_LINEAR
+	if SADDLES.has(kind):
+		node.set_meta(&"saddle", SADDLES[kind])
 	# Individuals differ a little in size so a herd doesn't look stamped.
 	if Animal.SPECS.has(kind):
 		node.scale = Vector3.ONE * (0.92 + 0.16 * fmod(id * 0.37, 1.0))
@@ -244,7 +266,7 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 		return
 	var steps: Array = POSES.get(state, [])
 	if state in [Hostile.State.WINDUP, Hostile.State.STRIKE]:
-		steps = CUT if h.kind == "sentinel" else ([[0.0, "windup", 1.0]] if state == Hostile.State.WINDUP else [[0.0, "strike", 1.0]])
+		steps = CUT if h.kind in ["sentinel", "frostling"] else ([[0.0, "windup", 1.0]] if state == Hostile.State.WINDUP else [[0.0, "strike", 1.0]])
 	elif state == Hostile.State.DODGE:
 		var right: bool = now[3].dot(Vector3(-cos(now[1]), 0, sin(now[1]))) > 0.0
 		steps = [[0.0, "sidestep_r" if right else "sidestep_l", 1.0]]
@@ -299,10 +321,16 @@ func _update_animal(a: Dictionary, delta: float, tick: float, eye: Vector3) -> v
 	_show(a, true)
 	node.position = node.position.lerp(now[0], 1.0 - exp(-16.0 * delta)) if node.position.distance_to(now[0]) < 8.0 else now[0]
 	var turn := angle_difference(node.rotation.y, now[1])
-	node.rotation.y = lerp_angle(node.rotation.y, now[1], 1.0 - exp(-9.0 * delta))
+	# It comes round, it doesn't flick round.
+	node.rotation.y += clampf(turn * (1.0 - exp(-7.0 * delta)), -4.2 * delta, 4.2 * delta)
 	a.state = state
 	var speed := Vector2(now[3].x, now[3].z).length()
-	_play(a, CLIPS[state], speed)
+	var clip: String = CLIPS[state]
+	if clip in ["walk", "run", "prowl"] and speed < 0.15:
+		clip = "idle"  # held up by something: it stands, it doesn't tread the air
+	elif clip == "run" and speed < a.spec.get("walk", 1.0) * 1.6 and a.kind != "lynx":
+		clip = "walk"
+	_play(a, clip, speed)
 	var tilt := 0.0
 	var bank := 0.0
 	if a.kind in ["manta", "owl", "snowy_owl"] and speed > 3.0:
@@ -312,6 +340,8 @@ func _update_animal(a: Dictionary, delta: float, tick: float, eye: Vector3) -> v
 		tilt = _slope(node, a.spec.get("size", 1.0))
 	a.tilt = lerpf(a.tilt, tilt, 1.0 - exp(-6.0 * delta))
 	a.bank = lerpf(a.bank, bank, 1.0 - exp(-2.5 * delta))
+	if state == Animal.State.LIMP:
+		a.tilt += maxf(sin(_tick * 0.12), 0.0) * 1.4 * delta  # one leg won't carry it
 	node.rotation.x = a.tilt
 	node.rotation.z = a.bank
 	if a.footing != null:
@@ -357,14 +387,14 @@ func _play(a: Dictionary, clip: String, speed: float, blend := 0.25) -> void:
 
 ## Finds the animal under a rider. The host says who mounted what; somebody who joins later goes by nearness.
 func steed_of(rider: int, mount: int, at: Vector3) -> Dictionary:
-	var kind := "elk" if mount == PlayerMotor.ELK else "owl"
+	var kind := Beasts.carrier(mount)
 	for a: Dictionary in animals.values():
 		if a.rider == rider and a.kind == kind:
 			return a
 	var best := {}
 	var reach := 14.0
 	for a: Dictionary in animals.values():
-		if a.kind == kind and a.rider < 0 and not a.track.samples.is_empty():
+		if a.kind == kind and a.rider < 0 and a.get("friend", rider) in [rider, -1] and not a.track.samples.is_empty():
 			var d: float = at.distance_to(a.track.samples[-1][1])
 			if d < reach:
 				reach = d
@@ -405,12 +435,12 @@ func carry(a: Dictionary, delta: float, at: Vector3, vel: Vector3, facing: float
 	else:
 		bank = clampf(-turn * speed * 0.006, -0.16, 0.16)
 		tilt = _slope(node, a.spec.size) if grounded else clampf(-vel.y * 0.03, -0.3, 0.3)
-		if a.kind == "owl":
-			_play(a, "perch", speed)
+		if a.kind in ["owl", "manta"]:
+			_play(a, "perch" if a.kind == "owl" else "glide", speed)
 		elif not grounded:
 			_play(a, "jump", speed, 0.1)
 		else:
-			_play(a, "run" if speed > 6.0 else ("walk" if speed > 0.4 else "idle"), speed)
+			_play(a, "run" if speed > (6.0 if a.kind == "elk" else float(a.spec.walk) * 2.2) else ("walk" if speed > 0.4 else "idle"), speed)
 	a.tilt = lerpf(a.tilt, tilt, 1.0 - exp(-7.0 * delta))
 	a.bank = lerpf(a.bank, bank, 1.0 - exp(-5.0 * delta))
 	node.rotation.x = a.tilt
@@ -420,18 +450,6 @@ func carry(a: Dictionary, delta: float, at: Vector3, vel: Vector3, facing: float
 		a.footing.grounded = grounded
 		a.footing.weight = 0.0 if flying else 1.0
 		a.footing.gaze = Vector3.INF
-
-
-## Something near enough to climb onto, or {}.
-func rideable(at: Vector3, reach: float) -> Dictionary:
-	var best := {}
-	for a: Dictionary in animals.values():
-		if a.kind in ["elk", "owl"] and a.rider < 0 and a.node.visible and not a.state in [Animal.State.RUN, Animal.State.FLY]:
-			var d: float = at.distance_to(a.node.position)
-			if d < reach:
-				reach = d
-				best = a
-	return best
 
 
 func by_kind(kind: String) -> Array[Dictionary]:

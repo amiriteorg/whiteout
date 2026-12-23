@@ -1,0 +1,80 @@
+{
+ "asset": "Moonfeather Owl",
+ "date": "2026-12-23",
+ "service": "Tripo Studio through its MCP server (the project owner's paid Pro account)",
+ "input_images": {
+  "files": [
+   "00_input/sheet.jpg"
+  ],
+  "origin": "turnaround sheet supplied by the project owner (docs/concept/tripo/sheet-owl.jpg); it was cut into four views on our side, and those four views were sent"
+ },
+ "credits": {
+  "cap": 50,
+  "spent_by_reference_price_list": 50,
+  "actual_charge": "not reported by any tool",
+  "price_source": "credit-rules.md of the tripo-studio-mcp skill"
+ },
+ "steps": [
+  {
+   "n": 1,
+   "tool": "tripo_multiview_to_model",
+   "what": "whole creature",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a4cf-e8a0-7399-ad0a-6381baa9bf10",
+   "model_id": "01a2a4d2-1482-765c-9cfe-3daad10a0dee",
+   "export_task_id": "01a2a4d2-4a19-7134-86d5-7711bfb9faca",
+   "idempotency_key": "wc-owl-body-hd-01",
+   "inputs": [
+    "00_input/body_front.png",
+    "00_input/body_left.png",
+    "00_input/body_back.png",
+    "00_input/body_right.png"
+   ],
+   "prompt": null,
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 500000
+   },
+   "reference_credits": 50,
+   "output": "01_hd/",
+   "triangles": 488506
+  }
+ ],
+ "decoder": "gltf-transform 4.5.1 dequantize, run locally",
+ "made_by_us": [
+  "the model's left half, mirrored",
+  "the folded wing cut off the body along the crease where it grows out of the flank, both cuts closed, so that it can shrink away when the wings open",
+  "body and folded wings brought down to 5,590 triangles (quadric simplification, borders of breast feather, eye and wing kept)",
+  "the sheet shows no open wing: the spread wings are built by us feather by feather (tools/art/creatures/beasts/moonfeather.py) and painted from cards that carry the colours measured on the owl's own feathers; no new image of the creature was generated",
+  "one new 1024 colour picture baked from the full model, cards and small repairs by scripts/touch.py",
+  "skeleton, weights and all clips are ours (tools/art/creatures/beasts/owl.py and moonfeather.py)"
+ ],
+ "licence_notes": {
+  "plan": "paid Pro plan, confirmed by the project owner; outputs of a paid plan may be used commercially according to the vendor's pricing and help pages",
+  "caution": "The text of the user agreement was not read by us: the page refuses automated requests.",
+  "terms": "https://www.tripo3d.ai/terms"
+ },
+ "files_sha256": {
+  "00_input/body_back.png": "59f482a5f0dd9a50b0dc5335f1d21d3e1f240ba92181148ad599b26bd9c8e5e1",
+  "00_input/body_front.png": "3a9d848b46b7930d219d22240e04dbfc7f88d855a4f95bf1393c9450bafca7a1",
+  "00_input/body_left.png": "97f4ffe0a0e9533e1591bec6282fa1467cf4f800f51a5e00eac4f66ec1ef3602",
+  "00_input/body_right.png": "e284e871e3f92c226debfc728258fef95574fd7870181f7d941df52c74fd63bd",
+  "00_input/sheet.jpg": "c17078f11ac46fe1d7d889336816ccd37ef31f5944d828eb55b3cc3f7b449f62",
+  "01_hd/owl_hd_decoded.glb": "a409c8bd8de7ccc63be50effaf7b0e5899d7d193ea08ad4eace57fa21b2cb224",
+  "01_hd/owl_hd_meshopt.glb": "c867d340fc083c16297da24ac378e40bb158bd2cd08ad4e46afef7500a008f93",
+  "03_low/owl_colour.png": "a6c218cd70f22e827d3d5dd04dd7f84e57e96cd0181a33e16e8f09e1c495ea40",
+  "03_low/owl_half.npz": "ebc35562ca1a41fe33a1c17ad2fdf114c94628a52c95729f854cb1442842883d",
+  "renders/owl_beside_sheet.png": "9747f560cd2efa6178769b240d06ba021c674537748f7ef855fb3b212bc11dc1",
+  "renders/owl_moves.png": "5ce59c295e1f895ca2b9e5c0df1e8931b366ac223b55de7c00ca2bc88b6a3c86",
+  "renders/owl_rider.png": "a90006e57b23418c35a8af0e484157e2d2159ae500603a3ef601591793986ab5",
+  "scripts/adopt.py": "a318015510fac2bbb866285b21dc7122887f3f8956d742541b031c532639f836",
+  "scripts/cards.py": "610b7966405ac2107887002abc408f4d541acb56637b6ca10ecf9ee91a8f4075",
+  "scripts/half.py": "ea39f4dc94ab70fc1388ba990eb9dd2626c94bf4155a043fb5ba1f440a24518e",
+  "scripts/low.py": "67a7ce27d9816b25fa49db0db27293cba3257714b2ced06f285c87464f28512b",
+  "scripts/touch.py": "1f832f87c75fa5dfa0a2147b02c7e19b379ac1422eb3b3943d3b2c6fb8c8cbeb"
+ }
+}

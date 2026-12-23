@@ -1,0 +1,217 @@
+{
+ "units": "metres",
+ "axes": "x = the figure's left, y = up, z = forward (faces +Z)",
+ "height": 1.68,
+ "belt": {
+  "bottom": 1.0514,
+  "middle": 1.0728,
+  "top": 1.0943
+ },
+ "coat_hem": 0.6731,
+ "trouser_crotch": 0.653,
+ "bounds": {
+  "min": [
+   -0.4287,
+   0.0,
+   -0.2412
+  ],
+  "max": [
+   0.4287,
+   1.68,
+   0.2447
+  ]
+ },
+ "how": "Joints of the left side are the middle of the mesh cut across the limb at that joint; the right side is mirrored, except ear_tip_r and the eyes, which are measured. hip height, neck_base and head_base are judged by eye. thumb_base is approximate. The hip joint was then put over knee and ankle (z .037, the cut gave .058: baggy trousers) and the wrist 18 % of the way to the knuckles, both by eye.",
+ "joints": {
+  "shoulder_l": [
+   0.138,
+   1.2273,
+   0.0367
+  ],
+  "shoulder_r": [
+   -0.138,
+   1.2273,
+   0.0367
+  ],
+  "elbow_l": [
+   0.2189,
+   1.072,
+   0.02
+  ],
+  "elbow_r": [
+   -0.2189,
+   1.072,
+   0.02
+  ],
+  "wrist_l": [
+   0.3473,
+   0.886,
+   0.021
+  ],
+  "wrist_r": [
+   -0.3473,
+   0.886,
+   0.021
+  ],
+  "knuckles_l": [
+   0.3722,
+   0.802,
+   0.0262
+  ],
+  "knuckles_r": [
+   -0.3722,
+   0.802,
+   0.0262
+  ],
+  "knee_l": [
+   0.1288,
+   0.4459,
+   0.0422
+  ],
+  "knee_r": [
+   -0.1288,
+   0.4459,
+   0.0422
+  ],
+  "ankle_l": [
+   0.1482,
+   0.1258,
+   0.0291
+  ],
+  "ankle_r": [
+   -0.1482,
+   0.1258,
+   0.0291
+  ],
+  "hip_l": [
+   0.1139,
+   0.7659,
+   0.037
+  ],
+  "hip_r": [
+   -0.1139,
+   0.7659,
+   0.037
+  ],
+  "thumb_base_l": [
+   0.3336,
+   0.8558,
+   0.047
+  ],
+  "thumb_base_r": [
+   -0.3336,
+   0.8558,
+   0.047
+  ],
+  "thumb_tip_l": [
+   0.3432,
+   0.766,
+   0.0797
+  ],
+  "thumb_tip_r": [
+   -0.3432,
+   0.766,
+   0.0797
+  ],
+  "finger_tips_l": [
+   0.3971,
+   0.6998,
+   0.0313
+  ],
+  "finger_tips_r": [
+   -0.3971,
+   0.6998,
+   0.0313
+  ],
+  "ball_l": [
+   0.1619,
+   0.0,
+   0.1461
+  ],
+  "ball_r": [
+   -0.1619,
+   0.0,
+   0.1461
+  ],
+  "toe_l": [
+   0.1619,
+   0.0,
+   0.2272
+  ],
+  "toe_r": [
+   -0.1619,
+   0.0,
+   0.2272
+  ],
+  "heel_l": [
+   0.1619,
+   0.0,
+   -0.0655
+  ],
+  "heel_r": [
+   -0.1619,
+   0.0,
+   -0.0655
+  ],
+  "ear_tip_l": [
+   0.1829,
+   1.4853,
+   0.0117
+  ],
+  "ear_tip_r": [
+   -0.1686,
+   1.4749,
+   0.0199
+  ],
+  "ear_base_l": [
+   0.1057,
+   1.4558,
+   0.0653
+  ],
+  "ear_base_r": [
+   -0.1057,
+   1.4558,
+   0.0653
+  ],
+  "chin": [
+   0.0103,
+   1.368,
+   0.1723
+  ],
+  "nose_tip": [
+   0.0006,
+   1.4562,
+   0.2151
+  ],
+  "eye_l": [
+   0.0419,
+   1.5047,
+   0.1608
+  ],
+  "eye_r": [
+   -0.0464,
+   1.5047,
+   0.1572
+  ],
+  "mouth": [
+   -0.0026,
+   1.4231,
+   0.1937
+  ],
+  "neck_base": [
+   0.0,
+   1.3436,
+   0.0269
+  ],
+  "head_base": [
+   0.0,
+   1.4245,
+   0.0371
+  ],
+  "crown": [
+   0.0,
+   1.68,
+   0.0371
+  ]
+ }
+}

@@ -65,6 +65,7 @@ func _run() -> void:
 	client.input.bot = hand
 	room.animals.clear()
 	room.caller._until = 1 << 40
+	room.pace._next = 1 << 40
 	open = room._ground(Vector3(8, 20, -240), 60.0)
 	await _frames(60)
 	await _hits()

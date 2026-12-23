@@ -53,7 +53,12 @@ In the lobby, a phone that falls asleep gets its place and hero back for a minut
 | Lie down, make a snow angel | stand still on snow, hold the eye | B |
 | Rucksack and evidence, map, chat | top right | Tab, M, Enter |
 
+A controller works too: the game names the buttons of yours on screen, and Settings lists them all.
+
 ## Worth knowing
+- **Find each other first.** You start in different places. Hold the eye (G on a Mac) and choose Gather here: the others see for half a minute where you are. Nothing hunts you until you stand together, and after three and a half minutes the compass helps.
+- **You share seven lives.** The seven flames at the lodge, and the number at the top right. One goes out when somebody lies in the snow too long. Get your friends up. A sealed chest or a friend freed from the ice lights one again. When the last goes out, everybody loses.
+- **They come in waves.** You hear a howl and see from where. Small Frostlings first, then worse. The amber marks over them say how dangerous each is. Afterwards you have at least a minute and a half of peace; finding something gives you more. They never come near the lodge.
 - **Skim the lake.** Dive to gather speed, then level out just above the ice. When snow sprays from the wings, you lose less height. Pull the stick back or hold S to flare and land.
 - **Know each other by the wings.** Kira has a moth's, Eli ice, Boden birch and cloth, Silva an owl's, Freya the aurora.
 - **Use the ice.** You run a quarter faster on it, slide much further and dash further for less breath, but you stop and turn slowly.

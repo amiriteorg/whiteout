@@ -1,0 +1,90 @@
+{
+ "asset": "Sky Manta (creature)",
+ "date": "2026-12-23",
+ "service": "Tripo Studio through its MCP server (the project owner's paid Pro account)",
+ "input_images": {
+  "files": [
+   "00_input/sheet.jpg",
+   "00_input/sheet_no_ribbons.png"
+  ],
+  "origin": "turnaround sheet supplied by the project owner (docs/concept/tripo/sheet-manta.jpg), the tails painted out and cut into four views on our side; those four views were sent"
+ },
+ "prompt": "none: images only",
+ "credits": {
+  "cap": 50,
+  "spent_by_reference_price_list": 50,
+  "actual_charge": "not reported by any tool",
+  "price_source": "credit-rules.md of the tripo-studio-mcp skill"
+ },
+ "steps": [
+  {
+   "n": 1,
+   "tool": "tripo_multiview_to_model",
+   "what": "whole creature",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a4ce-5e8f-73ed-80a8-fba7225d58f0",
+   "model_id": "01a2a4cf-79fa-7473-984e-884fa4df24c7",
+   "export_task_id": "01a2a4d0-2639-7022-81b9-084433de1fa2",
+   "inputs": [
+    "00_input/view_front.png",
+    "00_input/view_left.png",
+    "00_input/view_back.png",
+    "00_input/view_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 400000
+   },
+   "reference_credits": 50,
+   "output": "01_hd/",
+   "triangles": 391082
+  },
+  {
+   "n": 2,
+   "tool": "own work: numpy, scipy, numba and xatlas (scripts/: cut.py, ribbons_off.py, prep.py, low.py, uvbake.py with skin.py, glow.py), then tools/art/creatures/beasts/manta.py",
+   "reference_credits": 0,
+   "output": "02_low/",
+   "triangles": 2952,
+   "texture": "one colour picture, 1024 x 1024",
+   "by_hand": [
+    "four tails, two on each side, modelled by us in the sheet's colours",
+    "the back levelled between the horns for a rider",
+    "sand and ice on the underside brought back to the sheet's tone",
+    "skeleton and clips are ours"
+   ]
+  }
+ ],
+ "decoder": "gltf-transform dequantize",
+ "licence": {
+  "plan": "paid Pro plan, confirmed by the project owner; outputs of a paid plan may be used commercially according to the vendor's pricing and help pages",
+  "caution": "The text of the user agreement was not read by us.",
+  "terms": "https://www.tripo3d.ai/terms"
+ },
+ "files_sha256": {
+  "00_input/sheet.jpg": "219c9af87e298b67d4a837dda5364ca6b9f5d8f0ee74053e80dadc8ad14f7c99",
+  "00_input/sheet_no_ribbons.png": "893ae2086eab8e5b1cced0c7390d0124160bd7d88cef19bac18983629d813dae",
+  "00_input/view_back.png": "bebe2bf6508c01743fbea738160f8192c06f08c0c69608fd89d5b4214b7d0d0f",
+  "00_input/view_front.png": "99fdf8fa92dd7f533285d3b232b23c58b96c027748e253a8aa78f15e11ae66a4",
+  "00_input/view_left.png": "14d78e7aa0a7c112d88ed525d59b699cad70482f12a1f9bc05325c40aa61af7e",
+  "00_input/view_right.png": "926f4b1c6733f3ebdeb8bf58c77f6ec07f0783ae47fa64761831085d5c9b92c4",
+  "01_hd/manta_hd_decoded.glb": "59f6b49544233f72d4159f3ab9f0e171077974836d3a599760131b53b93d9071",
+  "01_hd/manta_hd_meshopt.glb": "07fba0025ce902806ba3a9642b56f5762257bf48eb9a8c0d07afffee2dcfac5c",
+  "02_low/manta.glb": "05578e3cb662bf7787628c7b730eb22c62870c4175774ae5b8dcf9d2f3800094",
+  "02_low/manta.npz": "7263bc75f8d9e3c6f16449154b17574cea7cb4834aee506573a0996edb362c24",
+  "renders/manta_beside_sheet.png": "72107c8a765edfc8b28a2245c1c0b23ba912008e7261fd52ff0ddca5961c24bd",
+  "renders/manta_moves.png": "9d98e7f52094b2d0d11387ebeaf67af7bc930592f905dfbe07c20045d636cccb",
+  "renders/manta_poses.png": "44dd70662f105b8b2897709387419583f1efb7559ebf1d8358e09ef2d0f8a0bf",
+  "scripts/common.py": "78ca04e215054a8a0bae530710bdb8362b88bd8d45d80d853c6789767f9681a6",
+  "scripts/cut.py": "23e5e55f3646077acd01d17d022ba7ff80918413e044e199863deb7788804b2f",
+  "scripts/glow.py": "3aec8cef625c22282822b35f8d66ccf9e90feb00c19601af6360dd53ae276655",
+  "scripts/low.py": "3f3584f5301dc8f2667cadf954c8d555bba72c39ea7ab2865233996ced1e1ef9",
+  "scripts/prep.py": "3f28954e01f0b131ef282e1a9e8ad547bd031a283930cfdf97f779e8452b3e03",
+  "scripts/ribbons_off.py": "2e5e8ffad695e60113621ef2c81350c0ff185ffc5f3ed3a87981fea48a9eb765",
+  "scripts/skin.py": "a2db31a183f439d438f6d621dd26a7b40f56f8baee70d02b7aae8e012c773382",
+  "scripts/uvbake.py": "3ed994c5239579d0ee43e0455a2e5cef512be351fca8744ffa82fc557cbe50d0"
+ }
+}

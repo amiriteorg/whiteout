@@ -69,7 +69,8 @@ func _slip(who: String, vel: Vector3, aiming: bool) -> float:
 	return slips[slips.size() / 2] if not slips.is_empty() else INF
 
 
-## The usual speed of a running animal's hind feet along the ground, in m/s, while they are on it.
+## The usual speed of a running animal's hind feet along the ground, in m/s, while they are on it. Watched in slow motion:
+## a hare's whole stride is 18 frames at the normal pace, and always the same 18, so which of them touch the ground would be luck.
 func _paws(kind: String) -> float:
 	var herd := Creatures.new()
 	root.add_child(herd)
@@ -79,23 +80,27 @@ func _paws(kind: String) -> float:
 	skeleton.skeleton_updated.connect(func() -> void:
 		for k in 2:
 			rows[k].append((skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(["hind_foot_l", "hind_foot_r"][k]))).origin))
-	for i in range(1, 241):
-		var z: float = Animal.SPECS[kind].run * i / 60.0
-		if i % 12 == 1:
-			herd.snapshot(i, [], [[1, 0.0, 0.0, z, 0.0, Animal.State.RUN]])
-		herd.update(1.0 / 60.0, i, Vector3(6, 1, z), Vector3.INF)
+	const FINE := 4
+	Engine.time_scale = 1.0 / FINE
+	for i in range(1, 240 * FINE + 1):
+		var z: float = Animal.SPECS[kind].run * i / 60.0 / FINE
+		if i % (12 * FINE) == 1:
+			herd.snapshot(i / FINE, [], [[1, 0.0, 0.0, z, 0.0, Animal.State.RUN]])
+		herd.update(1.0 / 60.0 / FINE, float(i) / FINE, Vector3(6, 1, z), Vector3.INF)
 		await process_frame
+	Engine.time_scale = 1.0
 	var slips := PackedFloat32Array()
 	for row: PackedVector3Array in rows:
-		row = row.slice(90)
+		row = row.slice(90 * FINE)
 		var low := INF
 		for p in row:
 			low = minf(low, p.y)
 		for i in range(1, row.size()):
 			if maxf(row[i].y, row[i - 1].y) < low + 0.012:
-				slips.append(absf(row[i].z - row[i - 1].z) * 60.0)
+				slips.append(absf(row[i].z - row[i - 1].z) * 60.0 * FINE)
 	herd.queue_free()
 	slips.sort()
+	_check(slips.size() > 20, "%s: seen on the ground %d times" % [kind, slips.size()])
 	return slips[slips.size() / 2] if not slips.is_empty() else INF
 
 

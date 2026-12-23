@@ -33,6 +33,7 @@ func _run() -> void:
 			told[s.id] = m)
 	await _ticks(60)
 	room.caller._until = 1 << 40
+	room.pace._next = 1 << 40
 	await _hand()
 	await _waves()
 	await _stones()

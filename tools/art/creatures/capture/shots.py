@@ -1,8 +1,9 @@
 """Renders creatures in a scratch Godot project with the game's own shader and character.tres.
 python3 shots.py OUT_DIR shot[,shot...] [--models DIR]
-shot: views:<name>[:clip[:t]]  gait:<name>:<clip>:<side|back|q|fq>[:frames]  ride:<name>:<clip>[:t]  rideseq:<name>:<clip>[:n]  or a name from SETS below"""
+shot: views:<name>[:clip[:t]]  gait:<name>:<clip>:<side|back|q|fq>[:frames]  ride:<name>:<clip>[:t]  around:<name>[:clip[:t:t:t]] (seconds; front, side, back, square on, as on the sheets)  rideseq:<name>:<clip>[:n]  or a name from SETS below"""
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -69,7 +70,7 @@ def gaits(n, clip, view="side", k=8, light="clear"):
 def ride(n, clip, t=0.0, light="clear", out=None, size=(1280, 720), lean=14):
     """What the player sees: 5 m behind the seat."""
     d = info(n)[clip]
-    y = {"elk": 2.6, "owl": 1.9}[n]
+    y = {"elk": 2.6, "owl": 1.9, "guardian": 3.0, "manta": .3}[n]
     air = clip in ("fly", "soar", "dive", "takeoff", "land") and n == "owl"
     return dict(out=out or "%s/ride_%s_%s.png" % (OUT, n, clip), size=size, light=light, shadow=40, ground=not air, sun=[-.80661, .40674, -.42888], items=[dict(model=path(n), yaw=180, clip=clip, time=float(t) * d, rider=dict(model=path("scout"), lean=lean))],
                 cam=dict(pos=[.45, y + 1.75, 5.0], target=[.25, y + .55, -2.5], fov=60))
@@ -92,6 +93,13 @@ for w in WANT:
         joins.append(j)
     elif p[0] == "ride":
         shots.append(ride(*p[1:]))
+    elif p[0] == "around":
+        y, h = SIZE[p[1]][:2]
+        n = len(shots)
+        for i, v in enumerate(("front", "side", "back")):
+            x = -2.2 if p[1] == "manta" and v == "side" else 0          # its tails trail far behind
+            shots.append(dict(out="%s/_a%d_%d.png" % (OUT, n, i), size=(900, 900), light="clear", shadow=h * 8, ground=p[1] not in AIR, sun=[(-.8, .2, -.8)[i], .5, (.55, .85, -.55)[i]], items=[dict(model=path(p[1]), yaw=YAW[v], clip=p[2] if len(p) > 2 else "", time=float(p[3 + i]) if len(p) > 3 else 0)], cam=dict(pos=[x, y, h * 4], target=[x, y, 0], ortho=h)))
+        joins.append(("%s/%s_around.png" % (OUT, p[1]), [x["out"] for x in shots[n:]], "+append"))
     elif p[0] == "rideseq":
         k = int(p[3]) if len(p) > 3 else 6
         s = [ride(p[1], p[2], i / k, out="%s/_r%d_%d.png" % (OUT, len(joins), i), size=(640, 400)) for i in range(k)]
@@ -101,10 +109,17 @@ P = tempfile.mkdtemp(prefix="wo_creature_")
 for f in ("project.godot", "main.tscn", "capture.gd"):
     shutil.copy(os.path.join(HERE, f), P)
 os.makedirs(P + "/assets/materials")
-for f in ("painterly.gdshader", "character.tres"):
-    shutil.copy(os.path.join(ROOT, "game/assets/materials", f), P + "/assets/materials")
+MAT = os.path.join(ROOT, "game/assets/materials/")
+shutil.copy(MAT + "character.tres", P + "/assets/materials")
+for name in ("figure", "painterly"):          # the game's shaders as they are today, without the air between the camera and the animal
+    sh = open(MAT + name + ".gdshader").read().replace('#include "air.gdshaderinc"', "")
+    for f in ("snow", "brush", "cel"):
+        sh = sh.replace('#include "%s.gdshaderinc"' % f, open(MAT + f + ".gdshaderinc").read())
+    sh = sh.replace("global uniform vec4 people_light;", "uniform vec4 people_light = vec4(0.52, 0.59, 0.85, 1.0);").replace("to_sun_dark", "vec4(0.0)").replace("global uniform", "uniform")
+    sh = re.sub(r"texture\(snow_detail, [^;]*\);", "vec4(0.5);", sh)          # a clear day, as in project.godot
+    open(P + "/assets/materials/" + name + ".gdshader", "w").write("\n".join("\tcloud = 1.0;" if "cloud_light(" in x else x for x in sh.splitlines() if "FOG = " not in x))
 open(P + "/assets/materials/ground.tres", "w").write('[gd_resource type="ShaderMaterial" load_steps=2 format=3]\n[ext_resource type="Shader" path="res://assets/materials/painterly.gdshader" id="1"]\n[resource]\nshader = ExtResource("1")\n')
-json.dump({"shots": shots}, open(P + "/shots.json", "w"))
+json.dump({"shots": shots, "brush": os.path.join(ROOT, "game/assets/textures/brush.png")}, open(P + "/shots.json", "w"))
 r = subprocess.run([GODOT, "--path", P, "--rendering-method", "gl_compatibility", "--", P + "/shots.json"], capture_output=True, text=True)
 t = r.stdout + r.stderr
 print("\n".join(l for l in t.splitlines() if "ERROR" in l.upper() or "WARN" in l or "at:" in l)[:3000])

@@ -166,7 +166,7 @@ static func loud(seat: Room.Seat) -> float:
 		far = 23.0
 	elif pace > STILL:
 		far = 5.0
-	return far * (0.5 if seat.hushed else 1.0)
+	return far * (0.5 if seat.hushed else 1.0) * (Beasts.TABLE[seat.steed.kind].get("quiet", 1.0) if seat.steed != null else 1.0)
 
 
 func _hunt() -> void:

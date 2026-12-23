@@ -73,7 +73,7 @@ class Seat:
 	var escaped := false
 	var personal := {}
 	var orm := {}  # stage -> number of hints heard, plus the tales this traveller asked for
-	var steed: Spirit  # what this player is riding
+	var steed: Animal  # what this player is riding
 	var thread := ""  # the seal they are holding a thread on
 	var hidden := false  # inside a White Veil
 	var below := false  # in the cave under the sanctuary
@@ -164,9 +164,12 @@ var hoard := Hoard.new(self)
 var skipping := Skipping.new(self)
 var caller := Caller.new(self)
 var blind := Blind.new(self)
+var pace := Pace.new(self)
+var lost := Lost.new(self)
 var seven := Seven.new(self)
 var first := First.new(self)
 var wounds := Wounds.new(self)
+var friends := Friends.new(self)
 var loose: Loose
 var rings: Array[Dictionary] = []  # frost running over the ground: {pos, r, hit}
 
@@ -237,6 +240,11 @@ func _populate() -> void:
 		var h := Hostile.create(100 + i, "warden" if i % 4 == 3 else "sentinel", Vector3(e[0], e[1], e[2]), e[3])
 		add_child(h)
 		hostiles.append(h)
+	for i in Pace.SMALL:
+		var small := Hostile.create(Pace.FROST + i, "frostling", world.landmarks.lake + Vector3.UP * 300.0, 0.0)
+		add_child(small)
+		small.park(small.position)
+		hostiles.append(small)
 	first.reset()
 	for i in DRIFTERS:
 		var d := Drifter.gather(90 + i, i)
@@ -324,6 +332,7 @@ func drop(seat: Seat, left := false) -> void:
 	seat.buttons = 0
 	seat.reviving = -1
 	_unseat(seat)
+	friends.let_go(seat.id)
 	seat.held_until = tick + (0 if left else hold_ticks)
 	events.append(["leave", seat.id, int(left)])
 	seat.ready = false
@@ -361,7 +370,7 @@ func welcome(seat: Seat, resumed := false) -> String:
 		"story": case.data.id, "wilds": tonight, "resumed": resumed,
 		"wind": spells.wind_events(), "skipping": skipping.state(),
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
-		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "first": first.welcome(), "bleeding": wounds.open.keys(), "relics": seat.relics,
+		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "lost": (2 if lost.shown else 1) if lost.on else 0, "first": first.welcome(), "bleeding": wounds.open.keys(), "friends": friends.pairs(), "relics": seat.relics,
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
 			func(h: Hostile) -> Array: return [h.id, h.kind]),
@@ -397,14 +406,14 @@ func _physics_process(_delta: float) -> void:
 	if _unsettled and tick > 1:
 		_unsettled = false
 		for a in animals:
-			if a.kind == "eagle" or a is Spirit and a.kind not in ["elk", "guardian"]:
+			if a.kind == "eagle" or a is Spirit and a.kind not in ["elk", "guardian", "bear"]:
 				continue
 			a.pos = _ground(a.pos + Vector3.UP * 25.0, 60.0)
 		animals = animals.filter(func(a: Animal) -> bool: return a.pos != Vector3.INF)
 		senses.animals = animals
 		senses.index()
 		for a in animals:
-			if a.kind != "eagle" and (not a is Spirit or a.kind == "elk"):
+			if a.kind != "eagle" and (not a is Spirit or a.kind in ["elk", "bear"]):
 				senses.place(a)
 	Hostile.way.grow(get_world_3d().direct_space_state)
 	_step_magic()
@@ -461,9 +470,12 @@ func _physics_process(_delta: float) -> void:
 	skipping.step()
 	caller.step()
 	blind.step()
+	pace.step()
+	lost.step()
 	seven.step()
 	first.step()
 	wounds.step()
+	friends.step()
 	if profiling:
 		step_probe.call(&"systems")
 	if tick % ANIMAL_EVERY == 0:
@@ -520,6 +532,8 @@ func _step_seat(seat: Seat) -> void:
 		seat.buttons = c[4] if seat.alive() else 0
 		if seat.buttons & ~seat.pressing & Config.B_LANTERN and tick >= seat.darkened:
 			seat.lamp = 2 if lit(seat) else 1
+		if seat.steed != null and seat.buttons & ~seat.pressing & Config.B_DASH:
+			friends.protect(seat)
 		seat.pressing = seat.buttons
 		wish = c[1]
 		var before := seat.motor.pos
@@ -650,6 +664,8 @@ func _step_hostiles() -> void:
 	for h in hostiles:
 		h.views = views
 		h.active = h is Drifter
+		if h.parked:
+			continue
 		var at := h.global_position
 		for s in eyes:
 			if s.motor.pos.distance_to(at) < ENEMY_WAKE_RANGE:
@@ -662,7 +678,7 @@ func _step_hostiles() -> void:
 		if (tick + h.id) % 3 == 0:
 			h.observed = _is_observed(h, eyes) or tick < h.held_by_stone
 		out.clear()
-		h.tick(targets, tick, out)
+		h.tick(friends.seen_by(h, targets), tick, out)
 		# Wildlife has no physics bodies. Keep the rewind history on the same side of it too.
 		var step := h.global_position - at
 		if not h is Drifter and h.state != Hostile.State.DOWN and step.length_squared() < 1.0 and Hostile._flat(step).length_squared() > 0.000001 \
@@ -676,7 +692,8 @@ func _step_hostiles() -> void:
 			match o[0]:
 				"strike":
 					if o[1] >= Spells.DECOY:
-						spells.broke(o[1])
+						if not friends.struck(o[1], o[2]):
+							spells.broke(o[1])
 					elif _hurt(seats[o[1]], o[2], h.global_position, o[3], h.kind):
 						h.damage(12, o[1], h.global_position - seats[o[1]].motor.pos, 200.0)  # its own weight, thrown back at it
 				"throw":
@@ -744,6 +761,9 @@ func _step_lances() -> void:
 		if not wall.is_empty():
 			end = wall.position
 			reach = lance.pos.distance_to(end)
+		if friends.stops(lance):
+			end = lance.pos
+			reach = -1.0
 		for s in seats:
 			if s == null or not s.alive() or not s.connected:
 				continue
@@ -834,7 +854,7 @@ func _step_animals() -> void:
 		if s != null and s.connected and not s.below:
 			positions.append(s.motor.pos)
 			senses.players.append({"id": s.id, "pos": s.motor.pos, "vel": s.motor.vel, "speed": s.motor.vel.length(), "yaw": s.yaw,
-				"hidden": s.hidden, "mount": s.motor.mount})
+				"hidden": s.hidden, "mount": s.motor.mount, "look": s.look})
 	for n in noise:
 		senses.noise.append(n[0])
 	for h in hostiles:
@@ -848,7 +868,7 @@ func _step_animals() -> void:
 	Drifter.roofed.clear()
 	for s in seats:
 		if s != null and s.connected:
-			Hostile.shows[s.id] = (SQUALL_SIGHT if in_squall(s.motor.pos) else ((1.5 if lit(s) else 0.6) if dark else 1.0)) * (0.7 if s.hushed else 1.0)
+			Hostile.shows[s.id] = (SQUALL_SIGHT if in_squall(s.motor.pos) else ((1.5 if lit(s) else 0.6) if dark else 1.0)) * (0.7 if s.hushed else 1.0) * friends.shows(s)
 			if Hostile.shows[s.id] < Drifter.BRIGHT:
 				continue  # A Drifter cannot see them anyway. No roof ray needed.
 			# The lodge's seven flames and a hearth keep it off as well as a roof does.
@@ -862,11 +882,15 @@ func _step_animals() -> void:
 	senses.animals = animals
 	senses.index()
 	for a in animals:
+		if a.friend >= 0:
+			friends.think(a)
+			continue
 		var near := INF
 		for at in positions:
 			near = minf(near, a.pos.distance_to(at))
 		if near > (a.spec.view if a is Spirit else ANIMAL_RANGE) + 30.0 and not (a is Spirit and a.kind in ["owl", "manta", "ribbon_fox"]):
 			continue
+		friends.woo(a)
 		a.think(senses)
 		if near < 3.2 and not a.state in [Animal.State.RUN, Animal.State.FLY, Animal.State.RIDDEN, Animal.State.HIDDEN] and a.kind != "eagle":
 			for s in seats:
@@ -897,8 +921,11 @@ func _populate_spirits(n: int) -> void:
 	skipping = Skipping.new(self)
 	caller.reset()
 	blind.reset()
+	pace.reset()
+	lost.reset()
 	seven.reset()
 	wounds.reset()
+	friends.reset()
 	threads.clear()
 	remembered.clear()
 	veils.clear()
@@ -957,6 +984,10 @@ func _populate_spirits(n: int) -> void:
 	for site in world.wilds.sites:
 		if site.kind == "stones":
 			add.call("wisp", [site.pos.x, site.pos.y, site.pos.z, 0.0])
+	var luck := RandomNumberGenerator.new()  # its own, so that whoever was here before stays where they were
+	luck.seed = tonight
+	animals.append(Spirit.new(n + _born, "bear", [-66.0, 30.0, 74.0, 16.0], luck))  # at the edge of the woods
+	_born += 1
 
 
 func deal_secrets() -> void:
@@ -1028,7 +1059,7 @@ func _step_magic() -> void:
 		veils = veils.filter(func(v: Dictionary) -> bool: return v.until > tick)
 	for s in seats:
 		if s != null:
-			s.hidden = spells.cloaks(s) or (not veils.is_empty() and veils.any(func(v: Dictionary) -> bool: return s.motor.pos.distance_to(v.pos) < VEIL_RADIUS))
+			s.hidden = spells.cloaks(s) or friends.hides(s) or (not veils.is_empty() and veils.any(func(v: Dictionary) -> bool: return s.motor.pos.distance_to(v.pos) < VEIL_RADIUS))
 	_step_threads()
 	for key: String in opened:
 		var seal: Dictionary = world.seals[key]
@@ -1040,7 +1071,7 @@ func _step_magic() -> void:
 func moving_air() -> Array[Array]:
 	var out: Array[Array] = []
 	for a in animals:
-		if a.kind == "manta":
+		if a.kind == "manta" and a.friend < 0 and a.rider < 0:
 			out.append([a.pos + Vector3.DOWN * 34.0, 13.0, 32.0])
 	for c in spells.columns:
 		out.append([c.pos, Spells.AIR_RADIUS, Spells.AIR_HEIGHT])
@@ -1076,6 +1107,7 @@ func _open_seal(key: String) -> void:
 	events.append(["opened", key])
 	if key == "sanctuary":
 		vigil.unlock()
+	friends.opened(key)
 	for s in seats:
 		if s != null and s.thread == key:
 			s.thread = ""
@@ -1101,15 +1133,14 @@ func _mount(seat: Seat, target: String) -> String:
 	if seat.motor.mount != 0:
 		return "too_early"
 	for a in animals:
-		if not a is Spirit or str(a.id) != target:
+		if str(a.id) != target:
 			continue
-		var spirit: Spirit = a
-		if seat.motor.pos.distance_to(spirit.pos) > Spirit.MOUNT_RANGE + 1.2:
+		var asked := friends.meet(seat, a)
+		if asked != "?":
+			return asked
+		var spirit := a
+		if seat.motor.pos.distance_to(spirit.pos) > Beasts.TABLE[spirit.kind].get("asks", Friends.REACH):
 			return "range"
-		if not spirit.rideable():
-			return "wary"
-		if spirit.kind == "elk" and spirit._trust(seat.id) < 0.25:
-			return "wary"
 		if not _fits_beside(seat, spirit.pos):
 			return "range"
 		spirit.mount_by(seat.id)
@@ -1123,7 +1154,7 @@ func _mount(seat: Seat, target: String) -> String:
 		m.flying = false
 		m.windrun = false
 		m.dash = 0
-		m.mount = spirit.spec.mount
+		m.mount = Beasts.TABLE[spirit.kind].mount
 		events.append(["ride", seat.id, spirit.id])
 		return ""
 	return "unknown"
@@ -1161,7 +1192,7 @@ func _unseat(seat: Seat) -> void:
 	var side := Vector3(cos(seat.motor.facing), 0, -sin(seat.motor.facing)) * 1.6
 	var ground := beside(seat, side, steed)
 	steed.set_down(ground, seat.motor.facing)
-	if steed.kind == "owl" and seat.motor.pos.y - ground.y > 6.0:
+	if steed is Spirit and Beasts.TABLE[steed.kind].has("flies") and seat.motor.pos.y - ground.y > 6.0:
 		steed.pos = seat.motor.pos  # in the air the rider jumps clear, the owl flies off by itself
 		steed.goal = ground
 		steed.state = Animal.State.FLY
@@ -1221,7 +1252,7 @@ func _send_wave(to: Vector3, many: int, most := 6) -> void:
 	var free: Array[Hostile] = []
 	var fallen: Array[Hostile] = []
 	for h in hostiles:
-		if h is Listener or h is Drifter or h.figure:
+		if h is Listener or h is Drifter or h.figure or h.kind == "frostling":
 			continue
 		if h.state == Hostile.State.DOWN:
 			if not h.observed and h.timer < Hostile.DOWN_TIME - 6.0:
@@ -1300,6 +1331,7 @@ func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO, w
 	if seat == null or not seat.alive() or seat.escaped or first.over() or tick < maxi(seat.watching_until, seat.grace_until):
 		return false
 	seat.hurt_at = tick
+	amount = friends.softened(seat, amount)
 	if from != Vector3.INF and seat.weapon.blocking():
 		var to := Hostile._flat(from - seat.motor.pos)
 		if to.length() < 0.5 or to.normalized().dot(Vector3.FORWARD.rotated(Vector3.UP, seat.yaw)) > 0.1:
@@ -1623,7 +1655,7 @@ func _snapshot() -> void:
 		var bits := int(m.grounded) | int(m.on_ice) << 1 | int(m.sliding) << 2 \
 			| int(s.buttons & (Config.B_AIM | Config.B_FIRE) != 0) << 3 | int(not s.alive()) << 4 \
 			| int(not s.connected) << 5 | int(s.weapon.reload > 0) << 6 | int(m.flying) << 7 | int(m.windrun) << 8 \
-			| int(m.dash > 0) << 9 | s.weapon.slot << 10 | int(s.reviving >= 0) << 11 | int(s.escaped) << 12 | m.mount << 13 | int(s.hidden) << 15 | int(s.thread != "") << 16 \
+			| int(m.dash > 0) << 9 | s.weapon.slot << 10 | int(s.reviving >= 0) << 11 | int(s.escaped) << 12 | Beasts.flags(m.mount) | int(s.hidden) << 15 | int(s.thread != "") << 16 \
 			| int(s.weapon.blocking()) << 17 | int(lit(s)) << 18 | m.wing_flags() << 19 | int(m.angel > 0) << 24
 		players.append([s.id, _r(m.pos.x), _r(m.pos.y), _r(m.pos.z), _r(m.vel.x), _r(m.vel.y), _r(m.vel.z), _r(m.facing),
 			_r(s.pitch), bits, s.hp, s.weapon.id(), snappedf(s.weapon.drawn(), 0.01), _r(m.turn)])
@@ -1636,6 +1668,8 @@ func _snapshot() -> void:
 		if wildlife:
 			fauna.append([])
 	for h in hostiles:
+		if h.parked:
+			continue
 		if h is Drifter and h.state in [Hostile.State.STILL, Hostile.State.DOWN] and h.timer < Drifter.GONE - 1.0:
 			continue
 		var p := h.global_position
@@ -1686,6 +1720,9 @@ func _snapshot() -> void:
 			out["gate"] = ceili(maxf(_escape_deadline - tick, 0.0) / Config.TICK_RATE)
 		if wildlife:
 			out["f"] = fauna[i]
+			var court := friends.courting(s)
+			if not court.is_empty():
+				out["court"] = court
 			var people := []
 			for r in residents:
 				if r.pos.distance_to(s.motor.pos) < NPC_RANGE:
@@ -1752,6 +1789,7 @@ func begin() -> void:
 				s.watching_until = tick + 36 * Config.TICK_RATE
 				tell(s, "opening", {"until": s.watching_until, "lines": case.data.opening, "name": case.data.guide.name.title})
 			events.append(["respawn", s.id])
+	lost.scatter()
 
 
 ## Somebody chose to be another of the travellers.
