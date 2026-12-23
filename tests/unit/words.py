@@ -36,6 +36,6 @@ spells = re.search(r"const SPELLS := (\{.*?\n\})", kit, re.S)
 used.update(re.findall(r'"name": "([^"]+)"', spells.group(1)))
 for path in glob.glob(root + "/game/scripts/client/*.gd") + [root + "/game/scripts/core/client_main.gd"]:
     used |= {m for m in calls.findall(open(path).read()) if re.search("[A-Za-z]{2}", m)}
-for line in sorted(used - set(words) - {"WHITEOUT"}): fail("interface: " + line)
+for line in sorted(used - set(words) - {"WHITEOUT", "ZEROES JOURNEY"}): fail("interface: " + line)
 print(f"  ok   interface: {len(used)} calls, {len(words)} lines")
 print("PASS" if not bad else f"FAIL {bad}"); sys.exit(bool(bad))

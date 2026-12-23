@@ -45,6 +45,8 @@ ios)
 	hosting
 	rm -rf "$out"; mkdir -p "$out"
 	tools/godot.sh --headless --path "$game" --export-release iOS "$PWD/$out/Whiteout.ipa" 2>&1 | grep -E 'ERROR' && exit 1
+	# The whole name does not fit under an icon. The project keeps its own name: the folder people's saves are in is called after it.
+	/usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName WhiteOut" "$out/Whiteout/Whiteout-Info.plist"
 	xcodebuild -project "$out/Whiteout.xcodeproj" -scheme Whiteout -configuration Release -destination generic/platform=iOS \
 		-derivedDataPath "$out/derived" CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="${TEAM:-XKA8CGC2AB}" CODE_SIGN_IDENTITY="Apple Development" \
 		PROVISIONING_PROFILE_SPECIFIER= build > "$out/xcodebuild.log" 2>&1 || { grep -E "error:" "$out/xcodebuild.log" | sort -u | head; exit 1; }

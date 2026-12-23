@@ -1,5 +1,5 @@
 extends SceneTree
-## Renders the app icon from the game itself: tools/godot.sh --path game -s ../tools/capture/icon.gd -- --out=FILE.png [--who=scout] [--mood=dusk]
+## Renders the app icon from the game itself: tools/godot.sh --path game -s ../tools/capture/icon.gd -- --out=FILE.png [--who=scout] [--mood=dusk] [--behind=first]
 
 
 func _initialize() -> void:
@@ -30,8 +30,10 @@ func _run() -> void:
 	var facing := atan2(-to_sun.x, -to_sun.z) + float(o.get("yaw", "0.3"))
 	var camera := Camera3D.new()
 	camera.fov = 24.0
+	camera.h_offset = float(o.get("shift", "0"))
 	camera.far = 2600.0
 	frame.add_child(camera)
+	camera.add_child(Contour.new())
 	var chest := at + Vector3.UP * float(o.get("chest", "1.28"))
 	camera.look_at_from_position(chest - to_sun * float(o.get("far", "5.2")) - Vector3.UP * 0.55, chest)
 	var fill := OmniLight3D.new()
@@ -40,10 +42,19 @@ func _run() -> void:
 	fill.omni_range = 9.0
 	stage.add_child(fill)
 	fill.global_position = chest - to_sun * 3.0 + Vector3(0.8, 1.6, 0)
+	var giant: Avatar
+	if o.has("behind"):  # whoever stands over them, with its back to the light
+		giant = Titan.rise(o.behind)
+		stage.add_child(giant)
+		giant.wear(Creatures.hide_of())
+		giant.global_position = at + to_sun * float(o.get("back", "9")) + to_sun.cross(Vector3.UP) * float(o.get("side", "0")) - Vector3.UP * float(o.get("sunk", "4"))
+		giant.scale = Vector3.ONE * float(o.get("size", "1"))
 	for i in 40:
 		who.drive(0.016, {"vel": Vector3.ZERO, "facing": facing, "grounded": true, "sliding": false, "flying": false, "windrun": false, "dash": false,
-			"aiming": false, "downed": false, "pitch": 0.0, "weapon": -1, "drawn": false, "guard": false, "turn": 0.0, "reload": false})
-		who.wings.visible = true
+			"aiming": false, "downed": false, "pitch": 0.0, "weapon": -1, "drawn": 0.0, "guard": false, "turn": 0.0, "reload": false, "mount": 0, "thread": false, "spare": -1, "helps": 0.0})
+		if giant:
+			giant.act(atan2(-to_sun.x, -to_sun.z) + float(o.get("look", "0")), Hostile.State.SEARCH, 0.0)
+		who.wings.visible = float(o.get("wings", "0.8")) > 0.0
 		who.wings.scale = Vector3.ONE * float(o.get("wings", "0.8"))
 		who._wing_anim.play("glide")
 		sky.update(0.016)

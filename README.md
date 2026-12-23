@@ -1,6 +1,6 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+<img src="game/icon.png" width="96" height="96" alt="">
 
-# WHITEOUT
+# WhiteOut: Zeroes Journey
 
 A winter murder mystery you play with friends. An expedition leader is dead in a frozen valley, a storm is coming, and one of
 four people knows why. Explore on foot or on the wind, follow tracks, fight what waits in the trees, compare evidence
