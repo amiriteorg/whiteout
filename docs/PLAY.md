@@ -59,6 +59,10 @@ A controller works too: the game names the buttons of yours on screen, and Setti
 - **Find each other first.** You start in different places. Hold the eye (G on a Mac) and choose Gather here: the others see for half a minute where you are. Nothing hunts you until you stand together, and after three and a half minutes the compass helps.
 - **You share seven lives.** The seven flames at the lodge, and the number at the top right. One goes out when somebody lies in the snow too long. Get your friends up. A sealed chest or a friend freed from the ice lights one again. When the last goes out, everybody loses.
 - **They come in waves.** You hear a howl and see from where. Small Frostlings first, then worse. The amber marks over them say how dangerous each is. Afterwards you have at least a minute and a half of peace; finding something gives you more. They never come near the lodge.
+- **Make friends with the animals.** Go near one slowly and stay calm. A small heart over it fills as it gets used to you; when it is full, tap Make friends. Then it goes with you, warns you, and carries you if you ask. You can have one friend at a time. A hurt one limps off, rests and comes back.
+  - Elk: very fast on the ground. Winter wolf: runs and bites. Glacier bear: takes blows for you and knocks enemies over. Lynx: quiet, climbs steep ground, hides you; it only comes to those who stand still. Owl: flies, and shows you what is around. Sky manta: glides far; fly beside it to win it. Stone guardian: cover for everybody, and it hits hardest.
+  - While you ride, Dash turns into a shield: tap it (Q on a Mac) and your friend protects you. Slide (C) gets you off.
+  - Silva wins them fastest. The others each have their favourites.
 - **Skim the lake.** Dive to gather speed, then level out just above the ice. When snow sprays from the wings, you lose less height. Pull the stick back or hold S to flare and land.
 - **Know each other by the wings.** Kira has a moth's, Eli ice, Boden birch and cloth, Silva an owl's, Freya the aurora.
 - **Use the ice.** You run a quarter faster on it, slide much further and dash further for less breath, but you stop and turn slowly.
