@@ -10,6 +10,8 @@ func _evening() -> String:
 	for story in ["borrowed_light", "silent_relay"]:
 		after_loss = false
 		await _begin(story)
+		phase = story + "/inside"
+		await _inside()
 		phase = story + "/preset"
 		var second: bool = story == "borrowed_light"
 		var lead := apps[0]
@@ -78,3 +80,25 @@ func _message(m: Dictionary, a: App) -> void:
 	super(m, a)
 	if after_loss and m.t == "vote":
 		late_votes.append([a.me, m.get("result", "question")])
+
+func _inside() -> void:
+	# One ring can surround several travellers. Put the others around the captive
+	# with no helper outside. Freya must be able to thaw it from within.
+	_place(apps[0], room.world.landmarks.lake)
+	if not room.caller._shut_in(room.seats[0]):
+		_fail("could not form the ring")
+		return
+	var middle: Vector3 = room.caller.ring.pos
+	for i in range(1, 5):
+		var at := middle + Vector3.RIGHT.rotated(Vector3.UP, i * PI / 2)
+		_place(apps[i], room._ground(at + Vector3.UP, 4))
+	await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.stalker.held == 0 and a.player.motor.pos.distance_to(middle) < Snare.INNER), "all inside the ring")
+	apps[4].driver.bits = Config.B_SPELL_A
+	await _until(func() -> bool: return room.spells.warms(middle), "Hearth inside the ring")
+	apps[4].driver.stop()
+	await _until(func() -> bool: return room.caller.ring.is_empty() and apps.all(func(a: App) -> bool: return a.stalker.held == -1), "thaw from inside", Caller.THAW + 2 * HZ)
+	for a in apps:
+		a.driver.stick = Vector2.UP
+	await _until(func() -> bool: return room.seats.all(func(s: Room.Seat) -> bool: return s.motor.pos.distance_to(middle) > Snare.INNER + 1.0), "five free to walk out")
+	for a in apps:
+		a.driver.stop()
