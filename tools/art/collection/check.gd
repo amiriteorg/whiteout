@@ -1,6 +1,14 @@
 # Run with Godot --headless --script tools/art/collection/check.gd -- /absolute/path/to/assets/people
 extends SceneTree
 
+# Dressed bind height and distance between upper arm pivots in metres.
+const FIT := {
+	"kira": Vector2(1.48, 0.256),
+	"eli": Vector2(1.74, 0.343),
+	"boden": Vector2(2.05, 0.549),
+	"silva": Vector2(1.89, 0.273),
+}
+
 var failures := 0
 var completed := 0
 
@@ -47,7 +55,11 @@ func test(base: String) -> void:
 	var feet := [sk.find_bone("foot_l"), sk.find_bone("foot_r")]
 	var skin: Skin = state.get_skins()[0].godot_skin
 	var soles := [[], []]
+	var top := -INF
+	var bottom := INF
 	for i in vertices.size():
+		top = maxf(top, vertices[i].y)
+		bottom = minf(bottom, vertices[i].y)
 		var total := 0.0
 		for j in range(4*i, 4*i+4):
 			total += weights[j]
@@ -56,6 +68,12 @@ func test(base: String) -> void:
 			if side >= 0 and weights[j] > 0.99 and vertices[i].y < 0.03:
 				soles[side].append(skin.get_bind_pose(joints[j]) * vertices[i])
 		check(vertices[i].is_finite() and absf(total - 1) < 0.001, file + " skin")
+	var span := sk.get_bone_global_rest(sk.find_bone("upper_arm_l")).origin.distance_to(
+		sk.get_bone_global_rest(sk.find_bone("upper_arm_r")).origin)
+	var expected: Vector2 = FIT[info.id]
+	print(info.id, " dressed height %.3f m, shoulder span %.3f m" % [top-bottom, span])
+	check(absf(top-bottom-expected.x) < 0.005 and absf(bottom) < 0.001, file + " dressed height")
+	check(absf(span-expected.y) < 0.005, file + " shoulder span")
 	var required := "idle idle_look walk run sprint walk_back strafe_l strafe_r turn_l turn_r jump fall land land_hard interact cast".split(" ")
 	for clip in required:
 		check(player.has_animation(clip) and info.clips.has(clip), file + " missing " + clip)
