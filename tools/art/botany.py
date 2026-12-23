@@ -528,29 +528,58 @@ def willow(seed=131, snow=3):
     return m, dict(dist=.35, strength=.4)
 
 
+def dwarf_birch(seed=207):
+    """Dwarf birch: low wiry stems that spread from one root, small golden leaves still on the twigs, a few of them rust."""
+    rnd = random.Random(seed)
+    m = Mesh()
+    gold = [P.lin(c) for c in ("#E0A030", "#D08C28", "#C87820", "#B25F2A")]
+    bark = P.lin("#5A4044")
+
+    def leaf(p, d, s):
+        d = np.asarray(d, float) / np.linalg.norm(d)
+        w = np.cross(d, [rnd.uniform(-.4, .4), 1, rnd.uniform(-.4, .4)])
+        w /= np.linalg.norm(w)
+        q = m.add_v([p, p + d * s * .5 + w * s * .42, p + d * s, p + d * s * .5 - w * s * .42])
+        m.add_f([q, q + 1, q + 2, q + 3], gold[min(int(rnd.random() ** 1.6 * 4), 3)], 0)
+    for i in range(8):
+        a = i * 2.4 + rnd.uniform(-.3, .3)
+        o = (.30, .62, .85)[i % 3] * rnd.uniform(.85, 1.15)
+        L = rnd.uniform(.70, 1.0) * (1.15 - .35 * o)
+        d = np.array([math.cos(a), 0, math.sin(a)])
+        b = d * .06 - [0, .08, 0]
+        k = b + (d * o * .62 + [0, .52, 0]) * L
+        spike(m, b, k + (k - b) * .10, .019, bark)
+        for s in (-.75, .1, .8):
+            t = np.array([math.cos(a + s) * .30, rnd.uniform(.16, .34), math.sin(a + s) * .30]) * L
+            p = b + (k - b) * rnd.uniform(.70, 1.0)
+            spike(m, p, p + t, .009, bark, TWIG_RED)
+            for u in (.35, .62, .84, 1.04):
+                leaf(p + t * u, t / np.linalg.norm(t) + [rnd.uniform(-.7, .7), rnd.uniform(-.5, .3), rnd.uniform(-.7, .7)], rnd.uniform(.11, .16))
+    return m, dict(ao=False)
+
+
 def grass():
-    """A clump of twelve golden blades, half of them bowed over. 24 triangles, seen from both sides."""
+    """A knee-high clump: eighteen fine blades and two taller stalks with a seed head. 24 triangles, seen from both sides."""
     rnd = random.Random(5)
     m = Mesh()
-    lo = P.mix(P.GRASS, P.WOOD, .40)
-    for i in range(12):
+    lo = P.mix(P.GRASS, P.WOOD, .45)
+    for i in range(20):
+        stalk = i % 9 == 4
         a = i * 2.399
-        r = .03 + .17 * (i / 11) ** .8
-        h = rnd.uniform(.50, .95) * (1.05 - .25 * i / 11)
+        r = .02 + .19 * (i / 19) ** .8
+        h = rnd.uniform(.72, .90) if stalk else rnd.uniform(.34, .68) * (1.1 - .25 * i / 19)
         d = np.array([math.cos(a), 0, math.sin(a)])
-        s = np.array([-d[2], 0, d[0]]) * rnd.uniform(.015, .021)
-        b, lean = d * r, rnd.uniform(.12, .30) + .12 * i / 11
-        c, hi = P.mix(P.GRASS, P.GRASS_LIGHT, rnd.uniform(.1, .6)), P.mix(P.GRASS_LIGHT, P.GRASS, rnd.uniform(0, .35))
-        sg = m.sg()
-        q = m.add_v([b - s - [0, .16, 0], b + s - [0, .16, 0]])
-        if i % 2:
-            k = b + d * lean * .42 + [0, h * .66, 0]
-            t = m.add_v([k - s * .8, k + s * .8, b + d * lean * 1.45 + [0, h * .93, 0]])
-            m.add_f([q, q + 1, t + 1, t], [lo, lo, c, c], sg)
-            m.add_f([t, t + 1, t + 2], [c, c, hi], sg)
-        else:
-            t = m.add_v([b + d * lean * .8 + [0, h, 0]])
-            m.add_f([q, q + 1, t], [lo, lo, hi], sg)
+        s = np.array([-d[2], 0, d[0]]) * (.007 if stalk else rnd.uniform(.015, .021))
+        b, lean = d * r, rnd.uniform(.10, .30) + .16 * i / 19
+        c, hi = P.mix(P.GRASS, P.GRASS_LIGHT, rnd.uniform(.0, .5)), P.mix(P.GRASS_LIGHT, P.GRASS, rnd.uniform(0, .45))
+        t = b + d * lean * .8 + [0, h, 0]
+        q = m.add_v([b - s - [0, .16, 0], b + s - [0, .16, 0], t])
+        m.add_f([q, q + 1, q + 2], [lo, lo, hi], m.sg())
+        if stalk:
+            u = d * .10 + [0, .13, 0]
+            w = s * 3.4
+            q = m.add_v([t - u * .55, t + w, t + u, t - w])
+            m.add_f([q, q + 1, q + 2, q + 3], [c, hi, hi, hi], m.sg())
     return m, dict(ao=False)
 
 

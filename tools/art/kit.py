@@ -408,7 +408,7 @@ KIT = {
     "rock_c": lambda: hull_rock(15, (.70, .46, .6), 18),
     "snowbank_a": lambda: snowbank(2, 5.4, 2.6, .85, .12),
     "snowbank_b": lambda: snowbank(6, 3.4, 1.9, .6, -.15),
-    "shrub_a": lambda: BO.willow(31, 0), "berry_a": BO.lingonberry, "grass_tuft": BO.grass,
+    "shrub_a": BO.dwarf_birch, "berry_a": BO.lingonberry, "grass_tuft": BO.grass,
     "pine_a": BO.pine, "pine_a_lod": BO.pine_lod, "trunk_a": BO.dead_trunk, "trunk_a_lod": BO.dead_trunk_lod, "sapling_a": BO.sapling,
     "sapling_a_lod": lambda: BO.conifer_lod(2.3, .95, 4, .10, seed=4, n=3, wood=.05),
     "rushes_a": BO.rushes, "heather_a": BO.heather, "branch_a": BO.fallen_branch, "moss_a": BO.frosted_moss, "reeds_a": BO.icy_reeds, "willow_a": BO.willow,

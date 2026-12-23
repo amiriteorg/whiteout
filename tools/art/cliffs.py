@@ -195,9 +195,45 @@ def flanks():
     return out
 
 
+def gorge():
+    """Both walls of the ravine under the trestle: blocks shoulder to shoulder, their lids level with the snow above."""
+    rnd = random.Random(231)
+    out = []
+    p = W.RAVINE[:, :2]
+    cum = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+    at = lambda s: np.array([np.interp(s, cum, p[:, 0]), np.interp(s, cum, p[:, 1])])
+    g = lambda q: float(W.height(np.array(q[0]), np.array(q[1])))
+    b = (W.BRIDGE_N - W.BRIDGE_S) / np.linalg.norm(W.BRIDGE_N - W.BRIDGE_S)
+    for side in (-1, 1):
+        s, stone = 34.0, rnd.choice(STONE)
+        while s < cum[-1] - 38:
+            w = rnd.uniform(6.0, 11.0)
+            e = at(s + w / 2 + 5) - at(s + w / 2 - 5)
+            u = e / np.linalg.norm(e)
+            v = np.array([-u[1], u[0]]) * -side          # toward the stream
+            o = at(s + w / 2)
+            s += w * .94
+            if rnd.random() < .35:
+                stone = rnd.choice(STONE)
+            hs = [g(o - v * k) for k in range(6, 27)]
+            foot, top = min(hs[:5]), max(hs)
+            if top - foot < 5.0:
+                continue
+            k = next(i for i, h in enumerate(hs) if h > foot + .45 * (top - foot)) + 6
+            c = o - v * (k - 1.2)
+            rel = c - W.BRIDGE_S
+            if abs(rel[0] * b[1] - rel[1] * b[0]) < 5.5 + w / 2 or float(W.route_field(np.array(c[0]), np.array(c[1]))[0]) < 5 + w / 2 or keep_off(c, w / 2):
+                continue
+            out.append((c, u, w * 1.08, 6.5, foot - 1.5, g(o - v * (k + 5)) + rnd.uniform(-1.6, .3), stone, v))
+            if rnd.random() < .5:
+                q = rnd.uniform(3.6, 6.0)
+                out.append((c + v * rnd.uniform(1.6, 2.8) + u * rnd.uniform(-2, 2), u, q, 4.5, foot - 1.5, foot + (top - foot) * rnd.uniform(.20, .60), stone, v))
+    return out
+
+
 def build(path):
     parts = {}
-    for c, u, w, d, y0, y1, stone, *v in columns() + flanks():
+    for c, u, w, d, y0, y1, stone, *v in columns() + flanks() + gorge():
         k = int((math.atan2(c[1], c[0]) + math.pi) / (2 * math.pi) * CHUNKS) % CHUNKS
         m, r = parts.setdefault(k, (Mesh(), random.Random(900 + k)))
         column(m, c, u, w, d, y0, y1, stone, r, *v)

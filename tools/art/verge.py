@@ -10,15 +10,15 @@ import botany as BO
 
 GEN = "tools/art/verge.py"
 LEE = P.lin("#DDDFF0")          # the side of a drift that faces away from the wind
-LIT, MID, DEEP = P.lin("#BDAAA4"), P.lin("#8B899F"), P.lin("#666A90")      # the three values of the sheet's rock
+LIT, MID, DEEP = P.lin("#C6B2AA"), P.lin("#9C98AC"), P.lin("#7C7E9E")      # the three values of the sheet's rock
 
 
 def V3(x, y, z):
     return np.array([x, y, z], float)
 
 
-def boulder(m, c, w, h, d, rnd, n=6, cap=.17, tilt=.20, turn=None, lean=0.0, warm=.0):
-    """A block split along flat planes: battered sides, one broken shoulder, a pillow of snow that overhangs the edge."""
+def boulder(m, c, w, h, d, rnd, n=6, cap=.17, tilt=.20, turn=None, lean=0.0, warm=.0, moss=.0):
+    """A block split along flat planes: battered sides, one broken shoulder, a pillow of snow that overhangs the edge, moss under it."""
     c = np.asarray(c, float)
     a0 = rnd.uniform(0, 6.28) if turn is None else turn
     an = [a0 + 6.283 * (i + rnd.uniform(-.24, .24)) / n for i in range(n)]
@@ -40,6 +40,8 @@ def boulder(m, c, w, h, d, rnd, n=6, cap=.17, tilt=.20, turn=None, lean=0.0, war
             f = .5 + .5 * math.sin(an[i] * 1.0 + 1.1 + a0)
             col = P.mix(DEEP, MID, min(f * 2, 1)) if f < .5 else P.mix(MID, LIT, (f - .5) * 2)
             col = P.mix(col, P.lin("#A58474"), warm * f) * rnd.uniform(.90, 1.08)
+            if j and rnd.random() < moss:
+                col = P.mix(col, P.mix(P.lin("#9C9C54"), P.lin("#B48C3E"), rnd.random() * .8), .80)
             a, b, e, g = ids[j] + i, ids[j] + k, ids[j + 1] + k, ids[j + 1] + i
             if (i + j) % 2:
                 m.add_f([a, g, b], col, 0)
@@ -108,6 +110,41 @@ def drift(m, c, L, D, H, bend, rnd, yaw=0.0, nu=9):
             m.add_f([a, b, e, g], [t0, t1, t1, t0], back if j < 4 else lee)
 
 
+def dome(m, c, rx, rz, h, rnd, n=9):
+    """Snow over something buried: plump, a hem that runs out into the ground, a broad calm crown."""
+    c = np.asarray(c, float)
+    j = [rnd.uniform(.92, 1.08) for _ in range(n)]
+    lx, lz = rnd.uniform(-.12, .12) * rx, rnd.uniform(-.12, .12) * rz
+    rows = []
+    for k, y in ((1.62, -.30), (1.20, .03), (.90, .50), (.52, .90)):
+        rows.append(np.array([c + V3(math.cos(6.283 * i / n) * rx * k * j[i] + lx * y, y * h if y > 0 else y, math.sin(6.283 * i / n) * rz * k * j[i] + lz * y) for i in range(n)]))
+    pillow(m, rows, c + V3(lx, h, lz), low=P.SNOW)
+
+
+def roots(m, c, ax, r, rnd, n=7):
+    """The torn-up plate of a fallen trunk: crooked roots round the butt, snow caught in the upper ones."""
+    c, ax = np.asarray(c, float), np.asarray(ax, float) / np.linalg.norm(ax)
+    side = np.cross(ax, V3(0, 1, 0))
+    side /= np.linalg.norm(side)
+    up = np.cross(side, ax)
+    rim = [c + (side * math.cos(6.283 * i / 9) + up * math.sin(6.283 * i / 9)) * r * rnd.uniform(1.7, 2.5) + ax * rnd.uniform(.02, .16) for i in range(9)]
+    q, f, b = m.add_v(rim), m.add_v([c + ax * .26]), m.add_v([c - ax * .34])
+    for i in range(9):          # the earth they still hold
+        k = (i + 1) % 9
+        m.add_f([f, q + i, q + k], P.mix(BO.BARK_DARK, P.WOOD, rnd.random() * .6), 0)
+        m.add_f([b, q + k, q + i], P.mix(BO.BARK_DARK, P.WOOD, rnd.random() * .3), 0)
+    for i in range(n):
+        t = 6.283 * i / n + rnd.uniform(-.25, .25)
+        d = side * math.cos(t) + up * math.sin(t)
+        L = rnd.uniform(.60, 1.05) * (.70 if d[1] < -.3 else 1.0)
+        k = c + d * (r + L * .45) + ax * rnd.uniform(.06, .22)
+        e = k + d * L * .38 + (side * -math.sin(t) + up * math.cos(t)) * rnd.choice((-1, 1)) * L * .42 + ax * rnd.uniform(-.05, .25)
+        m.tube([c + d * r * .4 - ax * .10, k], [r * .55, r * .30], [BO.BARK_DARK, P.mix(BO.BARK_DARK, P.WOOD, .5)], 4, cap0=False, cap1=False, smooth=False)
+        BO.spike(m, k - d * .06, e, r * .28, P.mix(BO.BARK_DARK, P.WOOD, .5), P.WOOD_PALE)
+        if d[1] > .35:
+            BO.mound(m, k + V3(0, r * .16, 0), .17, .15, .13, 5, rnd)
+
+
 def twig(m, c, h, rnd, lean=0.0, n=4):
     """A bare forked twig hung with red berries, the one warm red a player meets at every turn."""
     c = np.asarray(c, float)
@@ -159,43 +196,51 @@ def log(m, a, b, r, rnd, stubs=2):
 
 
 def stones():
-    """Two planed boulders in the crook of a drift."""
+    """Two mossy boulders and a third just showing, snow heaped against their backs."""
     r, m = random.Random(41), Mesh()
-    boulder(m, (0, 0, 0), 1.75, 1.05, 1.35, r, 7, .20)
-    boulder(m, (1.18, 0, .50), .95, .56, .80, r, 6, .15, warm=.5)
-    boulder(m, (-.95, 0, .78), .52, .26, .46, r, 5, .10)
-    twig(m, (-1.30, .05, .15), .80, r, -.12, 4)
+    boulder(m, (0, 0, 0), 1.80, .98, 1.40, r, 7, .27, moss=.6)
+    boulder(m, (1.24, 0, .50), 1.05, .56, .88, r, 6, .22, warm=.5, moss=.5)
+    boulder(m, (-1.02, 0, .74), .62, .27, .54, r, 5, .16)
+    dome(m, (.45, 0, -.80), 1.30, .72, .52, r, 8)
+    dome(m, (-.35, 0, .86), 1.05, .55, .30, r, 8)
+    dome(m, (1.75, 0, .75), .70, .60, .26, r, 7)
+    twig(m, (-1.36, .05, .10), .86, r, -.12, 4)
     return m, BAKE
 
 
 def fallen():
-    """A half-buried trunk with a drift against it."""
+    """A half-buried trunk with its torn-up roots in the air."""
     r, m = random.Random(52), Mesh()
-    log(m, (-1.55, .10, .10), (1.50, .22, -.12), .25, r, 3)
-    boulder(m, (1.30, 0, .62), .62, .34, .52, r, 5, .12, warm=.4)
-    twig(m, (-.85, .0, .60), .92, r, .16, 5)
+    log(m, (-1.45, .26, .10), (1.60, .20, -.12), .27, r, 2)
+    roots(m, (-1.45, .26, .10), (-3.05, .06, .22), .27, r)
+    boulder(m, (1.30, 0, .62), .70, .34, .58, r, 5, .16, warm=.4, moss=.5)
+    dome(m, (.30, 0, .52), .95, .42, .24, r, 7)
+    twig(m, (-.55, .0, .66), .92, r, .16, 4)
     return m, BAKE
 
 
 def wave():
-    """Two drifts that ran into each other. Nothing but snow: the name starts with terrain so that the game paints it like the ground it lies on."""
+    """A long drift with a crisp lip and three plump mounds beside it. Nothing but snow: the name starts with terrain so that the game paints it like the ground it lies on."""
     r, m = random.Random(63), Mesh()
-    drift(m, (0, 0, 0), 7.6, 4.0, .74, 1.05, r, nu=12)
-    drift(m, (2.3, 0, 2.1), 4.4, 2.5, .40, .55, r, .30, 8)
+    drift(m, (0, 0, 0), 7.6, 4.0, .74, 1.05, r, nu=11)
+    dome(m, (2.35, 0, 2.15), 1.45, 1.10, .58, r, 10)
+    dome(m, (.55, 0, 2.95), .95, .82, .36, r, 8)
+    dome(m, (-2.55, 0, 1.75), 1.10, .90, .42, r, 9)
     return m, dict(ao=False)
 
 
 def outcrop():
     """Three split columns shoulder to shoulder, a cliff's child."""
     r, m = random.Random(74), Mesh()
-    boulder(m, (-.35, 0, -.10), 1.45, 2.25, 1.30, r, 6, .20, .10, lean=.05)
-    boulder(m, (.88, 0, .22), 1.10, 1.45, 1.05, r, 6, .18, .14, lean=.04, warm=.5)
+    boulder(m, (-.35, 0, -.10), 1.45, 2.05, 1.30, r, 6, .27, .10, lean=.05, moss=.35)
+    boulder(m, (.88, 0, .22), 1.15, 1.25, 1.10, r, 6, .25, .14, lean=.04, warm=.5, moss=.5)
     boulder(m, (-1.12, 0, .62), .95, .72, .85, r, 5, .16)
-    boulder(m, (.30, 0, 1.12), .55, .30, .50, r, 5, .10)
+    dome(m, (.15, 0, .98), 1.25, .62, .42, r, 8)
+    dome(m, (-1.30, 0, -.50), .80, .75, .50, r, 7)
     return m, BAKE
 
 
-BAKE = dict(dist=.9, strength=.60, ground=0.0)
+BAKE = dict(dist=.9, strength=.42, ground=0.0)
 
 
 def hint(blocks, ridge):

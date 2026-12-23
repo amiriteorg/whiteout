@@ -43,13 +43,15 @@ PERCHES = [(9, 137.5, 3.14), (122, 75, -1.9), (95, -38, -2.4), (-44, -114.5, .25
 WALKER = [(-60, 90), (-58, 76), (-60, 64), (-55, 54), (-57, 42), (-51, 34), (-44, 42), (-41, 56), (-44, 72), (-52, 86)]      # along the edge of the west woods and back over the snow
 LEDGE = (-191.0, -65.0)
 STANDS = [
+    ((112, 66), (150, 78), [("terrain_drift", 5.5, 4.4, .2, .85), ("bush", 6.2, 3.2, 0, 1.35), ("bush", 8.6, -4.0, 1, 1.4), ("verge_a", 10.5, 6.6, .3, 1.0), ("terrain_drift", 9.5, -6.2, -.2, 1.0), ("grass", 7.0, 2.0, 0, 1.2), ("grass", 8.0, -3.0, 0, 1.2), ("grass", 13.0, 3.0, 0, 1.1)]),
+    ((150, 40), (190, 28), [("terrain_drift", 6.0, 4.0, .2, 1.0), ("bush", 6.4, 2.8, 0, 1.4), ("verge_d", 11.5, -5.6, .3, 1.1), ("terrain_drift", 9.0, -4.0, -.2, 1.2), ("bush", 9.6, -2.8, 1, 1.3), ("verge_a", 12.5, 5.4, .4, 1.15), ("grass", 7.4, 1.8, 0, 1.2), ("grass", 8.4, -1.9, 0, 1.2), ("grass", 13.0, 1.6, 0, 1.2)]),
     ((-43.1, -157.6), (-51.7, -176.0), [("verge_d", 6.0, 4.6, .3, 1.25), ("verge_a", 7.5, -5.2, -.4, 1.2), ("terrain_drift", 5.0, -1.8, .2, .9), ("grass", 5.6, 2.9, 0, 1.2), ("grass", 6.4, -3.4, 0, 1.2)]),
-    ((.5, 126.5), (6, 60), [("terrain_drift", 4.6, 3.6, .2, .72), ("verge_a", 7.8, 5.4, .3, 1.05), ("terrain_drift", 3.4, -3.4, -.2, .62), ("verge_b", 8.2, -3.6, .5, .9), ("grass", 5.4, 1.9, 0, 1.2), ("grass", 6.2, -2.0, 0, 1.15), ("grass", 2.6, 2.7, 0, 1.0),
+    ((.5, 126.5), (6, 60), [("terrain_drift", 4.6, 3.6, .2, .72), ("verge_a", 7.8, 5.4, .3, 1.05), ("terrain_drift", 3.4, -3.4, -.2, .62), ("verge_b", 8.2, -3.6, .5, .9), ("grass", 5.4, 1.9, 0, 1.2), ("grass", 6.2, -2.0, 0, 1.15), ("grass", 2.6, 2.7, 0, 1.0), ("bush", 4.2, 2.5, 0, 1.25), ("bush", 6.6, -2.7, 1, 1.35), ("bush", 9.0, 3.4, 2, 1.2),
                             ("terrain_drift", 12.5, 1.5, 0, .9), ("terrain_drift", 13.5, -7.0, .3, 1.1)]),
-    ((-134.3, -31.5), (-100, -84), [("verge_a", .8, 4.9, .4, 1.1), ("terrain_drift", -.6, 3.0, .1, .55), ("terrain_drift", .4, -3.9, -.2, .75), ("grass", 1.0, 2.7, 0, 1.2), ("grass", .6, -2.6, 0, 1.1), ("grass", 2.2, 5.6, 0, 1.3), ("terrain_drift", 2.0, -6.2, .3, 1.0)]),
-    ((-116.2, 59.5), (-124, 50), [("terrain_drift", 3.8, 2.5, .2, .62), ("terrain_drift", 3.0, -2.7, -.3, .70), ("verge_b", 7.0, -4.2, .8, .95), ("grass", 4.4, 1.9, 0, 1.1), ("grass", 5.6, -2.1, 0, 1.15), ("verge_a", 8.6, 4.4, .3, .9)]),
-    ((-37, -86), (-49, -112), [("verge_a", 5.4, 5.6, .5, 1.15), ("terrain_drift", 2.6, 4.6, .1, .7), ("verge_d", 9.5, -7.6, .2, 1.2), ("terrain_drift", 4.6, -5.0, -.2, .9), ("grass", 3.8, 5.0, 0, 1.2), ("grass", 4.2, -4.4, 0, 1.2), ("verge_d", 13.5, 8.6, -.4, 1.35)]),
-    ((-74, -124), (-56, -141), [("terrain_drift", 3.4, 2.7, .1, .65), ("verge_a", 5.6, 5.2, .2, 1.0), ("grass", 3.6, 2.0, 0, 1.2), ("terrain_drift", 6.6, -2.9, .4, .6), ("grass", 5.2, -2.1, 0, 1.0), ("terrain_drift", 9.5, 3.2, 0, .8)]),
+    ((-134.3, -31.5), (-100, -84), [("verge_a", .8, 4.9, .4, 1.1), ("terrain_drift", -.6, 3.0, .1, .55), ("terrain_drift", .4, -3.9, -.2, .75), ("grass", 1.0, 2.7, 0, 1.2), ("grass", .6, -2.6, 0, 1.1), ("grass", 2.2, 5.6, 0, 1.3), ("bush", 1.6, 3.5, 0, 1.3), ("bush", 1.8, -3.0, 2, 1.1), ("terrain_drift", 2.0, -6.2, .3, 1.0)]),
+    ((-116.2, 59.5), (-124, 50), [("terrain_drift", 3.8, 2.5, .2, .62), ("terrain_drift", 3.0, -2.7, -.3, .70), ("verge_b", 7.0, -4.2, .8, .95), ("grass", 4.4, 1.9, 0, 1.1), ("grass", 5.6, -2.1, 0, 1.15), ("bush", 4.6, 2.9, 0, 1.35), ("bush", 6.0, -2.9, 1, 1.4), ("bush", 9.4, 2.9, 2, 1.2), ("verge_a", 8.6, 4.4, .3, .9)]),
+    ((-37, -86), (-49, -112), [("verge_a", 5.4, 5.6, .5, 1.15), ("terrain_drift", 2.6, 4.6, .1, .7), ("verge_d", 9.5, -7.6, .2, 1.2), ("terrain_drift", 4.6, -5.0, -.2, .9), ("grass", 3.8, 5.0, 0, 1.2), ("grass", 4.2, -4.4, 0, 1.2), ("bush", 4.6, 4.0, 0, 1.3), ("verge_d", 13.5, 8.6, -.4, 1.35)]),
+    ((-74, -124), (-56, -141), [("terrain_drift", 3.4, 2.7, .1, .65), ("verge_a", 5.6, 5.2, .2, 1.0), ("grass", 3.6, 2.0, 0, 1.2), ("terrain_drift", 6.6, -2.9, .4, .6), ("grass", 5.2, -2.1, 0, 1.0), ("bush", 4.4, 3.2, 0, 1.3), ("bush", 6.0, -2.6, 1, 1.2), ("terrain_drift", 9.5, 3.2, 0, .8)]),
     ((-104.5, -103.3), (-121, -112), [("terrain_drift", 2.4, 4.4, .2, .72), ("terrain_drift", 3.4, -4.3, -.2, .78), ("grass", 3.2, 3.6, 0, 1.15), ("grass", 4.2, -3.5, 0, 1.2), ("terrain_drift", 7.8, 6.4, .3, .95), ("terrain_drift", 8.4, -6.6, 0, .9), ("grass", 8.6, 5.4, 0, 1.2)]),
 ]
 SPAWNS = [(-1.6, 128.6), (1.6, 128.6), (-.7, 126.2), (2.4, 126.0)]
@@ -169,6 +171,9 @@ LEE = 2.78           # trees shaped by the wind all point the same way
 MERGED = ("fence", "rail_fence", "woodpile", "lantern", "banner", "scarf_branch", "rock_a", "rock_b", "rock_c")   # built into wayside.glb; crates and barrels are not: they are loose bodies in the game
 
 
+BUSH = ("shrub_a", "berry_a", "shrub_a")
+
+
 def cell(x, z):
     return math.floor(x / CELL), math.floor(z / CELL)
 
@@ -181,9 +186,31 @@ def stand(x, z):
         a, b = q.choice((("b", "a"), ("b", "a"), ("a", "b"), ("b", "c"), ("c", "b"), ("a", "c")))
         b1, b2 = q.sample("abc", 2)
         _cache[k] = {"fir": ("spruce_" + a, "spruce_" + b), "share": q.uniform(.58, .80), "birch": ("birch_" + b1, "birch_" + b2),
-                     "bank": "snowbank_" + q.choice("ab"), "low": (low := q.choice(("heather_a", "berry_a", "moss_a", "willow_a", "berry_a", "shrub_a"))), "bush": low if low in ("berry_a", "shrub_a") else "berry_a", "wood": low, "shore": q.choice(("rushes_a", "reeds_a")),
+                     "bank": "snowbank_" + q.choice("ab"), "low": (low := q.choice(("heather_a", "berry_a", "moss_a", "willow_a", "berry_a", "shrub_a"))), "bush": low if low in ("berry_a", "shrub_a") else BUSH[(k[0] * 7 + k[1] * 3) % 3], "wood": low, "shore": q.choice(("rushes_a", "reeds_a")),
                      "verge": q.choice((("verge_a", "terrain_drift"), ("verge_d", "terrain_drift"), ("verge_b", "terrain_drift"), ("verge_a", "verge_b"), ("verge_d", "verge_b")))}
     return _cache[k]
+
+
+HUMPS = ((2.35, 2.15, 1.75), (.55, 2.95, 1.15), (-2.55, 1.75, 1.35))          # the mounds of terrain_drift: x, z, radius
+
+
+def off_path(x, z, yaw, s):
+    """Slides a drift aside until none of its mounds lies on a path."""
+    c, n = math.cos(yaw), math.sin(yaw)
+    for _ in range(6):
+        worst, push = 0.0, None
+        for lx, lz, r in HUMPS:
+            p = np.array([x + (c * lx + n * lz) * s, z + (-n * lx + c * lz) * s])
+            q = p[None] + np.array([[0, 0], [.4, 0], [-.4, 0], [0, .4], [0, -.4]])
+            d = W.route_field(q[:, 0], q[:, 1])[0]
+            lack = 1.15 + r * s - d[0]
+            if lack > worst:
+                g = np.array([d[1] - d[2], d[3] - d[4]])
+                worst, push = lack, g / (np.linalg.norm(g) + 1e-9)
+        if push is None:
+            break
+        x, z = x + push[0] * (worst + .05), z + push[1] * (worst + .05)
+    return x, z
 
 
 def verges(add, r, sp, out):
@@ -192,7 +219,7 @@ def verges(add, r, sp, out):
     L = light.to_sun()
     shade = math.atan2(-L[0], -L[2])          # drifts turn their hollow side away from the sun, so each shows a lit back and a blue lee
     trees = np.array([(q[0], q[1]) for k, v in out.items() if k[:4] in ("spru", "birc", "pine", "trun") or k == "_lone" for q in ((t[1], t[2]) if k == "_lone" else t for t in v)])
-    taken, grass, by_hand = [], [], []
+    taken, grass, by_hand, bushes = [], [], [], []
     for name in W.ROUTES:
         p = W.route(name, 1.0)
         n = len(p)
@@ -216,7 +243,7 @@ def verges(add, r, sp, out):
                         continue
                     kinds = stand(q[0], q[1])["verge"]
                     k = "terrain_drift" if near < 3 or (v > .80 and near < 9) else kinds[0] if v < .5 else kinds[1]        # what is solid keeps off the path
-                    if k == "verge_d" and dr < 5.4:
+                    if k == "verge_d" and (dr < 5.4 or math.hypot(q[0] - 131, q[1] - 80) < 13):          # nor does a rock hide the hamlet from its square
                         k = "terrain_drift"
                     taken.append(q)
                     add(k, q[0], q[1], shade + turn * (2.2 if k == "verge_b" else 1.0), sc)
@@ -226,7 +253,9 @@ def verges(add, r, sp, out):
                         t, d = r.uniform(0, 6.28), r.uniform(1.0, 2.3) * sc
                         c = q + np.array([math.sin(t), math.cos(t)]) * d
                         grass.append((c, r.uniform(.9, 1.45)))
-                        if g == 0:
+                        if g == 0 and k != "terrain_drift" and v * 7 % 1 < .45:          # a dwarf birch or a berry bush in the shelter of the stone
+                            bushes.append((c, r.uniform(1.0, 1.4)))
+                        elif g == 0:
                             grass.append((c + r.uniform(-.45, .45, 2), r.uniform(.7, 1.1)))
     # where people stop and look: composed by hand. feet, way they face, then (kind, metres ahead, metres to the right, turn, size)
     for (fx, fz), (tx, tz), still in STANDS:
@@ -237,7 +266,9 @@ def verges(add, r, sp, out):
             for kk in out:
                 if kk.startswith(("verge", "snowbank", "terrain_drift")):
                     out[kk] = [o for o in out[kk] if math.hypot(o[0] - q[0], o[1] - q[1]) > 2.6]
-            if k == "grass":
+            if k == "bush":
+                add("shrub_a", q[0], q[1], shade + turn, sc)
+            elif k == "grass":
                 by_hand += [(q + r.uniform(-.5, .5, 2), sc * r.uniform(.8, 1.2)) for _ in range(5)]
             else:
                 add(k, q[0], q[1], shade + turn, sc)
@@ -246,6 +277,10 @@ def verges(add, r, sp, out):
         x, z = c[None, 0], c[None, 1]
         if W.route_field(x, z)[0][0] > 1.4 and W.lake_sd(x, z)[0] > 4.5 and _clear(x, z, .1, sp)[0]:
             add("grass_tuft", c[0], c[1], r.uniform(0, 6.28), sc)
+    for c, sc in bushes:
+        x, z = c[None, 0], c[None, 1]
+        if W.route_field(x, z)[0][0] > 2.2 and W.lake_sd(x, z)[0] > 4.5 and _clear(x, z, .4, sp)[0]:
+            add(stand(c[0], c[1])["bush"], c[0], c[1], r.uniform(0, 6.28), sc)
     for c, sc in by_hand:
         if W.route_field(c[None, 0], c[None, 1])[0][0] > 1.2:
             add("grass_tuft", c[0], c[1], r.uniform(0, 6.28), sc)
@@ -416,6 +451,7 @@ def scatter():
     run("rail_fence", 3.1, [(137, 62), (150, 58.5), (154, 70)], ())
     run("rail_fence", 3.1, [(98.5, 2.5), (104, 7.5)], ())
     run("fence", 2.0, [(-66, -131.5), (-73, -136)], ((0, 1),))
+    out["terrain_drift"] = [(*off_path(x, z, yaw, k), yaw, k, dy) for x, z, yaw, k, dy in out["terrain_drift"]]
     # clear props that ended up too close to spots
     _cache["s"] = out
     return out
