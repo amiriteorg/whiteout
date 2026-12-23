@@ -165,9 +165,9 @@ func shot(s: Dictionary) -> void:
 			l.light_specular = 0.0
 			l.light_energy = float(q.energy)
 			stage.add_child(l)
-	for strip: Node in air.get_children():
+	for strip: Node in air.get_children():         # the valley's own shafts of light belong neither indoors nor on an icon
 		if strip is MeshInstance3D:
-			strip.visible = cave.is_empty()
+			strip.visible = cave.is_empty() and not icon
 	match String(s.get("ground", "snow")):
 		"snow": plane(false, 0.0)
 		"ice": plane(true, float(s.get("level", 0.0)))
