@@ -36,6 +36,28 @@ func _run() -> void:
 	room._hurt(seat, 20)
 	_check("striking first gives it up", seat.hp == seat.full() - 20)
 
+	for spell: String in ["bloom", "veil", "hearth", "double"]:
+		await _wake()
+		room.spells.cast(seat, spell)
+		_check("%s keeps it" % spell, room.tick < seat.grace_until)
+	await _wake()
+	room.spells.cast(seat, "thunder")
+	_check("Thunderhead is a strike", seat.grace_until <= room.tick)
+	var near: Hostile = room.hostiles[0]
+	for something: bool in [false, true]:
+		await _wake()
+		near.state = Hostile.State.STILL if something else Hostile.State.DOWN
+		near.hp = near.full
+		near.active = true
+		near.global_position = seat.motor.pos + Vector3.RIGHT
+		seat.motor.dash = 5
+		seat.line = {}
+		room.spells._cut_line(seat)
+		_check("Frostline ends it by cutting something" if something else "not by dashing past nothing", (seat.grace_until <= room.tick) == something)
+	near.state = Hostile.State.DOWN
+	near.global_position = Vector3.UP * 500.0
+
+	seat.grace_until = 0
 	room._hurt(seat, 999)
 	friend.motor.pos = seat.motor.pos + Vector3(0.8, 0, 0)
 	friend.reviving = seat.id

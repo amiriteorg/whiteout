@@ -10,6 +10,7 @@ const NEUTRAL_AFTER := 15  # ticks without a command before the server steps the
 const DOWNED_TICKS := 14 * Config.TICK_RATE
 const REVIVE_TICKS := 150
 const INTERACT_RANGE := 3.0
+const ONLY_AT := {"winch": "lift", "board": "board", "propose": "board"}  # what can only be done at one place
 const SIGHT_COOLDOWN := 9 * Config.TICK_RATE
 const SIGHT_RANGE := 60.0
 const COLD := 6  # what open water takes, this often
@@ -572,8 +573,7 @@ func _free(seat: Seat, from: Vector3, wish: Vector2) -> void:
 			seat.trail.resize(i)  # if it happens again at once, go back further
 			break
 	if out == Vector3.INF:
-		var near := _ground(world.landmarks[seat.checkpoint] + Vector3(seat.id * 1.2 - 1.8, 2.0, 0)) if not seat.below else Grotto.arrival(seat.id)
-		out = near if near != Vector3.INF else world.spawns[seat.id % world.spawns.size()].origin
+		out = Grotto.arrival(seat.id) if seat.below else _by_checkpoint(seat)
 	print("freed seat=%d from %s to %s" % [seat.id, m.pos, out])
 	m.pos = out + Vector3.UP * 0.05
 	m.vel = Vector3.ZERO
@@ -1325,6 +1325,8 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 	for r in residents:
 		if r.key == target:
 			place = r.pos
+	if ONLY_AT.get(action, target) != target:
+		return "unknown"
 	if seat.motor.mount != 0:
 		return "mounted"
 	if not WorldBuilder.can_reach(get_world_3d().direct_space_state, seat.motor.pos, place, INTERACT_RANGE):
@@ -1430,13 +1432,24 @@ func _restart() -> void:
 			events.append(["respawn", s.id])
 
 
+## Room for one of the five beside a landmark: on its own floor, not under it, and in nobody's wall.
+func _by_checkpoint(seat: Seat) -> Vector3:
+	var middle: Vector3 = world.landmarks[seat.checkpoint]
+	var beside_it := Vector3(seat.id * 1.2 - 1.8, 0, 0)
+	for reach: float in [1.0, 2.0]:
+		for turn in 8:
+			var at := _ground(middle + (beside_it * reach).rotated(Vector3.UP, turn * TAU / 8.0) + Vector3.UP * 2.0, 4.5)
+			if at != Vector3.INF and not WorldBuilder.wet(world, at) \
+					and not seat.body.test_move(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.3), Vector3.ZERO, null, 0.001, true):
+				return at
+	return middle
+
+
 func _spawn(seat: Seat) -> void:
 	var at := world.spawns[seat.id % world.spawns.size()]
 	var where := at.origin + Vector3.RIGHT * 0.8 * floorf(float(seat.id) / world.spawns.size())
 	if seat.checkpoint != "refuge":
-		var near: Vector3 = world.landmarks[seat.checkpoint] + Vector3(seat.id * 1.2 - 1.8, 0, 0)
-		var ground := _ground(near + Vector3.UP * 2.0)
-		where = ground if ground != Vector3.INF else near
+		where = _by_checkpoint(seat)
 	if seat.below:
 		where = Grotto.arrival(seat.id)
 	_unseat(seat)
@@ -1621,14 +1634,16 @@ func _broadcast_as(type: String, fields: Dictionary) -> void:
 func _tell_events() -> void:
 	if not events.is_empty():
 		for e: Array in events:
-			if e[0] == "revive":
+			# Whoever it happened to may have closed the game in the same tick.
+			if e[0] == "revive" and seats[e[1]] != null and seats[e[2]] != null:
 				case.last_return = {"how": "helped", "names": [seats[e[2]].name, seats[e[1]].name]}
-			elif e[0] == "freed" and e[2] != "lost":
+			elif e[0] == "freed" and e[2] != "lost" and seats[e[1]] != null:
 				case.last_return = {"how": "ice", "names": [seats[e[1]].name]}
-			elif e[0] == "flame" and e[2] == "snow" and e[1] > 0:
+			elif e[0] == "flame" and e[2] == "snow" and e[1] > 0 and seats[e[3]] != null:
 				case.last_return = {"how": "snow", "names": [seats[e[3]].name]}
-		_broadcast_as("ev", {"k": tick, "e": events})
-		events.clear()
+		var told := events
+		events = []  # telling somebody can drop them, and that is news too
+		_broadcast_as("ev", {"k": tick, "e": told})
 
 
 ## Everybody is ready: the clocks start now.

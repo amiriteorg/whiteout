@@ -56,6 +56,18 @@ func _run() -> void:
 	await _new_room()
 	await _choice_with_nobody_there()
 	await _new_room()
+	_only_there()
+	await _new_room()
+	await _listener_leaves()
+	await _new_room()
+	await _helped_and_gone()
+	await _new_room()
+	await _too_slow()
+	await _new_room()
+	await _left_alone()
+	await _new_room()
+	await _wakes()
+	await _new_room()
 	await _again()
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
@@ -90,6 +102,88 @@ func _choice_with_nobody_there() -> void:
 		room.join(s.name, s.token, s.look)
 	await _ticks(30)
 	check(room.ended, "the last page still comes when they are back")
+
+
+## The lift is started at the lift and the accusation made at the board, wherever else somebody stands.
+func _only_there() -> void:
+	room.case.stage = room.case.data.stages.find_custom(func(s: Dictionary) -> bool: return s.id == "pass")
+	_at(party[0], "clue_cabin")
+	check(room._act(party[0], "clue_cabin", "winch", "") == "unknown" and room.case.stage_id() == "pass", "the lift doesn't start from the lodge")
+	for action: String in ["board", "propose"]:
+		check(room._act(party[0], "clue_cabin", action, "mira|diversion|e01") == "unknown", "no %s away from the board" % action)
+	_at(party[0], "lift")
+	check(room._act(party[0], "lift", "winch", "") == "" and room.case.stage_id() == "hold", "it does at the lift")
+
+
+## Whoever stayed to listen closes the game before the last page. The page still says who it was.
+func _listener_leaves() -> void:
+	room.case.outcome = "solved"
+	room.first.state = First.KNEELING
+	room.first._end("listen", 1)
+	room.drop(party[1], true)
+	while not room.ended:
+		await physics_frame
+	check(room.seats[1] == null and _last(party[0], "end").who == "P1", "the last page names the one who stayed (%s)" % _last(party[0], "end").get("who"))
+	check(str(_last(party[0], "end").night).contains("P1"), "and so does the night")
+
+
+## Somebody is helped up in the very tick their seat is given away. Nobody else may stop hearing what happens.
+func _helped_and_gone() -> void:
+	room._hurt(party[1], 1000)
+	party[0].motor.pos = party[1].motor.pos
+	party[0].reviving = 1
+	party[0].revive_at = room.tick + 1
+	room.drop(party[1], true)
+	await _ticks(3)
+	inbox.clear()
+	room.events.append(["fx", 0, 1])
+	await _ticks(2)
+	check(room.seats[1] == null and _last(party[2], "ev").get("e", []).has(["fx", 0.0, 1.0]) and room.events.is_empty(), "the evening goes on for the others")
+
+
+## A connection too slow to be told something is dropped in the middle of telling it. The others hear that too.
+func _too_slow() -> void:
+	var heard := []
+	room.send.connect(func(s: Room.Seat, text: String) -> void:
+		if s.id == 1 and s.connected and text.contains('"t":"ev"'):
+			room.drop(s)
+		elif s.id == 2 and text.contains('"t":"ev"'):
+			heard.append_array(Protocol.parse_server(text).e))
+	room.events.append(["fx", 0, 1])
+	await _ticks(4)
+	check(not party[1].connected and heard.has(["leave", 1.0, 0.0]), "whoever is dropped halfway is missed by the others")
+
+
+## The last of the party has nobody to show a find to, so nothing may be waiting to be shown.
+func _left_alone() -> void:
+	var c := room.case
+	c.examine(0, "body")
+	for id: String in ["e01", "e02"]:
+		c.tokens["relay_on"] = true
+		c.examine(0, c.data.facts[id].spot, "force")
+	check(not c.facts.e01.shared and not c.facts.e02.shared, "a find is private in company")
+	for i in range(1, 5):
+		room.drop(party[i], true)
+	await _ticks(3)
+	check(c.facts.e01.shared and c.facts.e02.shared and c.objective(0).text != c.data.sharing.text, "alone, everything found is on the table")
+
+
+## Wherever you last were, you wake on the ground there and can walk away.
+func _wakes() -> void:
+	for key: String in room.world.landmarks:
+		if key == "refuge":
+			continue
+		var from: Vector3 = room.world.landmarks[key]
+		var bad := []
+		for s in party:
+			s.checkpoint = key
+			room._spawn(s)
+			var at := s.motor.pos
+			if absf(at.y - from.y) > 2.5 or WorldBuilder.wet(room.world, at):
+				bad.append("%d at %s" % [s.id, at])
+			elif s.body.test_move(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.25), Vector3.ZERO, null, 0.001, true):
+				bad.append("%d inside something at %s" % [s.id, at])
+		check(bad.is_empty(), "all five wake on their feet at the %s %s" % [key, bad])
 
 
 func _again() -> void:

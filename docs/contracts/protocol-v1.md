@@ -109,7 +109,7 @@ Added since, for what hunts the party and for the chests. Who is told is part of
 | `board.question` | at the board | Optional translated question for this investigation. |
 | `fact.category` | holder or party once shared | Also accepts `signal` and `keepsake`. Like `memory`, a keepsake is personal and stays off the voting sheet. |
 | `obj.traces` | everybody, including on reconnect | Additional case spots keyed by id, each `[x,y,z,yaw]` on the ground. No clue contents. |
-| `act` with `action: "examine"` | from a client at the spot | Empty `arg` inspects. For a lock, send the digits as a string, `talent` or `force`. The host checks reach, power, party discoveries and the actor's talent as appropriate. |
+| `act` with `action: "examine"` | from a client at the spot | Empty `arg` inspects. For a lock, send the digits as a string, `talent` or `force`. The host checks reach, power, party discoveries and the actor's talent as appropriate. Refusals: `locked` until the relay runs, `too_early` while something else has to be found first, `range`. |
 | `lock` | examiner only | `spot, title, text, digits, clock, talent, reply`. Empty talent means unavailable. Reply is empty, `missing` or `wrong`. A successful attempt sends the usual private `fact` instead. |
 | `ev` `forced` | everybody | `[spot]` for the sound of breaking a lock. No answer or fact is broadcast. |
 | `conflicts` | everybody after sharing or pinning, also on reconnect | `pairs` is the current list of `{id,left,right,text,pinned}`. Both fact ids must already be shared. |

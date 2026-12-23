@@ -228,7 +228,7 @@ func _two_lamps() -> void:
 	var c := room.case
 	check(not c.objective().body and "body" not in c.open_spots(), "the ice has no body in this case")
 	check(c.traces.size() == 5 and room._spot("clue_bag").y > 21.0 and room._spot("clue_flags").y > 21.0, "the lamp bag and flags are on the deck, not under it")
-	check(_visit(one, "clue_storage", "force") == "locked", "the lamp book waits for the bridge")
+	check(_visit(one, "clue_storage", "force") == "too_early", "the lamp book waits for the bridge, not for the relay's power")
 	_visit(one, "clue_bag")
 	c.console("console_a", 4)
 	c.console("console_b", 6)

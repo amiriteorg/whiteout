@@ -32,6 +32,7 @@ var stones: Array[Dictionary] = []  # {pos, taken 0..1, struck, bound, order, re
 var hush := 0.0
 var hand := 0.0
 var holder := -1
+var _who := ""  # who stayed, even if they have closed the game by the last page
 var how := ""
 var _until := 0
 var _order := 0
@@ -50,6 +51,7 @@ func reset() -> void:
 	state = QUIET
 	how = ""
 	holder = -1
+	_who = ""
 	hush = 0.0
 	hand = 0.0
 	_order = 0
@@ -305,6 +307,7 @@ func _say(what: String, rest: Array) -> void:
 func _end(which: String, seat: int) -> void:
 	how = which
 	holder = seat
+	_who = room.seats[seat].name if seat >= 0 and room.seats[seat] != null else ""
 	state = OVER
 	_until = room.tick + LAST
 	room.events.append(["first", "end", which, seat])
@@ -333,5 +336,4 @@ func _hush(until: int) -> void:
 
 func _last_page() -> void:
 	var ending: Dictionary = room.case.data.endings[how]
-	var name_ := room.seats[holder].name if holder >= 0 and room.seats[holder] != null else ""
-	room._close({"outcome": how, "title": ending.title, "text": ending.text, "who": name_, "after": ending[room.case.outcome], "chain": room.case.data.chain})
+	room._close({"outcome": how, "title": ending.title, "text": ending.text, "who": _who, "after": ending[room.case.outcome], "chain": room.case.data.chain})
