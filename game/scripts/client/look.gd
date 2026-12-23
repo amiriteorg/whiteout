@@ -14,6 +14,7 @@ static var serif_medium: Font = load("res://assets/fonts/CormorantGaramond-SemiB
 static var serif_italic: Font = load("res://assets/fonts/CormorantGaramond-MediumItalic.ttf")
 static var sans: Font = load("res://assets/fonts/Inter-Medium.ttf")
 static var sans_bold: Font = load("res://assets/fonts/Inter-SemiBold.ttf")
+static var finger := 0.0  # the least a button measures on glass: 60 units are 44 pt on a phone
 static var _spaced: FontVariation
 static var _plates := {}
 static var _faces := {}
@@ -169,7 +170,7 @@ static func sheet(margin := Vector2(34, 28)) -> PanelContainer:
 static func button(text: String, action: Callable, primary := false) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(0, 52)
+	b.custom_minimum_size = Vector2(0, maxf(52, finger))
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_override("font", serif_medium)
 	b.add_theme_font_size_override("font_size", 23)

@@ -25,7 +25,7 @@ class Switch:
 	func _init(on: bool) -> void:
 		toggle_mode = true
 		button_pressed = on
-		custom_minimum_size = Vector2(66, 44)
+		custom_minimum_size = Vector2(66, maxf(44, Look.finger))
 		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 			add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		toggled.connect(func(_on: bool) -> void: queue_redraw())

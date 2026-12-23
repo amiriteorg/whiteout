@@ -28,7 +28,10 @@ var inset := Vector4.ZERO:
 		_fit_safe_area()
 var can_host := false
 var web := false
-var touch := false
+var touch := false:
+	set(value):
+		touch = value
+		Look.finger = 60.0 if value else 0.0
 var facts := {}  # id -> fact fields
 var fact_order: Array[String] = []
 var history: Array[Array] = []  # [who, words], oldest first
@@ -171,6 +174,11 @@ func _centre(child: Control) -> void:
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	_root.add_child(c)
 	c.add_child(child)
+
+
+## What is left between the notch and the home bar.
+func _tall() -> float:
+	return size.y - inset.y - inset.w
 
 
 func _gap(height: float) -> Control:
@@ -850,13 +858,24 @@ func dialogue(d: Dictionary) -> void:
 	options.columns = 2
 	options.add_theme_constant_override("h_separation", 10)
 	options.add_theme_constant_override("v_separation", 8)
-	col.add_child(options)
+	options.size_flags_horizontal = SIZE_EXPAND_FILL
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	scroll.add_child(options)
+	col.add_child(scroll)
+	var fit := func() -> void:  # as tall as the choices, or as the room above them allows
+		scroll.custom_minimum_size.y = minf(options.get_combined_minimum_size().y,
+			maxf(_tall() - 104.0 - head.get_combined_minimum_size().y - words.get_combined_minimum_size().y, 132.0))
+	options.minimum_size_changed.connect(fit)
+	words.minimum_size_changed.connect(fit)
 	for t: Array in d.topics:
 		var b := _answer(t[1], func() -> void: act.emit("npc_" + d.npc, "ask", t[0]), &"check" if t[2] else &"chat")
 		if t[2]:
 			b.modulate.a = 0.7
 		options.add_child(b)
 	options.add_child(_answer("Leave", close, &"back"))
+	fit.call()
 	(options.get_child(0) as Button).grab_focus()
 	var past := _answer("History", func() -> void: _show_history("dialogue"), &"book")
 	past.custom_minimum_size.x = 132
@@ -879,7 +898,7 @@ func _answer(text: String, action: Callable, icon: StringName) -> Button:
 	Look.dress(b, false, Vector2(18, 7))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
-	b.custom_minimum_size.y = 46
+	b.custom_minimum_size.y = maxf(46, Look.finger)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.add_theme_font_override("font", Look.sans)
 	b.add_theme_font_size_override("font_size", 17)
@@ -1075,7 +1094,7 @@ func console(which: String, value: int) -> void:
 		var b := Look.button(str(i), func() -> void:
 			act.emit(which, "set", str(i))
 			console(which, i), i == value)
-		b.custom_minimum_size = Vector2(56, 60)
+		b.custom_minimum_size = Vector2(maxf(56, Look.finger), 60)
 		dial.add_child(b)
 	col.add_child(dial)
 	col.add_child(Look.paragraph("Both consoles have to be right at the same time. Someone in the valley will know the numbers.", Look.sans, 17, Look.IVORY, 540))
@@ -1143,6 +1162,7 @@ func board(b: Dictionary) -> void:
 	col.add_child(across)
 	var left := Look.column(8)
 	left.custom_minimum_size.x = 440
+	left.size_flags_horizontal = SIZE_EXPAND_FILL
 	var people := GridContainer.new()
 	people.columns = 2
 	people.add_theme_constant_override("h_separation", 8)
@@ -1152,12 +1172,18 @@ func board(b: Dictionary) -> void:
 	left.add_child(_gap(2))
 	left.add_child(Look.label("Why?", Look.serif, 24, Look.IVORY))
 	_options(left, b.motives, "motive")
-	across.add_child(left)
+	var room := _tall() - (292.0 if touch else 250.0)
+	var side := ScrollContainer.new()
+	side.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side.follow_focus = true
+	side.add_child(left)
+	across.add_child(side)
+	var fit := func() -> void: side.custom_minimum_size.y = minf(left.get_combined_minimum_size().y, room)
+	left.minimum_size_changed.connect(fit)
 	var right := Look.column(6)
-	right.custom_minimum_size.x = 420
 	right.add_child(Look.label("What proves it?", Look.serif, 24, Look.IVORY))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(510, clampf(size.y - 330.0, 200.0, 340.0))
+	scroll.custom_minimum_size = Vector2(minf(size.x - inset.x - inset.z - 580.0, 510.0), clampf(room - 36.0, 200.0, 340.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var list := Look.column(6)
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -1222,7 +1248,7 @@ func _toggle(text: String, on: bool) -> Button:
 	b.toggle_mode = true
 	b.button_pressed = on
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size.y = 42
+	b.custom_minimum_size.y = maxf(42, Look.finger)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.add_theme_font_override("font", Look.sans)
 	b.add_theme_font_size_override("font_size", 16)

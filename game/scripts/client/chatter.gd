@@ -56,7 +56,7 @@ func open() -> void:
 	for q: String in QUICK:
 		var b := Look.button(q, func() -> void: _send(tr(q)))
 		Look.dress(b, false, Vector2(12, 3))
-		b.custom_minimum_size.y = 38
+		b.custom_minimum_size.y = maxf(38, Look.finger)
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_override("font", Look.sans)
 		b.add_theme_font_size_override("font_size", 14)
@@ -65,7 +65,7 @@ func open() -> void:
 	col.add_child(r)
 	_whom = Look.button("", _next_person)
 	Look.dress(_whom, false, Vector2(12, 4))
-	_whom.custom_minimum_size = Vector2(118, 44)
+	_whom.custom_minimum_size = Vector2(118, maxf(44, Look.finger))
 	_whom.focus_mode = Control.FOCUS_NONE
 	_whom.add_theme_font_override("font", Look.sans_bold)
 	_whom.add_theme_font_size_override("font_size", 14)
@@ -86,7 +86,7 @@ func open() -> void:
 	r.add_child(_edit)
 	var shut := Look.button("", close)
 	Look.dress(shut, false, Vector2(4, 4))
-	shut.custom_minimum_size = Vector2(44, 44)
+	shut.custom_minimum_size = Vector2.ONE * maxf(44, Look.finger)
 	shut.draw.connect(func() -> void: Icons.draw(shut, &"cross", shut.size * 0.5, 8, Look.IVORY))
 	r.add_child(shut)
 	_edit.grab_focus()
