@@ -174,7 +174,8 @@
     "accuse": {
       "title": "Wash day",
       "text": "There is a little red circle burnt into the sheet.",
-      "face": "refuge"
+      "face": "refuge",
+      "cue": "windows"
     },
     "pass": {
       "title": "The water boils",

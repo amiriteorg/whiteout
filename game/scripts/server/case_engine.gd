@@ -15,6 +15,7 @@ var stage := 0
 var tokens := {}  # team-wide state
 var facts := {}  # fact id -> {"holders": {player: true}, "shared": bool, "finder": player}
 var consoles := {"channel": 1, "bearing": 1}
+var waiting_cue := ""
 var wrong := 0
 var proposal := {}
 var _proposals := 0  # the same accusation put again is a new question
@@ -413,6 +414,7 @@ func _advance() -> void:
 		public.emit("obj", objective())
 		var chapter: Dictionary = data.get("chapters", {}).get(stage_id(), {})
 		if not chapter.is_empty():
+			waiting_cue = chapter.get("cue", "")
 			public.emit("chapter", {"id": stage_id(), "title": chapter.title, "text": chapter.text})
 
 

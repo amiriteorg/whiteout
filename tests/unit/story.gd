@@ -86,6 +86,9 @@ class Heard extends Sound:
 	func _ready() -> void:
 		pass
 
+	func play(clip: String, _at: Vector3, _volume := 0.0, _pitch := 1.0) -> void:
+		ui(clip)
+
 	func ui(clip: String, _volume := 0.0, _pitch := 1.0) -> void:
 		if ResourceLoader.exists("res://assets/audio/" + clip + ".wav"):
 			clips.append(clip)
@@ -353,8 +356,32 @@ func _borrowed_light() -> void:
 	c.ask(two.id, "ivar", "windows")
 	check(_messages(one, "fact").back().id == "b16" and _messages(two, "fact").back().id == "b12", "the two interviewers have different answers")
 	c.examine(one.id, "clue_refuge", "326")
+	check(c.waiting_cue == "", "the line in one pocket cannot start the crossing")
 	c.share(one.id, "b07")
 	check(room.residents.all(func(r: Resident) -> bool: return r.goal == room.world.landmarks.refuge), "the pulley sends four pairs of eyes towards the lodge")
+	one.motor.pos = room.world.landmarks.lake
+	two.motor.pos = one.motor.pos
+	room._step_case()
+	check(c.waiting_cue == "windows" and ["windows"] not in room.events, "the lamp waits for witnesses")
+	one.motor.pos = room._spot("board")
+	room._step_case()
+	room._tell_events()
+	var s := Senses.new()
+	for r in room.residents:
+		var at := r.pos
+		s.noise.append(at)
+		for i in 70:
+			r.think(s)
+		check(r.act == Resident.Act.STARE and r.goal == one.motor.pos and r.pos == at and r.speed == 0, "even a shot cannot move " + r.key + " from the window")
+	for i in 5:
+		room._step_case()
+	room._tell_events()
+	room.baseline(two)
+	for who in [one, two]:
+		var seen_cue := 0
+		for message: Dictionary in _messages(who, "ev"):
+			seen_cue += message.e.count(["windows"])
+		check(seen_cue == 1 and c.waiting_cue == "", "one empty cue per viewer, including after a new baseline")
 	for echo: Dictionary in c.data.echoes.values():
 		var seen_actors := []
 		for actor: Dictionary in echo.actors:
@@ -409,4 +436,30 @@ func _lamp_camera(intro: Dictionary) -> void:
 	check(not opening._lamp.visible and view.history.size() == 4, "the lamp is gone by the last shot")
 	opening.frame(6, view)
 	check(not opening.visible and opening._lamp == null, "the thirty-two second opening clears its light")
+	view.sound.clips.clear()
+	view.view_position = Vector3.RIGHT * 45.0
+	opening.windows(view)
+	opening.step_windows(0.5, view)
+	check(opening._lamp == null, "a distant player sees no lamp")
+	view.view_position = Vector3.ZERO
+	view.hud.hide()
+	opening.windows(view)
+	opening.step_windows(0.5, view)
+	check(opening._lamp == null, "the scene waits for the page to close")
+	view.hud.show()
+	var shoulder := view.rig.camera.global_transform
+	var panes := []
+	for i in 71:
+		opening.step_windows(0.1, view)
+		if opening._pane.visible and opening._pane.position not in panes:
+			panes.append(opening._pane.position)
+	check(opening._cord.size() == 6 and opening._cord.back().global_position.y < opening._lamp.global_position.y, "a loose end follows the iron cage")
+	check(panes == Opening.PANES and not opening.visible and shoulder == view.rig.camera.global_transform, "six panes in order without taking over")
+	check(view.sound.clips == ["ice_creak", "hit_stone", "hit_stone", "hit_stone"], "one creak, three rattles at the table")
+	opening.step_windows(0.2, view)
+	check(opening._lamp == null and opening._pane == null, "the last pane is dark after seven seconds")
+	opening.windows(view)
+	opening.step_windows(0.5, view)
+	opening.cancel()
+	check(opening._lamp == null and opening._crossing < 0, "a fresh welcome clears a crossing in progress")
 	view.free()

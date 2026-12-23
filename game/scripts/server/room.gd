@@ -1030,6 +1030,15 @@ func _recall(seat: Seat) -> void:
 
 func _step_case() -> void:
 	case.tick_hold(Config.DT)
+	if case.waiting_cue == "windows":
+		var board := _spot("board")
+		for s in seats:
+			if s != null and s.connected and s.alive() and s.motor.pos.distance_to(board) < 22.0:
+				case.waiting_cue = ""
+				for r in residents:
+					r.watch_windows(board)
+				events.append(["windows"])
+				break
 	var stage := case.stage_id()
 	if stage == "hold":
 		if tick >= _wave_at:

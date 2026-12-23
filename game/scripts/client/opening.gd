@@ -15,6 +15,11 @@ var _shot := -1
 var _flare: MeshInstance3D
 var _spark := 0.0
 var _lamp: MeshInstance3D
+var _crossing := -1.0
+var _pane: MeshInstance3D
+var _cord: Array[MeshInstance3D] = []
+const PANES := [Vector3(5.85, 1.9, -1.5), Vector3(5.85, 1.9, 1.5), Vector3(4.275, 1.85, 3.45),
+		Vector3(2.35, 1.85, 3.45), Vector3(-5.85, 1.9, 1.5), Vector3(-5.85, 1.9, -1.5)]
 
 
 func _ready() -> void:
@@ -38,6 +43,11 @@ func cancel() -> void:
 	if _flare != null:
 		_flare.queue_free()
 		_flare = null
+	_crossing = -1.0
+	_cord.clear()
+	if _pane != null:
+		_pane.queue_free()
+		_pane = null
 	if _lamp != null:
 		_lamp.queue_free()
 		_lamp = null
@@ -122,6 +132,64 @@ func _red_lamp(game: Node, at: Vector3) -> void:
 		_lamp.add_child(spill)
 	_lamp.global_position = at
 	_lamp.get_child(0).global_basis = game.rig.camera.global_basis.scaled(Vector3.ONE * 1.4)
+
+
+## The same light at walking height along the other three walls. No change of camera.
+func windows(game: Node) -> void:
+	if not visible and game.player.view_position.distance_to(game.flames.global_position) < 35.0:
+		_crossing = 0.0
+
+
+func step_windows(delta: float, game: Node) -> void:
+	if _crossing < 0:
+		return
+	if _crossing == 0:
+		if not game.hud.visible:
+			return  # let the reader put the page down
+		_pane = MeshInstance3D.new()
+		_pane.mesh = game.fx._quad
+		_pane.material_override = game.fx._glow(Color(1.0, 0.015, 0.01), 0, 2.8)
+		_pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		game.flames.add_child(_pane)
+		game.sound.play("ice_creak", game.flames.to_global(PANES[0]), 3.0, 0.7)
+	var before := _crossing
+	_crossing += delta
+	if _crossing >= 7.2:
+		cancel()
+		return
+	var travel := _crossing * 26.0 / 7.2
+	var local := _along_wall(travel)
+	_red_lamp(game, game.flames.to_global(local))
+	if _cord.is_empty():
+		for i in 6:
+			var link := MeshInstance3D.new()
+			link.mesh = game.fx._quad
+			link.material_override = _lamp.mesh.surface_get_material(0)
+			_lamp.add_child(link)
+			_cord.append(link)
+	var knot := _lamp.global_position + Vector3.UP * 0.55
+	for i in _cord.size():
+		var length := (i + 1) * 0.28
+		var loose: Vector3 = game.flames.to_global(_along_wall(travel - length) + Vector3.UP * (0.55 - length * length * 0.55))
+		game.fx._ribbon(_cord[i], knot, loose, 0.035)
+		knot = loose
+	var nearest := 0
+	for i in PANES.size():
+		if local.distance_squared_to(PANES[i]) < local.distance_squared_to(PANES[nearest]):
+			nearest = i
+	_pane.position = PANES[nearest]
+	_pane.rotation.y = 0 if _pane.position.z > 3 else PI / 2
+	var light := 1.0 - smoothstep(0.35, 1.35, local.distance_to(_pane.position))
+	_pane.visible = light > 0.0
+	_pane.scale = Vector3(2.45, 2.7, 1.0) * maxf(0.01, light)
+	for i in 3:
+		var knock := 2.45 + i * 0.13
+		if before < knock and _crossing >= knock:
+			game.sound.play("hit_stone", game.flames.to_global(Vector3(3.6, 1.18, 3.92)), 2.0 - i, 1.9 - i * 0.18)
+
+
+func _along_wall(travel: float) -> Vector3:
+	return Vector3(clampf(13.0 - travel, -6.1, 6.1), 1.9, minf(3.8, 9.9 - absf(13.0 - travel)))
 
 
 func _signal_flare(time: float, ice: Vector3, rig: CameraRig, fx: Fx, sound: Sound) -> void:
