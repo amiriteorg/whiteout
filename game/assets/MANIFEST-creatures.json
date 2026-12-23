@@ -5,6 +5,7 @@
   "tools/art/creatures/adopted/guardian.provenance.json",
   "tools/art/creatures/adopted/lynx.provenance.json",
   "tools/art/creatures/adopted/manta.provenance.json",
+  "tools/art/creatures/adopted/owl.provenance.json",
   "tools/art/creatures/adopted/spirit_wolf.provenance.json"
  ],
  "files": {
@@ -562,9 +563,9 @@
    "vertices": 6948
   },
   "owl": {
-   "ankle": 0.15,
+   "ankle": 0.215,
    "bones": 30,
-   "bytes": 1024620,
+   "bytes": 896980,
    "clips": {
     "dive": {
      "duration": 1.2,
@@ -602,29 +603,30 @@
      "loop": false
     }
    },
-   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "creator": "WHITEOUT creature_art, on a base mesh generated with Tripo Studio",
    "face_axis": "+Z",
    "file": "models/creatures/owl.glb",
    "generator": "tools/art/creatures/build.py",
    "height": 2.2,
    "id": "owl",
    "kind": "creature",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "notes": "fold_l/r and wing_l/r_1 swap by scale when the wings open; the lower leg bends backwards at the hock; seat faces +Z in every clip",
+   "provenance": "tools/art/creatures/adopted/owl.provenance.json",
    "seat": [
     0.0,
     1.706,
     -0.27
    ],
-   "sha256": "ce6f307b028f7d3df834204636c399f231841b18da0525d86eaca68ec70b56e8",
+   "sha256": "12c7f44236b44f3069a7b56fc60e29b4b442731a9ca523612a8e2232da10739d",
    "speeds": {
     "dive": 28.0,
     "fly": 15.0,
     "soar": 17.0
    },
-   "triangles": 4893,
-   "vertices": 14679
+   "triangles": 7908,
+   "vertices": 8005
   },
   "ptarmigan": {
    "ankle": 0.0108,

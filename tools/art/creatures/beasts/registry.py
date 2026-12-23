@@ -6,7 +6,7 @@ from chars.sculpt import Sculpt
 from .kit import Clean
 export.GEN = "WHITEOUT tools/art/creatures"
 CREATURES = "elk owl ribbon_fox wisp manta moth lynx spirit_wolf guardian branchwalker serpent musk_ox ptarmigan cloud_whale snow_leopard stoat snowy_owl bear".split()
-MODULE = {"snow_leopard": "leopard"}           # beasts/snow_leopard.py is the standalone model in assets/creatures, not the game's
+MODULE = {"snow_leopard": "leopard", "owl": "moonfeather"}     # beasts/snow_leopard.py is the standalone model in assets/creatures, not the game's; owl.py is both owls' workshop
 
 
 def build(name, out):

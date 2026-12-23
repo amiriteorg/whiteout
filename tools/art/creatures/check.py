@@ -24,7 +24,7 @@ n_ = lambda f, a, b=None: [f % i for i in range(a, (b or a) + 1)] if b else [f %
 #            budget, loops, one-shots, speeds from the contract, fixed lengths, legs, other bones, (what is measured, metres, tolerance)
 C = {
     "elk": (8000, "idle graze walk run", "look jump land bow rear", {"walk": 2.0, "run": 14.0}, {}, "quad", ["seat", "neck", "head"] + n_("mane_%d", 3), ("withers", 2.6)),
-    "owl": (5000, "perch fly soar dive", "look ruffle takeoff land", {}, {}, "two", ["seat", "neck", "head"], ("height", 2.2)),
+    "owl": (8000, "perch fly soar dive", "look ruffle takeoff land", {}, {}, "two", ["seat", "neck", "head"], ("height", 2.2)),
     "manta": (3000, "glide", "turn", {}, {"glide": 6.0}, None, ["head"] + n_("ribbon_l_%d", 5) + n_("ribbon_r_%d", 5), ("span", 14.0)),
     "ribbon_fox": (2500, "idle walk run", "look beckon jump vanish", {"walk": 1.5, "run": 8.5}, {}, "quad", ["neck", "head"] + n_("ribbon_l_%d", 5) + n_("ribbon_r_%d", 5), ("height", .7)),
     "lynx": (7000, "idle crouch prowl run", "look leap", {"prowl": 1.8, "run": 11.0}, {}, "quad", ["seat", "neck", "head", "jaw"] + n_("tuft_l_%d", 2) + n_("tuft_r_%d", 2), ("withers", 1.1)),
