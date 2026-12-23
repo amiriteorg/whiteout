@@ -360,6 +360,16 @@ def worked(name, g, W):
     return worst, slip
 
 
+def moved(g, shape):
+    """How far a shape of the face moves each vertex. It is stored sparsely: only those that move."""
+    m = g.j["meshes"][0]
+    a = g.j["accessors"][m["primitives"][0]["targets"][m["extras"]["targetNames"].index(shape)]["POSITION"]]
+    s, w = a["sparse"], np.zeros(a["count"])
+    rd = lambda q, t, k: np.frombuffer(g.b, t, s["count"] * k, g.j["bufferViews"][q["bufferView"]].get("byteOffset", 0) + q.get("byteOffset", 0))
+    w[rd(s["indices"], CT[s["indices"]["componentType"]], 1).astype(int)] = np.linalg.norm(rd(s["values"], "<f4", 3).reshape(-1, 3), axis=1)
+    return w
+
+
 def feats(name, g):
     """The clips of the whole body: where they start and end, and the ledge, the chest and the ground they are made for."""
     base = lower(g, g.clip("bow_aim")[1], 0)
@@ -453,17 +463,15 @@ def feats(name, g):
         held = max(held, np.linalg.norm(a) * 1000, np.linalg.norm(b) * 1000)
     if held > TOUCH:
         bad("%s/revive: a hand is %.0f mm from the friend it holds" % (name, held))
-    # the call: the hollow of the hand beside the mouth, never on it
-    n_ = g.j["meshes"][0].get("extras", {}).get("targetNames", [])
-    if "mouth" in n_:
-        dp = g.acc(pr[0]["targets"][n_.index("mouth")]["POSITION"])
-        w = np.linalg.norm(dp, axis=1)
+    # the call: the hollow of the hand beside the mouth and a little ahead of it, never on the face. The mouth is what the face shape "talk" moves
+    if name in PAINTED:
+        w = moved(g, "talk")
         sk = g.j["skins"][0]
         ib = g.acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)[sk["joints"].index(g.id["head"])]
         f = pose(g, g.clip("call")[1], clip["call"]["events"]["voice"])
         m = (np.linalg.inv(f(g.id["head"]) @ ib) @ palm(f, "l"))[:3] - (at["POSITION"] * w[:, None]).sum(0) / w.sum()
-        if not .03 < m[0] < .09 or np.linalg.norm(m) > .10:
-            bad("%s/call: the hand is %.0f mm beside the mouth and %.0f mm from it" % (name, m[0] * 1000, np.linalg.norm(m) * 1000))
+        if not .03 < m[0] < .09 or not 0 < m[2] < .07 or np.linalg.norm(m) > .10:
+            bad("%s/call: the hand is %.0f mm beside the mouth, %.0f mm ahead and %.0f mm from it" % (name, m[0] * 1000, m[2] * 1000, np.linalg.norm(m) * 1000))
     # banked to the side the name says
     for c, s in (("glide_l", 1), ("glide_r", -1)):
         b = -s * np.degrees(np.arcsin(pose(g, g.clip(c)[1], 0)(g.id["chest"])[1, 0]))
