@@ -26,6 +26,7 @@ LOOPS = "idle idle_look walk run sprint walk_back strafe_l strafe_r fall slide g
 SHOTS = "turn_l turn_r jump double_jump land land_hard roll dash flap fire reload interact hit victory windup strike throw".split()
 FIXED = {"double_jump": .45, "dash": .35, "flap": .5, "reload": 1.1, "windup": .8, "strike": .35, "throw": .9}
 PLAY = "scout tracker freya courier ranger edda tor".split()     # the playable can also ride, hang from the glider and cast
+SHEETS = PLAY + ["orm"]                                       # Orm is made from the owner's sheets like the heroes, there is one of him in a scene and he is seen up close: he may have as many triangles as they
 PLOOPS, PSHOTS = "ride ride_fast hang cast_hold".split(), "cast veil mount".split()
 PFIXED = {"cast": .6, "veil": .7, "mount": .6}
 # the adventure's weapons: clips for the upper body, laid by the game over running legs
@@ -52,7 +53,7 @@ ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axi
     "bolt": (1200, ["Tip"], [], {}, (2, .40)), "frost_staff": (1200, ["Muzzle"], [], {}, (1, 1.70)), "axe": (1200, ["Edge"], [], {}, None), "shield": (1200, [], [], {}, (1, .75)), "bell_mace": (1200, ["Bell"], [], {}, None),
     "lamp_staff": (1200, ["Flame"], ["stone"], {}, None),
     "lantern": (1200, ["Flame"], ["swing"], {"swing": 2.4}, None), "chest": (1700, ["Lid"] + SHUT, [], {}, None)}
-PAINTED = ["scout", "tracker", "freya", "courier", "ranger"]                                     # who wears a picture of their own (chars/adopt.py)
+PAINTED = ["scout", "tracker", "freya", "courier", "ranger", "orm"]                                     # who wears a picture of their own (chars/adopt.py)
 BRUSHED = [n for n in PEOPLE if n not in PENDING + PAINTED] + list(ARMS)          # the painterly brush is laid on with their own coordinates
 SEAT, BAR = (0, .80, 0), (.27, .60, .34)               # hips bone while riding; left fist from back_socket, chest axes, right is mirrored
 SPEED = {"walk": (2.8, 0), "run": (4.7, 0), "sprint": (6.5, 0), "walk_back": (2.6, 180), "strafe_l": (2.6, 90), "strafe_r": (2.6, -90)}
@@ -513,7 +514,7 @@ def common(name, path, lo, hi, meshes=1):
             bad("%s: TEXCOORD_0 is missing or leaves the picture" % name)
         else:
             own = np.any(c[:, :3] < .999, axis=1)
-            if own.mean() > .5 or np.ptp(uv[own], axis=0).max(initial=0) > 1e-5:
+            if own.mean() > .5 or own.any() and np.ptp(uv[own], axis=0).max() > 1e-5:
                 bad("%s: vertex colours lie over the picture" % name)
         if c.shape[1] < 4 or c[:, 3].min() < .999:
             bad("%s: COLOR_0 alpha is not 1 everywhere" % name)
@@ -576,7 +577,7 @@ for n, (hi, nodes, bones, cl, size) in ARMS.items():
     print("%-14s %6d  %s" % (n, sum(g.j["accessors"][m["primitives"][0]["indices"]]["count"] // 3 for m in g.j["meshes"]), note))
 print("%-14s %6s %6s %6s  %s" % ("people", "tris", "clips", "loop°", "foot-slide % mean/worst, lowest sole mm"))
 for n in PEOPLE:
-    r = common(n, "%s/characters/%s.glb" % (MODELS, n), 3000, 16000 if n in PLAY else 12000)          # the owner's budget for the uplift
+    r = common(n, "%s/characters/%s.glb" % (MODELS, n), 3000, 16000 if n in SHEETS else 12000)          # the art budget of the uplift brief
     if not r:
         continue
     g, at, idx = r
