@@ -191,7 +191,7 @@ func _arrow() -> void:
 	var trail := Node3D.new()
 	battle.add_child(arrow)
 	battle.add_child(trail)
-	battle._bolts[9] = {"node": arrow, "trail": trail, "vel": Vector3(0, 0, 30), "shaft": "arrow", "power": 1.0}
+	battle._bolts[9] = {"node": arrow, "trail": trail, "vel": Vector3(0, 0, 30), "shaft": "arrow", "power": 1.0, "mine": false}
 	var at: Vector3 = hand.call()
 	battle.ended(["bolt_end", 9, 2, at.x, at.y, at.z, 5])
 	var gap := arrow.global_position.distance_to(at)
