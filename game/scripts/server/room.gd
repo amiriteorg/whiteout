@@ -286,6 +286,7 @@ func welcome(seat: Seat) -> String:
 		fauna.append([a.id, a.kind])
 	return Protocol.encode("welcome", {
 		"wilds": tonight,
+		"wind": spells.wind_events(),
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
 		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "relics": seat.relics,
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
@@ -374,6 +375,7 @@ func _step_seat(seat: Seat) -> void:
 		seat.idle_ticks += 1
 		if seat.idle_ticks > NEUTRAL_AFTER:
 			seat.buttons = 0
+			seat.motor.aid = PlayerMotor.Aid.NONE
 			fx |= PlayerMotor.step(seat.body, seat.motor, Vector2.ZERO, seat.yaw, seat.pitch, 0)
 			Weapon.step(seat.weapon, 0, false)
 	else:
@@ -393,6 +395,7 @@ func _step_seat(seat: Seat) -> void:
 			seat.lamp = 2 if lit(seat) else 1
 		seat.pressing = seat.buttons
 		var before := seat.motor.pos
+		seat.motor.aid = spells.assist(seat)
 		fx |= PlayerMotor.step(seat.body, seat.motor, c[1] if seat.alive() else Vector2.ZERO, seat.yaw, seat.pitch, seat.buttons)
 		if seat.motor.flying:
 			seat.stats.flown += before.distance_to(seat.motor.pos)
@@ -785,7 +788,7 @@ func _step_magic() -> void:
 	veils = veils.filter(func(v: Dictionary) -> bool: return v.until > tick)
 	for s in seats:
 		if s != null:
-			s.hidden = veils.any(func(v: Dictionary) -> bool: return s.motor.pos.distance_to(v.pos) < VEIL_RADIUS)
+			s.hidden = spells.cloaks(s) or veils.any(func(v: Dictionary) -> bool: return s.motor.pos.distance_to(v.pos) < VEIL_RADIUS)
 	_step_threads()
 	for key: String in opened:
 		var seal: Dictionary = world.seals[key]
@@ -1270,6 +1273,9 @@ func _snapshot() -> void:
 				npcs.append([h.id, _r(p.x), _r(p.y), _r(p.z), _r(h.yaw), h.state, int(100.0 * h.hp / h.full),
 					int(h.observed and h.state == Hostile.State.STALK) | int(h.chill > 0) << 1])
 		var out := {"k": tick, "a": s.last_seq, "me": s.motor.pack(), "wp": s.weapon.pack(), "p": players, "n": npcs}
+		var offer := spells.offer(s)
+		if offer != "":
+			out["team"] = offer
 		var help := spells.snapshot(s.motor.pos)
 		if not help.is_empty():
 			out["h"] = help

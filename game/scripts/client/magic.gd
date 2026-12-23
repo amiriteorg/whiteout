@@ -21,6 +21,8 @@ var _streaks: MultiMesh
 var _lit_trail := ""
 var _air_shown := 0.38
 var _fixed := 0  # columns that stay put
+var _offered := {}  # last tick each opportunity was available
+var _cloaks: Array[Node3D] = []
 
 
 func setup(built: WorldBuilder.World, effects: Fx, sounds: Sound) -> void:
@@ -49,6 +51,10 @@ func setup(built: WorldBuilder.World, effects: Fx, sounds: Sound) -> void:
 
 
 func reset() -> void:
+	_offered.clear()
+	for column in _cloaks:
+		column.queue_free()
+	_cloaks.clear()
 	for id: int in blooms.keys():
 		_drop_bloom(id, false)
 	for v in _veils:
@@ -105,6 +111,42 @@ func _drop_bloom(id: int, loud: bool) -> void:
 
 
 # --- White Veil ---------------------------------------------------------------------------------------------------
+
+## One line on approach. Crossing the edge of a wake repeatedly shouldn't keep calling for attention.
+func team_hint(key: String, tick: int) -> String:
+	if key.is_empty():
+		return ""
+	var last: int = _offered.get(key, -10000)
+	_offered[key] = tick
+	if tick - last < 20 * Config.TICK_RATE:
+		return ""
+	match key:
+		"brace": return tr("Stand still and hold Slide to boost a friend")
+		"jump": return tr("Jump now for a boost")
+		"follow": return tr("Fly close behind a friend to keep your speed")
+		"wake": return tr("Stay in the slipstream to keep your speed")
+		"veil": return tr("Cast White Veil here to stay hidden as you leave")
+		"air": return tr("Cast Updraft here to stay hidden as you leave")
+	return ""
+
+
+func snowcloak(at: Vector3, radius: float, height: float, seconds: float) -> void:
+	var column := _wind(at, radius, height)
+	_cloaks.append(column)
+	var material := column.material_override as ShaderMaterial
+	material.set_shader_parameter("tint", Color(0.65, 0.96, 1.0))
+	material.set_shader_parameter("under", Color(0.62, 0.48, 0.95))
+	material.set_shader_parameter("spin", -1.4)
+	material.set_shader_parameter("width", 0.9)
+	fx.ring(at, radius, Color(Look.GLACIER, 0.9), 0.7)
+	var tween := column.create_tween()
+	var fade := minf(0.6, seconds)
+	tween.tween_interval(seconds - fade)
+	tween.tween_method(func(t: float) -> void: material.set_shader_parameter("strength", t), 1.0, 0.0, fade)
+	tween.tween_callback(func() -> void:
+		_cloaks.erase(column)
+		column.queue_free())
+
 
 func veil(at: Vector3, seconds: float) -> void:
 	var node := MeshInstance3D.new()

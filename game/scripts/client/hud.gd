@@ -73,6 +73,7 @@ var _breath_seen := 0.0
 var _hp_seen := 0.0
 var _flight := 0.0
 var _toasts: Array[Array] = []
+var _last_team_hint := ""
 var _blows: Array[Array] = []  # [where it came from, seconds left]
 var _spread := 0.0
 var _prompt_box := Rect2()
@@ -137,6 +138,13 @@ func arrive(place: String) -> void:
 func seal_progress(amount: float) -> void:
 	_progress = amount
 	_progress_seen = 1.2
+
+
+func team_hint(text: String) -> void:
+	if not text.is_empty():
+		_toasts = _toasts.filter(func(t: Array) -> bool: return t[0] != _last_team_hint)
+		_last_team_hint = text
+		toast(text, 3.5)
 
 
 func toast(text: String, seconds := 4.0) -> void:

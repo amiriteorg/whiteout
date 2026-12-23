@@ -14,6 +14,9 @@ const WOLF_STARE := 8.0
 const AIR_TIME := 14 * Config.TICK_RATE
 const AIR_RADIUS := 4.5
 const AIR_HEIGHT := 34.0
+const CLOAK_TIME := 4 * Config.TICK_RATE
+const BOOST_REACH := 2.4
+const WAKE_REACH := 12.0
 const THUNDER_REACH := 7.5
 const LINE_REACH := 1.8
 const HEARTH_TIME := 10 * Config.TICK_RATE
@@ -26,7 +29,7 @@ enum Act { STAND, RUN, BITE, HOWL }
 var room: Room
 var lenses: Array[Dictionary] = []  # {id, pos, yaw, until}
 var helpers: Array[Dictionary] = []  # {id, kind "wolf"|"double", owner, pos, yaw, until, act, ...}
-var columns: Array[Dictionary] = []  # {pos, until}
+var columns: Array[Dictionary] = []  # {pos, until, owner, cloak}
 var hearths: Array[Dictionary] = []  # {pos, until}
 
 
@@ -48,8 +51,9 @@ func cast(seat: Room.Seat, spell: String) -> void:
 		"bloom":
 			room._bloom(seat)
 		"veil":
-			room.veils.append({"pos": at, "until": room.tick + Room.VEIL_TIME})
-			room.events.append(["veil", seat.id, Room._r(at.x), Room._r(at.y), Room._r(at.z), Room.VEIL_TIME / 60.0])
+			room.veils.append({"pos": at, "until": room.tick + Room.VEIL_TIME, "owner": seat})
+			room.events.append(_veil_event(room.veils[-1]))
+			_pair(seat, room.veils[-1], columns, false)
 		"frostline":
 			seat.line = {}
 		"lens":
@@ -98,11 +102,133 @@ func cast(seat: Room.Seat, spell: String) -> void:
 					room.arms.strike(h, seat.id, 6, false, Hostile._flat(h.global_position - at).normalized() * 2.5, h.spec.poise * 1.1, h.global_position + Vector3.UP)
 		"updraft":
 			var base := _ground_at(at + ahead * 3.5, at)
-			columns.append({"pos": base, "until": room.tick + AIR_TIME})
-			room.events.append(["air", seat.id, Room._r(base.x), Room._r(base.y), Room._r(base.z), AIR_RADIUS, AIR_HEIGHT, AIR_TIME / 60.0])
+			columns.append({"pos": base, "until": room.tick + AIR_TIME, "owner": seat, "cloak": 0})
+			room.events.append(_air_event(columns[-1]))
+			_pair(seat, columns[-1], room.veils, true)
 			for h in room.hostiles:
 				if h.active and Hostile._flat(h.global_position - base).length() < AIR_RADIUS:
 					room.arms.strike(h, seat.id, 12, false, Hostile._flat(h.global_position - base).normalized() * 8.0, 200.0, h.global_position + Vector3.UP)
+
+
+func _ready_to_help(s: Room.Seat) -> bool:
+	return s != null and s.connected and s.alive() and not s.escaped and not room.caller.holds(s)
+
+
+func _clear(a: Vector3, b: Vector3) -> bool:
+	var ray := PhysicsRayQueryParameters3D.create(a + Vector3.UP, b + Vector3.UP, Config.LAYER_WORLD)
+	return room.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## Check each command against the other players in the room. No client chooses a partner or grants lift.
+func assist(seat: Room.Seat) -> PlayerMotor.Aid:
+	var m := seat.motor
+	if not _ready_to_help(seat) or m.mount or m.stun or not (m.flying or m.grounded):
+		return PlayerMotor.Aid.NONE
+	for other in room.seats:
+		if other == seat or not _ready_to_help(other) or other.below != seat.below:
+			continue
+		var lead := other.motor
+		if lead.mount or lead.stun or lead.flying != m.flying:
+			continue
+		var to := lead.pos - m.pos
+		if m.flying:
+			var heading := lead.vel.normalized()
+			var along := heading.dot(to)
+			if along >= 1.0 and along <= WAKE_REACH and (to - heading * along).length_squared() <= 9.0 \
+					and heading.dot(m.vel.normalized()) > 0.8 and _clear(m.pos, lead.pos):
+				return PlayerMotor.Aid.WAKE
+		elif lead.grounded and other.buttons & Config.B_SLIDE and not lead.sliding and lead.vel.length_squared() < 0.36 \
+				and absf(to.y) < 0.8 and to.length() <= BOOST_REACH and _clear(m.pos, lead.pos):
+			return PlayerMotor.Aid.BOOST
+	return PlayerMotor.Aid.NONE
+
+
+## The wind carries the veil out of the dome. Either caster may go first.
+func _partner(seat: Room.Seat, at: Vector3, fields: Array[Dictionary]) -> Dictionary:
+	for field in fields:
+		var other: Room.Seat = field.get("owner")
+		if other != seat and _ready_to_help(other) and field.until > room.tick and field.get("cloak", 0) <= room.tick \
+				and at.distance_to(field.pos) <= Room.VEIL_RADIUS and _clear(at, field.pos):
+			return field
+	return {}
+
+
+func _pair(seat: Room.Seat, fresh: Dictionary, fields: Array[Dictionary], air: bool) -> void:
+	if not _ready_to_help(seat):
+		return
+	var partner := _partner(seat, fresh.pos, fields)
+	if partner.is_empty():
+		return
+	var column := fresh if air else partner
+	column.cloak = mini(fresh.until, partner.until)
+	room.events.append(_cloak_event(column))
+
+
+func _air_event(c: Dictionary) -> Array:
+	return ["air", c.owner.id, Room._r(c.pos.x), Room._r(c.pos.y), Room._r(c.pos.z), AIR_RADIUS, AIR_HEIGHT, (c.until - room.tick) * Config.DT]
+
+
+func _veil_event(v: Dictionary) -> Array:
+	return ["veil", v.owner.id, Room._r(v.pos.x), Room._r(v.pos.y), Room._r(v.pos.z), (v.until - room.tick) * Config.DT]
+
+
+func _cloak_event(c: Dictionary) -> Array:
+	return ["snowcloak", Room._r(c.pos.x), Room._r(c.pos.y), Room._r(c.pos.z), AIR_RADIUS, AIR_HEIGHT, (c.cloak - room.tick) * Config.DT]
+
+
+## Rejoining clears the client's spell effects. Restore the wind the motor will be flying through.
+func wind_events() -> Array:
+	var out := []
+	for c in columns:
+		if c.until > room.tick:
+			out.append(_air_event(c))
+			if c.cloak > room.tick:
+				out.append(_cloak_event(c))
+	for v in room.veils:
+		if v.has("owner") and v.until > room.tick:
+			out.append(_veil_event(v))
+	return out
+
+
+func cloaks(seat: Room.Seat) -> bool:
+	for c in columns:
+		if c.cloak <= room.tick:
+			continue
+		var offset: Vector3 = seat.motor.pos - c.pos
+		if offset.y >= -1.0 and offset.y <= AIR_HEIGHT and Vector2(offset.x, offset.z).length() < AIR_RADIUS:
+			seat.unseen_until = maxi(seat.unseen_until, room.tick + CLOAK_TIME)
+			return true
+	return false
+
+
+func offer(seat: Room.Seat) -> String:
+	var m := seat.motor
+	if not _ready_to_help(seat) or m.mount or m.stun:
+		return ""
+	if m.aid == PlayerMotor.Aid.BOOST and m.grounded:
+		return "jump"
+	if m.aid == PlayerMotor.Aid.WAKE and m.flying:
+		return "wake"
+	if m.cast == 0 and m.breath >= Kit.spell(seat.look, true).cost:
+		match Kit.spell_id(seat.look, true):
+			"veil":
+				if not _partner(seat, m.pos, columns).is_empty():
+					return "veil"
+			"updraft":
+				if not room.veils.is_empty():
+					var base := _ground_at(m.pos + Vector3.FORWARD.rotated(Vector3.UP, seat.yaw) * 3.5, m.pos)
+					if not _partner(seat, base, room.veils).is_empty():
+						return "air"
+	for other in room.seats:
+		if other == seat or not _ready_to_help(other) or other.motor.mount or other.below != seat.below:
+			continue
+		var d := m.pos.distance_to(other.motor.pos)
+		if m.flying and other.motor.flying and d < 22.0 and _clear(m.pos, other.motor.pos):
+			return "follow"
+		if m.grounded and other.motor.grounded and m.vel.length_squared() < 0.36 and d <= BOOST_REACH \
+				and not seat.buttons & Config.B_SLIDE and _clear(m.pos, other.motor.pos):
+			return "brace"
+	return ""
 
 
 func step() -> void:

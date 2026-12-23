@@ -27,6 +27,8 @@ const SLIDE_STEER := 1.7  # rad/s
 
 const GRACE_TICKS := 7  # 0.12 s jump buffer and coyote time
 const HOP_SPEED := 3.6
+const BOOST_SPEED := 13.5
+enum Aid { NONE, BOOST, WAKE }
 const FLOOR_ANGLE := deg_to_rad(46.0)
 const SNAP := 0.28
 const STEP_HEIGHT := 0.34
@@ -128,6 +130,7 @@ class MotorState:
 	var jump_buffer := 0
 	var slide_buffer := 0
 	var can_shorten := false  # only on the way up from a ground jump
+	var aid := Aid.NONE  # eligibility comes from the room, never from a command
 	var held := 0  # buttons of the previous command, for edges
 	var breath := BREATH_MAX
 	var air_jumps := 1
@@ -151,7 +154,7 @@ class MotorState:
 			snappedf(facing, 0.0001),
 			int(grounded) | int(on_ice) << 1 | int(sliding) << 2 | int(flying) << 3 | int(windrun) << 4 | int(can_shorten) << 5,
 			coyote, jump_buffer, held, snappedf(breath, 0.001), air_jumps, dash, snappedf(lift, 0.0001), mount, cast,
-			who, snappedf(turn, 0.0001), snappedf(tip, 0.0001), flap, stun, charms, slide_buffer,
+			who, snappedf(turn, 0.0001), snappedf(tip, 0.0001), flap, stun, charms, slide_buffer, aid,
 		]
 
 	static func unpack(a: Array) -> MotorState:
@@ -182,6 +185,7 @@ class MotorState:
 		s.stun = int(a[21])
 		s.charms = int(a[22]) if a.size() > 22 else 0
 		s.slide_buffer = int(a[23]) if a.size() > 23 else 0
+		s.aid = int(a[24]) as Aid if a.size() > 24 else Aid.NONE
 		return s
 
 	## What a tick leaves behind is exactly what a snapshot can carry. Otherwise whoever is corrected starts again from rounded numbers,
@@ -201,7 +205,7 @@ class MotorState:
 	func differs(o: MotorState) -> bool:
 		return pos.distance_squared_to(o.pos) > 0.0004 or vel.distance_squared_to(o.vel) > 0.01 \
 			or sliding != o.sliding or grounded != o.grounded or flying != o.flying or dash != o.dash or mount != o.mount \
-			or absf(breath - o.breath) > 0.5
+			or aid != o.aid or absf(breath - o.breath) > 0.5
 
 
 static func make_body() -> CharacterBody3D:
@@ -290,8 +294,10 @@ static func _advance(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: f
 		if s.coyote > 0 and not s.flying:
 			if s.dash > 0:
 				s.dash = -DASH_COOLDOWN
-			s.vel.y = JUMP_SPEED
-			s.can_shorten = true
+			var boost := s.grounded and s.aid == Aid.BOOST
+			s.vel.y = BOOST_SPEED if boost else JUMP_SPEED
+			s.can_shorten = not boost
+			s.aid = Aid.NONE
 			s.jump_buffer = 0
 			s.coyote = 0
 			s.sliding = false
@@ -613,8 +619,11 @@ static func _fly(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float
 	heading = _swing(s, heading, goal, limit * (0.35 if s.stun > 0 else 1.0))
 	speed -= (heading.y + was_down) * 0.5 * FLY_GRAVITY * Config.DT
 	var cruise: float = FLY_CRUISE * float(Kit.of(s.who, "glide"))
-	speed = move_toward(speed, cruise, (0.6 + maxf(speed - cruise, 0.0) * FLY_DRAG) * Config.DT)
-	speed -= absf(s.turn) * 0.45 * Config.DT  # a hard turn costs a little
+	# A friend's wake pays for drag and banking. Climbing and flaring still spend speed.
+	if s.aid != Aid.WAKE or speed < cruise:
+		speed = move_toward(speed, cruise, (0.6 + maxf(speed - cruise, 0.0) * FLY_DRAG) * Config.DT)
+	if s.aid != Aid.WAKE:
+		speed -= absf(s.turn) * 0.45 * Config.DT
 	if move.y > 0.3:  # pull back to flare
 		speed = _ease(speed, FLY_MIN, 1.3 * move.y)
 	if s.flap > 0:
@@ -624,6 +633,8 @@ static func _fly(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float
 	else:
 		var slow := 1.0 - smoothstep(FLY_MIN + 0.5, FLY_MIN + 3.0, speed)
 		var target := _rising_air(s, -5.0 * slow * smoothstep(-0.5, 0.0, heading.y))  # too slow to hold: mushes down until the nose drops
+		if s.aid == Aid.WAKE and slow < 1.0:
+			target = maxf(target, sink * (1.0 - slow) - 5.0 * slow)
 		if height < CUSHION and heading.y > -0.45:
 			# Leave a little sink even at ground level so the wing settles instead of hovering.
 			target = maxf(target, sink * (0.75 - 0.55 * flare) * (1.0 - height / CUSHION))
