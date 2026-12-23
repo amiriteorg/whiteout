@@ -31,7 +31,7 @@ PLOOPS, PSHOTS = "ride ride_fast hang cast_hold".split(), "cast veil mount".spli
 PFIXED = {"cast": .6, "veil": .7, "mount": .6}
 # the adventure's weapons: clips for the upper body, laid by the game over running legs
 ULOOPS = "bow_aim crossbow_aim staff_aim staff_charge axe_ready shield_up lantern sword_ready sword_guard".split()
-UFIXED = {"bow_draw": .65, "bow_loose": .35, "crossbow_fire": .4, "crossbow_reload": 1.8, "staff_bolt": .35, "staff_orb": .5, "axe_a": .45, "axe_b": .45, "axe_c": .7, "shield_hit": .3, "shield_parry": .35, "shield_bash": .65,
+UFIXED = {"bow_draw": .65, "bow_loose": .35, "crossbow_fire": .4, "crossbow_reload": 1.8, "staff_bolt": .35, "staff_orb": .5, "staff_gather": 26 / 30, "axe_a": .45, "axe_b": .45, "axe_c": .7, "shield_hit": .3, "shield_parry": .35, "shield_bash": .65,
           "sword_a": .45, "sword_b": .45, "sword_c": .7, "sword_thrust": .55, "sword_parry": .35}
 FLOOPS = "glide_l glide_r glide_dive glide_flare".split()
 DIVE = {"plunge": 2.0, "plunge_land": .7}              # one falls into the next, so neither starts in the plain stance
@@ -269,6 +269,19 @@ def armed(name, g, W):
     grip("crossbow_aim", np.linspace(0, 2.4, 9), "r", "crossbow", None, None, None, (0, .012, .235), (-.012, 0, -.012), 12, "l")
     grip("crossbow_reload", np.arange(16, 27) / 30, "r", "crossbow", "reload", lambda t: t, "string", (0, .004, 0), (-.014, 0, .024), 18, "l")
     grip("staff_charge", np.linspace(0, 1.2, 9), "r", "frost_staff", None, None, None, (.012, -.34, -.012), (-.012, 0, -.012), 30, "l")
+    # gathering a charge: from the ready pose into the first frame of the raised one, the crystal higher at every step, and the lower hand never off the haft once it has it
+    tr = g.clip("staff_gather")[1]
+    for c, t in (("staff_aim", 0), ("staff_charge", 26 / 30)):
+        a, b = pose(g, g.clip(c)[1], 0), pose(g, tr, t)
+        d = max(np.linalg.norm((a(g.id[k]) - b(g.id[k]))[:3, 3]) for k in ("head", "chest", "hand_l", "hand_r", "hand_socket_r")) * 1000
+        if d > 5:
+            bad("%s/staff_gather: %.0f mm from the first frame of %s at %.2f s" % (name, d, c, t))
+    q = np.array([(np.linalg.inv(f(g.id["hand_socket_r"])) @ hold(f, "l", (-.012, 0, -.012)), (f(g.id["hand_socket_r"]) @ np.array([.012, .755, .044, 1.0]))) for f in (pose(g, tr, i / 60) for i in range(53))])
+    off = np.linalg.norm(q[18:, 0, [0, 2]] - [.012, -.012], axis=1).max() * 1000
+    if off > 30 or q[18:, 0, 1].max() > -.08 or q[18:, 0, 1].min() < -.38:
+        bad("%s/staff_gather: the lower hand is %.0f mm off the haft" % (name, off))
+    if np.diff(q[::4, 1, 1]).min() < 0:
+        bad("%s/staff_gather: the crystal sinks on its way up" % name)
     # what points where
     for c, k, ax, lim in (("bow_aim", "l", 2, 6), ("crossbow_aim", "r", 2, 4), ("shield_up", "l", 0, 15)):
         a = np.degrees(np.arccos(np.clip(pose(g, g.clip(c)[1], 0)(g.id["hand_socket_" + k])[2, ax], -1, 1)))

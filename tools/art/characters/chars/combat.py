@@ -9,7 +9,7 @@ from . import arsenal as W
 from .pose import SEAT
 
 LOOPS = {"bow_aim": 2.4, "crossbow_aim": 2.4, "staff_aim": 2.4, "staff_charge": 1.2, "axe_ready": 2.4, "shield_up": 2.4, "lantern": 2.4, "sword_ready": 2.4, "sword_guard": 2.4}
-SHOTS = {"bow_draw": W.BOW_T, "bow_loose": .35, "crossbow_fire": .4, "crossbow_reload": W.XB_T, "staff_bolt": .35, "staff_orb": .5, "axe_a": .45, "axe_b": .45, "axe_c": .7,
+SHOTS = {"staff_gather": 26 / 30.0, "bow_draw": W.BOW_T, "bow_loose": .35, "crossbow_fire": .4, "crossbow_reload": W.XB_T, "staff_bolt": .35, "staff_orb": .5, "axe_a": .45, "axe_b": .45, "axe_c": .7,
          "shield_hit": .3, "shield_parry": .35, "shield_bash": .65, "sword_a": .45, "sword_b": .45, "sword_c": .7, "sword_thrust": .55, "sword_parry": .35}
 UPPER = list(LOOPS) + list(SHOTS)
 F_ = 1 / 30.0
@@ -175,9 +175,20 @@ def upper(rig, st, B, add, keyed):
                 "arm_l.swing": 40, "arm_l.abd": 10, "arm_l.elbow": 70})
     stc = dict(stf, **c0)
     sh_ = lambda x, y, z=0: dict(at("r", ch + [x, y, z], xf.unit(chh + a_([x, 0, z]) * 1.2)))
+    # from the ready pose to the raised one, evenly, so that the game can stand it anywhere between: bent over the staff, the other hand comes to it close under
+    # the first and slides down as it goes up, both heave it against something that does not want to come, the shoulders rise, and the back opens last
+    aside = {"arm_l.swing": 40, "arm_l.abd": 10, "arm_l.elbow": 70, "arm_l.pout": .8, "arm_l.pdown": .7}
+    low = lambda y: {"grip_l.oy": y}
+    add("staff_gather", keyed(SHOTS["staff_gather"], [
+        (0, dict({k: stf.get(k, 0) for k in c0} | s0, **low(-.13), **{"arm_r.pout": .8, "arm_r.pdown": 1.0})),
+        (5 * F_, dict(at("r", [-.42, .06, .66], xf.unit([.22, .80, .54]), xf.unit([.13, -.45, .87])), **twist(1, 15), **aside, **{"grip_l.w": .6, "fing_l.curl": .35, "arm_r.shup": -4, "arm_l.shup": -3, "arm_l.shfwd": 14, "arm_r.shfwd": 10, "gaze.pitch": 7})),
+        (9 * F_, dict(at("r", [-.36, .15, .60], xf.unit([.16, .92, .34]), xf.unit([.18, -.25, .92])), **twist(-4, 18), **low(-.14), **{"grip_l.w": 1, "fing_l.curl": 1, "arm_r.shup": -4, "arm_l.shup": -4, "arm_l.shfwd": 20, "arm_r.shfwd": 9, "gaze.pitch": 8})),
+        (15 * F_, dict(at("r", [-.30, .34, .55], xf.unit([.10, .98, .12]), xf.unit([.22, -.05, .95])), **twist(-11, 11), **low(-.23), **{"arm_r.shup": 5, "arm_l.shup": 0, "arm_l.shfwd": 19, "arm_r.shfwd": 3, "gaze.pitch": 4, "arm_r.pout": 1.0, "arm_r.pdown": .75})),
+        (21 * F_, dict(at("r", [-.26, .54, .49], xf.unit([.06, .99, -.05]), xf.unit([.24, .05, .95])), **twist(-17, 1), **low(-.32), **{"grip_l.w": 1, "fing_l.curl": 1, "arm_r.shup": 13, "arm_l.shup": 4, "gaze.pitch": 0})),
+        (SHOTS["staff_gather"], dict(c0, **low(W.STAFF_LOW)))], stc, lag=.1))
     add("staff_charge", keyed(1.2, [      # gathers: the staff shivers, the back arches and gives
-        (0, c0), (.15, sh_(.010, .012)), (.3, dict(sh_(-.008, .020), **twist(-24, -11))), (.45, sh_(.012, .022)), (.6, dict(sh_(-.010, .028), **twist(-25, -12), **{"arm_r.shup": 17})), (.75, sh_(.010, .022)),
-        (.9, dict(sh_(-.010, .014), **twist(-23, -10))), (1.05, sh_(.006, .006)), (1.2, c0)], stc, True, .3))
+        (0, c0), (.12, sh_(.014, .014)), (.24, dict(sh_(-.012, .024), **twist(-23, -11))), (.36, sh_(.016, .030)), (.48, dict(sh_(-.014, .040), **twist(-26, -14), **{"arm_l.shup": 7})), (.6, dict(sh_(.014, .044), **twist(-26, -15), **{"arm_r.shup": 20})), (.72, sh_(-.014, .038)),
+        (.84, dict(sh_(.012, .026), **twist(-24, -12))), (.96, sh_(-.010, .014)), (1.08, sh_(.006, .006)), (1.2, c0)], stc, True, .3))
     add("staff_orb", keyed(.5, [
         (0, c0),
         (3 * F_, dict(at("r", ch + [-.10, .10, -.22], xf.unit([.18, .86, -.52]), xf.unit([.2, .5, .85])), **twist(-34, -15), **{"arm_r.shup": 20})),

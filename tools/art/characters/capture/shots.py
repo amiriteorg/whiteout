@@ -179,6 +179,9 @@ for s in SETS:
                     if c == "open":
                         lid = 62 * (.06 * smooth(.30, .58, t) + .94 * smooth(.58, .84, t))
                         it.append(dict(model=ch("chest"), pos=[x + math.sin(r) * .64, y0, math.cos(r) * .64], yaw=yaw + 180, turn=dict(node="Lid", x=-lid)))
+                    if c == "revive" and a not in ("orm", "sentinel", "warden"):      # a friend who kneels where feats.PATHS says, one's own size
+                        X, Z = -.20, .74
+                        it.append(dict(model=ch(a), pos=[x + math.cos(r) * X + math.sin(r) * Z, y0, -math.sin(r) * X + math.cos(r) * Z], yaw=yaw + 90, clip="downed", time=t))
                     if c in ("ride", "ride_fast") or (c == "mount" and i == n - 1):
                         pr.append(dict(kind="barrel", pos=[x, y0 + .80 - .115 - .43, 0], size=[.70, .86, .80], yaw=yaw))
                     if c in ("sit", "sit_fire"):
