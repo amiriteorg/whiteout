@@ -1375,6 +1375,7 @@ func _process(delta: float) -> void:
 	hud.touch = input.touch_mode
 	map.touch = input.touch_mode
 	chatter.touch = input.touch_mode
+	opening.touch = input.touch_mode
 	hud.visible = _started and not opening.visible and not screens.is_open()
 	hud.roof = chatter.foot() / hud.scale.y
 	chatter.ceiling = hud.words_end()
@@ -2342,7 +2343,7 @@ func _update_safe_area() -> void:
 			var safe := DisplayServer.get_display_safe_area()
 			var scale_ := get_viewport().get_visible_rect().size.x / maxf(window.x, 1.0)
 			hud.inset = Vector4(safe.position.x, safe.position.y, window.x - safe.end.x, window.y - safe.end.y).max(Vector4.ZERO) * scale_
-			for c: Control in [touch, map, chatter, screens]:
+			for c: Control in [touch, map, chatter, screens, opening]:
 				c.set("inset", hud.inset)
 		return
 	if not OS.has_feature("web") or Engine.get_process_frames() % 60 != 0:
@@ -2352,7 +2353,7 @@ func _update_safe_area() -> void:
 		var p: PackedStringArray = raw.split(",")
 		var k := get_viewport().get_visible_rect().size.x / maxf(float(p[4]), 1.0)
 		hud.inset = Vector4(float(p[0]), float(p[1]), float(p[2]), float(p[3])) * k
-		for c: Control in [touch, map, chatter, screens]:
+		for c: Control in [touch, map, chatter, screens, opening]:
 			c.set("inset", hud.inset)
 
 

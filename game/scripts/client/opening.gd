@@ -8,6 +8,8 @@ const SHOT := 8.0
 const LENGTH := 4 * SHOT
 const FIRE := Color(1.0, 0.21, 0.06)
 
+var inset := Vector4.ZERO
+var touch := false
 var chapters: Array[Dictionary] = []
 var elapsed := 0.0
 var _typing := false
@@ -238,8 +240,8 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(Look.INK, shade))
 	var by: String = _story.name + ":  " if Prefs.on("speakers") else ""
 	var alpha := smoothstep(0.3, 1.0, time) * (1.0 - smoothstep(6.5, 7.5, time))
-	Hud.subtitle(self, Vector2(size.x * 0.5, size.y - 72), by, _story.lines[_shot].text, roundi(22 * Prefs.num("subtitles")), minf(850, size.x - 100), alpha)
-	Hud.subtitle(self, Vector2(size.x * 0.5, size.y - 18), "", tr("Tap or press any key to skip"), 15, size.x - 80, 0.78 * (1.0 - shade))
+	Hud.subtitle(self, Vector2(size.x * 0.5, size.y - 72 - inset.w), by, _story.lines[_shot].text, roundi(22 * Prefs.num("subtitles")), minf(850, size.x - 100 - inset.x - inset.z), alpha)
+	Hud.subtitle(self, Vector2(size.x * 0.5, size.y - 18 - inset.w), "", tr("Tap to skip" if touch else "Press any key to skip"), 15, size.x - 80, 0.78 * (1.0 - shade))
 
 
 ## A page or a conversation may still cover the valley when the news arrives.

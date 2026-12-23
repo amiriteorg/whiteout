@@ -25,7 +25,10 @@ var goal := Vector3.INF
 var objective := ""
 var touch := false
 var found := {}  # landmark -> true
-var inset := Vector4.ZERO
+var inset := Vector4.ZERO:
+	set(value):
+		inset = value
+		_fit()
 var _chart := TextureRect.new()
 var _seen := Image.create_empty(CELLS, CELLS, false, Image.FORMAT_L8)
 var _seen_texture: ImageTexture
@@ -37,6 +40,7 @@ var _middle := Vector2(0.5, 0.5)  # what the view is centred on, in the picture'
 var _fingers := {}
 var _moved := 0.0
 var _side: PanelContainer
+var _steps: VBoxContainer  # closer, further, back to where I stand
 var _places: GridContainer
 var _clues: VBoxContainer
 var _aim: Label
@@ -66,18 +70,32 @@ func setup(of: WorldBuilder.World) -> void:
 	_chart.draw.connect(over.queue_redraw)
 	_build_side()
 	var zoom := Look.column(8)
+	_steps = zoom
 	zoom.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
 	zoom.grow_vertical = GROW_DIRECTION_BEGIN
 	zoom.grow_horizontal = GROW_DIRECTION_BEGIN
-	zoom.offset_right = -32
-	zoom.offset_bottom = -72
 	add_child(zoom)
+	_fit()
 	for b: Array in [[&"plus", func() -> void: _zoom_at(1.4, size * 0.5)], [&"minus", func() -> void: _zoom_at(1.0 / 1.4, size * 0.5)], [&"aim", func() -> void: _look_at_me()]]:
 		var button := Look.button("", b[1])
 		button.custom_minimum_size = Vector2(62, 62)
 		Look.dress(button, false, Vector2(4, 4))
 		button.draw.connect(func() -> void: Icons.draw(button, b[0], button.size * 0.5, 11, Look.IVORY))
 		zoom.add_child(button)
+
+
+## The picture runs to every edge; what is read and pressed on it keeps clear of the notch and the home bar.
+func _fit() -> void:
+	if _steps == null:
+		return
+	_side.offset_left = 26 + inset.x
+	_side.offset_right = 326 + inset.x
+	_side.offset_top = 22 + inset.y
+	_side.offset_bottom = -62 - inset.w
+	_steps.offset_right = -32 - inset.z
+	_steps.offset_left = _steps.offset_right
+	_steps.offset_bottom = -72 - inset.w
+	_steps.offset_top = _steps.offset_bottom
 
 
 ## A new night: nobody has been anywhere.
@@ -205,10 +223,6 @@ func opened(facts: Dictionary, order: Array[String]) -> void:
 func _build_side() -> void:
 	_side = Look.sheet(Vector2(20, 18))
 	_side.set_anchors_and_offsets_preset(PRESET_LEFT_WIDE)
-	_side.offset_left = 26
-	_side.offset_top = 22
-	_side.offset_right = 326
-	_side.offset_bottom = -62
 	add_child(_side)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -240,7 +254,12 @@ func _span() -> float:
 
 
 func _screen(p: Vector2) -> Vector2:
-	return Vector2(size.x * 0.5 + 150.0, size.y * 0.5) + (p - _middle) * _span()
+	return _centre() + (p - _middle) * _span()
+
+
+## The middle of what the page beside it leaves free.
+func _centre() -> Vector2:
+	return Vector2((size.x + inset.x - inset.z) * 0.5 + 150.0, size.y * 0.5)
 
 
 func _look_at_me() -> void:
@@ -341,10 +360,10 @@ func _draw_over(on: Control) -> void:
 		Icons.diamond(on, at, 7.0, colour, true)
 	arrow(on, here, yaw, 14.0)
 	# Legend.
-	var y := size.y - 28.0
-	on.draw_rect(Rect2(0, size.y - 52, size.x, 52), Color(Look.INK, 0.72))
-	var x := 40.0
-	for l: Array in [[&"you", "You"], [&"mate", "Others"], [&"goal", "Objective"], [&"flag", "Waypoint: tap the map"], [&"fog", "Not seen yet"]]:
+	var y := size.y - 28.0 - inset.w
+	on.draw_rect(Rect2(0, size.y - 52 - inset.w, size.x, 52 + inset.w), Color(Look.INK, 0.72))
+	var x := 40.0 + inset.x
+	for l: Array in [[&"you", "You"], [&"mate", "Others"], [&"goal", "Objective"], [&"flag", "Waypoint: tap the map" if touch else "Waypoint: click the map"], [&"fog", "Not seen yet"]]:
 		match l[0]:
 			&"you": arrow(on, Vector2(x, y), 0.0, 9.0)
 			&"mate": Icons.diamond(on, Vector2(x, y), 8.0, Look.GLACIER, true)
@@ -393,7 +412,7 @@ func _sign(on: Control, at: Vector2, words: String, icon: StringName) -> void:
 
 
 func _label_area() -> Rect2:
-	return Rect2(332, 8, size.x - 430, size.y - 66)
+	return Rect2(332 + inset.x, 8 + inset.y, size.x - 430 - inset.x - inset.z, size.y - 66 - inset.y - inset.w)
 
 
 # --- the round one ------------------------------------------------------------------------------------------------

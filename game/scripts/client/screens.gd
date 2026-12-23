@@ -22,6 +22,8 @@ const CATEGORY := {"orm": "A page of Orm’s", "signal": "Signals", "keepsake": 
 const READING := ["read", "notebook", "console", "lock", "board", "menu", "map", "history"]  # a tap outside closes these
 const PUT_AWAY := ["read", "notebook", "console", "lock", "board", "map", "history", "dialogue", "find"]  # by somebody who falls
 
+const FRAMED := ["title", "lobby", "menu", "ending"]  # these keep clear of the notch as a whole
+
 var inset := Vector4.ZERO:
 	set(value):
 		inset = value
@@ -62,6 +64,7 @@ var _said: VBoxContainer
 var _draft := ""
 var _pane: SettingsPane
 var _spoken: Control
+var _held_in: Control  # what is centred between the notch and the home bar
 var later := []  # evidence somebody handed over while they were still speaking
 
 
@@ -126,7 +129,9 @@ func _put_down(next: String) -> void:
 
 
 func _fit_safe_area() -> void:
-	if _root == null or current not in ["title", "lobby", "menu", "map", "ending"]:
+	if is_instance_valid(_held_in):
+		_between(_held_in)
+	if _root == null or current not in FRAMED:
 		return
 	_root.offset_left = inset.x
 	_root.offset_top = inset.y
@@ -174,6 +179,16 @@ func _centre(child: Control) -> void:
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	_root.add_child(c)
 	c.add_child(child)
+	if current not in FRAMED:
+		_held_in = c
+		_between(c)
+
+
+func _between(c: Control) -> void:
+	c.offset_left = inset.x
+	c.offset_top = inset.y
+	c.offset_right = -inset.z
+	c.offset_bottom = -inset.w
 
 
 ## What is left between the notch and the home bar.
@@ -334,9 +349,9 @@ func _normalize(text: String) -> String:
 ## A phone keyboard would hide Join in landscape. Only show keys the host can actually give out.
 func _code_keys(root: Control, edit: LineEdit) -> void:
 	edit.virtual_keyboard_enabled = false
-	var sheet := Look.sheet(Vector2(12, 12))
+	var sheet := Look.sheet(Vector2(10, 10))
 	sheet.set_anchors_and_offsets_preset(PRESET_CENTER_RIGHT)
-	sheet.offset_right = -24
+	sheet.offset_right = -6
 	sheet.grow_horizontal = GROW_DIRECTION_BEGIN
 	sheet.grow_vertical = GROW_DIRECTION_BOTH
 	root.add_child(sheet)
@@ -344,8 +359,8 @@ func _code_keys(root: Control, edit: LineEdit) -> void:
 	var grid := GridContainer.new()
 	grid.columns = 8
 	grid.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
 	sheet.add_child(grid)
 	for key in RoomCode.LETTERS + "⌫":
 		var b := Look.button(key, func() -> void:
@@ -359,7 +374,7 @@ func _code_keys(root: Control, edit: LineEdit) -> void:
 			elif edit.text.length() < RoomCode.LENGTH or edit.has_selection():
 				edit.insert_text_at_caret(key)
 			edit.grab_focus())
-		b.custom_minimum_size = Vector2(64, 64)
+		b.custom_minimum_size = Vector2(62, 64)
 		Look.dress(b, false, Vector2(4, 4))
 		b.add_theme_font_override("font", Look.sans_bold)
 		b.focus_mode = FOCUS_NONE
@@ -618,7 +633,7 @@ func _fill_cards() -> void:
 				if e is InputEventMouseButton and e.pressed:
 					_next_look())
 			card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			card.tooltip_text = "Tap to be someone else"
+			card.tooltip_text = "Tap to be someone else" if touch else "Click to be someone else"
 			var turn := Look.icon(&"swap", 16, Look.AMBER)
 			turn.size_flags_vertical = SIZE_SHRINK_BEGIN
 			name_line.add_child(turn)
@@ -830,8 +845,8 @@ func dialogue(d: Dictionary) -> void:
 	panel.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
 	panel.grow_vertical = GROW_DIRECTION_BEGIN
 	panel.grow_horizontal = GROW_DIRECTION_BOTH
-	panel.offset_bottom = -22
-	panel.custom_minimum_size.x = minf(size.x - 330.0, 860.0)
+	panel.offset_bottom = -maxf(22.0, inset.w + 6.0)
+	panel.custom_minimum_size.x = minf(size.x - inset.x - inset.z - 60.0, 860.0)
 	root.add_child(panel)
 	_spoken = panel
 	var col := Look.column(10)
@@ -841,6 +856,10 @@ func dialogue(d: Dictionary) -> void:
 	var who := Look.heading(String(d.name).get_slice(",", 0), 23)
 	who.size_flags_horizontal = SIZE_EXPAND_FILL
 	head.add_child(who)
+	var past := _answer("History", func() -> void: _show_history("dialogue"), &"book")
+	past.size_flags_horizontal = SIZE_SHRINK_END
+	past.autowrap_mode = TextServer.AUTOWRAP_OFF
+	head.add_child(past)
 	col.add_child(head)
 	var words := Look.paragraph(d.text, Look.sans, roundi(21 * Prefs.num("subtitles")), Look.IVORY, 640)
 	words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -877,13 +896,6 @@ func dialogue(d: Dictionary) -> void:
 	options.add_child(_answer("Leave", close, &"back"))
 	fit.call()
 	(options.get_child(0) as Button).grab_focus()
-	var past := _answer("History", func() -> void: _show_history("dialogue"), &"book")
-	past.custom_minimum_size.x = 132
-	past.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
-	past.grow_vertical = GROW_DIRECTION_BEGIN
-	past.offset_left = 26
-	past.offset_bottom = -26
-	root.add_child(past)
 	if again:
 		_root.modulate.a = 1.0
 
@@ -916,7 +928,7 @@ func _show_history(back_to: String) -> void:
 	sheet.add_child(col)
 	col.add_child(_head("What has been said"))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(700, minf(size.y - 190.0, 440.0))
+	scroll.custom_minimum_size = Vector2(700, minf(_tall() - (236.0 if back_to == "dialogue" else 190.0), 440.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(scroll)
 	var list := Look.column(14)
@@ -1010,7 +1022,7 @@ func notebook() -> void:
 	col.add_child(head)
 	var scroll := ScrollContainer.new()
 	_journal_scroll = scroll
-	scroll.custom_minimum_size = Vector2(820, minf(size.y - 180.0, 440.0))
+	scroll.custom_minimum_size = Vector2(820, minf(_tall() - 180.0, 440.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(scroll)
 	var list := Look.column(18)
@@ -1296,13 +1308,14 @@ func show_map() -> void:
 	root.gui_input.disconnect(_dismiss)
 	root.add_child(map)
 	map.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	map.inset = inset
 	map.opened(facts, fact_order)
 	var x := _round(&"cross", close, 48)
 	x.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	x.offset_left = -80
-	x.offset_right = -18
-	x.offset_top = 26
-	x.offset_bottom = 74
+	x.offset_left = -80 - inset.z
+	x.offset_right = -18 - inset.z
+	x.offset_top = 26 + inset.y
+	x.offset_bottom = 74 + inset.y
 	root.add_child(x)
 
 
