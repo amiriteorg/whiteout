@@ -105,7 +105,7 @@ void sky() {
 	float solid = 0.0;
 	if (y > -0.02 && y < 0.62 && heaps > 0.01) {
 		vec4 k = textureLod(cloudscape, vec2(turn_ + TIME * 0.00022 + (dabs.g - 0.5) * 0.0011, (0.62 - y) / 0.64 + (dabs.r - 0.5) * 0.004), 0.0);
-		solid = smoothstep(0.30, 0.70, k.b) * heaps * smoothstep(-0.015, 0.05, y);
+		solid = smoothstep(0.30, 0.70, k.b) * heaps * smoothstep(-0.015, 0.05, y) * smoothstep(0.0, 0.30, k.a + (dabs.b - 0.5) * 0.22);  // the underside melts into the air
 		vec3 east = normalize(vec3(-d.z, 0.0, d.x));
 		vec3 n = vec3(k.rg * 2.0 - 1.0, 0.0);
 		n.z = sqrt(max(1.0 - dot(n.xy, n.xy), 0.0));

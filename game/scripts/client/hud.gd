@@ -540,6 +540,8 @@ func _words() -> void:
 	var y := 132.0 + inset.y + (22.0 if _flight > 0.0 else 0.0) + (44.0 if hold > 0.0 else 0.0)
 	if _banner_age < 5.0:
 		y = maxf(y, size.y * 0.27 + 58.0)
+	if downed_for > 0.0:  # never across the words that say how long it takes
+		y = maxf(y, size.y * 0.5 + 60.0)
 	for t in _toasts:
 		var a := minf(clampf(t[1], 0.0, 1.0), t[2])
 		var w := Look.serif.get_string_size(t[0], 0, -1, 23).x
@@ -572,26 +574,16 @@ static func subtitle(on: CanvasItem, at: Vector2, by: String, words: String, poi
 
 # --- shapes -------------------------------------------------------------------------------------------------------
 
-## Dark in the middle, gone at both ends.
+## Shade in the middle, gone all round.
 func _band(c: Vector2, width: float, tall: float, a: float) -> void:
-	var dark := Color(Look.INK, Look.solid(0.62) * a)
-	var none := Color(dark, 0.0)
-	for side: float in [-1.0, 1.0]:
-		var core := c + Vector2(side * width * 0.22, 0)
-		var up := Vector2(0, tall * 0.5)
-		draw_polygon(PackedVector2Array([c - up, core - up, core + up, c + up]), PackedColorArray([dark, dark, dark, dark]))
-		var tip := c + Vector2(side * width * 0.5, 0)
-		draw_polygon(PackedVector2Array([core - up, tip - up, tip + up, core + up]), PackedColorArray([dark, none, none, dark]))
+	var area := Vector2(width * 1.1, tall * 2.1)
+	Look.smoke(self, Rect2(c - area * 0.5, area), Look.solid(0.62) * a)
 
 
-## Dark at the left edge, gone towards the right.
+## Shade that comes in from the left edge of the screen.
 func _band_from(at: Vector2, width: float, tall: float, a: float) -> void:
-	var dark := Color(Look.INK, Look.solid(0.66) * a)
-	var none := Color(dark, 0.0)
-	var up := Vector2(0, tall * 0.5)
-	var mid := at + Vector2(width * 0.55, 0)
-	draw_polygon(PackedVector2Array([at - up, mid - up, mid + up, at + up]), PackedColorArray([dark, Color(dark, dark.a * 0.75), Color(dark, dark.a * 0.75), dark]))
-	draw_polygon(PackedVector2Array([mid - up, at + Vector2(width, 0) - up, at + Vector2(width, 0) + up, mid + up]), PackedColorArray([Color(dark, dark.a * 0.75), none, none, Color(dark, dark.a * 0.75)]))
+	var area := Vector2(width * 1.75, tall * 1.9)
+	Look.smoke(self, Rect2(at + Vector2(-width * 0.62, -area.y * 0.5), area), Look.solid(0.66) * a)
 
 
 func _segments(at: Vector2, width: float, n: int, tall: float, amount: float, colour: Color, a: float) -> void:

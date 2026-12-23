@@ -102,6 +102,24 @@ static func plate(colour: Color, radius: int, line := Color.TRANSPARENT, width :
 	return _plates[key]
 
 
+static var _smoke: GradientTexture2D
+
+
+## A breath of shade behind words that stand on the bare picture: no edge anywhere, so it never reads as a box.
+static func smoke(on: CanvasItem, area: Rect2, a: float) -> void:
+	if _smoke == null:
+		_smoke = GradientTexture2D.new()
+		_smoke.width = 128
+		_smoke.height = 128
+		_smoke.fill = GradientTexture2D.FILL_RADIAL
+		_smoke.fill_from = Vector2(0.5, 0.5)
+		_smoke.fill_to = Vector2(1.0, 0.5)
+		_smoke.gradient = Gradient.new()
+		_smoke.gradient.offsets = PackedFloat32Array([0.0, 0.35, 0.6, 0.82, 1.0])
+		_smoke.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.86), Color(1, 1, 1, 0.48), Color(1, 1, 1, 0.13), Color(1, 1, 1, 0.0)])
+	on.draw_texture_rect(_smoke, area, false, Color(INK, a))
+
+
 static func sheet(margin := Vector2(34, 28)) -> PanelContainer:
 	var p := PanelContainer.new()
 	var s := box(Color(INK.lerp(SLATE, 0.45), solid(0.86)), 8, margin, Color(IVORY, 0.2))
