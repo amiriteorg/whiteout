@@ -14,6 +14,7 @@ var nav := AStar3D.new()
 var cells := {}  # Vector3i(x, z, storey) -> point id
 var seats: Array[Room.Seat] = []
 var got := {}  # seat id -> {type: newest fields}
+var notes := {}  # only the evidence each bot actually received
 var ended := {}
 var ticks := 0
 var walked := 0.0
@@ -81,26 +82,37 @@ func _story() -> void:
 	var other := seats[seats.size() - 1]
 	await _do(s, "body", "examine")
 	check(room.case.stage_id() == "his_last_day", "finding Aksel opens the case")
+	await _do(s, "clue_satchel", "examine")
 	await _do(other, "npc_ivar", "talk")
 	await _do(other, "npc_ivar", "ask", "bearing")
+	check(got[other.id].dlg.text.contains("lake is 6"), "Ivar gives the bearing")
 	await _do(s, "clue_cabin", "examine")
 	await _do(s, "npc_runa", "talk")
 	await _do(s, "npc_runa", "ask", "channel")
-	await _do(s, "console_a", "set", str(int(room.case.data.puzzle.channel)))
-	await _do(other, "console_b", "set", str(int(room.case.data.puzzle.bearing)))
+	check(got[s.id].dlg.text.begins_with("Four.") and notes[s.id].e01.text.contains("channel 4"), "the journal and Runa agree on the channel")
+	await _do(s, "console_a", "set", "4")
+	await _do(other, "console_b", "set", "6")
 	check(room.case.stage_id() == "station_records", "the relay speaks")
-	for key: String in ["clue_relay_a", "clue_relay_b"]:
-		await _do(s, key, "examine")
+	await _do(other, "clue_relay_a", "examine")
+	await _do(s, "clue_relay_b", "examine")
+	check(got[s.id].lock.spot == "clue_relay_b" and not notes[s.id].has("e03"), "the drawer is still shut")
+	check(notes[s.id].e01.text.contains("lot number between") and notes[s.id].e12.text.contains("LOT 7")
+		and notes[other.id].e02.text.contains("Forty drums"), "read the lot to the person with the tally")
+	await _do(s, "clue_relay_b", "examine", "470")
 	_share_all()
 	check(room.case.stage_id() == "observatory", "the station's records are not enough")
+	await _do(other, "clue_archive_a", "examine")
 	await _do(other, "clue_archive_b", "examine")
+	check(got[other.id].lock.clock and not notes[other.id].has("e10"), "the tape needs a time")
+	check(notes[other.id].e03.text.begins_with("21:14") and notes[other.id].e03.text.contains("eleven minutes")
+		and notes[other.id].e08.text.contains("seven minutes slow"), "the end of the tone on a slow clock")
+	await _do(other, "clue_archive_b", "examine", "21%02d" % (14 + 11 - 7))
 	_share_all()
 	check(room.case.stage_id() == "accuse", "the tape is")
 	for seat in seats:
 		await _go(seat, _at("board"))
 	await _do(s, "board", "board")
-	var r: Dictionary = room.case.data.resolution
-	await _do(s, "board", "propose", "%s|%s|%s" % [r.culprit, r.motive, ",".join(PackedStringArray(room.case.facts.keys()))])
+	await _do(s, "board", "propose", "mira|diversion|e01,e02,e03,e10")
 	for seat in seats.slice(1):
 		room.act(seat, 1, "x", "vote", "yes")
 	check(room.case.outcome == "solved", "the right answer is accepted")
@@ -125,8 +137,8 @@ func _story() -> void:
 
 func _share_all() -> void:
 	for seat in seats:
-		for id: String in room.case.facts:
-			if room.case.facts[id].holders.has(seat.id):
+		for id: String in notes.get(seat.id, {}):
+			if not notes[seat.id][id].shared:
 				room.act(seat, 1, "x", "share", id)
 
 
@@ -288,6 +300,8 @@ func _on_send(seat: Room.Seat, text: String) -> void:
 	if not got.has(seat.id):
 		got[seat.id] = {}
 	got[seat.id][m.t] = m
+	if m.t == "fact":
+		notes.get_or_add(seat.id, {})[m.id] = m
 	if m.t == "end":
 		ended = m
 

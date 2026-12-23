@@ -5,6 +5,7 @@ extends RefCounted
 
 signal private(player: int, type: String, fields: Dictionary)
 signal public(type: String, fields: Dictionary)
+signal forced(spot: String)
 
 const HOLD_SECONDS := 70.0
 
@@ -18,6 +19,7 @@ var proposal := {}
 var hold_left := 0.0
 var outcome := ""
 var party_size := 1
+var traces := {}  # floor positions of extra props, never their contents
 
 
 static func from_file(path: String) -> CaseEngine:
@@ -33,7 +35,7 @@ func objective() -> Dictionary:
 	var s: Dictionary = data.stages[stage]
 	return {"stage": s.id, "text": s.objective, "marker": s.marker, "weather": s.weather, "hold": snappedf(hold_left, 0.1),
 		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome,
-		"open": open_spots()}
+		"open": open_spots(), "traces": traces}
 
 
 ## Everything one player is entitled to know, for a first join or a reconnect.
@@ -63,7 +65,7 @@ func open_spots() -> Array[String]:
 	return out
 
 
-func examine(player: int, spot: String) -> String:
+func examine(player: int, spot: String, answer := "", opens := -1) -> String:
 	if data.scenes.has(spot):
 		var scene: Dictionary = data.scenes[spot]
 		private.emit(player, "read", {"title": scene.title, "text": scene.text})
@@ -76,9 +78,35 @@ func examine(player: int, spot: String) -> String:
 		if f.spot == spot:
 			if not _met(f.get("requires", []), player):
 				return "locked"
+			if not facts.has(id) and data.get("locks", {}).has(id):
+				if not _unlock(player, spot, data.locks[id], answer, opens):
+					return ""
 			_grant(player, id)
 			return ""
 	return "unknown"
+
+
+## A party can read numbers to each other without first publishing the evidence.
+## The first successful attempt opens it for everybody. The contents still have to be examined or shared.
+func _unlock(player: int, spot: String, lock: Dictionary, answer: String, opens: int) -> bool:
+	var skilled := opens == int(lock.opens)
+	if answer == "force":
+		forced.emit(spot)
+		return true
+	if answer == "talent" and skilled:
+		return true
+	var reply := ""
+	if answer != "":
+		reply = "wrong"
+		for alternatives: Array in lock.needs:
+			if not alternatives.any(func(id: String) -> bool: return facts.has(id)):
+				reply = "missing"
+				break
+		if reply != "missing" and answer == lock.answer:
+			return true
+	private.emit(player, "lock", {"spot": spot, "title": lock.title, "text": lock.text, "digits": lock.answer.length(),
+		"clock": lock.get("clock", false), "talent": lock.talent.label if skilled else "", "reply": reply})
+	return false
 
 
 func console(which: String, value: int) -> String:
@@ -141,7 +169,7 @@ func board(player: int) -> String:
 func propose(player: int, suspect: String, motive: String, evidence: Array) -> String:
 	if data.stages[stage].id != "accuse":
 		return "too_early"
-	if not data.suspects.has(suspect) or not data.motives.has(motive) or evidence.is_empty() or evidence.size() > 11:
+	if not data.suspects.has(suspect) or not data.motives.has(motive) or evidence.is_empty() or evidence.size() > data.facts.size():
 		return "bad_vote"
 	for id: Variant in evidence:
 		if not id is String or not facts.has(id) or not (facts[id].shared or facts[id].holders.has(player)):

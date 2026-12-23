@@ -165,6 +165,9 @@ func _populate() -> void:
 		return
 	case.private.connect(_on_case_private)
 	case.public.connect(_broadcast_as)
+	case.forced.connect(func(spot: String) -> void:
+		arms._heard(_spot(spot), Hoard.LOUD)
+		events.append(["forced", spot]))
 	for h in hostiles:
 		h.queue_free()
 	squall = []
@@ -307,6 +310,14 @@ func _physics_process(_delta: float) -> void:
 	tick += 1
 	if _unsettled and tick > 1:
 		_unsettled = false
+		for key: String in case.data.get("traces", {}):
+			var site: Array = case.data.traces[key]
+			var at := _ground(Vector3(site[0], 100, site[1]), 150)
+			if at != Vector3.INF:
+				world.spots[key] = [at.x, at.y, at.z, site[2]]
+				case.traces[key] = world.spots[key]
+		if not case.traces.is_empty():
+			case.public.emit("obj", case.objective())
 		for a in animals:
 			if a.kind == "eagle" or a is Spirit and a.kind not in ["elk", "guardian"]:
 				continue
@@ -1082,7 +1093,7 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 	match action:
 		"examine":
 			var before := case.facts.size()
-			var code := case.examine(seat.id, target)
+			var code := case.examine(seat.id, target, arg, Kit.of(seat.look, "opens"))
 			seat.stats.found += case.facts.size() - before
 			return code
 		"talk":

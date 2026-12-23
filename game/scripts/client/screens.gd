@@ -17,8 +17,8 @@ const ABOUT := {
 	"Freya": "Keeper. Mends everyone by the fire, and rings a bell that stops them cold.",
 }
 const CATEGORY := {"identity": "Who he was meeting", "motive": "Why", "contradiction": "A story that doesn't fit", "corroboration": "Proof",
-	"cleared": "Explains someone's night"}
-const READING := ["read", "notebook", "console", "board", "menu", "map", "history"]  # a tap outside closes these
+	"cleared": "Explains someone's night", "trace": "On the ice"}
+const READING := ["read", "notebook", "console", "lock", "board", "menu", "map", "history"]  # a tap outside closes these
 
 var can_host := false
 var web := false
@@ -716,6 +716,8 @@ func add_fact(f: Dictionary) -> bool:
 		fact_order.append(f.id)
 	if current == "notebook":
 		notebook()
+	elif current == "lock" and f.spot == _lock_spot and f.shared:
+		close()
 	return fresh
 
 
@@ -791,6 +793,55 @@ func console(which: String, value: int) -> void:
 	col.add_child(Look.paragraph("Both consoles have to be right at the same time. Someone in the valley will know the numbers.", Look.sans, 17, Look.IVORY, 540))
 	_centre(sheet)
 	(dial.get_child(value - 1) as Button).grab_focus()
+
+
+## Keep the wheels where the player left them after a wrong answer.
+var _wheels: Array[Label] = []
+var _lock_spot := ""
+
+
+func lock(d: Dictionary) -> void:
+	var keep: bool = current == "lock" and d.spot == _lock_spot and d.reply != "" and _wheels.size() == int(d.digits)
+	_lock_spot = d.spot
+	var previous := _wheels.duplicate() if keep else []
+	_wheels.clear()
+	_open("lock", 0.3)
+	var sheet := Look.sheet(Vector2(30, 22))
+	var col := Look.column(12)
+	sheet.add_child(col)
+	col.add_child(_head(d.title))
+	col.add_child(Look.paragraph(d.text, Look.sans, 18, Look.IVORY, 600))
+	var row := Look.row(18)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(row)
+	for i in int(d.digits):
+		if d.clock and i == 2:
+			row.add_child(Look.label(":", Look.sans, 32, Look.AMBER))
+		var wheel := Look.column(4)
+		var digit := Look.label(previous[i].text if keep else "0", Look.sans_bold, 34, Look.IVORY)
+		digit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_wheels.append(digit)
+		wheel.add_child(_round(&"plus", func() -> void: digit.text = str((digit.text.to_int() + 1) % 10), 52))
+		wheel.add_child(digit)
+		wheel.add_child(_round(&"minus", func() -> void: digit.text = str((digit.text.to_int() + 9) % 10), 52))
+		row.add_child(wheel)
+	if d.reply == "missing":
+		col.add_child(Look.label("A piece is missing. Check the clues first.", Look.sans, 17, Look.AMBER))
+	elif d.reply == "wrong":
+		col.add_child(Look.label("A click. Then nothing. Try again.", Look.sans, 17, Look.AMBER))
+	var actions := Look.row(10)
+	var submit := Look.button("Try it", func() -> void:
+		var entry := ""
+		for wheel in _wheels:
+			entry += wheel.text
+		act.emit(d.spot, "examine", entry), true)
+	actions.add_child(submit)
+	if d.talent != "":
+		actions.add_child(Look.button(d.talent, func() -> void: act.emit(d.spot, "examine", "talent")))
+	actions.add_child(Look.button("Force it (loud)", func() -> void: act.emit(d.spot, "examine", "force")))
+	col.add_child(actions)
+	_centre(sheet)
+	submit.grab_focus()
 
 
 func board(b: Dictionary) -> void:

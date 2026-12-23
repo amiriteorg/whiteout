@@ -18,8 +18,8 @@
     {"id": "find_aksel", "objective": "Aksel's last flare rose by the red cabin on the lake. Find him.", "marker": "cabin", "weather": "clear", "done": {"any": ["seen:body"]}},
     {"id": "his_last_day", "objective": "Aksel is dead. Search the cabin and the birch wood, or ask what he was doing out there.", "marker": "", "weather": "clear", "done": {"any": ["relay_on"], "all": ["code:channel", "code:bearing"]}},
     {"id": "relay", "objective": "Bring the relay back to life. It needs a channel and a bearing.", "marker": "relay", "weather": "haze", "done": {"any": ["relay_on"]}},
-    {"id": "station_records", "objective": "The relay is humming. Search the station's records.", "marker": "relay", "weather": "dusk", "done": {"all": ["team:motive", "team:contradiction"]}},
-    {"id": "observatory", "objective": "Something recorded that night. The recorder feeds the observatory on the ridge.", "marker": "archive", "weather": "night", "done": {"all": ["team:corroboration"]}},
+    {"id": "station_records", "objective": "Search the relay. Compare the manifest and the radio log. Share both.", "marker": "relay", "weather": "dusk", "done": {"all": ["team:motive", "team:contradiction"]}},
+    {"id": "observatory", "objective": "The observatory on the ridge kept a tape. Find the last call and share it.", "marker": "archive", "weather": "night", "done": {"all": ["team:corroboration"]}},
     {"id": "accuse", "objective": "Go back to the lodge. Lay the evidence on the board and name the killer.", "marker": "refuge", "weather": "night", "done": {"any": ["solved", "unsolved"]}},
     {"id": "pass", "objective": "The storm is here. Reach the mountain pass and start the gate winch.", "marker": "pass", "weather": "storm", "done": {"any": ["winch"]}},
     {"id": "hold", "objective": "The gate is rising. Hold them off.", "marker": "pass", "weather": "whiteout", "done": {"any": ["gate_open"]}},
@@ -27,7 +27,7 @@
   ],
   "facts": {
     "e01": {"category": "identity", "group": "identity", "title": "Aksel's journal", "spot": "clue_cabin", "gives": ["code:channel"],
-      "text": "\"The 14th. Meeting Mira at the relay, nine in the evening. Just the two of us, she asked for that. I'll cross the ice. If the lamp is out I'm to call on channel 4.\""},
+      "text": "\"The 14th. Meeting Mira at the relay, nine in the evening. Alone, she insisted. If the lamp is out, call on channel 4.\"\n\nRadio drawer. Put the lot number between the two digits of the drum count."},
     "e02": {"category": "motive", "group": "motive", "title": "Altered manifest", "spot": "clue_relay_a", "requires": ["relay_on"],
       "text": "Forty drums of fuel and all the spare medicine, crossed out and rewritten as \"lost in transit\". The change carries Mira's authorisation stamp. A buyer's receipt is folded inside."},
     "e03": {"category": "contradiction", "group": "contradiction", "title": "Radio transcript, the 14th", "spot": "clue_relay_b", "requires": ["relay_on"],
@@ -41,18 +41,27 @@
     "e07": {"category": "identity", "group": "identity", "title": "Lodge radio pad", "spot": "clue_refuge", "requires": ["relay_on"], "duplicate_of": "e01",
       "text": "The top sheet is gone, but the pencil pressed through: \"M. at relay, 14th, 21:00, alone.\" It is Aksel's hand."},
     "e08": {"category": "motive", "group": "motive", "title": "Archive copy of the manifest", "spot": "clue_archive_a", "requires": ["relay_on"], "duplicate_of": "e02",
-      "text": "The untouched carbon. Forty drums, delivered in full and signed in by Mira. Somebody changed the station's copy later."},
+      "text": "The untouched carbon. Forty drums delivered in full, signed for by Mira. On the back, a note for the night shift. \"Recorder clock seven minutes slow. Leave it. He still calls.\""},
     "e09": {"category": "contradiction", "group": "contradiction", "title": "Mountain log", "spot": "clue_ridge", "requires": ["relay_on"], "duplicate_of": "e03",
       "text": "The ridge receiver logs what the relay sends. 21:14 to 21:25, low tone, operator key M. Below it, in another hand: \"They all turned their heads at once.\""},
     "e10": {"category": "corroboration", "group": "corroboration", "title": "The recording", "spot": "clue_archive_b", "requires": ["relay_on"],
       "text": "Aksel, out of breath: \"Mira, they're moving. Turn it off.\" Mira: \"Stand still. I'm sending help.\" The tone gets louder. Then Mira, quietly: \"You should have let the drums go, Aksel.\" The tone runs until he stops answering."},
     "e11": {"category": "corroboration", "group": "corroboration", "title": "Runa's copy of the recording", "spot": "", "duplicate_of": "e10",
-      "text": "The gatehouse receiver caught it too, and Runa kept the spool. Mira's voice, over the tone: \"You should have let the drums go, Aksel.\""}
+      "text": "The gatehouse receiver caught it too, and Runa kept the spool. Mira's voice, over the tone: \"You should have let the drums go, Aksel.\""},
+    "e12": {"category": "trace", "title": "Torn freight tag", "spot": "clue_satchel",
+      "text": "Caught in the buckle of Aksel’s satchel. \"LOT 7. Fuel and medicine.\" Someone tore off the buyer’s name."}
   },
+  "traces": {"clue_satchel": [80.8, -18.3, 0.8]},
   "scenes": {
-    "body": {"title": "Aksel", "text": "He is lying on his back beside the ice with frost on his eyelashes. There is no wound. His tracks come halfway across the lake and stop. Around them, in a ring, are the prints of people who stood very still.", "sets": ["seen:body"]}
+    "body": {"title": "Aksel", "text": "Frost on his lashes. No wound. His tracks end here, inside a ring of boot prints. His satchel lies a few steps away. A slip of paper sticks out of the flap.", "sets": ["seen:body"]}
   },
   "puzzle": {"channel": 4, "bearing": 6, "console_a": "channel", "console_b": "bearing", "max": 9},
+  "locks": {
+    "e03": {"title": "Radio drawer", "text": "Three wheels. Aksel kept the rule in his journal. Check his satchel by the ice and the station manifest.",
+      "needs": [["e01"], ["e12"], ["e02"]], "answer": "470", "opens": 1, "talent": {"label": "Pick the catch"}},
+    "e10": {"title": "Last call", "text": "Wind to the instant the tone stopped. Use the recorder’s own time. Check the back of the archive copy.",
+      "needs": [["e03", "e09"], ["e08"]], "answer": "2118", "clock": true, "opens": 3, "talent": {"label": "Listen for the silence"}}
+  },
   "npcs": {
     "mira": {"spot": "npc_mira", "greeting": [
         {"requires": ["solved"], "text": "I only meant to stop him talking. I never knew they'd actually come."},
