@@ -806,6 +806,18 @@ func _fights() -> void:
 			seat.motor.vel = Vector3(-6, 0, -12)
 			client.input.pitch = 0.22
 			_hold(Vector2(0, -1), 0))
+	await _scene("wave_of", 1.6, func() -> void:
+		await stand.call("Kira")
+		var out := 0
+		for h in room.hostiles:
+			if h.kind == "frostling" and out < 4:
+				var ahead := Vector3.FORWARD.rotated(Vector3.UP, seat.yaw)
+				h.set_out(room._ground(seat.motor.pos + ahead * (7.0 + out * 1.5) + ahead.cross(Vector3.UP) * (out * 2.4 - 3.0) + Vector3.UP * 4.0), seat.id, seat.motor.pos)
+				out += 1
+		_foe("warden", 15.0, 2.0)
+		await _wait(0.9)
+		room.arms.strike(room.hostiles.filter(func(h: Hostile) -> bool: return h.kind == "frostling")[1], seat.id, 14, false, Vector3.ZERO, 0.0, seat.motor.pos)
+		room.arms.strike(room.hostiles.filter(func(h: Hostile) -> bool: return h.kind == "warden")[0], seat.id, 24, false, Vector3.ZERO, 0.0, seat.motor.pos))
 	await _scene("harm", 0.45, func() -> void:
 		_near_enemy("sentinel", 5.0)
 		room.hostiles[0].wake()
