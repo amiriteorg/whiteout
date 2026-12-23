@@ -35,7 +35,8 @@ LOOP = ["refuge_woods", "woods_bridge", None, "arch_relay", "relay_notch", "notc
         "cabin_hamlet", "hamlet_refuge"]
 
 RAVINE = np.array([(-206, -118, 24), (-176, -94, 14), (-150, -79, 8), (-117, -58, 4), (-90, -40, 1.6), (-66, -24, .4), (-52, -14, .2)], float)
-FJORD = np.array([(16, -196, 46), (22, -300, 70), (-30, -470, 120), (40, -720, 165), (-60, -1050, 230), (30, -1600, 330), (0, -2400, 520)], float)
+# the river valley: out of the notch and away to the north-west, between the two great massifs
+FJORD = np.array([(16, -196, 46), (20, -290, 62), (-30, -430, 84), (-130, -600, 108), (-270, -790, 140), (-440, -1000, 185), (-680, -1330, 260), (-1000, -1750, 380)], float)
 
 # Clean cliffs. Along each line (x, z, height at the foot) the ground on the left of travel drops in one step; `top` lifts the lip, `reach` is how far the foot runs out.
 SCARPS = [
@@ -150,12 +151,13 @@ def outer_height(x, z):
     ridge = 1 - np.abs(value(x, z, 330, 131))
     h = 42 + 30 * fbm(x, z, 150, 3, 77) + far * (70 * big + 120 * ridge ** 2 * (0.4 + .6 * far) - 20)
     # broad empty snowfields: east shelf and south basin
-    for cx, cz, r, lv in ((520, 160, 330, 34), (-120, 560, 330, 40), (-560, -180, 260, 58), (330, -420, 170, 30)):
+    for cx, cz, r, lv in ((520, 160, 330, 34), (-120, 560, 330, 40), (-560, -180, 260, 58), (330, -420, 170, 30), (-120, -330, 210, 12)):
         q = 1 - sstep(.45, 1.0, np.hypot(x - cx, z - cz) / r)
         h = h * (1 - .85 * q) + (lv + 5 * value(x, z, 90, 4)) * .85 * q
     d, w, _ = dist_poly(x, z, FJORD)
     w = w * (1 + .22 * value(x, z, 120, 8) + .10 * value(x, z, 45, 9))
     head = 26 * np.exp(-((d - w - 45) / 40) ** 2) * sstep(0, 260, -z - 150)
+    head = head * (1 - .9 * np.exp(-(((x + 150) / 150) ** 2 + ((z + 390) / 150) ** 2) ** 2))          # the near bank stays low where the relay looks over it
     s = sstep(0, 1, (d - w) / (34 + 0.12 * w))
     h = np.maximum(h + head, 6)
     h = h * s - 1.0 * (1 - s)
@@ -201,6 +203,11 @@ def notch(x, z):
     return np.exp(-(np.maximum(np.abs(np.asarray(x, float) - 17) - 15, 0) / 12.0) ** 2) * sstep(-140, -170, z)
 
 
+def low_rim(x, z):
+    """1 behind the relay, where the wall is only a step high and the river valley lies open."""
+    return sstep(-116, -98, x) * (1 - sstep(-14, -2, x)) * sstep(-140, -165, z)
+
+
 def height(x, z):
     x, z = np.asarray(x, float), np.asarray(z, float)
     w = np.zeros(x.shape)
@@ -234,6 +241,10 @@ def height(x, z):
     cl = cl * sstep(8.0, 15.0, dr) * sstep(8, 13, h)   # no rock nose within a few steps of a path: a walker cuts corners
     h = h * (1 - cl) + (ter + (h - ph) * .3) * cl
     h = scarps(x, z, h, dr)
+    # behind the relay the ground breaks off in one step to a low shelf, so that the river valley lies open
+    lip = z + 164.5 + 1.6 * value(x, z, 11, 95)
+    q = sstep(-92, -80, x) * (1 - sstep(-24, -12, x)) * (1 - sstep(-2.4, 0, lip)) * sstep(8, 14, dr)
+    h = h + np.minimum(27.5 + .05 * (z + 165) + .8 * value(x, z, 14, 96) - h, 0) * q
     # sunk, trodden route
     q = np.exp(-(dr / 5.5) ** 4)
     h = h * (1 - q) + rh * q
@@ -276,10 +287,13 @@ def height(x, z):
     nt = notch(x, z)
     wall_top = np.maximum(o * .8, h + np.maximum(18, 25 + 15 * value(x, z, 64, 88) + 7 * value(x, z, 23, 89)))
     wall_top = wall_top * (1 - nt) + (h + 6.2) * nt
+    lr = low_rim(x, z) * (1 - nt)
+    wall_top = wall_top * (1 - lr) + (h + 7.0 + 1.6 * value(x, z, 19, 90)) * lr
     # narrow enough that both cliff bands stay steeper than the 46 degrees a player can walk
     wid = (10.5 + 2.5 * value(x, z, 27, 15)) * (1 - nt) + 1.9 * nt
+    wid = wid * (1 - lr) + 2.6 * lr
     # gullies cut back into the wall between buttresses; the foot never comes further in
-    gully = 6.5 * sstep(.12, .62, value(x, z, 17, 94)) * (1 - nt)
+    gully = 6.5 * sstep(.12, .62, value(x, z, 17, 94)) * (1 - nt) * (1 - lr)
     t = np.clip((e + 2.2 * value(x, z, 12, 47) * sstep(0, 3, e) - gully * sstep(0, 2, e)) / wid, 0, 1)
     low = np.clip(.52 + .40 * value(x, z, 49, 46), .15, .9)
     bench = .88 * low

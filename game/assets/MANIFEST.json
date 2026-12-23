@@ -24,8 +24,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "2faf442c2e9e3266e63f2e0dd55422b5766bd0e63aa80f9daae89112c4cddbe0",
-   "bytes": 1460680,
+   "sha256": "20bb72e2c02bf3f358662a22226b81c661bdf60e4223203c8ba3b9993cd89d2d",
+   "bytes": 1458196,
    "triangles": 35500,
    "materials": 1,
    "material_override": "res://assets/materials/snow_terrain.tres"
@@ -37,7 +37,7 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "a5fbd6e6e4c74f33cb2c581769a58adb5181bf689190537decb12b64babb7ce3",
+   "sha256": "a6aa4ba9c339efdfa5dd20bb25b54ccd410a524d6e2168598ba1a978f1df189a",
    "bytes": 94692,
    "triangles": 2884,
    "materials": 2,
@@ -50,9 +50,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "c9c19eec036411334b20dda4c800917b1d82ee4fe00c8f5aa96cbf975a75c072",
-   "bytes": 383728,
-   "triangles": 7820,
+   "sha256": "e4fc0d1d2930de004b52718f896cf3296500de0c26f7840dd401206c5706a5ad",
+   "bytes": 395608,
+   "triangles": 7928,
    "materials": 1,
    "material_override": "res://assets/materials/snow_terrain.tres"
   },
@@ -63,9 +63,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "833a4dc1a7c639c595cb818455cea35db2d9cf98dc85af3e14b6e3d2b934feaa",
-   "bytes": 385564,
-   "triangles": 4295,
+   "sha256": "98da31c9b28e35241555deacfeb7fdcab239fdfffec29cd6df8911aae21ad358",
+   "bytes": 485936,
+   "triangles": 5526,
    "materials": 1,
    "material_override": "res://assets/materials/backdrop.tres"
   },
@@ -76,8 +76,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "61217907980e94513e0814aabbbb90f24ede2311a97612dea3ee88c6bf4801eb",
-   "bytes": 632588,
+   "sha256": "ecc55221072707c33328ede4962ff8804ea0aec2c0223d30a920d0fc97d7b4f8",
+   "bytes": 632612,
    "triangles": 9325,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
@@ -89,7 +89,7 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "cca6bd1eb20ca4ffe464b0892c27354060569b7e00bea4707897f26f3577c128",
+   "sha256": "545a8a4f9664b99f69d4b4b894ff2eb5ce409fd66a2b78ba46451474d22fe9be",
    "bytes": 524004,
    "triangles": 7209,
    "materials": 1,
@@ -102,9 +102,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "b4751d806aedc195c5a6154ee456f51c4ab8b18a4fd74cba0d9691fb4198cd0d",
-   "bytes": 200476,
-   "triangles": 2187,
+   "sha256": "b003b981d60f0e0c95c9e728560251640ef9847473dfd80ca35bd24e810d032c",
+   "bytes": 176168,
+   "triangles": 1917,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
   },
@@ -115,7 +115,7 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "145ad7d9dc17e1a4c2c150868d31ba5ce6ad560ab3a09a8b0c6aecc5333a37e9",
+   "sha256": "cdff43408ae29ad4e96d6bf54de81a2bae050aeb596e0ab04af024e5896ae25d",
    "bytes": 428752,
    "triangles": 3656,
    "materials": 1,
@@ -1347,8 +1347,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "d4ca2ca974e18f7517b20b3c835b9ea0fae7b9f3e972384eb4520145282605c2",
-   "bytes": 223630
+   "sha256": "5a4dad7703ead0d18df475ef7d18f1ba8c46547d0b8691aa6a91773c1a5aaa62",
+   "bytes": 225027
   }
  ]
 }
