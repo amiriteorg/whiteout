@@ -351,10 +351,16 @@ func _roam() -> void:
 
 
 func _near(a: App, target: Vector3) -> void:
+	var body := room.seats[a.me].body
 	for i in 16:
 		var step := Vector3.BACK.rotated(Vector3.UP, i * TAU / 16) * 1.4
 		var at := room._ground(target + step + Vector3.UP * 1.0)
-		if at != Vector3.INF and WorldBuilder.can_reach(room.get_world_3d().direct_space_state, at, target, Room.INTERACT_RANGE):
+		if at == Vector3.INF:
+			continue
+		var pose := Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.05)
+		if body.test_move(pose, Vector3.ZERO, null, body.safe_margin, true):
+			continue
+		if WorldBuilder.can_reach(room.get_world_3d().direct_space_state, pose.origin, target, Room.INTERACT_RANGE):
 			_place(a, at)
 			return
 	_fail("unreachable fixture at " + str(target))
@@ -367,6 +373,10 @@ func _visit(a: App, key: String, verb: String, arg := "") -> void:
 			at = r.pos
 	_near(a, at)
 	await _wait(5)
+	# A strolling resident can return to their post while the player settles.
+	for r in room.residents:
+		if r.key == key and not WorldBuilder.can_reach(room.get_world_3d().direct_space_state, room.seats[a.me].motor.pos, r.pos, Room.INTERACT_RANGE):
+			_near(a, r.pos)
 	await _act(a, key, verb, arg)
 	_close(a)
 
