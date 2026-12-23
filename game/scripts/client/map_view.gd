@@ -390,6 +390,7 @@ class Round:
 	const SHOWN := 130.0  # metres from the middle to the rim
 
 	var chart: MapView
+	var shown := false
 	var _picture := TextureRect.new()
 	var _paint := ShaderMaterial.new()
 
@@ -415,12 +416,24 @@ class Round:
 			MapView.arrow(over, c, chart.yaw, 8.0))
 		_picture.draw.connect(over.queue_redraw)
 
+	## Under the row in the corner, on the side away from the party, and above the buttons on glass.
+	func stand(hud: Hud) -> void:
+		shown = hud.visible
+		var under := 80.0 + hud.inset.y
+		var k := 1.0
+		if hud.touch:
+			k = clampf((hud.size.y - hud.inset.w - 376.0 - 4.0 - under) / (R * 2.0), 0.5, 1.0)
+		var left := hud.touch and Prefs.on("left_handed")
+		scale = hud.scale * k
+		position = Vector2(hud.inset.x + 24.0 if left else hud.size.x - hud.inset.z - 24.0 - R * 2.0 * k, under) * hud.scale
+		modulate.a = Prefs.num("hud_opacity")
+
 	func _dot(on: Control, at: Vector3, colour: Color, full: bool) -> void:
 		var off := (chart.at_picture(at) - chart.at_picture(chart.me)) * R / (SHOWN / (HALF * 2.0))
 		Icons.diamond(on, Vector2.ONE * R + off.limit_length(R), 7.0, colour, full)
 
 	func _process(_delta: float) -> void:
-		visible = Prefs.on("round_map") and chart.picture != null
+		visible = shown and Prefs.on("round_map") and chart.picture != null
 		if not visible:
 			return
 		if _paint.shader == null:

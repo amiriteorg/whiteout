@@ -1306,6 +1306,7 @@ func _process(delta: float) -> void:
 	chatter.touch = input.touch_mode
 	chatter.caption = hud.caption_box
 	hud.visible = _started and not opening.visible and not screens.is_open()
+	round_map.stand(hud)
 	chatter.visible = _started and not opening.visible and (not screens.is_open() or screens.current == "dialogue")
 	screens.touch = input.touch_mode
 	_update_safe_area()
