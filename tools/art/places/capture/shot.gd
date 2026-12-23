@@ -2,6 +2,7 @@ extends SceneTree
 # Photographs models inside the real game project: its materials, its Atmosphere (clear, dusk, night), its lamps in front of whatever glows warm.
 # tools/godot.sh --path game --rendering-method gl_compatibility --script <this file> -- shots.json
 # {"shots": [{"out", "size": [w, h], "mood", "ground": "snow|ice|none", "items": [{"model": path, "pos", "yaw", "scale", "hide": [names], "turn": {node: [x, y, z] degrees}}],
+#             "cave": layout.json of an indoor place: its air, lamps, pool and shaft of daylight replace the valley's,
 #             "cam": {"pos", "target", "fov"} | {"icon": {"yaw", "pitch", "roll"}, "margin"}, "sun": degrees, "clear": true}]}
 var stage: Node3D
 var cam := Camera3D.new()
@@ -134,6 +135,39 @@ func shot(s: Dictionary) -> void:
 		env.ambient_light_energy = 0.98
 	else:
 		air.sun.shadow_enabled = true
+	var cave := {}
+	if s.has("cave"):
+		cave = JSON.parse_string(FileAccess.get_file_as_string(s.cave))
+		air.now.merge({"ambient": Color(cave.air.ambient), "ambient_energy": cave.air.ambient_energy, "fog": Color(cave.air.fog), "fog_begin": cave.air.fog_begin, "fog_end": cave.air.fog_end,
+			"fog_density": cave.air.fog_density, "toward": 0.0, "mist": cave.air.mist, "mist_top": cave.air.mist_top, "clouds": 0.0, "sun": Color(cave.shaft.colour), "sun_energy": cave.shaft.energy}, true)
+		air._apply()
+		RenderingServer.global_shader_parameter_set("air_wind", Vector4(0, 0, 0, 0.16))
+		var beam := ShaderMaterial.new()
+		beam.shader = load("res://assets/materials/shaft.gdshader")
+		beam.set_shader_parameter("tint", Vector3(1.0, 0.80, 0.58))
+		beam.set_shader_parameter("strength", cave.shaft.strength)
+		for k: float in [-0.30, 0.04, 0.34]:
+			var strip := MeshInstance3D.new()
+			strip.mesh = QuadMesh.new()
+			strip.mesh.size = Vector2.ONE
+			strip.material_override = beam
+			var w: float = cave.shaft.width * (0.55 - absf(k) * 0.5)
+			strip.transform = Transform3D(Basis.from_scale(Vector3(w, v3(cave.shaft.top).distance_to(v3(cave.shaft.foot)), 1)), v3(cave.shaft.foot) + Vector3(0, k * cave.shaft.width, k * cave.shaft.width * 0.4))
+			strip.custom_aabb = AABB(Vector3(-9, -2, -90), Vector3(18, 5, 180))
+			strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			stage.add_child(strip)
+		for q: Dictionary in cave.lights:
+			var l := OmniLight3D.new()
+			l.position = v3(q.at)
+			l.light_color = Color(q.colour)
+			l.omni_range = float(q.reach)
+			l.omni_attenuation = 1.2
+			l.light_specular = 0.0
+			l.light_energy = float(q.energy)
+			stage.add_child(l)
+	for strip: Node in air.get_children():         # the valley's own shafts of light belong neither indoors nor on an icon
+		if strip is MeshInstance3D:
+			strip.visible = cave.is_empty() and not icon
 	match String(s.get("ground", "snow")):
 		"snow": plane(false, 0.0)
 		"ice": plane(true, float(s.get("level", 0.0)))
@@ -167,6 +201,16 @@ func shot(s: Dictionary) -> void:
 			dress(n, load("res://assets/materials/character.tres"))
 		if first == null:
 			first = n
+		if not cave.is_empty():
+			for q: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+				q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+				if q.name == cave.pool.node:
+					var ice: ShaderMaterial = load(cave.pool.material).duplicate()
+					for k: String in cave.pool.parameters:
+						var v: Variant = cave.pool.parameters[k]
+						ice.set_shader_parameter(k, Color(v) if v is String else v)
+					q.material_override = ice
+					q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not icon and it.get("lamps", true):
 			Lamps._known.clear()
 			Lamps.add(stage, it.model, n, n.transform, lamps)
