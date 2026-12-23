@@ -12,7 +12,7 @@ signal leave
 signal setting(key: String)
 
 const ABOUT := {
-	"Kira": "Scout. Runs lightest, jumps three times, shoots a longbow.", "Eli": "Cartographer. Long breath, an ember staff, eyes that see through walls.",
+	"Kira": "Scout. Runs lightest, jumps three times, shoots a short bow.", "Eli": "Cartographer. Long breath, a frost staff, eyes that see through walls.",
 	"Boden": "Mechanic. Hard to move. Axe, shield and a crossbow.", "Silva": "Guide. Glides far, tames what's wild, carries the long rifle.",
 	"Freya": "Keeper. Mends everyone by the fire, and rings a bell that stops them cold.",
 }

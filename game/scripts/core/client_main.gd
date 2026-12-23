@@ -1180,9 +1180,16 @@ func _on_vote(m: Dictionary) -> void:
 			sound.ui("wake", 0.0)
 
 
+var _asked := ["", ""]  # the last thing tried: on what, and what
+
+
 func _on_refused(code: String) -> void:
 	var text: String = {"locked": "It's dead without the relay running", "range": "Too far away", "too_early": "Not yet", "cooldown": "Your eyes need a moment", "resting": "It is still ringing. Try another", "taken": "Somebody else has a hand on it",
 		"not_yours": "You don't have that", "wary": "It doesn't trust you yet. Come slowly", "mounted": "Get off first", "lamp": "Light your lantern first"}.get(code, "")
+	if code == "locked" and _asked[0] in Grotto.spots(world):
+		text = "It won't open"
+	elif code == "taken" and _asked[1] == "propose":
+		text = "Somebody has already put a name to it"
 	if text != "":
 		hud.toast(text, 2.0)
 
@@ -2001,6 +2008,7 @@ func _carry(relics: Array) -> void:
 
 
 func _act(target: String, action: String, arg: String) -> void:
+	_asked = [target, action]
 	if action == "again" and _company.get("open", false):  # the others are in the lobby already
 		_on_lobby(_company)
 		return
