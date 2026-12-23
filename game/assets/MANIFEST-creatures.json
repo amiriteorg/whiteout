@@ -702,6 +702,78 @@
    "triangles": 3012,
    "vertices": 9036
   },
+  "snow_leopard": {
+   "ankle": {
+    "front_foot_l": 0.0592,
+    "hind_foot_l": 0.0592
+   },
+   "bones": 28,
+   "bytes": 756236,
+   "chains": {
+    "tail": [
+     "tail_1",
+     "tail_2",
+     "tail_3"
+    ]
+   },
+   "clips": {
+    "growl": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "idle": {
+     "duration": 4.8,
+     "loop": true
+    },
+    "jump": {
+     "duration": 0.85,
+     "loop": false
+    },
+    "look": {
+     "duration": 2.2,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.43333333333333335,
+     "loop": true,
+     "speed": 7.5
+    },
+    "stalk": {
+     "duration": 1.0666666666666667,
+     "loop": true,
+     "speed": 0.7
+    },
+    "trot": {
+     "duration": 0.5,
+     "loop": true,
+     "speed": 2.85
+    },
+    "walk": {
+     "duration": 0.7666666666666667,
+     "loop": true,
+     "speed": 1.05
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/snow_leopard.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 0.64,
+   "id": "snow_leopard",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "height at the shoulder; jump height is animated on the hips, the root stays",
+   "sha256": "4a70d5861b176c8abbcd1761fd528369410d4c27431544171ff1b808e675762b",
+   "speeds": {
+    "run": 7.5,
+    "stalk": 0.7,
+    "trot": 2.85,
+    "walk": 1.05
+   },
+   "triangles": 3444,
+   "vertices": 10332
+  },
   "spirit_wolf": {
    "ankle": {
     "front_foot_l": 0.096,

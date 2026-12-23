@@ -337,10 +337,10 @@ def toes(S, form, col, claw=None, n=4, high=.80, w=.84, gap=.12, reach=1.0, claw
                 _face(S, j2, q, [((0, 1, 2), claw)], Q([0, 0, 1.0]))
 
 
-def paws(S, form, col, sole, n=4, high=1.8, band=.16, w=1.0, heel=1.25, gap=.16, claw=None, dark=.30):
+def paws(S, form, col, sole, n=4, high=1.8, band=.16, w=1.0, heel=1.25, gap=.16, claw=None, dark=.30, toe=(.80, .66, .30), clawy=(.20, .02, .13)):
     """Paws over the masses called front_paw and hind_paw: a broad instep, and in front of it n toes with a gap between them that one can see.
     high: height of the instep in half heights of the mass; band: height of the dark sole; gap: share of a toe's width. The masses are drawn in, so that the
-    leg's skin ends inside."""
+    leg's skin ends inside. toe: heights of a toe at its root, its knuckle and its front. clawy: top, foot and reach of the claws."""
     for e in ("front", "hind"):
         m = next(m for m in form.p if m.name == e + "_paw")
         x0, y0, z0, rx, ry, rz = m.n
@@ -356,7 +356,7 @@ def paws(S, form, col, sole, n=4, high=1.8, band=.16, w=1.0, heel=1.25, gap=.16,
                 a = rx * w / n * (1 - gap)
                 x, zf = u * rx * w * .98, z0 + rz * (1.0 - .16 * u * u)
                 f = lambda z, y, q, c: Q([[c - a * q, 0, z], [c - a * q * .70, y, z], [c + a * q * .70, y, z], [c + a * q, 0, z]])
-                V = np.concatenate([f(z0 + rz * .12, t * .80, .95, x * .82), f(z0 + rz * .66, t * .66, 1.0, x), f(zf, t * .30, .80, x)])
+                V = np.concatenate([f(z0 + rz * .12, t * toe[0], .95, x * .82), f(z0 + rz * .66, t * toe[1], 1.0, x), f(zf, t * toe[2], .80, x)])
                 i0 = P.add_v(V, b)
                 m_ = Q([x, t * .2, z0 + rz * .4])
                 for q in (0, 4):
@@ -364,9 +364,11 @@ def paws(S, form, col, sole, n=4, high=1.8, band=.16, w=1.0, heel=1.25, gap=.16,
                         F = (q + g, q + g + 1, q + g + 5, q + g + 4)
                         _face(P, i0, V, [(F, c)], V[list(F)].mean(0) - m_)
                 _face(P, i0, V, [((8, 9, 10, 11), dk(col, .10))], Q([0, 0, 1.0]))
+                if toe[0] > .80:                                                                         # tall enough to be seen from behind
+                    _face(P, i0, V, [((0, 1, 2, 3), dk(col, dark))], Q([0, 0, -1.0]))
                 if claw is not None:
                     c = Q([x, 0, zf])
-                    V = Q([[-a * .30, t * .20, .0], [a * .30, t * .20, .0], [0, t * .02, rz * .13]]) + c
+                    V = Q([[-a * .30, t * clawy[0], .0], [a * .30, t * clawy[0], .0], [0, t * clawy[1], rz * clawy[2]]]) + c
                     _face(P, P.add_v(V, b), V, [((0, 1, 2), claw)], Q([0, .7, .7]))
             S.add(P, None, Q([s * x0, 0, 0]))
         m.n[3:] *= .62, .74, .70
