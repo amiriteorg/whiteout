@@ -42,16 +42,18 @@ def mounds(name):
 
 
 def settle(items, ground, parts):
-    """Turns or lifts each drift until none of its heaps only just breaks the surface: that would lie on the snow as a flat blue scrap. What can't be helped is left out."""
+    """Turns or lifts each drift until none of its heaps only just breaks the surface: that would lie on the snow as a flat blue scrap. And none
+    may stand over an edge with its hem in the air. What can't be helped is left out."""
     out, moved = [], 0
     for x, y, z, yaw, s in items:
-        for turn, up in ((t, u) for u in (0, .07, .14) for t in (0, .35, -.35, .7, -.7, 1.1, -1.1)):
+        for turn, up in ((t, u) for u in (0, .07, .14, -.10, -.18) for t in (0, .35, -.35, .7, -.7, 1.1, -1.1)):
             a = yaw + turn
             if turn and math.hypot(*(np.array(PL.off_path(x, z, a, s)) - (x, z))) > .02:
                 continue
             c, n = math.cos(a) * s, math.sin(a) * s
             show = [max(y + up + p[1] * s - ground(x + c * p[0] + n * p[2], z - n * p[0] + c * p[2]) for p in part) for part in parts]
-            if all(q >= SHOWS or q <= BURIED for q in show) and max(show) >= SHOWS:
+            foot = max(y + up + p[1] * s - ground(x + c * p[0] + n * p[2], z - n * p[0] + c * p[2]) for part in parts for p in part if p[1] < min(q[1] for q in part) + .16)
+            if foot < .06 and y + up > ground(x, z) - .34 and all(q >= SHOWS or q <= BURIED for q in show) and max(show) >= SHOWS:
                 out.append([x, R3(y + up), z, R3(a % (2 * math.pi)), s])
                 moved += bool(turn or up)
                 break
