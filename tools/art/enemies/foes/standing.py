@@ -383,7 +383,7 @@ def warden(rig, S, st, loose):
     steps(P, t, "r", fr, [(.10, .34, {"z": -.26, "x": .10, "yaw": 46}, .08)])
     steps(P, t, "l", fl, [(.70, .87, {"z": .28, "x": .08, "yaw": 0}, .09)])
     P["foot_r.pitch"] = P["foot_r.pitch"] - 26 * xf.sm(.84, 1.0, t) * xf.sm(1.3, 1.1, t)
-    A.add("fan", (P, t, lp), strike=.9, sweep=[.78, 1.0], reach=2.3)
+    A.add("fan", (P, t, lp), strike=.9, sweep=[.78, 1.0], reach=2.5)
 
     # ---- the slam: both hands take the lance up as high as they go, and the butt goes into the ground. Ring of frost from there.
     hx, hz = -.12, .46

@@ -1,6 +1,6 @@
 """Brings an adopted mesh down to a number of triangles and sets its soles flat on the ground.
 blender -b --python-exit-code 1 -P thin.py -- IN.npz OUT.npz TRIANGLES
-Head and hands keep theirs; the cloth gives. Colours are taken from the nearest face of the mesh it came from."""
+Skull, hands and the open ribs keep theirs; the cloth gives, the antlers a little. Colours are taken from the nearest face of the mesh it came from."""
 import sys
 import bpy
 import numpy as np
@@ -23,7 +23,8 @@ bpy.context.view_layer.objects.active = ob
 g = ob.vertex_groups.new(name="gives")
 for i, p in enumerate(V):
     keep = p[1] > 1.86 or (abs(p[0]) > .80 and p[1] > .9) or p[1] < .02
-    g.add([i], .12 if keep else 1.0, "REPLACE")
+    ribs = abs(p[0]) < .17 and 1.38 < p[1] < 1.80 and p[2] > -.02
+    g.add([i], .02 if ribs else (.30 if p[1] > 2.12 else .12) if keep else 1.0, "REPLACE")
 d = ob.modifiers.new("d", "DECIMATE")
 d.ratio = int(want) / len(F)
 d.vertex_group = "gives"
