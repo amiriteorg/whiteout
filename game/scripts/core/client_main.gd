@@ -7,7 +7,9 @@ extends Node3D
 const PLAYER_VIEW := 220.0
 const PORT := 9080
 const SEAT_FILE := "user://seat.json"
-const SEAT_AGE := 900.0  # seconds; the host decides whether the seat is still there
+const SEAT_AGE := 900.0  # seconds since it was last in use; the host decides whether the seat is still there
+const NIGHT_FILE := "user://night.json"
+const KEEP_EVERY := 5.0
 const PROPS := {
 	"clue_bag": "satchel", "clue_flags": "map_note", "clue_kettle": "map_note", "clue_parcel": "journal", "clue_glass": "journal",
 	"clue_satchel": "satchel",
@@ -96,6 +98,9 @@ var _orm_lifts := 0.0
 var _orm_heard := -100000.0  # the last tick anybody told us where he stands
 var _was_mounted := 0
 var _songs := 20.0
+var _story := ""  # the case this seat is in
+var _keep_in := KEEP_EVERY
+var _night_kept := ""
 
 
 func _ready() -> void:
@@ -297,26 +302,79 @@ func _remember_seat() -> void:
 	if _host != null:
 		return
 	var seat := {"room": net.room, "name": net.player_name, "look": net.look, "token": net.token, "url": net.url, "at": Time.get_unix_time_from_system()}
-	if screens.web:
-		JavaScriptBridge.eval("sessionStorage.setItem('whiteout-seat',%s)" % JSON.stringify(JSON.stringify(seat)), true)
-	else:
-		var file := FileAccess.open(SEAT_FILE, FileAccess.WRITE)
-		if file != null:
-			file.store_string(JSON.stringify(seat))
+	_store(SEAT_FILE, JSON.stringify(seat))
 
 
 func _forget_seat() -> void:
+	_store(SEAT_FILE, "")
+	_forget_night()
+
+
+## A small note to this game itself after a restart. In a browser it lives as long as the tab. No words: take it away.
+func _store(file_name: String, words: String) -> void:
 	if screens.web:
-		JavaScriptBridge.eval("sessionStorage.removeItem('whiteout-seat')", true)
-	elif FileAccess.file_exists(SEAT_FILE):
-		DirAccess.remove_absolute(SEAT_FILE)
+		var key := "whiteout-" + file_name.get_file().get_basename()
+		JavaScriptBridge.eval("sessionStorage.setItem('%s',%s)" % [key, JSON.stringify(words)] if words != "" else "sessionStorage.removeItem('%s')" % key, true)
+	elif words == "":
+		if FileAccess.file_exists(file_name):
+			DirAccess.remove_absolute(file_name)
+	else:
+		var file := FileAccess.open(file_name, FileAccess.WRITE)
+		if file != null:
+			file.store_string(words)
+
+
+func _stored(file_name: String) -> Dictionary:
+	var raw: Variant = JavaScriptBridge.eval("sessionStorage.getItem('whiteout-%s')" % file_name.get_file().get_basename(), true) if screens.web \
+		else FileAccess.get_file_as_string(file_name) if FileAccess.file_exists(file_name) else ""
+	var found: Variant = JSON.parse_string(raw) if raw is String and raw != "" else null
+	return found if found is Dictionary else {}
+
+
+## What this player has seen of the map and been told, for coming back after the app was closed. The host sends evidence again itself.
+func _keep_night() -> void:
+	if _host != null or not _started or net.state != NetClient.State.JOINED or world.wilds == null:
+		return
+	var night := map.memory()
+	night.merge({"room": net.room, "id": me, "story": _story, "wilds": world.wilds.seed_, "said": screens.history})
+	var words := JSON.stringify(night)
+	if words != _night_kept:
+		_night_kept = words
+		_store(NIGHT_FILE, words)
+
+
+## Only for the same seat in the same game. Anything else is another night, and this one is over.
+func _recall_night(m: Dictionary) -> void:
+	var night := _stored(NIGHT_FILE)
+	if not m.get("resumed", false) or _company.get("open", false) or night.get("room") != net.room or night.get("id") != float(m.id) \
+			or night.get("story") != m.get("story", "") or night.get("wilds") != float(m.wilds):
+		_forget_night()
+		return
+	map.recall(night)
+	if screens.history.is_empty() and night.get("said") is Array:
+		for line: Variant in night.said:
+			if line is Array and line.size() == 2 and line[0] is String and line[1] is String:
+				screens.history.append(line)
+
+
+func _forget_night() -> void:
+	_night_kept = ""
+	_store(NIGHT_FILE, "")
+
+
+## The system may throw the app away at any moment after this without another word.
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST] and world != null:
+		if screens.current == "menu":
+			Prefs.write()
+		if net.state == NetClient.State.JOINED:
+			_remember_seat()
+			_keep_night()
 
 
 func _resume_seat() -> bool:
-	var raw: Variant = JavaScriptBridge.eval("sessionStorage.getItem('whiteout-seat')", true) if screens.web \
-		else FileAccess.get_file_as_string(SEAT_FILE) if FileAccess.file_exists(SEAT_FILE) else ""
-	var seat: Variant = JSON.parse_string(raw) if raw is String and raw != "" else null
-	if not seat is Dictionary or not seat.has_all(["room", "name", "look", "token", "url", "at"]) \
+	var seat := _stored(SEAT_FILE)
+	if not seat.has_all(["room", "name", "look", "token", "url", "at"]) \
 			or Time.get_unix_time_from_system() - float(seat.at) > SEAT_AGE:
 		_forget_seat()
 		return false
@@ -347,14 +405,19 @@ func _leave() -> void:
 	_have_tick = false
 	_stop_host()
 	screens.clear_evidence()
-	screens.history.clear()
-	screens.said.clear()
+	_forget_words()
 	screens.catalogue.clear()
 	chatter.close()
-	chatter.lines.clear()
 	_company = {}
 	sky.change("clear", true)
 	_title()
+
+
+## What was said in one room is nobody's business in the next.
+func _forget_words() -> void:
+	screens.history.clear()
+	screens.said.clear()
+	chatter.lines.clear()
 
 
 func _on_status(state: NetClient.State, detail: String) -> void:
@@ -376,6 +439,7 @@ func _on_status(state: NetClient.State, detail: String) -> void:
 		NetClient.State.FAILED:
 			net.token = ""
 			_forget_seat()
+			_forget_words()
 			_title(ERRORS.get(detail, "The connection was lost."))
 
 
@@ -580,8 +644,10 @@ func _on_welcome(m: Dictionary) -> void:
 	_ways.clear()
 	for w: Array in m.get("ways", []):
 		_ways[int(w[0])] = Vector3(w[1], w[2], w[3])
+	_story = m.get("story", "")
 	if not keep_map:
 		map.forget()
+		_recall_night(m)
 	# Somebody else began again: whoever is still on the last page may finish it.
 	if screens.current != "ending" or not _company.open:
 		screens.close()
@@ -1315,6 +1381,12 @@ func _process(delta: float) -> void:
 	chatter.visible = _started and not opening.visible and (not screens.is_open() or screens.current == "dialogue")
 	screens.touch = input.touch_mode
 	_update_safe_area()
+	_keep_in -= delta
+	if _keep_in <= 0.0:
+		_keep_in = KEEP_EVERY
+		if net.state == NetClient.State.JOINED:
+			_remember_seat()
+			_keep_night()
 
 	sky.update(delta)
 	fx.weather(delta, sky.wind, sky.snow)

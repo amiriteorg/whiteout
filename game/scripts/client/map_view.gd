@@ -89,6 +89,21 @@ func forget() -> void:
 	picture = null
 
 
+## What this player has uncovered, for the same night after a restart.
+func memory() -> Dictionary:
+	return {"seen": Marshalls.raw_to_base64(_seen.get_data().compress(FileAccess.COMPRESSION_DEFLATE)), "found": found.keys()}
+
+
+func recall(kept: Dictionary) -> void:
+	var seen := Marshalls.base64_to_raw(str(kept.get("seen", ""))).decompress(CELLS * CELLS, FileAccess.COMPRESSION_DEFLATE)
+	if seen.size() == CELLS * CELLS:
+		_seen.set_data(CELLS, CELLS, false, Image.FORMAT_L8, seen)
+		_seen_texture.update(_seen)
+	for key: Variant in kept.get("found", []) if kept.get("found") is Array else []:
+		if NAMES.has(key) and world.landmarks.has(key):
+			found[key] = true
+
+
 ## Takes the picture, once, in clear weather. The main view is covered while it happens.
 func paint(sky: Atmosphere, big: bool) -> void:
 	var glass := SubViewport.new()
