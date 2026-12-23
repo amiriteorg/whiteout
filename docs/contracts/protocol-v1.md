@@ -34,6 +34,11 @@ watching, movement is acknowledged and discarded, interactions are blocked and
 damage is ignored. Protection ends separately for each viewer on skip, rejoin
 or the host's deadline, whichever comes first.
 
+On a case stage change the party may also receive `chapter` with `id` (the
+new stage), `title` and `text`. Only the chapter reached is sent. A private
+recording does not trigger a public chapter until the evidence is shared.
+There is no replay on reconnect.
+
 Movement replay in `s.me` uses zero-based indices. Bit 5 of the flags at index 7 means
 releasing Jump can still shorten this ground jump. Optional index 23 is the remaining
 slide buffer in ticks. Missing bits and fields default to zero. The public player flags

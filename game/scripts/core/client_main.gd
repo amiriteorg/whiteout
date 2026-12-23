@@ -363,6 +363,8 @@ func _on_message(m: Dictionary) -> void:
 		"found":
 			if int(m.player) != me:
 				hud.toast(tr("%s found something") % _name_of(int(m.player)))
+		"chapter":
+			opening.chapters.append(m)
 		"opening":
 			_release_for_ui()
 			opening.begin(m)
@@ -470,6 +472,7 @@ func _say(to: int, text: String) -> void:
 
 func _on_welcome(m: Dictionary) -> void:
 	opening.cancel()
+	opening.chapters.clear()
 	me = int(m.id)
 	screens.me = me
 	_company = m.get("lobby", {"open": false})
@@ -951,8 +954,6 @@ func _on_objective(m: Dictionary) -> void:
 		sound.ui("bell", -6.0)
 	if screens.current == "console" and m.relay:
 		screens.close()
-		hud.toast("The relay wakes. Far off, something answers.")
-		sound.ui("wake", -2.0)
 
 
 ## What somebody finds goes into their rucksack, and everybody sees it go. Without a model it is a folded paper.
@@ -990,7 +991,7 @@ func _on_fact(m: Dictionary) -> void:
 	if fresh and (int(m.finder) == me or not m.shared) and Time.get_ticks_msec() - _boot_ms > 0 and _recent_act("examine", "ask"):
 		_release_for_ui()
 		screens.read(m.title, m.text, m.category, "" if m.shared else m.id)
-		sound.ui("clue", -4.0)
+		sound.ui("echo" if m.category == "corroboration" else "clue", -4.0)
 	elif fresh and m.shared:
 		hud.toast(tr("%s showed you: %s") % [_name_of(int(m.finder)), m.title])
 		sound.ui("clue", -8.0)
@@ -1226,6 +1227,7 @@ func _process(delta: float) -> void:
 		_update_avatars(delta)
 		if not opening.visible:
 			_update_hud()
+			opening.tell_chapter(self)
 		if input.bot != null:
 			input.bot.at = player.motor.pos
 			input.bot.flying = player.motor.flying

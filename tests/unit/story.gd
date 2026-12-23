@@ -36,6 +36,7 @@ func _run() -> void:
 	for i in 4:
 		await physics_frame
 	_opening()
+	_chapters()
 	_camera()
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
@@ -74,6 +75,17 @@ func _opening() -> void:
 	check(one.hp == one.full() - 20, "even a silent client is vulnerable at the deadline")
 
 
+class Heard extends Sound:
+	var clips := []
+
+	func _ready() -> void:
+		pass
+
+	func ui(clip: String, _volume := 0.0, _pitch := 1.0) -> void:
+		if ResourceLoader.exists("res://assets/audio/" + clip + ".wav"):
+			clips.append(clip)
+
+
 class View extends Node:
 	var rig := CameraRig.new()
 	var fx := Fx.new()
@@ -82,7 +94,10 @@ class View extends Node:
 	var _server_tick := 0
 	var screens := self
 	var sky := self
-	var sound := Sound.new()
+	var sound := Heard.new()
+	var hud := Hud.new()
+	var player := self
+	var view_position := Vector3.ZERO
 	var history := []
 	var mood := ""
 
@@ -98,7 +113,7 @@ func _camera() -> void:
 	root.add_child(view)
 	view.world = room.world
 	var opening := Opening.new()
-	for node: Node in [view.rig, view.fx, view.flames, view.sound, opening]:
+	for node: Node in [view.rig, view.fx, view.flames, view.sound, view.hud, opening]:
 		view.add_child(node)
 	var intro: Dictionary = _messages(one, "opening").front()
 	var endings := []
@@ -127,4 +142,44 @@ func _camera() -> void:
 	check(view.rig.camera.global_transform.is_equal_approx(shoulder), "the final view is the player's own camera")
 	opening.frame(0.2, view)
 	check(not opening.visible and endings.size() == 5 and opening.elapsed >= 25 and opening.elapsed <= 40, "the story finishes once in 25 to 40 seconds")
+	opening.chapters.assign(_messages(one, "chapter"))
+	view.hud.hide()
+	opening.tell_chapter(view)
+	check(opening.chapters.size() == 8, "wait for the player to put the page down")
+	view.hud.show()
+	for chapter: Dictionary in _messages(one, "chapter"):
+		view.hud._caption_left = 0.0
+		opening.tell_chapter(view)
+		check(view.hud._banner == chapter.title and view.hud._caption == chapter.text, "a title and line for " + chapter.id)
+	check(view.fx._rings.size() == 2 and view.fx._beacons.size() == 1, "the relay and last call have light as well as words")
+	check(view.sound.clips == ["shot_burst", "ice_creak", "bell", "wake", "echo", "ice_creak"], "the flare, lake, lodge, relay, tape and verdict each have a sound")
 	view.free()
+
+
+func _chapters() -> void:
+	var c := room.case
+	check(_messages(one, "chapter").is_empty(), "the opening and baseline contain no later chapters")
+	c.examine(one.id, "body")
+	c.examine(one.id, "clue_cabin")
+	c.examine(two.id, "clue_woods")
+	c.console("console_a", 4)
+	c.console("console_b", 6)
+	check(room.residents.size() == 4 and room.residents.all(func(r: Resident) -> bool: return r.act == Resident.Act.STARE and r.goal == room.world.landmarks.relay), "all four turn to the relay")
+	c.examine(one.id, "clue_relay_a")
+	c.share(one.id, "e02")
+	c.examine(two.id, "clue_ridge")
+	c.share(two.id, "e09")
+	c.examine(one.id, "clue_archive_b", "force")
+	check(c.stage_id() == "observatory" and _messages(two, "chapter").size() == 4, "finding the recording alone doesn't announce it")
+	check(not str(inbox[two.id]).contains(c.data.facts.e10.text) and not str(inbox[two.id]).contains(room.company.said_in("da", c.data.facts.e10.text)), "the other player has not heard the recording")
+	c.share(one.id, "e10")
+	check(_messages(two, "chapter").back().title == "Det sidste opkald", "the shared tape brings the next chapter in Danish")
+	c.propose(one.id, "mira", "diversion", ["e01", "e02", "e09", "e10"])
+	check(_messages(one, "chapter").size() == 5, "a proposal alone reveals nothing")
+	c.vote(two.id, true)
+	check(room.residents.all(func(r: Resident) -> bool: return r.goal == room.world.landmarks.lake), "at the verdict everybody looks towards the ice")
+	c.winch()
+	c.tick_hold(CaseEngine.HOLD_SECONDS)
+	room.baseline(one)
+	var seen := _messages(one, "chapter").map(func(m: Dictionary) -> String: return m.id)
+	check(seen == ["his_last_day", "relay", "station_records", "observatory", "accuse", "pass", "hold", "leave"], "every chapter once, no replay on reconnect")

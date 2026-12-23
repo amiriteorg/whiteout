@@ -8,6 +8,7 @@ const SHOT := 8.0
 const LENGTH := 4 * SHOT
 const FIRE := Color(1.0, 0.21, 0.06)
 
+var chapters: Array[Dictionary] = []
 var elapsed := 0.0
 var _story := {}
 var _shot := -1
@@ -117,3 +118,28 @@ func _draw() -> void:
 	var alpha := smoothstep(0.3, 1.0, time) * (1.0 - smoothstep(6.5, 7.5, time))
 	Hud.subtitle(self, Vector2(size.x * 0.5, size.y - 72), by, _story.lines[_shot].text, roundi(22 * Prefs.num("subtitles")), minf(850, size.x - 100), alpha)
 	Hud.subtitle(self, Vector2(size.x * 0.5, size.y - 18), "", tr("Tap or press any key to skip"), 15, size.x - 80, 0.78 * (1.0 - shade))
+
+
+## A page or a conversation may still cover the valley when the news arrives.
+func tell_chapter(game: Node) -> void:
+	if chapters.is_empty():
+		return
+	var hud: Hud = game.hud
+	if not hud.visible or not hud.signs.is_empty() or hud._caption_left > 0.0 or hud.downed_for >= 0.0:
+		return
+	var page: Dictionary = chapters.pop_front()
+	hud.arrive(page.title)
+	hud.caption(page.text, 6.0)
+	game.screens.overheard(page.title, page.text)
+	var at: Vector3 = game.player.view_position
+	match page.id:
+		"station_records":
+			game.sound.ui("wake", -4.0, 0.8)
+			game.fx.beacon(game.world.landmarks.relay, Flames.WARM, null, 5.0)
+			game.fx.ring(at, 11.0, Flames.WARM, 1.8)
+		"accuse":
+			game.sound.ui("echo", -5.0, 0.7)
+			game.fx.ring(at, 8.0, Ritual.COLD, 2.5)
+		"pass":
+			game.sound.ui("ice_creak", -3.0, 0.65)
+			game.fx.puff(at + Vector3.UP, 32, 1.5, 0.12, Ritual.COLD, 0.5, 1.7, 2.5)

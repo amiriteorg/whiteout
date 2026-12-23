@@ -367,6 +367,9 @@ func _advance() -> void:
 		stage += 1
 	if stage != before:
 		public.emit("obj", objective())
+		var chapter: Dictionary = data.get("chapters", {}).get(stage_id(), {})
+		if not chapter.is_empty():
+			public.emit("chapter", {"id": stage_id(), "title": chapter.title, "text": chapter.text})
 
 
 func _stage_done(done: Dictionary) -> bool:

@@ -20,6 +20,16 @@
     "debt": "Money owed to Aksel",
     "fear": "Fear of being left behind for the winter"
   },
+  "chapters": {
+    "his_last_day": {"title": "The second flare", "text": "It was still in his pocket."},
+    "relay": {"title": "Two numbers", "text": "There’s a way to call across the ice after all."},
+    "station_records": {"title": "On the air", "text": "The relay hums. Across the valley the dogs stop barking."},
+    "observatory": {"title": "Forty drums", "text": "The fuel never reached the lodge. The low tone did."},
+    "accuse": {"title": "The last call", "text": "Aksel has finished speaking. The tape is still turning."},
+    "pass": {"title": "A name", "text": "For the first time tonight, all four are quiet."},
+    "hold": {"title": "The winch", "text": "The gate is rising. The whole valley can hear it."},
+    "leave": {"title": "Daylight", "text": "The wind has dropped on the far side."}
+  },
   "stages": [
     {"id": "find_aksel", "objective": "Aksel's last flare rose by the red cabin on the lake. Find him.", "marker": "cabin", "weather": "clear", "done": {"any": ["seen:body"]}},
     {"id": "his_last_day", "objective": "Aksel is dead. Search the cabin and the birch wood, or ask what he was doing out there.", "marker": "", "weather": "clear", "done": {"any": ["relay_on"], "all": ["code:channel", "code:bearing"]}},

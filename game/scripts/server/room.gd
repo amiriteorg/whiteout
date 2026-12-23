@@ -1380,6 +1380,9 @@ func tell(seat: Seat, type: String, fields: Dictionary) -> void:
 
 ## One message for everybody, written once for each language somebody here reads.
 func _broadcast_as(type: String, fields: Dictionary) -> void:
+	if type == "chapter":
+		for r in residents:
+			r.hear(fields.id, world.landmarks)
 	var written := {}
 	for s in seats:
 		if s != null and s.connected:
