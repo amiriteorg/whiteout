@@ -20,6 +20,7 @@ var hold_left := 0.0
 var outcome := ""
 var party_size := 1
 var traces := {}  # floor positions of extra props, never their contents
+var last_return := {}  # the last traveller brought back this night
 var pinned := {}  # shared comparisons on the lodge board
 
 
@@ -264,6 +265,33 @@ func escape() -> Dictionary:
 	var ending: Dictionary = data.endings[outcome]
 	return {"outcome": outcome, "title": ending.title, "text": ending.text, "chain": data.chain,
 		"culprit": data.suspects[data.resolution.culprit]}
+
+
+## After the last page is earned. Only count what was missed, never send its title or contents.
+func night(ending: Dictionary) -> Array:
+	var words: Dictionary = data.get("night", {})
+	if words.is_empty():
+		return []
+	var lines := []
+	if not last_return.is_empty():
+		lines.append({"text": words[last_return.how].text, "args": last_return.names})
+	var way: String = ending.outcome
+	var names := []
+	if way in ["solved", "unsolved"]:
+		way = "pass"
+	elif way == "listen":
+		names.append(ending.who)
+	elif way == "lost" and not ending.out.is_empty():
+		names.append(ending.out.back()[2])
+	if way != "lost" or not names.is_empty():
+		lines.append({"text": words[way].text, "args": names})
+	var missing := 0
+	for id: String in data.facts:
+		if data.facts[id].category == "memory" and not facts.has(id):
+			missing += 1
+	if missing < words.missed.size():
+		lines.append({"text": words.missed[missing].text, "args": []})
+	return lines
 
 
 func stage_id() -> String:

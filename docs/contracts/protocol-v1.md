@@ -66,6 +66,7 @@ Added since, for what hunts the party and for the chests. Who is told is part of
 | `ev` `held` | everybody | `[id, x, y, z, stones, got]`: which sign each of the six stones carries, never the order |
 | `ev` `sign` / `cracks` / `freed` | everybody | `[stone, got, right]` / `[share]` / `[id, how]`, how: `signs`, `broken`, `thawed`, `lost` |
 | `welcome.flames` / `ev` `flame` | everybody | how many of the seven burn / `[burning, why, id]`, why: `snow` (left lying), `ice` (left in the ring), `chest`, `signs` |
+| `end.night` | everybody on the last page | Optional array of localized `{text, args}` sentences. Format in order with the supplied names. Only the number of uncollected memories is disclosed. |
 | `end` with `outcome` `lost` | everybody | the seventh is out: `chain` is empty, no `culprit`, `out` is `[why, id, name]` for each flame lost |
 | `act` `stone_0`…`stone_4` `strike`; `first` `listen` | client | strike a bell stone on the lake; put a hand on the First's stone, or take it away again. Refusals: `too_early` (no name said yet), `range`, `resting`, `taken` |
 | `welcome.first` | everybody | `{state, struck, bound, left}`; state 0 listening, 1 up, 2 on its knees, 3 over |

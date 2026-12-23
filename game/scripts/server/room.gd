@@ -1027,6 +1027,7 @@ func _close(fields: Dictionary) -> void:
 		party.append({"id": s.id, "name": s.name, "character": Kit.of(s.look, "model"), "stats": s.stats, "goal": s.personal.text,
 			"done": done, "title": s.personal.title if done else ""})
 	fields["party"] = party
+	fields["night"] = case.night(fields)
 	_broadcast_as("end", fields)
 
 
@@ -1393,6 +1394,13 @@ func _broadcast_as(type: String, fields: Dictionary) -> void:
 
 func _tell_events() -> void:
 	if not events.is_empty():
+		for e: Array in events:
+			if e[0] == "revive":
+				case.last_return = {"how": "helped", "names": [seats[e[2]].name, seats[e[1]].name]}
+			elif e[0] == "freed" and e[2] != "lost":
+				case.last_return = {"how": "ice", "names": [seats[e[1]].name]}
+			elif e[0] == "flame" and e[2] == "snow" and e[1] > 0:
+				case.last_return = {"how": "snow", "names": [seats[e[3]].name]}
 		_broadcast_as("ev", {"k": tick, "e": events})
 		events.clear()
 

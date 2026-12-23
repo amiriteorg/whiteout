@@ -172,6 +172,23 @@
     "solved": "Mira doesn't argue. She sold the fuel and the medicine, and Aksel found the manifest. She called him out onto the ice, then sent the tone and let the Still Ones walk to him.\n\nShe has left the relay running. They are all awake now, and the storm has reached the valley.",
     "unsolved": "The four of them stare at the board, then at each other. Somebody here is lying and you can't prove who. The relay is still running, they are all awake now, and the storm has reached the valley."
   },
+  "night": {
+    "helped": {"text": "%s pulled %s out of the snow."},
+    "ice": {"text": "%s came back out of the ice."},
+    "snow": {"text": "It cost a lamp to bring %s back."},
+    "pass": {"text": "You took the pass."},
+    "sleep": {"text": "You let the First sleep."},
+    "listen": {"text": "%s stayed to listen."},
+    "broken": {"text": "You broke the First."},
+    "lost": {"text": "The last lamp went out for %s."},
+    "missed": [
+      {"text": "You kept all four things Aksel left behind."},
+      {"text": "One of Aksel’s things still lies in the snow."},
+      {"text": "Two of Aksel’s things still lie in the snow."},
+      {"text": "Three of Aksel’s things still lie in the snow."},
+      {"text": "All four things Aksel left behind are still in the snow."}
+    ]
+  },
   "endings": {
     "solved": {"title": "The relay falls silent", "text": "You came down the far side with the spool in your pack. Behind you the hum stopped. On the lake, one by one, they stood still again."},
     "unsolved": {"title": "Nobody was ever charged", "text": "You got out. In spring they found Aksel's tracks preserved in the ice, and a ring of others around them. The relay keeper's post has been filled again. She came with excellent references."},

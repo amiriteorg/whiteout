@@ -1074,20 +1074,34 @@ func menu(room: String, hosting := false, playing := true) -> void:
 	_root.add_child(pane)
 
 
+static func night(narrative: Array) -> String:
+	var sentences := PackedStringArray()
+	for line: Dictionary in narrative:
+		sentences.append(line.text if line.args.is_empty() else line.text % line.args)
+	return " ".join(sentences)
+
+
 func ending(e: Dictionary, mine: int) -> void:
 	_open("ending", 0.5)
 	var sheet := Look.sheet(Vector2(40, 28))
 	var across := Look.row(48)
 	sheet.add_child(across)
+	var page := ScrollContainer.new()
+	page.custom_minimum_size = Vector2(510, minf(size.y - 88.0, 568.0))
+	page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	across.add_child(page)
 	var left := Look.column(10)
 	left.custom_minimum_size.x = 490
-	across.add_child(left)
+	page.add_child(left)
 	left.add_child(Look.paragraph(e.title, Look.serif, 40, Look.IVORY, 490))
 	left.add_child(Look.paragraph(tr(e.text) % e.who if e.get("who", "") != "" else e.text, Look.sans, 17, Look.IVORY, 490))
 	if e.has("after"):
 		left.add_child(Look.paragraph(e.after, Look.sans, 17, Color(Look.IVORY, 0.92), 490))
 	var lost: bool = e.outcome == "lost"
 	left.add_child(Look.label("What put the seven out" if lost else "What happened", Look.serif, 25, Look.AMBER))
+	var account := night(e.get("night", []))
+	if account != "":
+		left.add_child(Look.paragraph(account, Look.sans_bold, 16, Look.IVORY, 490))
 	for line: String in e.chain:
 		left.add_child(Look.paragraph(line, Look.sans, 15, Color(Look.IVORY, 0.92), 490))
 	if lost:
@@ -1101,13 +1115,20 @@ func ending(e: Dictionary, mine: int) -> void:
 	var right := Look.column(14)
 	right.custom_minimum_size.x = 320
 	across.add_child(right)
+	var roll := ScrollContainer.new()
+	roll.custom_minimum_size.x = 340
+	roll.size_flags_vertical = SIZE_EXPAND_FILL
+	roll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(roll)
+	var people := Look.column(10)
+	people.size_flags_horizontal = SIZE_EXPAND_FILL
+	roll.add_child(people)
 	for p: Dictionary in e.party:
 		var c := Look.column(2)
-		c.add_child(Look.label(p.name + (", " + p.title if p.title != "" else ""), Look.serif, 25, Look.AMBER if int(p.id) == mine else Look.IVORY))
+		c.add_child(Look.paragraph(p.name + (", " + p.title if p.title != "" else ""), Look.serif, 25, Look.AMBER if int(p.id) == mine else Look.IVORY, 320))
 		c.add_child(Look.paragraph(tr("Found %d clues. Brought down %d. Flew %d m. Hit %d of %d shots.") % [p.stats.found, p.stats.downs, p.stats.flown,
 			p.stats.hits, p.stats.shots], Look.sans, 15, Color(Look.IVORY, 0.9), 320))
-		right.add_child(c)
-	right.add_child(_gap(4))
+		people.add_child(c)
 	right.add_child(Look.button("Play again", func() -> void:
 		act.emit("self", "again", "")
 		close(), true))

@@ -41,6 +41,7 @@ func _run() -> void:
 	_chapters()
 	_camera()
 	_voices()
+	_last_page()
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
 
@@ -262,3 +263,42 @@ func _memories() -> void:
 		check(_messages(two, "fact").back().text == room.company.said_in("da", note.text), id + " can be shared in Danish")
 		one.motor.pos = start
 	check(notes == 4 and c.tokens.is_empty() and c.stage_id() == "find_aksel", "all four memories leave the investigation untouched")
+
+
+func _last_page() -> void:
+	one.motor.pos = two.motor.pos
+	room._hurt(one, 1000)
+	check(room._act(two, str(one.id), "revive", "") == "", "a friend reaches the fallen traveller")
+	room.tick = two.revive_at
+	room._step_revive(two)
+	room._tell_events()
+	room._finish()
+	var end: Dictionary = _messages(one, "end").back()
+	check(end.chain == room.case.data.chain and Screens.night(end.night) == "Bo pulled Al out of the snow. You took the pass. You kept all four things Aksel left behind.", "the rescue, pass and complete collection belong to this party")
+	check(Screens.night(_messages(two, "end").back().night).begins_with("Bo trak Al op af sneen."), "the same rescue in Danish")
+	room.caller._build(two, Vector3.ZERO)
+	room.caller.struck(room.caller.ring.body, Caller.ICE)
+	room._tell_events()
+	for way: String in ["sleep", "listen", "broken"]:
+		room.first.how = way
+		room.first.holder = one.id if way == "listen" else -1
+		room.first._last_page()
+		end = _messages(one, "end").back()
+		var account := Screens.night(end.night)
+		check(account.begins_with("Bo came back out of the ice.") and account.contains({"sleep": "let the First sleep", "listen": "Al stayed to listen", "broken": "broke the First"}[way]), "the rescue from the ice and the choice to " + way)
+	room._restart()
+	var c := room.case
+	check(c.last_return.is_empty() and c.facts.is_empty(), "a new night carries no rescue or memories across")
+	for id: String in ["m01", "m02", "m03"]:
+		c.examine(one.id, c.data.facts[id].spot)
+	check(Screens.night(c.night({"outcome": "unsolved"})).ends_with("One of Aksel’s things still lies in the snow."), "one overlooked keepsake")
+	room.seven.lose("snow", one)
+	room._tell_events()
+	check(Screens.night(c.night({"outcome": "unsolved"})).begins_with("It cost a lamp to bring Al back."), "the cost of returning alone")
+	room._restart()
+	for i in Seven.ALL:
+		room.seven.lose("snow", two)
+	end = _messages(one, "end").back()
+	check(Screens.night(end.night) == "The last lamp went out for Bo. All four things Aksel left behind are still in the snow.", "the last name and the number of things never found")
+	check(end.chain.is_empty() and not end.has("culprit") and not str(end).contains(room.case.data.facts.m04.title), "no solution or unread keepsake on a lost night")
+	check(Screens.night([]) == "", "an older host needs no recap")
