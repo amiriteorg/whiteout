@@ -149,6 +149,7 @@ func team_hint(key: String, tick: int) -> String:
 		"jump": return tr("Jump now for a boost")
 		"follow": return tr("Fly close behind a friend to keep your speed")
 		"wake": return tr("Stay in the slipstream to keep your speed")
+		"lead": return tr("Dash to speed up friends behind you")
 		"veil": return tr("Cast White Veil here to stay hidden as you leave")
 		"air": return tr("Cast Updraft here to stay hidden as you leave")
 	return ""
@@ -211,6 +212,27 @@ func ribbon(width: float, near: Color, far: Color) -> MeshInstance3D:
 	node.custom_aabb = AABB(Vector3.ONE * -4000, Vector3.ONE * 8000)
 	add_child(node)
 	return node
+
+
+## A brief ripple of light travels down the wake. It never occupies a seal thread.
+func tailwind(lead: Node3D, follower: Node3D) -> void:
+	var gust := ribbon(0.42, Look.AMBER, Look.GLACIER)
+	var front: WeakRef = weakref(lead)
+	var back: WeakRef = weakref(follower)
+	var material := gust.material_override as ShaderMaterial
+	var sweep := gust.create_tween()
+	sweep.tween_method(func(t: float) -> void:
+		var source: Node3D = front.get_ref()
+		var target: Node3D = back.get_ref()
+		if source == null or target == null or source.position.distance_to(target.position) > 24.0:
+			gust.queue_free()
+			return
+		var a := source.position + Vector3.UP * 1.6
+		var b := target.position + Vector3.UP * 1.6
+		material.set_shader_parameter("from_point", a.lerp(b, smoothstep(0.3, 1, t)))
+		material.set_shader_parameter("to_point", a.lerp(b, smoothstep(0, 0.7, t)))
+		material.set_shader_parameter("strength", sin(t * PI)), 0.0, 1.0, PlayerMotor.TAILWIND_TICKS * Config.DT)
+	sweep.tween_callback(gust.queue_free)
 
 
 func thread(player: int, seal: String) -> void:

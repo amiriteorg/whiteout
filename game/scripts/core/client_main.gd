@@ -798,6 +798,9 @@ func _on_event(e: Array) -> void:
 			battle.air(Vector3(e[2], e[3], e[4]), e[5], e[6], e[7], magic)
 		"snowcloak":
 			magic.snowcloak(Vector3(e[1], e[2], e[3]), e[4], e[5], e[6])
+		"tailwind":
+			if avatars.has(int(e[1])) and avatars.has(int(e[2])):
+				magic.tailwind(avatars[int(e[1])], avatars[int(e[2])])
 		"helper_end":
 			battle.helper_end(e)
 		"lance":

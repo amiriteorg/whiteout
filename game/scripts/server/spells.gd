@@ -119,9 +119,45 @@ func _clear(a: Vector3, b: Vector3) -> bool:
 	return room.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
+func _in_wake(m: PlayerMotor.MotorState, lead: PlayerMotor.MotorState) -> bool:
+	var to := lead.pos - m.pos
+	var heading := lead.vel.normalized()
+	var along := heading.dot(to)
+	return along >= 1.0 and along <= WAKE_REACH and (to - heading * along).length_squared() <= 9.0 \
+		and heading.dot(m.vel.normalized()) > 0.8 and _clear(m.pos, lead.pos)
+
+
+func _hands_free(s: Room.Seat) -> bool:
+	if s.thread != "" or room.first.holder == s.id:
+		return false
+	if room.first.state == First.UP:
+		for stone in room.first.stones:
+			if stone.struck and not stone.bound and s.motor.pos.distance_to(stone.pos) < First.NEAR:
+				return false
+	return true
+
+
+func _can_catch(s: Room.Seat, lead: Room.Seat) -> bool:
+	return s != lead and _ready_to_help(s) and s.below == lead.below and s.motor.flying and not s.motor.mount \
+		and not s.motor.stun and not s.motor.tailwind and s.motor.aid == PlayerMotor.Aid.WAKE \
+		and _hands_free(s) and _in_wake(s.motor, lead.motor)
+
+
+## Only the motor can report a paid wing dash. A friend's push never counts as one.
+func share_dash(lead: Room.Seat) -> void:
+	if not _ready_to_help(lead) or not lead.motor.flying or lead.motor.mount or lead.motor.stun or not _hands_free(lead):
+		return
+	for s in room.seats:
+		if _can_catch(s, lead):
+			s.motor.tailwind = PlayerMotor.TAILWIND_TICKS
+			room.events.append(["tailwind", lead.id, s.id])
+
+
 ## Check each command against the other players in the room. No client chooses a partner or grants lift.
 func assist(seat: Room.Seat) -> PlayerMotor.Aid:
 	var m := seat.motor
+	if m.tailwind and not _hands_free(seat):
+		m.tailwind = 0
 	if not _ready_to_help(seat) or m.mount or m.stun or not (m.flying or m.grounded):
 		return PlayerMotor.Aid.NONE
 	for other in room.seats:
@@ -133,15 +169,11 @@ func assist(seat: Room.Seat) -> PlayerMotor.Aid:
 		var lead := other.motor
 		if lead.mount or lead.stun or lead.flying != m.flying:
 			continue
-		var to := lead.pos - m.pos
 		if m.flying:
-			var heading := lead.vel.normalized()
-			var along := heading.dot(to)
-			if along >= 1.0 and along <= WAKE_REACH and (to - heading * along).length_squared() <= 9.0 \
-					and heading.dot(m.vel.normalized()) > 0.8 and _clear(m.pos, lead.pos):
+			if _in_wake(m, lead):
 				return PlayerMotor.Aid.WAKE
 		elif lead.grounded and not lead.sliding and lead.vel.length_squared() < 0.36 \
-				and absf(to.y) < 0.8 and to.length() <= BOOST_REACH and _clear(m.pos, lead.pos):
+				and absf(lead.pos.y - m.pos.y) < 0.8 and m.pos.distance_to(lead.pos) <= BOOST_REACH and _clear(m.pos, lead.pos):
 			return PlayerMotor.Aid.BOOST
 	return PlayerMotor.Aid.NONE
 
@@ -212,6 +244,10 @@ func offer(seat: Room.Seat) -> String:
 		return "jump"
 	if m.aid == PlayerMotor.Aid.WAKE and m.flying:
 		return "wake"
+	if m.flying and m.dash == 0 and m.breath >= PlayerMotor.COST_DASH * float(Kit.of(m.who, "dash")) and _hands_free(seat):
+		for friend in room.seats:
+			if _can_catch(friend, seat):
+				return "lead"
 	if m.cast == 0 and m.breath >= Kit.spell(seat.look, true).cost:
 		match Kit.spell_id(seat.look, true):
 			"veil":

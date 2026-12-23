@@ -76,6 +76,8 @@ const AIR_JUMP_SPEED := 7.4
 const DASH_SPEED := 19.0
 const DASH_TICKS := 11
 const DASH_COOLDOWN := 34
+const TAILWIND_TICKS := 18
+const TAILWIND_SPEED := 6.0
 
 # Flight: a glider that trades height for speed. Velocity = heading * airspeed + vertical lift.
 const FLY_CRUISE := 13.0
@@ -111,6 +113,7 @@ const FX_SPELL_A := 256
 const FX_SPELL_B := 512
 const FX_LEDGE := 1024
 const FX_DISMOUNT := 2048
+const FX_AIR_DASH := 4096  # only a paid dash with wings open can pass speed to friends
 
 ## Columns of rising air: [centre at the base, radius, height]. Set once by the world builder on both sides.
 static var updrafts: Array[Array] = []
@@ -132,6 +135,7 @@ class MotorState:
 	var slide_buffer := 0
 	var can_shorten := false  # only on the way up from a ground jump
 	var aid := Aid.NONE  # eligibility comes from the room, never from a command
+	var tailwind := 0  # remaining ticks of a friend's burst in the slipstream
 	var held := 0  # buttons of the previous command, for edges
 	var breath := BREATH_MAX
 	var air_jumps := 1
@@ -160,7 +164,7 @@ class MotorState:
 			snappedf(facing, 0.0001),
 			int(grounded) | int(on_ice) << 1 | int(sliding) << 2 | int(flying) << 3 | int(windrun) << 4 | int(can_shorten) << 5 | wing_flags() << 6,
 			coyote, jump_buffer, held, snappedf(breath, 0.001), air_jumps, dash, snappedf(lift, 0.0001), mount, cast,
-			who, snappedf(turn, 0.0001), snappedf(tip, 0.0001), flap, stun, charms, slide_buffer, aid,
+			who, snappedf(turn, 0.0001), snappedf(tip, 0.0001), flap, stun, charms, slide_buffer, aid, tailwind,
 		]
 
 	static func unpack(a: Array) -> MotorState:
@@ -194,6 +198,7 @@ class MotorState:
 		s.charms = int(a[22]) if a.size() > 22 else 0
 		s.slide_buffer = int(a[23]) if a.size() > 23 else 0
 		s.aid = int(a[24]) as Aid if a.size() > 24 else Aid.NONE
+		s.tailwind = int(a[25]) if a.size() > 25 else 0
 		return s
 
 	## What a tick leaves behind is exactly what a snapshot can carry. Otherwise whoever is corrected starts again from rounded numbers,
@@ -213,7 +218,7 @@ class MotorState:
 	func differs(o: MotorState) -> bool:
 		return pos.distance_squared_to(o.pos) > 0.0004 or vel.distance_squared_to(o.vel) > 0.01 \
 			or sliding != o.sliding or grounded != o.grounded or flying != o.flying or dash != o.dash or mount != o.mount \
-			or aid != o.aid or absf(breath - o.breath) > 0.5
+			or aid != o.aid or tailwind != o.tailwind or absf(breath - o.breath) > 0.5
 
 
 static func make_body() -> CharacterBody3D:
@@ -241,6 +246,7 @@ static func step(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float
 	if not s.flying or s.mount:
 		s.skim = 0
 		s.flaring = false
+		s.tailwind = 0
 	s.settle()
 	return fx
 
@@ -347,6 +353,7 @@ static func _advance(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: f
 		s.sliding = false
 		fx |= FX_DASH
 		if s.flying:
+			fx |= FX_AIR_DASH
 			s.dash = -DASH_COOLDOWN
 			s.vel += _heading(s, yaw, pitch) * 9.0
 			s.tip = 0.0
@@ -643,6 +650,14 @@ static func _fly(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float
 		speed = move_toward(speed, cruise, (0.6 + maxf(speed - cruise, 0.0) * FLY_DRAG) * Config.DT)
 	if s.aid != Aid.WAKE:
 		speed -= absf(s.turn) * 0.45 * Config.DT
+	if s.tailwind > 0:
+		if s.aid != Aid.WAKE or move.y > 0.3 or s.stun:
+			s.tailwind = 0
+		else:
+			# Ease in and out along the follower's own heading. No steering, dash attack or relay.
+			var left := smoothstep(0, TAILWIND_TICKS, s.tailwind)
+			s.tailwind -= 1
+			speed += TAILWIND_SPEED * (left - smoothstep(0, TAILWIND_TICKS, s.tailwind))
 	if move.y > 0.3:  # pull back to flare
 		speed = _ease(speed, FLY_MIN, 1.3 * move.y)
 	if s.flap > 0:
