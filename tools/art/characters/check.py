@@ -30,9 +30,11 @@ SHEETS = PLAY + ["orm"]                                       # Orm is made from
 PLOOPS, PSHOTS = "ride ride_fast hang cast_hold".split(), "cast veil mount".split()
 PFIXED = {"cast": .6, "veil": .7, "mount": .6}
 # the adventure's weapons: clips for the upper body, laid by the game over running legs
-ULOOPS = "bow_aim crossbow_aim staff_aim staff_charge axe_ready shield_up lantern".split()
-UFIXED = {"bow_draw": .65, "bow_loose": .35, "crossbow_fire": .4, "crossbow_reload": 1.8, "staff_bolt": .35, "staff_orb": .5, "axe_a": .45, "axe_b": .45, "axe_c": .7, "shield_hit": .3, "shield_parry": .35}
+ULOOPS = "bow_aim crossbow_aim staff_aim staff_charge axe_ready shield_up lantern sword_ready sword_guard".split()
+UFIXED = {"bow_draw": .65, "bow_loose": .35, "crossbow_fire": .4, "crossbow_reload": 1.8, "staff_bolt": .35, "staff_orb": .5, "axe_a": .45, "axe_b": .45, "axe_c": .7, "shield_hit": .3, "shield_parry": .35, "shield_bash": .65,
+          "sword_a": .45, "sword_b": .45, "sword_c": .7, "sword_thrust": .55, "sword_parry": .35}
 FLOOPS = "glide_l glide_r glide_dive glide_flare".split()
+DIVE = {"plunge": 2.0, "plunge_land": .7}              # one falls into the next, so neither starts in the plain stance
 FFIXED = {"slam": .7, "call": .9, "plant": .6, "mantle": .5, "stagger": .6, "open": 1.0}
 NEWBONES = "hand_socket_l finger_l_1 finger_l_2 finger_r_1 finger_r_2".split()
 ELOOPS, ESHOTS = "lean sit_fire".split(), {"point": 1.2, "lift_lamp": 1.4, "laugh": 1.5}          # orm's own
@@ -47,10 +49,14 @@ FREE = "idle walk run sprint".split()                              # with empty 
 FREED = {"scout", "tracker", "freya", "courier", "ranger"}                                               # who has them; the other playable people follow
 PENDING = "sentinel warden".split()                    # rebuilt by the enemy artist: until then they lack the new bones
 AXE_HEAD, SHIELD_MID = (.012, .375, .065), (.098, 0, -.150)
+BLADE = (.012, .37, -.012)                              # two thirds up the short sword, at the size the game gives it
+# ticks from the press to the blow: BLOWS.land in weapon.gd times the pace of the weapon
+LANDS = {"shield_bash": 6, "sword_a": 7, "sword_b": 7, "sword_c": 13, "sword_thrust": 6}
 SHUT = "Ice Lock Runes Hum".split()                     # how a chest is shut: the game shows one of them
 ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axis, metres
     "short_bow": (1200, [], ["limb_u", "limb_l", "string"], {"draw": .65}, None), "arrow": (1200, ["Tip"], [], {}, (2, .75)), "crossbow": (1200, ["Muzzle"], ["arm_l", "arm_r", "string"], {"reload": 1.8}, None),
     "bolt": (1200, ["Tip"], [], {}, (2, .40)), "frost_staff": (1200, ["Muzzle"], [], {}, (1, 1.70)), "axe": (1200, ["Edge"], [], {}, None), "shield": (1200, [], [], {}, (1, .75)), "bell_mace": (1200, ["Bell"], [], {}, None),
+    "short_sword": (1200, ["Edge", "Guard"], [], {}, None),
     "lamp_staff": (1200, ["Flame"], ["stone"], {}, None),
     "lantern": (1200, ["Flame"], ["swing"], {"swing": 2.4}, None), "chest": (1700, ["Lid"] + SHUT, [], {}, None)}
 PAINTED = ["scout", "tracker", "freya", "courier", "ranger", "orm"]                                     # who wears a picture of their own (chars/adopt.py)
@@ -265,7 +271,8 @@ def armed(name, g, W):
     if tilt > 10 or q[0, 3] < .32 or q[2, 3] < .20:
         bad("%s/lantern: hangs %.0f degrees askew, %.2f m to the left, %.2f m ahead" % (name, tilt, q[0, 3], q[2, 3]))
     # blows land when the manifest says: the head is out in front and within a frame of its best speed
-    for c, k, p, ev in (("axe_a", "r", AXE_HEAD, "strike"), ("axe_b", "r", AXE_HEAD, "strike"), ("axe_c", "r", AXE_HEAD, "strike"), ("staff_bolt", "r", (.012, .755, .044), "release"), ("staff_orb", "r", (.012, .755, .044), "release"), ("shield_parry", "l", SHIELD_MID, "strike")):
+    for c, k, p, ev in (("axe_a", "r", AXE_HEAD, "strike"), ("axe_b", "r", AXE_HEAD, "strike"), ("axe_c", "r", AXE_HEAD, "strike"), ("staff_bolt", "r", (.012, .755, .044), "release"), ("staff_orb", "r", (.012, .755, .044), "release"), ("shield_parry", "l", SHIELD_MID, "strike"),
+                        ("shield_bash", "l", SHIELD_MID, "strike"), ("sword_a", "r", BLADE, "strike"), ("sword_b", "r", BLADE, "strike"), ("sword_c", "r", BLADE, "strike"), ("sword_thrust", "r", BLADE, "strike")):
         T, tr = g.clip(c)
         t0 = man["files"].get(name, {}).get("clips", {}).get(c, {}).get("events", {}).get(ev)
         if t0 is None:
@@ -279,6 +286,12 @@ def armed(name, g, W):
             bad("%s/%s: %s at %.3f s, but the fastest moment is %.3f s" % (name, c, ev, t0, (v.argmax() + .5) / 60))
         if q[i, 2] < (.45 if c != "shield_parry" else .3) * g.nodes[g.id["hips"]]["translation"][1]:
             bad("%s/%s: %.2f m in front at the %s" % (name, c, q[i, 2], ev))
+        if c in LANDS:
+            if abs(t0 * 60 - LANDS[c]) > .1:
+                bad("%s/%s: strikes after %.1f ticks, the game counts %d" % (name, c, t0 * 60, LANDS[c]))
+            aside = abs(np.degrees(np.arctan2(q[i, 0], q[i, 2])))
+            if aside > 25:
+                bad("%s/%s: %.0f degrees beside straight ahead at the strike" % (name, c, aside))
     return worst
 
 
@@ -324,6 +337,27 @@ def feats(name, g):
         bad("%s/slam: strike at %.3f s, the fastest moment is %.3f s" % (name, t0, (v.argmax() + .5) / 60))
     if air < .06 or not -.05 < q[i, 1] < .14:
         bad("%s/slam: %.2f m off the ground, axe head at %.2f m at the strike" % (name, air, q[i, 1]))
+    # the dive: both fists over the head and on the grip, the feet drawn up for as long as it lasts; the landing goes on from that very pose and is on the ground at the strike
+    T, tr = g.clip("plunge")
+    U, tl = g.clip("plunge_land")
+    for t in np.linspace(.2, T, 13):
+        f = pose(g, tr, t)
+        r_, l_ = f(g.id["hand_socket_r"]), f(g.id["hand_socket_l"])
+        far = np.linalg.norm((r_ @ np.array([.012, -.086, -.012, 1.0]) - l_ @ np.array([-.012, 0, -.012, 1.0]))[:3]) * 1000
+        if r_[1, 3] < f(g.id["head"])[1, 3] or far > 25 or foot(f)[:, 1].min() < .12:
+            bad("%s/plunge: at %.2f s the fist is at %.2f m, the other one %.0f mm from its grip, the feet at %.2f m" % (name, t, r_[1, 3], far, foot(f)[:, 1].min()))
+    f, h = pose(g, tr, T), pose(g, tl, 0)
+    jump = max(np.linalg.norm((f(j) - h(j))[:3, 3]) for j in (g.id[b] for b in ("hips", "head", "hand_r", "hand_l", "foot_l", "foot_r"))) * 1000
+    if jump > 5:
+        bad("%s/plunge_land: starts %.0f mm from where plunge ends" % (name, jump))
+    s0 = clip["plunge_land"]["events"]["strike"]
+    f = pose(g, tl, s0)
+    tip = (f(g.id["hand_socket_r"]) @ np.array([.012, .484, -.012, 1.0]))[:3]
+    if not -.15 < tip[1] < .15 or tip[2] < .5 or not -.03 < foot(f)[:, 1].min() < .05:
+        bad("%s/plunge_land: at the strike the point is at %.2f m, %.2f m ahead, the feet at %.2f m" % (name, tip[1], tip[2], foot(f)[:, 1].min()))
+    d = np.abs(lower(g, tl, U) - base).max()
+    if d > .5:
+        bad("%s/plunge_land: not in the plain stance at the end (%.1f)" % (name, d))
     # the lid: from the moment it is gripped until it is let go the hands go with it
     T, tr = g.clip("open")
     l, e = clip["open"]["lid"], clip["open"]["events"]
@@ -590,7 +624,7 @@ for n in PEOPLE:
     elif lack:
         bad("%s: bones %s missing" % (n, " ".join(lack)))
     pl, el = n in PLAY, n == "orm"
-    k, lw = clips(n, g, LOOPS + SHOTS + (PLOOPS + PSHOTS + ULOOPS + list(UFIXED) + FLOOPS + list(FFIXED) if pl else ELOOPS + list(ESHOTS) if el else []), LOOPS + PLOOPS + ULOOPS + FLOOPS + ELOOPS, dict(FIXED, **PFIXED, **UFIXED, **FFIXED, **ESHOTS))
+    k, lw = clips(n, g, LOOPS + SHOTS + (PLOOPS + PSHOTS + ULOOPS + list(UFIXED) + FLOOPS + list(FFIXED) + list(DIVE) if pl else ELOOPS + list(ESHOTS) if el else []), LOOPS + PLOOPS + ULOOPS + FLOOPS + ELOOPS, dict(FIXED, **PFIXED, **UFIXED, **FFIXED, **DIVE, **ESHOTS))
     o = []
     for c, (s, h) in SPEED.items():
         m, w, low, per = slide(g, at, c, ["foot_l", "foot_r"], s, h)

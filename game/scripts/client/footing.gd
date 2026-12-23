@@ -9,6 +9,8 @@ const REACH := 0.75  # metres a foot may be moved, times `size`
 var grounded := true
 var gaze := Vector3.INF  # world point to look at
 var carriage := Vector2.ZERO  # how far the trunk leans, radians: forward, and to its left
+var turned := 0.0  # how far the hips turn to the left without the shoulders and the feet, radians, and how far they sink, metres
+var sunk := 0.0
 var weight := 1.0  # 0 turns the legs off (far away, sitting, in the air)
 
 ## Shared by everyone: where the camera is, what the wind does, and how far away this is still worth its cost.
@@ -116,6 +118,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	var s := get_skeleton()
 	if s == null or body == null:
 		return
+	if absf(turned) + sunk > 0.002 and _hips >= 0 and _legs.size() == 2:
+		_twist(s)
 	_on = move_toward(_on, weight if grounded else 0.0, delta * 6.0)
 	if _on > 0.01 and not _legs.is_empty():
 		_plant(s, delta)
@@ -190,6 +194,27 @@ func _plant(s: Skeleton3D, delta: float) -> void:
 		s.set_bone_global_pose(_hips, pose)
 	for leg in _legs:
 		_bend(s, leg, up * (leg[3] - _drop) * _on)
+
+
+## The hips work under a blow: what is above them keeps its direction and the ankles keep their place, so only the legs and the waist show it.
+func _twist(s: Skeleton3D) -> void:
+	var feet: Array[Transform3D] = []
+	for leg in _legs:
+		feet.append(s.get_bone_global_pose(leg[2]))
+	var trunk := s.get_bone_global_pose(_back[0]).basis if not _back.is_empty() else Basis.IDENTITY
+	var hips := s.get_bone_global_pose(_hips)
+	hips.basis = Basis(Vector3.UP, turned) * hips.basis
+	hips.origin.y -= sunk * size
+	s.set_bone_global_pose(_hips, hips)
+	if not _back.is_empty():
+		var waist := s.get_bone_global_pose(_back[0])
+		waist.basis = trunk
+		s.set_bone_global_pose(_back[0], waist)
+	for i in _legs.size():
+		_bend(s, _legs[i], feet[i].origin - s.get_bone_global_pose(_legs[i][2]).origin)
+		var foot := s.get_bone_global_pose(_legs[i][2])
+		foot.basis = feet[i].basis
+		s.set_bone_global_pose(_legs[i][2], foot)
 
 
 ## Two-bone solve: moves the ankle by `by`, keeps the plane the knee bends in and the way the foot points.

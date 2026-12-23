@@ -32,6 +32,7 @@ var player := LocalPlayer.new()
 var recoil := Recoil.new()
 var rig := CameraRig.new()
 var fx := Fx.new()
+var trail := Trail.new()
 var sky := Atmosphere.new()
 var sound := Sound.new()
 var creatures := Creatures.new()
@@ -128,7 +129,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		get_tree().quit(1)
 		return
-	for n: Node in [net, input, sky, fx, sound, creatures, whale, vapour, magic, battle, procession, effigies, cavern, trove, stalker, flames, ritual, rig, player, quality]:
+	for n: Node in [net, input, sky, fx, trail, sound, creatures, whale, vapour, magic, battle, procession, effigies, cavern, trove, stalker, flames, ritual, rig, player, quality]:
 		add_child(n)
 	if world.root.has_node("backdrop"):
 		sky.adopt(world)
@@ -728,6 +729,7 @@ func _arrive() -> void:
 	veil.color = Look.INK
 	quality.loading = true
 	await get_tree().process_frame
+	trail.sample(rig.camera.global_position - rig.camera.global_basis.z * 2.0)
 	await Warmup.run(rig.camera, fx, hosting or _host == null)
 	await map.paint(sky, not screens.web and quality.level < 4)
 	await get_tree().create_timer(0.15).timeout
@@ -901,6 +903,7 @@ func _on_event(e: Array) -> void:
 			battle.swung(int(e[1]), int(e[2]))
 			if int(e[1]) != me and avatars.has(int(e[1])):
 				avatars[int(e[1])].swing(int(e[2]))
+				trail.follow(avatars[int(e[1])])
 				var arm := _armed(int(e[1]))
 				_weapon_sound(arm if Weapon.KINDS[arm].how == "melee" else 5, _where(int(e[1])), 0.0, -3.0, int(e[2]))  # they may have changed over since
 		"plunged":
@@ -1476,8 +1479,7 @@ func _on_local_shot(from: Vector3, dir: Vector3, id: int, power: float) -> void:
 			fx.tracer(muzzle, from + dir * far, id == 1)
 			fx.muzzle(id, muzzle, dir, 1.0)
 		"melee":
-			if player.weapon.move <= Weapon.OVERHEAD:
-				fx.slash(player.view_position + Vector3.UP * 1.15, input.yaw, player.weapon.move)
+			trail.follow(a)
 		_:
 			battle.shoot(from, muzzle, dir, id, power)
 			fx.muzzle(id, muzzle, dir, power)

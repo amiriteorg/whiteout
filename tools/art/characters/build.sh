@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 BLENDER="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}"
 OUT="$(cd ../../.. && pwd)/game/assets/models"
-ALL=scout,tracker,freya,courier,ranger,mira,ivar,runa,soren,aksel,orm,edda,tor,sentinel,warden,wings,wings_crystal,wings_owl,wings_raven,wings_moth,wings_aurora,launcher,longbow_rifle,short_bow,arrow,crossbow,bolt,frost_staff,axe,shield,bell_mace,lamp_staff,lantern,chest,reindeer,reindeer_cow,fox,wolf,hare,raven,eagle
+ALL=scout,tracker,freya,courier,ranger,mira,ivar,runa,soren,aksel,orm,edda,tor,sentinel,warden,wings,wings_crystal,wings_owl,wings_raven,wings_moth,wings_aurora,launcher,longbow_rifle,short_bow,arrow,crossbow,bolt,frost_staff,axe,shield,bell_mace,short_sword,lamp_staff,lantern,chest,reindeer,reindeer_cow,fox,wolf,hare,raven,eagle
 NAMES="${1:-$ALL}"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
