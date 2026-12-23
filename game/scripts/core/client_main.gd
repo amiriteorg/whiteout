@@ -455,6 +455,8 @@ func _say(to: int, text: String) -> void:
 func _on_welcome(m: Dictionary) -> void:
 	me = int(m.id)
 	screens.me = me
+	hud._pending_tip.clear()
+	hud.unshared = 0
 	_company = m.get("lobby", {"open": false})
 	roster.clear()
 	for r: Array in m.roster:
@@ -484,8 +486,6 @@ func _on_welcome(m: Dictionary) -> void:
 	stalker.me = me
 	stalker.reset(m.get("snare", {}))
 	flames.show_lit(int(m.get("flames", Flames.ALL)), true)
-	hud._pending_tip.clear()
-	hud.unshared = 0
 	hud.flames = flames.lit
 	hud._flame_left = 0.0
 	_carry(m.get("relics", []))
