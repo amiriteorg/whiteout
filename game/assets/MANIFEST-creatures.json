@@ -314,8 +314,8 @@
    "vertices": 6927
   },
   "manta": {
-   "bones": 36,
-   "bytes": 412148,
+   "bones": 45,
+   "bytes": 405380,
    "chains": {
     "fin_l": [
      "fin_l_1",
@@ -338,6 +338,20 @@
      "ribbon_r_3",
      "ribbon_r_4",
      "ribbon_r_5"
+    ],
+    "silk_l": [
+     "silk_l_1",
+     "silk_l_2",
+     "silk_l_3",
+     "silk_l_4",
+     "silk_l_5"
+    ],
+    "silk_r": [
+     "silk_r_1",
+     "silk_r_2",
+     "silk_r_3",
+     "silk_r_4",
+     "silk_r_5"
     ],
     "tail": [
      "tail_1",
@@ -363,11 +377,11 @@
    "kind": "creature",
    "licence": "project-owned original work",
    "materials": 1,
-   "notes": "origin in the body's middle; `turn` banks to its own left and returns to the first frame of glide (mirror the node for the right)",
-   "sha256": "06b16ce4b1b776915f54ccd74f7007a1a8ecc4e8cd73c8dd444c78e8e6c1cf5e",
+   "notes": "origin in the body's middle; the ribbons hang as on the sheet's front view at 5.2 s of glide and trail as on its side view at 0.8 s; `turn` banks to its own left and returns to the first frame of glide (mirror the node for the right)",
+   "sha256": "1204fc71616d6cc055d35bce36b11617e0f6e69bb557f15a0774f9563f528874",
    "speeds": {},
-   "triangles": 2069,
-   "vertices": 6207
+   "triangles": 1538,
+   "vertices": 4614
   },
   "moth": {
    "bones": 0,
