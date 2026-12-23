@@ -175,4 +175,6 @@ func _forest(ground: Ground) -> void:
 				var model := "spruce_a" if pick < 0.5 else ("spruce_b" if pick < 0.82 else "spruce_c")
 				trees[model].append([x, here[0] - 0.12 - 0.5 * (1.0 - here[1]), z, yaw, size])
 			elif chance > 0.985 and here[1] > 0.7 and _clear(at, 12.0):
-				rocks["rock_a" if pick < 0.45 else ("rock_b" if pick < 0.7 else "snowbank_a")].append([x, here[0] - 0.15, z, yaw, size * 1.5])
+				var stone := "rock_a" if pick < 0.45 else ("rock_b" if pick < 0.7 else "snowbank_a")
+				var fall: float = sqrt(1.0 - here[1] * here[1]) / here[1]  # metres down for every metre out: the low side has to reach the ground too
+				rocks[stone].append([x, here[0] - 0.15 - fall * size * 1.5 * {"rock_a": 0.8, "rock_b": 0.45, "snowbank_a": 0.5}[stone], z, yaw, size * 1.5])

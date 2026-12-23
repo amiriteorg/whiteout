@@ -7,6 +7,13 @@ const PINCHES: Array[Vector3] = [
 	Vector3(-65.59, 29.3, -115.11), Vector3(74.78, 31.08, -110.66), Vector3(-83.6, 40.2, -143.85), Vector3(103.94, 2.08, -15.47),
 	Vector3(104.6, 2.21, -16.11), Vector3(-73.76, 40.23, -147.6), Vector3(131.28, 3.66, 100.92),
 	Vector3(87.54, 40.07, -145.6), Vector3(19.86, 0.5, 57.7),
+	Vector3(-76.68, 4.56, 39.41), Vector3(64.75, 10.46, 113.66), Vector3(11.11, 14.09, 121.24), Vector3(135.8, 19.41, -101.65),
+	Vector3(-146.16, 21.4, -53.94), Vector3(1.94, 12.06, -160.08), Vector3(2.88, 11.73, -160.4), Vector3(171.1, 29.2, -141.2),
+	Vector3(-85.8, 3.4, -18.4), Vector3(-92.33, 6.05, 37.54), Vector3(-97.15, 7.71, 35.82), Vector3(30.17, 12.44, 120.61),
+	Vector3(-127.75, 3.9, -82.22), Vector3(-65.59, 21.8, -110.08), Vector3(114.65, 5.21, -51.76), Vector3(-95.04, 10.03, -19.33),
+	Vector3(-95.85, 10.27, -18.39), Vector3(-148.85, 51.5, 190.1),
+	Vector3(-86.09, 3.5, -17.59), Vector3(-92.79, 6.38, 36.81), Vector3(-98.02, 7.78, 35.91), Vector3(16.4, 15.56, 140.9),
+	Vector3(140.33, 15.73, -94.37), Vector3(98.7, 37.49, -124.32),
 ]
 ## Decks and porches of bare planks (tools/art/structures.py), as boxes round what stands on them. Rooms are in Lamps.ROOMS.
 const BOARDS := {
