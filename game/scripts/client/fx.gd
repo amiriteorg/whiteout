@@ -17,7 +17,8 @@ var _tracers: Array[Array] = []  # [node, life]
 var _next_tracer := 0
 var _prints: MultiMesh
 var _next_print := 0
-var _print_side := 1.0
+var _red: PackedByteArray  # which prints have blood in them
+static var foot := 1.0  # whose turn it is, 1 the right or -1 the left: a walker says so just before a step, so people side by side don't swap feet
 var _lances := {}
 var _beacons: Array[Array] = []  # [node, life, target node or null]
 var _rings: Array[Array] = []
@@ -272,12 +273,11 @@ func _build_prints() -> void:
 
 ## `red`: how much blood goes with the step, 0 to 1.
 func print_at(ground: Vector3, normal: Vector3, facing: float, on_ice: bool, red := 0.0) -> void:
-	_print_side = -_print_side
 	var forward := Vector3(sin(facing), 0, cos(facing))
 	var right := normal.cross(forward).normalized()
 	forward = right.cross(normal).normalized()
-	var at := ground + right * 0.09 * _print_side + normal * 0.03
-	var turn := Basis(normal, randf_range(-0.12, 0.12) - 0.10 * _print_side)
+	var at := ground + right * 0.09 * foot + normal * 0.03
+	var turn := Basis(normal, randf_range(-0.12, 0.12) - 0.10 * foot)
 	_prints.set_instance_transform(_next_print, Transform3D((turn * Basis(-right, normal, -forward)).scaled_local(Vector3.ONE * randf_range(0.92, 1.08)), at))
 	var lies := Color(1, 1, 1).lerp(Color(0.52, 0.05, 0.08), clampf(red * 2.0, 0.0, 1.0)) if red > 0.0 else Color(1, 1, 1)
 	_prints.set_instance_color(_next_print, Color(lies, 0.22 if on_ice else 1.0))

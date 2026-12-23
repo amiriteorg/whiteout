@@ -86,6 +86,7 @@ var _hold := 0.0  # seconds the current one-shot state still owns the body
 var _wing_scale := 0.0
 var _stride := 0.0
 var footing: Footing
+var _fell := 1.0  # the foot that came down last, 1 the right, -1 the left
 var steed: Node3D  # what carries this person; has a bone `seat`
 var _seat: Array = []  # [skeleton, bone] of the steed
 var _hips := -1
@@ -820,6 +821,8 @@ class AimPose:
 			if bone < 0:
 				continue
 			# Rotate about the character's own left-right axis whatever the bone's local axes are.
+		_fell = -_fell
+		Fx.foot = _fell
 			var pose := s.get_bone_global_pose(bone)
 			pose.basis = Basis(Vector3.RIGHT, -avatar.pitch * part[1]) * pose.basis
 			s.set_bone_global_pose(bone, pose)
