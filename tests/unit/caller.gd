@@ -93,6 +93,7 @@ func _the_light(c: Caller) -> void:
 func _the_animals(c: Caller) -> void:
 	_hunt(c, one)
 	c._until = room.tick + 100000
+	one.yaw = atan2(c.pos.x - one.motor.pos.x, c.pos.z - one.motor.pos.z)  # their back to it: looked at, it would come closer
 	var deer: Animal = room.animals.filter(func(a: Animal) -> bool: return a.kind == "reindeer")[0]
 	var far: Animal = room.animals.filter(func(a: Animal) -> bool: return a.kind == "reindeer")[-1]
 	deer.pos = room._ground(c.pos + Vector3(14, 6, 10), 40.0)
