@@ -17,6 +17,8 @@ Conventions, same for both sides so poses mirror by swapping _l and _r:
                   grip.hx/hy/hz the way the thumb side points, along a haft held in the fist; grip.ex/ey/ez the way the fingers point, the edge of an axe.
                   auto 1 takes the fingers from the forearm instead, so the wrist stays straight. face 1 is a shield arm: h is then the way
                   the shield looks and the fist stays in line with the forearm. cx/cy/cz: what touches the target, in socket axes (SEAT)
+                 gun=1 reads grip.o, h and e in the axes of the two-handed weapon (gun.w) instead: a hand that works a part of it. When the right one
+                 does, hand_socket_r stays with the weapon and not with the hand, so the weapon does not follow it to the bolt
  fing_l/r.curl    0 the open hand as sculpted, 1 a fist
  cloth.calm       0..1, how much of the body's own jerks the cloth is spared (it is carried along instead of whipped)
  cloth.heavy      0..1, a plait or scarf end goes down and up with the back in a deep bow, as if it lay on it, and is not thrown over the head
@@ -203,11 +205,13 @@ def evaluate(rig, P, fps=30.0, loop=False, T=None, chains=None, autodrop=True):
         joint(la, ua)
         joint(ha, la)
     if max(P.g("grip_l.w").max(), P.g("grip_r.w").max()) > 0:
-        grips(rig, P, G, X, rep)
+        grips(rig, P, G, X, rep, Gg, gp)
     for k, s in SIDES:
         joint("hand_socket_" + k, "hand_" + k)
         G["hand_socket_" + k] = G["hand_" + k]
-        c = np.clip(P.g("fing_%s.curl" % k) + .75 * P.g("bar.w") + (.85 if k == "r" else .35) * gw, 0, 1)
+        if k == "r" and "grip_r.gun" in P:
+            G["hand_socket_r"], X["hand_socket_r"] = Gg @ rig.R["hand_socket_r"].T, gp
+        c = np.clip(P.g("fing_%s.curl" % k) + .75 * P.g("bar.w") + (.85 if k == "r" else .35) * gw * (1 - P.g("grip_%s.gun" % k)), 0, 1)
         Ar = rig.A[k]
         joint("finger_%s_1" % k, "hand_" + k)
         G["finger_%s_1" % k] = G["hand_" + k] @ Ar @ xf.rz(-s * 52 * c) @ Ar.T
@@ -300,7 +304,7 @@ def evaluate(rig, P, fps=30.0, loop=False, T=None, chains=None, autodrop=True):
     return out, X["hips"], rep, G, X
 
 
-def grips(rig, P, G, X, rep):
+def grips(rig, P, G, X, rep, Gg, gp):
     """Hands on weapons: solves the arm so that the fist lies on its target and the wrist follows the forearm. See the grip.* notes above."""
     F = P.F
     vec = lambda n, d: np.stack([P.g(n + a, b) for a, b in zip("xyz", d)], -1)
@@ -324,6 +328,11 @@ def grips(rig, P, G, X, rep):
             u = on[:, None]
             at = at * (1 - u) + (q + xf.mv(Q, vec(g + "o", (0, 0, 0)))) * u
             h, e = xf.unit(h * (1 - u) + xf.mv(Q, h) * u), xf.unit(e * (1 - u) + xf.mv(Q, e) * u)
+        gun = P.g(g + "gun")
+        if gun.max() > 0:
+            u = gun[:, None]
+            at = at * (1 - u) + (gp + xf.mv(Gg, vec(g + "o", (0, 0, 0)))) * u
+            h, e = xf.unit(h * (1 - u) + xf.mv(Gg, h) * u), xf.unit(e * (1 - u) + xf.mv(Gg, e) * u)
         face, auto = P.g(g + "face")[:, None], P.g(g + "auto")[:, None]
         c = vec(g + "c", SEAT * [-s, 1, 1]) * (1 - face)
         S = X[ua]

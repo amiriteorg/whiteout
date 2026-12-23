@@ -298,7 +298,7 @@
   },
   "courier": {
    "bones": 63,
-   "bytes": 3694572,
+   "bytes": 3774312,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -470,6 +470,17 @@
      "duration": 2.4,
      "loop": true
     },
+    "launcher_reload": {
+     "duration": 1.1,
+     "events": {
+      "in": 0.82,
+      "lock": 0.92,
+      "out": 0.28,
+      "take": 0.52,
+      "throw": 0.34
+     },
+     "loop": false
+    },
     "mantle": {
      "duration": 0.5,
      "events": {
@@ -553,6 +564,29 @@
     "ride_fast": {
      "duration": 0.5,
      "loop": true
+    },
+    "rifle_cycle": {
+     "duration": 0.8,
+     "events": {
+      "back": 0.3,
+      "eject": 0.42,
+      "forward": 0.47,
+      "kick": 0.0333,
+      "shut": 0.68,
+      "up": 0.24
+     },
+     "loop": false
+    },
+    "rifle_reload": {
+     "duration": 1.6666666666666667,
+     "events": {
+      "in": 1.2,
+      "open": 0.4,
+      "press": 1.06,
+      "shut": 1.52,
+      "take": 0.66
+     },
+     "loop": false
     },
     "roll": {
      "duration": 0.6,
@@ -755,7 +789,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/courier.provenance.json",
-   "sha256": "2053539a7e3d8fac2b01fdb3660541e091a2a307bc5b0012fc3fb6d0de77fa26",
+   "sha256": "8253d0ec648efc35f00d96c8bfa05da9eba0d9bb7a996233ae844947ee31d9cf",
    "shapes": [
     "blink",
     "talk"
@@ -842,7 +876,7 @@
   },
   "edda": {
    "bones": 42,
-   "bytes": 2376148,
+   "bytes": 2435196,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1010,6 +1044,17 @@
      "duration": 2.4,
      "loop": true
     },
+    "launcher_reload": {
+     "duration": 1.1,
+     "events": {
+      "in": 0.82,
+      "lock": 0.92,
+      "out": 0.28,
+      "take": 0.52,
+      "throw": 0.34
+     },
+     "loop": false
+    },
     "mantle": {
      "duration": 0.5,
      "events": {
@@ -1093,6 +1138,29 @@
     "ride_fast": {
      "duration": 0.5,
      "loop": true
+    },
+    "rifle_cycle": {
+     "duration": 0.8,
+     "events": {
+      "back": 0.3,
+      "eject": 0.42,
+      "forward": 0.47,
+      "kick": 0.0333,
+      "shut": 0.68,
+      "up": 0.24
+     },
+     "loop": false
+    },
+    "rifle_reload": {
+     "duration": 1.6666666666666667,
+     "events": {
+      "in": 1.2,
+      "open": 0.4,
+      "press": 1.06,
+      "shut": 1.52,
+      "take": 0.66
+     },
+     "loop": false
     },
     "roll": {
      "duration": 0.6,
@@ -1279,7 +1347,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "e8cd6f9d2b0ea6a415fbf050e25017ad8016f7a1b278017134477203d2a2144e",
+   "sha256": "d9a3459f8f2be13538e87b14e7b65ccc346ed27217be15df3ddfa7148cfbab95",
    "triangles": 5980,
    "vertices": 14052
   },
@@ -1339,7 +1407,7 @@
   },
   "freya": {
    "bones": 69,
-   "bytes": 3778368,
+   "bytes": 3864332,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1511,6 +1579,17 @@
      "duration": 2.4,
      "loop": true
     },
+    "launcher_reload": {
+     "duration": 1.1,
+     "events": {
+      "in": 0.82,
+      "lock": 0.92,
+      "out": 0.28,
+      "take": 0.52,
+      "throw": 0.34
+     },
+     "loop": false
+    },
     "mantle": {
      "duration": 0.5,
      "events": {
@@ -1594,6 +1673,29 @@
     "ride_fast": {
      "duration": 0.5,
      "loop": true
+    },
+    "rifle_cycle": {
+     "duration": 0.8,
+     "events": {
+      "back": 0.3,
+      "eject": 0.42,
+      "forward": 0.47,
+      "kick": 0.0333,
+      "shut": 0.68,
+      "up": 0.24
+     },
+     "loop": false
+    },
+    "rifle_reload": {
+     "duration": 1.6666666666666667,
+     "events": {
+      "in": 1.2,
+      "open": 0.4,
+      "press": 1.06,
+      "shut": 1.52,
+      "take": 0.66
+     },
+     "loop": false
     },
     "roll": {
      "duration": 0.6,
@@ -1796,7 +1898,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/freya.provenance.json",
-   "sha256": "f309d2050fba257b42c92e6544946c0e0b8cce98671b02f64d33cd0c8ed01191",
+   "sha256": "6a3551111c7ffbe5def7a537fc39c531b70bc406e5748620322dd891f3f4b293",
    "shapes": [
     "blink",
     "talk"
@@ -2087,8 +2189,18 @@
    "vertices": 1718
   },
   "launcher": {
-   "bones": 0,
-   "bytes": 67808,
+   "bones": 4,
+   "bytes": 117096,
+   "clips": {
+    "fire": {
+     "duration": 0.12,
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    }
+   },
    "creator": "WHITEOUT character_art (procedural, no external sources)",
    "file": "models/characters/launcher.glb",
    "generator": "tools/art/characters/build.py",
@@ -2096,18 +2208,35 @@
    "kind": "weapon",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "7a5f23e31ceed9c402e086fe64d657b7be19d66c65988f956e64eb502209b35f",
+   "nodes": {
+    "Muzzle": [
+     0.0,
+     0.052,
+     0.392
+    ]
+   },
+   "sha256": "2683906f95e2aa899088f98b52bb15e868dd96f552b866d698b764d87f88247c",
    "support_hand": [
     0,
     0.0,
     0.235
    ],
-   "triangles": 846,
-   "vertices": 1692
+   "triangles": 934,
+   "vertices": 1868
   },
   "longbow_rifle": {
-   "bones": 0,
-   "bytes": 59188,
+   "bones": 6,
+   "bytes": 122860,
+   "clips": {
+    "cycle": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.6666666666666667,
+     "loop": false
+    }
+   },
    "creator": "WHITEOUT character_art (procedural, no external sources)",
    "file": "models/characters/longbow_rifle.glb",
    "generator": "tools/art/characters/build.py",
@@ -2115,14 +2244,21 @@
    "kind": "weapon",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "733e88acf32a16b71a89210b00ba7fa9bff5dbaa77e70609dba425b59bc64737",
+   "nodes": {
+    "Muzzle": [
+     0.0,
+     0.058,
+     0.748
+    ]
+   },
+   "sha256": "cb1e4f838cdc2f95671fa31c980bc215150b83ca57cab315d4fe339a67701bc2",
    "support_hand": [
     0,
     0.012,
     0.27
    ],
-   "triangles": 764,
-   "vertices": 1470
+   "triangles": 966,
+   "vertices": 1853
   },
   "mira": {
    "bones": 42,
@@ -2482,7 +2618,7 @@
   },
   "ranger": {
    "bones": 69,
-   "bytes": 3927976,
+   "bytes": 4015672,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -2654,6 +2790,17 @@
      "duration": 2.4,
      "loop": true
     },
+    "launcher_reload": {
+     "duration": 1.1,
+     "events": {
+      "in": 0.82,
+      "lock": 0.92,
+      "out": 0.28,
+      "take": 0.52,
+      "throw": 0.34
+     },
+     "loop": false
+    },
     "mantle": {
      "duration": 0.5,
      "events": {
@@ -2737,6 +2884,29 @@
     "ride_fast": {
      "duration": 0.5,
      "loop": true
+    },
+    "rifle_cycle": {
+     "duration": 0.8,
+     "events": {
+      "back": 0.3,
+      "eject": 0.42,
+      "forward": 0.47,
+      "kick": 0.0333,
+      "shut": 0.68,
+      "up": 0.24
+     },
+     "loop": false
+    },
+    "rifle_reload": {
+     "duration": 1.6666666666666667,
+     "events": {
+      "in": 1.2,
+      "open": 0.4,
+      "press": 1.06,
+      "shut": 1.52,
+      "take": 0.66
+     },
+     "loop": false
     },
     "roll": {
      "duration": 0.6,
@@ -2939,7 +3109,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/ranger.provenance.json",
-   "sha256": "00ed51fff12ece6e09036d6625a9f1c22c5eed03116501d08238223f260e590e",
+   "sha256": "a4a87d10c4c37d4b51dd400f9a8451443949fd2e2e0c6f7946a72a201dbb19e6",
    "shapes": [
     "blink",
     "talk"
@@ -3264,7 +3434,7 @@
   },
   "scout": {
    "bones": 69,
-   "bytes": 3813208,
+   "bytes": 3900040,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -3436,6 +3606,17 @@
      "duration": 2.4,
      "loop": true
     },
+    "launcher_reload": {
+     "duration": 1.1,
+     "events": {
+      "in": 0.82,
+      "lock": 0.92,
+      "out": 0.28,
+      "take": 0.52,
+      "throw": 0.34
+     },
+     "loop": false
+    },
     "mantle": {
      "duration": 0.5,
      "events": {
@@ -3519,6 +3700,29 @@
     "ride_fast": {
      "duration": 0.5,
      "loop": true
+    },
+    "rifle_cycle": {
+     "duration": 0.8,
+     "events": {
+      "back": 0.3,
+      "eject": 0.42,
+      "forward": 0.47,
+      "kick": 0.0333,
+      "shut": 0.68,
+      "up": 0.24
+     },
+     "loop": false
+    },
+    "rifle_reload": {
+     "duration": 1.6666666666666667,
+     "events": {
+      "in": 1.2,
+      "open": 0.4,
+      "press": 1.06,
+      "shut": 1.52,
+      "take": 0.66
+     },
+     "loop": false
     },
     "roll": {
      "duration": 0.6,
@@ -3721,7 +3925,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/scout.provenance.json",
-   "sha256": "b7477166288d4b5e3321d91e583047f3919d2e37734cb21c980801a74da3ea90",
+   "sha256": "590915a6232f743b88d8e3e6d1c32eaab08947597e68b61ecb6c27dfc3f4a183",
    "shapes": [
     "blink",
     "talk"
@@ -4193,7 +4397,7 @@
   },
   "tor": {
    "bones": 42,
-   "bytes": 2247148,
+   "bytes": 2304464,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -4361,6 +4565,17 @@
      "duration": 2.4,
      "loop": true
     },
+    "launcher_reload": {
+     "duration": 1.1,
+     "events": {
+      "in": 0.82,
+      "lock": 0.92,
+      "out": 0.28,
+      "take": 0.52,
+      "throw": 0.34
+     },
+     "loop": false
+    },
     "mantle": {
      "duration": 0.5,
      "events": {
@@ -4444,6 +4659,29 @@
     "ride_fast": {
      "duration": 0.5,
      "loop": true
+    },
+    "rifle_cycle": {
+     "duration": 0.8,
+     "events": {
+      "back": 0.3,
+      "eject": 0.42,
+      "forward": 0.47,
+      "kick": 0.0333,
+      "shut": 0.68,
+      "up": 0.24
+     },
+     "loop": false
+    },
+    "rifle_reload": {
+     "duration": 1.6666666666666667,
+     "events": {
+      "in": 1.2,
+      "open": 0.4,
+      "press": 1.06,
+      "shut": 1.52,
+      "take": 0.66
+     },
+     "loop": false
     },
     "roll": {
      "duration": 0.6,
@@ -4630,13 +4868,13 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "367390754ea9a0d182141740dee9e61a318cdb1a970ffdab4e6815b580ea6f15",
+   "sha256": "0d6f351b1d4e6124b33d52520087564e87a983eb4670f4406e222cf3ce78bc15",
    "triangles": 5628,
    "vertices": 12647
   },
   "tracker": {
    "bones": 69,
-   "bytes": 3726620,
+   "bytes": 3812588,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -4808,6 +5046,17 @@
      "duration": 2.4,
      "loop": true
     },
+    "launcher_reload": {
+     "duration": 1.1,
+     "events": {
+      "in": 0.82,
+      "lock": 0.92,
+      "out": 0.28,
+      "take": 0.52,
+      "throw": 0.34
+     },
+     "loop": false
+    },
     "mantle": {
      "duration": 0.5,
      "events": {
@@ -4891,6 +5140,29 @@
     "ride_fast": {
      "duration": 0.5,
      "loop": true
+    },
+    "rifle_cycle": {
+     "duration": 0.8,
+     "events": {
+      "back": 0.3,
+      "eject": 0.42,
+      "forward": 0.47,
+      "kick": 0.0333,
+      "shut": 0.68,
+      "up": 0.24
+     },
+     "loop": false
+    },
+    "rifle_reload": {
+     "duration": 1.6666666666666667,
+     "events": {
+      "in": 1.2,
+      "open": 0.4,
+      "press": 1.06,
+      "shut": 1.52,
+      "take": 0.66
+     },
+     "loop": false
     },
     "roll": {
      "duration": 0.6,
@@ -5093,7 +5365,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/tracker.provenance.json",
-   "sha256": "353efd29eb3dacb789f4c53481fbf1fed37c8b74770128a3b06d165493d6e3f8",
+   "sha256": "afaef30a3dc7fbcff01bc471c2a5fa4252e52c35c712fec56c1184b15be4799f",
    "shapes": [
     "blink",
     "talk"
@@ -5605,6 +5877,7 @@
   "colour": "COLOR_0 is linear, alpha = 1 - emission; Godot Compatibility needs linear-to-sRGB in the shader",
   "events": "seconds into the clip: when the string lets go, the staff looses or the blow lands; slam leave = off the ground, call voice = the shout, plant place = the thing stands, mantle hands_off, open give / let_go / up = the lid moves / leaves the hands / stands",
   "flight": "glide_l, glide_r, glide_dive and glide_flare blend with glide; they bank and pitch the chest and so the wings on back_socket by themselves: about 25 degrees of bank, 47 nose down, 14 nose up. Do not add the same turn to the model",
+  "guns": "rifle_cycle, rifle_reload and launcher_reload start and end in the first frame of aim_idle and run in step with the weapon's own clips: rifle_cycle with longbow_rifle/cycle (from the shot on, in place of fire: its first 0.18 s are the kick), rifle_reload with longbow_rifle/reload, launcher_reload with launcher/reload; launcher/fire goes with fire. In the two rifle clips hand_socket_r leaves the hand and stays with the rifle, so its position is animated as well: lay the clips over the legs with that track, and hang nothing else on the socket meanwhile. Weapon and body are at scale 1",
   "hands": "short_bow, shield and lantern go on hand_socket_l, everything else on hand_socket_r; arrow and bolt go on the bone `string` of their weapon",
   "hang": "a set of wings goes on back_socket; in hang, glide and flap the fists are 0.27 m to each side, 0.60 up and 0.34 forward of it, chest axes",
   "lantern": "lantern.glb hangs along -X, because the back of the left hand is up in the clip `lantern`; turn it 90 degrees about Z to stand it upright in the world. All of it hangs on the bone swing, which turns about the bail: play its clip swing in step with lantern, or drive the bone so that its -X stays plumb while the bearer runs. Flame is the place for the light and follows the bone",

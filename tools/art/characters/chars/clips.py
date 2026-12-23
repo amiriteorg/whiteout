@@ -1,7 +1,7 @@
 """Every human clip. Gaits are computed from speed; everything else is keyed poses with overlap.
 Shorthand in key dicts: aL aR aB = arm left/right/both, lL.. = leg, fL.. = foot, hL.. = hand target, h = hips."""
 import numpy as np
-from . import xf, combat, feats, elder
+from . import xf, combat, feats, elder, works
 from .pose import Curves, evaluate
 
 RIDE_H = .80          # metres: the hips bone in every riding clip, straight above the root, whoever rides
@@ -533,6 +533,7 @@ def make(rig, st):
 
     if st.get("glider"):
         extras(rig, st, B, air, rise, add)
+        works.guns(rig, st, C["aim_idle"][0], add, keyed)
         combat.upper(rig, st, B, add, keyed)
         feats.moves(rig, st, B, air, add, keyed)
 
@@ -737,6 +738,8 @@ def bake(rig, st, only=None):
             continue
         rots, hips, rep, G, X = evaluate(rig, P, FPS, loop, None, autodrop=drop)
         out[name] = dict(t=t, rot=rots, hips=hips, loop=loop, rep=rep, X=X, G=G, wind=np.stack([P.g("wind." + a) for a in "xyz"], -1), calm=float(P.g("cloth.calm", rig.d.get("calm", 0)).max()))
+        if "grip_r.gun" in P:                 # the right hand works the weapon and the weapon stays where it is: its socket leaves the palm
+            out[name]["pos"] = {"hand_socket_r": xf.mv(xf.T(G["hand_r"]), X["hand_socket_r"] - X["hand_r"])}
     return out
 
 

@@ -47,6 +47,15 @@ TWIST = ["upper_arm_twist_l", "lower_arm_twist_l", "upper_arm_twist_r", "lower_a
 TWISTED = {"scout", "tracker", "freya", "courier", "ranger"}                                    # who has them; the others follow
 FREE = "idle walk run sprint".split()                              # with empty hands: <clip>_free
 FREED = {"scout", "tracker", "freya", "courier", "ranger"}                                               # who has them; the other playable people follow
+# the guns that are worked by hand (chars/works.py): their own bones and clips, and from when to when which part of a hand is on which bone of them
+GUNS = {"launcher": (["sleeve", "charge", "spent"], {"reload": 1.1, "fire": .12}), "longbow_rifle": (["bolt", "handle", "rounds", "round", "case"], {"cycle": .8, "reload": 5 / 3})}
+WFIXED = {"rifle_cycle": .8, "rifle_reload": 5 / 3, "launcher_reload": 1.1}
+TOUCH = 25.0                                            # mm
+KNOB, CHARGE = (-.056, -.030, .002), (.043, 0, 0)       # the ball on the bolt's handle, the outer end of a charge
+FIST, TIPS, CROOK, PALM = (.016, 0, .012), (.020, .004, .030), (-.018, 0, .018), (-.006, 0, .004)      # of a hand, in the axes of its socket
+WORKS = [("rifle_cycle", "longbow_rifle", "cycle", "r", FIST, "handle", KNOB, .24, .68), ("rifle_reload", "longbow_rifle", "reload", "r", FIST, "handle", KNOB, .18, .40),
+         ("rifle_reload", "longbow_rifle", "reload", "r", TIPS, "rounds", (-.010, .012, -.004), .66, 1.20), ("rifle_reload", "longbow_rifle", "reload", "r", FIST, "handle", KNOB, 1.30, 1.52),
+         ("launcher_reload", "launcher", "reload", "l", CROOK, "spent", CHARGE, .17, .34), ("launcher_reload", "launcher", "reload", "l", CROOK, "charge", CHARGE, .52, .82), ("launcher_reload", "launcher", "reload", "l", PALM, "charge", CHARGE, .92, .95)]
 PENDING = "sentinel warden".split()                    # rebuilt by the enemy artist: until then they lack the new bones
 AXE_HEAD, SHIELD_MID = (.012, .375, .065), (.098, 0, -.150)
 BLADE = (.012, .37, -.012)                              # two thirds up the short sword, at the size the game gives it
@@ -293,6 +302,49 @@ def armed(name, g, W):
             if aside > 25:
                 bad("%s/%s: %.0f degrees beside straight ahead at the strike" % (name, c, aside))
     return worst
+
+
+def bare(g, b):
+    """A bone where the skeleton has it when no clip moves it, from its parent."""
+    n = g.nodes[g.id[b]]
+    x = np.eye(4)
+    x[:3, :3], x[:3, 3] = qmat(np.array(n.get("rotation", [0, 0, 0, 1]), float)), n.get("translation", [0, 0, 0])
+    return x
+
+
+def worked(name, g, W):
+    """Hands that work a gun, 60 times a second: on the part for as long as it is said to be held, the other one never off the fore stock, and the gun in
+    the fist again at the end. The gun hangs on hand_socket_r, which stays with it when the hand goes, so the hand is measured from its bone."""
+    palm = {k: bare(g, "hand_socket_" + k) for k in "lr"}
+    hand = lambda f, k, p: (f(g.id["hand_" + k]) @ palm[k] @ np.array([*p, 1.0]))[:3]
+    worst = slip = 0.0
+    for c, gun, wc, k, touch, bone, at, t0, t1 in WORKS:
+        tr, wt = g.clip(c)[1], W[gun].clip(wc)[1]
+        for t in np.arange(np.ceil(t0 * 60 - 1e-6), t1 * 60 + 1e-6) / 60:
+            f = pose(g, tr, t)
+            d = np.linalg.norm((f(g.id["hand_socket_r"]) @ posed(W[gun], wt, t)(W[gun].id[bone]) @ np.array([*at, 1.0]))[:3] - hand(f, k, touch)) * 1000
+            worst = max(worst, d)
+            if d > TOUCH:
+                bad("%s/%s: hand is %.0f mm off the %s at %.3f s" % (name, c, d, bone, t))
+    f = pose(g, g.clip("aim_idle")[1], 0)
+    aim = np.array([f(g.id[b])[:3, 3] for b in ("hand_socket_r", "hand_r", "hand_l", "head", "hips", "foot_l", "foot_r")])
+    for c, T in WFIXED.items():
+        tr = g.clip(c)[1]
+        for t in (0, T):
+            f = pose(g, tr, t)
+            d = np.linalg.norm(np.array([f(g.id[b])[:3, 3] for b in ("hand_socket_r", "hand_r", "hand_l", "head", "hips", "foot_l", "foot_r")]) - aim, axis=1).max() * 1000
+            if d > 5:
+                bad("%s/%s: %.0f mm from the aim at %.2f s" % (name, c, d, t))
+        q = []
+        for t in np.arange(int(T * 60) + 1) / 60:
+            f = pose(g, tr, t)
+            q.append((np.linalg.inv(f(g.id["hand_socket_r"])) @ np.array([*hand(f, "l", (-.012, 0, -.012)), 1.0]))[:3])
+        if c.startswith("rifle"):
+            q = np.array(q)
+            slip = max(slip, np.linalg.norm(q - q[0], axis=1).max() * 1000)
+            if slip > TOUCH or not .165 < q[:, 2].min() < q[:, 2].max() < .40:
+                bad("%s/%s: the left hand slips %.0f mm on the fore stock, %.2f to %.2f m ahead of the grip" % (name, c, slip, q[:, 2].min(), q[:, 2].max()))
+    return worst, slip
 
 
 def feats(name, g):
@@ -561,6 +613,32 @@ def common(name, path, lo, hi, meshes=1):
     return g, at, idx
 
 
+def gun(n, g, at):
+    """The parts of a gun: all of them where they belong at both ends of a clip, the bolt as far back as its travel, and the case seen only while it flies."""
+    for b in GUNS[n][0]:
+        if b not in g.id:
+            return bad("%s: bone %s missing" % (n, b))
+    clips(n, g, list(GUNS[n][1]), [], GUNS[n][1])
+    big = lambda f, b: np.linalg.norm(f(g.id[b])[:3, 0])
+    rest = posed(g, {}, 0)
+    for c, T in GUNS[n][1].items():
+        tr = g.clip(c)[1]
+        for t in (0, T):
+            f = posed(g, tr, t)
+            for b in GUNS[n][0]:
+                if big(f, b) > .01 and big(rest, b) > .01 and np.linalg.norm((f(g.id[b]) - rest(g.id[b]))[:3, 3]) > .001:
+                    bad("%s/%s: %s is not in its place at %.2f s" % (n, c, b, t))
+    if n == "longbow_rifle":
+        tr = g.clip("cycle")[1]
+        z = {t: posed(g, tr, t)(g.id["bolt"])[2, 3] for t in (.18, .40, .68)}
+        if not .06 < z[.18] - z[.40] < .10 or abs(z[.18] - z[.68]) > .001:
+            bad("%s/cycle: the bolt goes back %.0f mm" % (n, (z[.18] - z[.40]) * 1000))
+        away = lambda t: (lambda f: np.linalg.norm((f(g.id["case"]) - f(g.id["bolt"]) - rest(g.id["case"]) + rest(g.id["bolt"]))[:3, 3]) if big(f, "case") > .01 else 0.0)(posed(g, tr, t))
+        case = [away(t) for t in (0, .20, .41, .60, .80)]
+        if max(case[:3] + case[4:]) > .03 or case[3] < .20:
+            bad("%s/cycle: the case is seen %s m from the bolt at 0, 0.20, 0.41, 0.60 and 0.80 s" % (n, " ".join("%.2f" % v for v in case)))
+
+
 def clips(name, g, want, loops, fixed):
     have = [a["name"] for a in g.j.get("animations", [])]
     for c in want:
@@ -609,6 +687,19 @@ for n, (hi, nodes, bones, cl, size) in ARMS.items():
         if m[ax] < P[:, ax].max() - .12:
             bad("%s: Muzzle is not at the business end" % n)
     print("%-14s %6d  %s" % (n, sum(g.j["accessors"][m["primitives"][0]["indices"]]["count"] // 3 for m in g.j["meshes"]), note))
+for n in ("launcher", "longbow_rifle"):
+    r = common(n, "%s/characters/%s.glb" % (MODELS, n), 1, 1000)
+    if r:
+        g, at, idx = r
+        WG[n] = g
+        gun(n, g, at)
+        if "Muzzle" not in g.id:
+            bad("%s: no Muzzle node" % n)
+        else:
+            z = g.nodes[g.id["Muzzle"]]["translation"][2]
+            if z < at["POSITION"][:, 2].max() - .02:
+                bad("%s: Muzzle is not at the front (+Z)" % n)
+        print("%-14s %6d" % (n, len(idx)))
 print("%-14s %6s %6s %6s  %s" % ("people", "tris", "clips", "loop°", "foot-slide % mean/worst, lowest sole mm"))
 for n in PEOPLE:
     r = common(n, "%s/characters/%s.glb" % (MODELS, n), 3000, 16000 if n in SHEETS else 12000)          # the art budget of the uplift brief
@@ -624,7 +715,7 @@ for n in PEOPLE:
     elif lack:
         bad("%s: bones %s missing" % (n, " ".join(lack)))
     pl, el = n in PLAY, n == "orm"
-    k, lw = clips(n, g, LOOPS + SHOTS + (PLOOPS + PSHOTS + ULOOPS + list(UFIXED) + FLOOPS + list(FFIXED) + list(DIVE) if pl else ELOOPS + list(ESHOTS) if el else []), LOOPS + PLOOPS + ULOOPS + FLOOPS + ELOOPS, dict(FIXED, **PFIXED, **UFIXED, **FFIXED, **DIVE, **ESHOTS))
+    k, lw = clips(n, g, LOOPS + SHOTS + (PLOOPS + PSHOTS + ULOOPS + list(UFIXED) + FLOOPS + list(FFIXED) + list(DIVE) + list(WFIXED) if pl else ELOOPS + list(ESHOTS) if el else []), LOOPS + PLOOPS + ULOOPS + FLOOPS + ELOOPS, dict(FIXED, **PFIXED, **UFIXED, **FFIXED, **DIVE, **WFIXED, **ESHOTS))
     o = []
     for c, (s, h) in SPEED.items():
         m, w, low, per = slide(g, at, c, ["foot_l", "foot_r"], s, h)
@@ -654,6 +745,8 @@ for n in PEOPLE:
             o.append(feats(n, g))
         if set(ARMS) <= set(WG):
             o.append("grips within %.0f mm" % armed(n, g, WG))
+        if set(GUNS) <= set(WG):
+            o.append("works the guns within %.0f mm, the left hand slips %.0f" % worked(n, g, WG))
     print("%-14s %6d %6d %6.2f  %s" % (n, len(idx), k, lw, " | ".join(o)))
 for n in WINGS["sets"]:
     r = common(n, "%s/characters/%s.glb" % (MODELS, n), 900, 1800)
@@ -664,17 +757,6 @@ for n in WINGS["sets"]:
                 bad("%s: bone %s missing" % (n, b))
         k, lw = clips(n, g, WINGS["clips"], WINGS["loops"], WINGS["fixed"])
         print("%-14s %6d %6d %6.2f  %s" % (n, len(idx), k, lw, winged(n, g, at)))
-for n in ("launcher", "longbow_rifle"):
-    r = common(n, "%s/characters/%s.glb" % (MODELS, n), 1, 1000)
-    if r:
-        g, at, idx = r
-        if "Muzzle" not in g.id:
-            bad("%s: no Muzzle node" % n)
-        else:
-            z = g.nodes[g.id["Muzzle"]]["translation"][2]
-            if z < at["POSITION"][:, 2].max() - .02:
-                bad("%s: Muzzle is not at the front (+Z)" % n)
-        print("%-14s %6d" % (n, len(idx)))
 for n, want in WILD.items():
     r = common(n, "%s/wildlife/%s.glb" % (MODELS, n), 500, 2000)
     if not r:

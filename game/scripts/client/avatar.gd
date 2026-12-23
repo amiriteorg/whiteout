@@ -15,8 +15,9 @@ const STATES := ["loco", "idle", "idle_look", "jump", "double_jump", "fall", "sl
 ## What the arms hold ready, by weapon, and what they do once. All of it runs through one blend each, whichever clip is picked.
 const HOLDS := ["aim_idle", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready", "shield_up", "bow_draw", "staff_charge", "lantern", "sword_ready", "sword_guard"]
 const ACTS := ["fire", "reload", "interact", "cast", "veil", "bow_loose", "crossbow_fire", "crossbow_reload", "staff_bolt", "staff_orb", "axe_a", "axe_b", "axe_c", "shield_hit",
-	"shield_parry", "slam", "call", "plant", "shield_bash", "sword_a", "sword_b", "sword_c", "sword_thrust", "sword_parry"]
-const QUICK := ["fire", "bow_loose", "crossbow_fire", "staff_bolt", "axe_a", "axe_b", "axe_c", "shield_hit", "shield_parry", "shield_bash", "sword_a", "sword_b", "sword_c", "sword_thrust", "sword_parry"]
+	"shield_parry", "slam", "call", "plant", "shield_bash", "sword_a", "sword_b", "sword_c", "sword_thrust", "sword_parry",
+	"rifle_cycle", "rifle_reload", "launcher_reload"]
+const QUICK := ["fire", "rifle_cycle", "bow_loose", "crossbow_fire", "staff_bolt", "axe_a", "axe_b", "axe_c", "shield_hit", "shield_parry", "shield_bash", "sword_a", "sword_b", "sword_c", "sword_thrust", "sword_parry"]
 const UPPER := ["spine", "chest", "neck", "head", "shoulder_l", "shoulder_r", "upper_arm_l", "upper_arm_r", "lower_arm_l", "lower_arm_r", "hand_l", "hand_r",
 	"hand_socket_r", "hand_socket_l", "finger_l_1", "finger_l_2", "finger_r_1", "finger_r_2", "upper_arm_twist_l", "lower_arm_twist_l", "upper_arm_twist_r", "lower_arm_twist_r"]
 const INSTEAD := {"idle_free": "idle", "walk_free": "walk", "run_free": "run", "sprint_free": "sprint", "jump": "fall", "double_jump": "fall", "glide": "fall", "ride": "sit", "ride_fast": "ride", "cast_hold": "aim_idle", "cast": "interact",
@@ -27,7 +28,7 @@ const INSTEAD := {"idle_free": "idle", "walk_free": "walk", "run_free": "run", "
 	"call": "interact", "plant": "interact", "glide_l": "glide", "glide_r": "glide", "glide_dive": "glide", "glide_flare": "glide",
 	"stalk": "walk", "chase": "run", "search": "idle_look", "listen": "idle", "wake": "idle", "cut_a": "strike", "get_up": "idle", "sidestep_l": "strafe_l", "sidestep_r": "strafe_r",
 	"sword_ready": "axe_ready", "sword_guard": "shield_up", "shield_bash": "shield_parry", "plunge": "fall", "plunge_land": "land_hard", "sword_a": "axe_a", "sword_b": "axe_b", "sword_c": "axe_c", "sword_thrust": "axe_c",
-	"sword_parry": "shield_parry"}
+	"sword_parry": "shield_parry", "rifle_cycle": "fire", "rifle_reload": "reload", "launcher_reload": "reload"}
 ## A weapon nobody uses goes on the back after this many seconds, and both arms are free to swing.
 const KEEP_OUT := 4.0
 const RISING := 0.6  # seconds to get up from being down

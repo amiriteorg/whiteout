@@ -1,14 +1,14 @@
 """What exists and how to build it."""
 import os
 import numpy as np
-from . import adopt, heroes, players, others, macabre, folk, newcomers, gear, arsenal, wildlife, clips, combat, feats, elder, wingsets, clearance, trail, export
+from . import adopt, heroes, players, others, macabre, folk, newcomers, gear, arsenal, wildlife, clips, combat, feats, elder, works, wingsets, clearance, trail, export
 
 PEOPLE = {f.__name__: f for f in (adopt.scout, adopt.tracker, adopt.freya, adopt.courier, adopt.ranger, folk.mira, folk.ivar, folk.runa, folk.soren, folk.aksel, others.sentinel, macabre.warden, adopt.orm, newcomers.edda, newcomers.tor)}
-WEAPONS = {"launcher": gear.launcher, "longbow_rifle": gear.longbow_rifle}
 ANIMALS = wildlife.ALL
-ARMS = dict(arsenal.STATIC, **arsenal.SKINNED)
+MOVING = dict(gear.WORKED, **arsenal.SKINNED)          # weapons with parts and clips of their own
+ARMS = dict(arsenal.STATIC, **MOVING)
 PROPS = ("chest",)
-ALL = list(PEOPLE) + list(wingsets.ALL) + list(WEAPONS) + list(ARMS) + list(PROPS) + list(ANIMALS)
+ALL = list(PEOPLE) + list(wingsets.ALL) + list(ARMS) + list(PROPS) + list(ANIMALS)
 
 
 def _info(cl, speeds=None, events=None, paths={}):
@@ -35,7 +35,7 @@ def build(name, out, only=None):
         if "more" in st:                      # the hostiles bring clips and loose parts of their own
             st["more"](rig, S, st, cl, only)
         info = export.skinned(path, name, S, rig, {k: dict(t=c["t"], rot=c["rot"], pos=dict({"hips": c["hips"]}, **c.get("pos", {})), scale=c.get("scale", {})) for k, c in cl.items()}, thin=trail.posed(rig.d.get("trails", ())))
-        info["clips"] = _info(cl, clips.GROUND_SPEED, dict(combat.EVENTS, **feats.EVENTS, **elder.EVENTS), feats.PATHS)
+        info["clips"] = _info(cl, clips.GROUND_SPEED, dict(combat.EVENTS, **feats.EVENTS, **elder.EVENTS, **works.EVENTS), feats.PATHS)
         info["report"] = {k: {a: round(float(b), 4) for a, b in c["rep"].items()} for k, c in cl.items()}
         info["kind"] = "person"
     elif name in wingsets.ALL:
@@ -44,25 +44,21 @@ def build(name, out, only=None):
         info = export.skinned(path, name, S, sk, cl, ao=dict(ao=False))
         info["clips"] = _info(cl)
         info["kind"] = "wings"
-    elif name in WEAPONS:
-        S, emp, sup = WEAPONS[name]()
-        S.finish(seed=seed)
-        info = export.static(path, name, S, emp)
-        info["support_hand"] = list(sup)
-        info["kind"] = "weapon"
     elif name in arsenal.STATIC:
         S, emp = arsenal.STATIC[name]()
         S.finish(seed=seed)
         info = export.static(path, name, S, emp)
         info["kind"] = "weapon"
         info["nodes"] = {n: [round(float(v), 4) for v in p] for n, p in emp}
-    elif name in arsenal.SKINNED:
-        sk, S, cl, emp = arsenal.SKINNED[name]()
+    elif name in MOVING:
+        sk, S, cl, emp = MOVING[name]()
         S.finish(seed=seed)
         info = export.skinned(path, name, S, sk, cl, ao=dict(ao=True, dist=.12, rays=28, strength=.6, bias=.003, floor=.35), empties=emp)
         info["clips"] = _info(cl)
         info["kind"] = "weapon"
         info["nodes"] = {n: [round(float(v), 4) for v in p] for n, _, p in emp}
+        if name in gear.SUPPORT:
+            info["support_hand"] = list(gear.SUPPORT[name])
     elif name == "chest":
         S, parts, emp = arsenal.chest()
         S.finish(seed=seed)

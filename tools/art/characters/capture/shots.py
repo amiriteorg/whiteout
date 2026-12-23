@@ -75,6 +75,8 @@ def held(clip, t, who=""):
         k = {"crossbow_aim": 1.8, "crossbow_reload": t}.get(clip, 1.8 if t < .01 else 0)
         b = clip == "crossbow_aim" or (clip == "crossbow_reload" and t > 1.36) or (clip == "crossbow_fire" and t < .01)
         return [R("crossbow", clip="reload", time=k, attach=[dict(model=ch("bolt"), bone="string")] if b else [])]
+    if clip in ("rifle_cycle", "rifle_reload", "launcher_reload"):
+        return [R("longbow_rifle" if p == "rifle" else "launcher", clip=clip.split("_")[1], time=t)]
     if p == "staff":
         return [R("frost_staff")]
     if p == "sword" or p == "plunge" and who == "scout":
