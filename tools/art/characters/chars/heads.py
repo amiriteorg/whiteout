@@ -57,6 +57,8 @@ def _face(h, F, skin, blush):
         g[r[y], 1, 2] -= f["socket"] * k * 1.05
         g[r[y], 2, 2] -= f["socket"] * k * .80
     g[r[.185], 1, 2] -= .004
+    if f.get("simple"):
+        return _skin(h, f, g, skin, blush)
     half = g
     L, Rr = {}, {}
     sm1, sm2, sm3 = h.sg(), h.sg(), h.sg()
@@ -94,6 +96,56 @@ def _face(h, F, skin, blush):
             h.add_f(q if s == 0 else q[::-1], skin, sm3)
             q = [ids[s, 0, c + 1], ids[s, 0, c], un]
             h.add_f(q if s == 0 else q[::-1], warm(.25) * .74)
+
+
+def flush(F, skin, blush):
+    """The colour of the skin at a place: one even tone, a step warmer and deeper where the face turns away, blood in the cheeks and the tip of the nose."""
+    cx, cy = F["ex"] + .040, F["boney"] - .050
+
+    def f(p):
+        x, y, z = abs(p[0]), p[1], p[2]
+        c = F["blush"] * math.exp(-((x - cx) / .085) ** 2 - ((y - cy) / .062) ** 2) if z > .12 else 0.0
+        q = F["nose_blush"] * math.exp(-(x / .060) ** 2 - ((y - F["ny"] + .008) / .052) ** 2) if z > .2 else 0.0
+        t = float(xf.sm(.33, .02, z)) * float(xf.sm(.20, .34, x)) + .8 * float(xf.sm(.10, -.01, y)) * float(xf.sm(.34, .22, z))
+        return mix(skin, blush, min(.8, c + q + .10 * t)) * (1 - .07 * t)
+    return f
+
+
+def _skin(h, F, g, skin, blush):
+    """The same face as one soft form: twice as many planes in front, so none of them stands out, and colour that runs from corner to corner."""
+    Y = np.arange(len(ROWS), dtype=float)
+    g = g.copy()
+    for _ in range(3):          # no ledge at the mouth nor under the cheekbone: the lower face is one swell
+        q = g.copy()
+        for i in range(2, 7):
+            g[i, 1:5, 0] = .5 * q[i, 1:5, 0] + .25 * (q[i - 1, 1:5, 0] + q[i + 1, 1:5, 0])
+            g[i, 0:5, 2] = .5 * q[i, 0:5, 2] + .25 * (q[i - 1, 0:5, 2] + q[i + 1, 0:5, 2])
+    vi = sorted(set(Y) | {i + .5 for i, y in enumerate(ROWS[:-1]) if .05 < y < .60})
+    ui = [0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8]
+    a = np.stack([np.stack([xf.pchip(Y, g[:, c, k], np.array(vi)) for k in range(3)], -1) for c in range(9)], 1)
+    U = np.arange(-8, 9, dtype=float)
+    m = np.concatenate([a[:, :0:-1] * [-1, 1, 1], a], 1)
+    b = np.stack([np.stack([xf.pchip(U, m[i, :, k], np.array(ui, float)) for k in range(3)], -1) for i in range(len(vi))])
+    n, C = len(vi), len(ui)
+    tone = flush(F, skin, blush)
+    sg = h.sg()
+    ids = np.zeros((2, n, C), int)
+    for i in range(n):
+        for c in range(C):
+            ids[0, i, c] = h.add_v([b[i, c]], HEAD)
+            ids[1, i, c] = ids[0, i, c] if c in (0, C - 1) else h.add_v([b[i, c] * [-1, 1, 1]], HEAD)
+    cr, un = h.add_v([[0, 1.0, -.06]], HEAD), h.add_v([[0, .10, .06]], HEAD)
+
+    def face(q, s, k=1.0):
+        q = q if s == 0 else q[::-1]
+        h.add_f(q, [tone(h.v[i]) * k for i in q], sg)
+    for s in (0, 1):
+        for c in range(C - 1):
+            for i in range(n - 1):
+                face([ids[s, i, c], ids[s, i, c + 1], ids[s, i + 1, c + 1], ids[s, i + 1, c]], s)
+            face([ids[s, n - 1, c], ids[s, n - 1, c + 1], cr], s)
+            q = [ids[s, 0, c + 1], ids[s, 0, c], un]
+            h.add_f(q if s == 0 else q[::-1], mix(skin, blush, .20) * .80)
 
 
 def _clip(poly, clip):
@@ -255,22 +307,21 @@ def _nose3(h, P, F, skin, blush):
     """The nose of the sheet: a lit bridge, one plane down each side, a small underside. Part of the face's own surface, so the light rolls over it."""
     f, zf = F, P.z
     t, y, l, wd, br = f["ntop"], f["ny"], f["nl"], f["nw"], f["nb"]
-    warm = lambda k: mix(skin, blush, k)
     root, tip = zf(0, t), zf(0, y) + l
-    nb = f["nose_blush"]
+    tone = flush(F, skin, blush)
     for s in (1, -1):
         q = [[0, t + .015, root - .004], [0, (t + y) / 2 + .02, root + (tip - root) * .50], [0, y + .010 + f["nup"], tip], [0, y - .030, tip - .024], [0, y - .050, zf(0, y - .05) - .003]]
         e = [[s * (br + .012), t + .010, zf(s * (br + .012), t) - .004], [s * br * .85, (t + y) / 2 + .015, root + (tip - root) * .42], [s * br, y + .006 + f["nup"], tip - .010], [s * wd * .55, y - .032, tip - .036]]
         c = [[s * (br + .034), (t + y) / 2 + .01, zf(s * (br + .03), (t + y) / 2) - .004], [s * wd * 1.25, y + .006, zf(s * wd * 1.25, y) - .004], [s * wd * .95, y - .046, zf(s * wd * .95, y - .046) - .004]]
         a = h.add_v(q + e + c, HEAD)
-        F_ = lambda ix, col: h.add_f([a + i for i in (ix if s < 0 else ix[::-1])], col, 0, PLATE)
-        F_((0, 5, 6, 1), lt(skin, .03))
-        F_((1, 6, 7, 2), warm(nb * .6))
-        F_((2, 7, 8, 3), warm(nb))
-        F_((3, 8, 11, 4), warm(.75) * .78)
-        F_((5, 9, 6), warm(.08) * .98)
-        F_((6, 9, 10, 7), warm(nb * .4) * .95)
-        F_((7, 10, 11, 8), warm(nb * .8) * .92)
+        F_ = lambda ix, k=1.0: h.add_f([a + i for i in (ix if s < 0 else ix[::-1])], [tone(h.v[a + i]) * k for i in (ix if s < 0 else ix[::-1])], 0, PLATE)
+        F_((0, 5, 6, 1), 1.03)
+        F_((1, 6, 7, 2), 1.02)
+        F_((2, 7, 8, 3))
+        F_((3, 8, 11, 4), .80)
+        F_((5, 9, 6), .98)
+        F_((6, 9, 10, 7), .95)
+        F_((7, 10, 11, 8), .93)
 
 
 def _mouth(P, F, skin, blush):
@@ -332,7 +383,7 @@ def head(S, rig, F, skin, blush, brow, eye, H=.24, lash=None, neck=.050, neckcol
     P = Plates(h, F)
     lash = mix(dk(brow, .55), lin("#1E1618"), .6) if lash is None else lash
     warm = lambda t: mix(skin, blush, t)
-    for s in (1, -1):                # the warmth of the cold: a cut plate on each cheek
+    for s in (1, -1) if not F.get("simple") else ():                # the warmth of the cold: a cut plate on each cheek
         cx, cy = F["ex"] + .045, F["boney"] - .055
         ch = [(cx - .070, cy - .012), (cx - .030, cy - .046), (cx + .036, cy - .034), (cx + .050, cy + .020), (cx + .005, cy + .036), (cx - .050, cy + .028)]
         on = P.level(ch, s)
@@ -375,12 +426,12 @@ def head(S, rig, F, skin, blush, brow, eye, H=.24, lash=None, neck=.050, neckcol
 KIRA = dict(lid=.27, cheek=.345, temple=.334, jaw=.256, jawy=.170, chin=.092, chinz=-.002, mouthw=.198, bone=.270, boney=.375, fore=.264, simple=1,
             ex=.150, ey=.452, ew=.176, eh=.087, etilt=.10, iris=1.05, lash=.8, flick=.8, by=.524, bl=.172, bt=.050, btilt=.014, bx=.064, barch=.008, bend=.60,
             ntop=.465, ny=.318, nl=.074, nw=.040, nb=.022, nup=.010, my=.185, mw=.062, mup=.003, lip=.30, liph=.020, blush=.20, nose_blush=.30, freckles=0, ear=.44, earup=10, earback=.52, earh=.98)
-ELI = dict(cheek=.318, temple=.320, jaw=.25, jawy=.19, chin=.118, chinz=.006, mouthw=.2, bone=.244, boney=.395, fore=.250, hollow=.012,
-           ex=.140, ey=.495, ew=.156, eh=.084, etilt=.02, lid=.16, lash=.9, flick=.45, by=.582, bl=.210, bt=.054, btilt=-.024, bx=.050, barch=.004,
-           ntop=.530, ny=.330, nl=.118, nw=.050, nb=.023, bump=.05, my=.172, mw=.076, mup=-.004, lip=.26, liph=.022, blush=.28, nose_blush=.42, ear=.50, earup=14, earback=.36, earh=.95)
-BODEN = dict(cheek=.362, temple=.345, jaw=.338, jawy=.115, chin=.185, chinz=.016, mouthw=.262, bone=.296, boney=.400, fore=.288, ridge=.030, socket=.026, back=.44,
-             ex=.150, ey=.490, ew=.142, eh=.066, etilt=.0, lid=.20, lash=.9, flick=.1, bag=1, by=.538, bl=.240, bt=.084, btilt=.052, bx=.038, barch=.004, bend=.55,
-             ntop=.525, ny=.315, nl=.15, nw=.088, nb=.042, bump=.10, my=.170, mw=.090, mup=-.010, lip=.30, blush=.42, nose_blush=.58, ear=.42, earup=10, earback=.40, earh=1.05)
+ELI = dict(simple=1, cheek=.322, temple=.322, jaw=.246, jawy=.165, chin=.108, chinz=.008, mouthw=.188, bone=.250, boney=.385, fore=.252, hollow=.006,
+           ex=.143, ey=.480, ew=.158, eh=.078, etilt=.02, lid=.24, iris=1.04, lash=.8, flick=.4, by=.550, bl=.190, bt=.056, btilt=.010, bx=.054, barch=.004, bend=.62,
+           ntop=.500, ny=.318, nl=.090, nw=.044, nb=.024, my=.176, mw=.070, mup=-.004, lip=.16, liph=.020, blush=.15, nose_blush=.24, ear=.46, earup=13, earback=.50, earh=.98)
+BODEN = dict(simple=1, cheek=.364, temple=.346, jaw=.330, jawy=.115, chin=.180, chinz=.014, mouthw=.258, bone=.292, boney=.395, fore=.286, ridge=.018, socket=.024, back=.44,
+             ex=.150, ey=.478, ew=.146, eh=.070, etilt=-.02, lid=.26, iris=1.0, lash=.7, flick=.1, by=.530, bl=.232, bt=.078, btilt=.034, bx=.042, barch=.006, bend=.62,
+             ntop=.505, ny=.318, nl=.112, nw=.070, nb=.040, bump=.05, my=.172, mw=.084, mup=-.008, lip=.14, blush=.18, nose_blush=.34, ear=.40, earup=10, earback=.50, earh=1.05)
 SILVA = dict(cheek=.330, temple=.320, jaw=.238, jawy=.205, chin=.106, chinz=.004, mouthw=.205, bone=.266, boney=.420, fore=.246, hollow=.018,
              ex=.146, ey=.480, ew=.158, eh=.078, etilt=.18, lid=.14, lash=1.1, flick=1.3, by=.57, bl=.208, bt=.05, btilt=.044, bx=.060, barch=.022, bend=.30,
              ntop=.500, ny=.330, nl=.092, nw=.044, nb=.019, my=.182, mw=.078, mup=.002, lip=.66, liph=.034, blush=.34, nose_blush=.36, ear=.56, earup=8, earback=.38, earh=.92)
@@ -400,8 +451,8 @@ SOREN = dict(cheek=.366, temple=.340, jaw=.336, jawy=.12, chin=.180, chinz=.012,
 AKSEL = dict(lid=.10, cheek=.336, temple=.326, jaw=.252, jawy=.18, chin=.116, chinz=-.002, mouthw=.215, bone=.264, boney=.382, fore=.256,
              ex=.150, ey=.475, ew=.172, eh=.098, etilt=.08, iris=.94, lash=.9, flick=.7, by=.585, bl=.190, bt=.042, btilt=-.040, bx=.064, barch=.010,
              ntop=.495, ny=.330, nl=.092, nw=.048, nb=.021, nup=.012, my=.182, mw=.070, mup=-.006, lip=.36, liph=.026, blush=.55, nose_blush=.62, freckles=6, ear=.52, earup=14, earback=.40, earh=.95)
-PAINT = {"scout": (KIRA, "#C89D89", "#B96A5C", "#4A2A26", "#3A2E2C", .240), "tracker": (ELI, "#BC8B70", "#A8634C", "#282123", "#33292B", .256),
-         "courier": (BODEN, "#AE7B60", "#99553F", "#2F2628", "#2C2324", .262), "ranger": (SILVA, "#C0927A", "#AE6753", "#3B373E", "#36404A", .250),
+PAINT = {"scout": (KIRA, "#C89D89", "#B96A5C", "#4A2A26", "#3A2E2C", .240), "tracker": (ELI, "#C4967F", "#B2654F", "#2B2325", "#3A2E2A", .247),
+         "courier": (BODEN, "#BC8A72", "#A65A46", "#2F2628", "#2F2624", .256), "ranger": (SILVA, "#C0927A", "#AE6753", "#3B373E", "#36404A", .250),
          "ivar": (IVAR, "#BE8568", "#A8573F", "#B4ADA4", "#4A4038", .256), "mira": (MIRA, "#C28E72", "#A8614A", "#33282A", "#3B4038", .250), "runa": (RUNA, "#C59179", "#A8634F", "#2C2628", "#3A3A46", .250),
          "soren": (SOREN, "#BD8061", "#A8523B", "#3D3533", "#33272A", .264), "aksel": (AKSEL, "#CB9A80", "#B9674E", "#4A2A22", "#4C5446", .256)}
 

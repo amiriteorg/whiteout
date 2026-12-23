@@ -7,7 +7,7 @@ from .pose import Curves, evaluate
 RIDE_H = .80          # metres: the hips bone in every riding clip, straight above the root, whoever rides
 
 FPS = 30.0
-BREEZE = {"wind.x": 1.7, "wind.y": 0.35, "wind.z": -1.5}
+BREEZE = {"wind.x": .7, "wind.y": 0.15, "wind.z": -.8}
 SHORT = {"a": "arm_", "l": "leg_", "f": "foot_", "h": "hand_"}
 
 

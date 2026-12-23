@@ -326,13 +326,16 @@ def coat_w(rig, gw, belt, share=.30):
     return f
 
 
-def tails(S, plan, col, trim, lining, gw, band=.030, th=.012, cut=(.60, .80), lo=.80, plain=()):
+def tails(S, plan, col, trim, lining, gw, band=.030, th=.012, cut=(.60, .80), lo=.80, plain=(), front=0.0):
     """The skirt of a coat in its six cuts: each is two or three long planes from belt to hem, folded once along the middle, with a turned pale border."""
     from .wander import _at
     K = Sculpt()
     for n, t in plan.items():
         g = np.zeros((5, 5, 3))
         fold = np.array([-.001, .003, .012, .003, -.001]) + (.006 if t["odd"] else -.003)
+        if n == "skirt_bl":          # the vent behind: one side goes under the other
+            t = dict(t, a=np.append(t["a"][:4], 184.0))
+            fold = fold - np.array([0, 0, 0, .002, .012])
         for j in range(5):
             L = t["belt"] - t["hem"][j]
             a = math.radians(t["a"][j])
@@ -351,8 +354,16 @@ def tails(S, plan, col, trim, lining, gw, band=.030, th=.012, cut=(.60, .80), lo
         k0 = K.mark()
         tr = col if n in plain else trim
         q = Sculpt()
-        q.sheet(g if t["s"] > 0 else g[:, ::-1], lambda i, j: tr if i == 3 else col, th, inner=lining, w=w, edge=lt(tr, .15))
+        q.sheet(g if t["s"] > 0 else g[:, ::-1], lambda i, j: tr if i == 3 else col, th, inner=lining, w=w)
         K.add(grade(q, lo, 1.03))
+        if front and n in ("skirt_fl", "skirt_fr"):          # the pale facing down the open front edge
+            e, r = g[:, 0], g[:, 1] - g[:, 0]
+            o = np.array([xf.unit([v[0], 0, v[2]]) for v in e]) * .007
+            k = (front / np.linalg.norm(r, axis=1))[:, None]
+            f_ = np.stack([e + o - r * .04, e + o + r * k], 1)
+            q = Sculpt()
+            q.sheet(f_ if t["s"] > 0 else f_[:, ::-1], trim, .008, inner=trim, w=w, edge=lt(trim, .10), ref=(0, e[:, 1].mean(), 0), top=True)
+            K.add(grade(q, .88, 1.05))
     S.add(K)
     return K
 
@@ -478,3 +489,87 @@ def belt_bag(S, cast, phi, y, size, col, metal, w, tilt=0, lift=.004):
     m = bevel(m, .005, 40, .16)
     grade(m, .84, 1.06)
     S.add(m, M, p + f * (D * .5 + lift), w or ww)
+
+
+def ribbon(S, c, wid, col, mark, out, seed=3, rows=12, deep=.020, torn=.060, th=.009, tone=(.80, 1.08), motif=True):
+    """One end of a scarf as cloth: gathered where it leaves the neck, three soft folds running down it that wander and open, a slow turn, and an end that has
+    torn into three blunt tongues. out: the way it faces at each joint."""
+    from .wander import chain_of, along, surf, embroider
+    J, names = chain_of(c)
+    L = np.concatenate([[0], np.cumsum([np.linalg.norm(b - a) for a, b in zip(J[:-1], J[1:])])])
+    tt = np.linspace(0, 1, rows)
+    P_ = np.stack([xf.pchip(list(L / L[-1]), [p[k] for p in J], tt) for k in range(3)], -1)
+    O_ = np.stack([np.interp(tt, L / L[-1], np.asarray(out, float)[:, k]) for k in range(3)], -1)
+    W = np.interp(tt, np.linspace(0, 1, len(wid)), wid)
+    U = np.array([-.5, -.34, -.17, .02, .19, .35, .5])
+    end = np.array([.30, .05, -1.0, .45, .10, -.80, -.10]) * torn
+    g = np.zeros((rows, 7, 3))
+    for i in range(rows):
+        t = xf.unit(P_[min(i + 1, rows - 1)] - P_[max(i - 1, 0)])
+        n = xf.unit(O_[i] - t * (O_[i] @ t))
+        s = np.cross(t, n)
+        d = deep * (1.0 - .75 * tt[i]) * min(1, W[i] / .09)
+        for j, u in enumerate(U):
+            z = d * math.cos(u * 9.5 + .9 * math.sin(tt[i] * 4.2 + seed)) + deep * .45 * math.sin(tt[i] * 8 + u * 2.4 + seed)
+            g[i, j] = P_[i] + s * W[i] * u + n * z + t * end[j] * float(xf.sm(.86, 1.0, tt[i]))
+    wf = along(J, names)
+    m = Sculpt()
+    m.sheet(g, col, th, inner=dk(col, .22), ref=P_.mean(0) - O_[rows // 2] * .6, w=wf, top=True, edge=lt(col, .12))
+    if motif:
+        v = .86
+        f = surf(g)
+        Q = [[(.03, v + .02), (.97, v + .02)], [(.03, v - .020), (.26, v - .075), (.5, v - .140), (.74, v - .075), (.97, v - .020)], [(.5, v - .275), (.70, v - .225), (.5, v - .172), (.30, v - .225), (.5, v - .275)], [(.03, v - .310), (.97, v - .310)]]
+        embroider(m, f, Q, .0125, mark, wf, .0055, both=th, out=(P_ - O_ * .6)[int(.7 * rows)], grid=(rows, 7))
+    y = [p[1] for p in m.v]
+    S.add(grade(m, tone[0], tone[1]))
+    return g
+
+
+def wrap(S, turns, col, w, n=8, z=-.004, bev=.006):
+    """A scarf wound round the neck. turns: [(y low, y high, r low, r high, droop in front, turn)], each a thick band of large triangles, the lower ones first."""
+    for yl, yh, rl, rh, dr, ph in turns:
+        R = []
+        for y, r, p in ((yh - .020, rh - .026, 0), (yh, rh - .012, 0), (yh - .003, rh, 0), (yl + (yh - yl) * .40, rl * .66 + rh * .34 + .008, .22), (yl, rl, 0), (yl + .002, rl - .016, 0), (yl + .022, rl - .034, 0)):
+            q = oval(0, r, r * 1.04, r * .98, n, cz=z, ph=ph + p, pw=2.1)
+            c = q[:, 2] / max(r, 1e-6)
+            f = np.clip((y - yl) / max(yh - yl, 1e-6), 0, 1)
+            q[:, 1] = y - dr * np.clip(c, 0, 1) ** 2 * (1 - .55 * f) + .014 * np.clip(-c, 0, 1) + (.10 if ph else -.13) * q[:, 0] * (1 - .6 * f)
+            R.append(q)
+        o = Sculpt()
+        o.shell(R, lambda i, j: dk(col, .35) if i == 0 else col, w)
+        S.add(grade(bevel(o, bev, 62, .10), .80, 1.07))
+
+
+def hang(S, cast, x, ys, wid, col, lift=.010, th=.013, slit=.055, lean=0.0, z0=None):
+    """The end of the scarf that lies on the chest: four planes folded once, cut straight, with a slit. Its top end starts at z0 if given."""
+    g = []
+    for i, (y, a) in enumerate(zip(ys, wid)):
+        r = []
+        for j, u in enumerate((-.5, -.12, .08, .5)):
+            px = x + lean * i / (len(ys) - 1) + u * a
+            pz = cast.front(px, y)[0][2] + lift + (.008 if j == 1 else .003 if j == 2 else 0)
+            if i == 0 and z0 is not None:
+                pz = z0
+            r.append([px, y - (.012 * j / 3 if i == len(ys) - 1 else 0), pz])
+        g.append(r)
+    g = np.array(g)
+    o = Sculpt()
+    ww = lambda p: cast.ring(math.degrees(math.atan2(p[0], p[2])), min(p[1], ys[1]))[2]
+    o.sheet(g, col, th, inner=dk(col, .25), ref=(0, 1.0, 0), w=ww, top=True, edge=lt(col, .10))
+    for a, b in ((0, 1), (2, 3)):          # two tongues below the slit
+        o.sheet(np.array([[g[-1, a], g[-1, b]], [g[-1, a] - [0, slit, -.002], g[-1, b] - [0, slit * (.86 if a else 1.05), -.002]]]), col, th, inner=dk(col, .25), ref=(0, 1.0, 0), w=ww, edge=lt(col, .10))
+    S.add(grade(bevel(o, .003, 60, .10), .86, 1.06))
+
+
+def roll(S, a, b, r, w, col, n=8):
+    """A map, rolled: a tube one can look into, its last turn standing off a little."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    d = xf.unit(b - a)
+    u = xf.unit(np.cross(d, [0, 0, 1.0]))
+    v = np.cross(d, u)
+    t = (np.arange(n) + .5) * 2 * math.pi / n
+    c = np.stack([np.cos(t)] * 3, 1) * u + np.stack([np.sin(t)] * 3, 1) * v
+    m = Sculpt()
+    m.shell([a + c * r * .96, a + (b - a) * .5 + c * r * 1.0, b + c * r * 1.06, b + c * r * .80, b - d * r * 1.6 + c * r * .74], lambda i, j: dk(col, .38) if i == 3 else (lt(col, .10) if i == 2 else col), w, True, True, capcol=dk(col, .55))
+    m._outward(0) if False else None
+    S.add(grade(bevel(m, .003, 60, .08), .88, 1.05, axis=1))
