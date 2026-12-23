@@ -85,7 +85,7 @@ func cast(seat: Room.Seat, spell: String) -> void:
 			for h in helpers:
 				if h.kind == "wolf" and h.owner == seat.id:
 					h.until = 0
-			helpers.append({"id": _id(), "kind": "wolf", "owner": seat.id, "pos": _ground_at(at + ahead * 2.0, at), "yaw": seat.yaw + PI, "until": room.tick + WOLF_TIME, "act": Act.HOWL,
+			helpers.append({"id": _id(), "kind": "wolf", "owner": seat.id, "pos": room.beside(seat, ahead * 2.0), "yaw": seat.yaw + PI, "until": room.tick + WOLF_TIME, "act": Act.HOWL,
 				"busy": 50, "prey": -1})
 			room.events.append(["wolf", seat.id, helpers[-1].id])
 		"hearth":
@@ -370,7 +370,7 @@ func _run_wolf(w: Dictionary) -> void:
 	var goal: Vector3 = prey.global_position if prey != null else owner.motor.pos + Vector3(cos(owner.yaw), 0, -sin(owner.yaw)) * 2.2
 	var to := Hostile._flat(goal - w.pos)
 	if w.pos.distance_to(owner.motor.pos) > 45.0:
-		w.pos = _ground_at(owner.motor.pos + Vector3(1.5, 0, 0), owner.motor.pos)
+		w.pos = room.beside(owner, Vector3(1.5, 0, 0))
 		return
 	if prey != null and to.length() < 1.9:
 		w.yaw = atan2(to.x, to.z)

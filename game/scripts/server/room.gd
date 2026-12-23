@@ -990,6 +990,8 @@ func _mount(seat: Seat, target: String) -> String:
 			return "wary"
 		if spirit.kind == "elk" and spirit._trust(seat.id) < 0.25:
 			return "wary"
+		if not _fits_beside(seat, spirit.pos):
+			return "range"
 		spirit.mount_by(seat.id)
 		seat.steed = spirit
 		seat.thread = ""
@@ -1007,6 +1009,27 @@ func _mount(seat: Seat, target: String) -> String:
 	return "unknown"
 
 
+## Mounting cannot move a player across a wall or leave them inside the saddle's surroundings.
+func _fits_beside(seat: Seat, at: Vector3) -> bool:
+	var destination := Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.05)
+	if seat.body.test_move(destination, Vector3.ZERO, null, 0.001, true):
+		return false
+	var chest := Vector3.UP * 0.8
+	var space := get_world_3d().direct_space_state
+	return Aim.sweep(space, Aim.probe(Config.CAPSULE_RADIUS), seat.motor.pos + chest, at + chest) == at + chest
+
+
+## Try both sides before falling back to the ground directly underneath. Never pick a roof overhead.
+func beside(seat: Seat, offset: Vector3) -> Vector3:
+	var at := seat.motor.pos
+	for turn: float in [0.0, PI, PI * 0.5, -PI * 0.5, PI * 0.25, -PI * 0.25]:
+		var ground := _ground(at + offset.rotated(Vector3.UP, turn) + Vector3.UP * 0.8, 2.0)
+		if ground != Vector3.INF and _fits_beside(seat, ground):
+			return ground
+	var below := _ground(at + Vector3.UP * 0.4, 250.0)
+	return below if below != Vector3.INF else at
+
+
 ## Puts whatever they were riding down beside them.
 func _unseat(seat: Seat) -> void:
 	if seat.steed == null:
@@ -1015,10 +1038,10 @@ func _unseat(seat: Seat) -> void:
 	seat.steed = null
 	seat.motor.mount = PlayerMotor.NO_MOUNT
 	var side := Vector3(cos(seat.motor.facing), 0, -sin(seat.motor.facing)) * 1.6
-	var ground := _ground(seat.motor.pos + side + Vector3.UP * 2.0, 120.0)
-	steed.set_down(ground if ground != Vector3.INF else seat.motor.pos, seat.motor.facing)
-	if steed.kind == "owl" and ground != Vector3.INF and seat.motor.pos.y - ground.y > 6.0:
-		steed.pos = seat.motor.pos + side  # let go in the air, it flies off by itself
+	var ground := beside(seat, side)
+	steed.set_down(ground, seat.motor.facing)
+	if steed.kind == "owl" and seat.motor.pos.y - ground.y > 6.0:
+		steed.pos = seat.motor.pos  # in the air the rider jumps clear, the owl flies off by itself
 		steed.goal = ground
 		steed.state = Animal.State.FLY
 	events.append(["unride", seat.id, steed.id])
