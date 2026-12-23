@@ -58,6 +58,14 @@ def two_bone(root, target, a, b, pole, maxr=0.9995):
     return u, w, pole, D / (a + b)
 
 
+def folded(d, root, target, pole):
+    """The frame of a segment pointing along d in a two-bone chain: -y along it, z out over the bent joint. The hinge is the chain's own, so a
+    limb folded past a right angle keeps its front in front; measuring from the pole alone turns it half round about its own axis there."""
+    hinge = xf.unit(np.cross(pole, target - root))
+    y = -xf.unit(d)
+    return np.stack([hinge, y, np.cross(hinge, y)], -1)
+
+
 def evaluate(rig, P, fps=30.0, loop=False, T=None, chains=None, autodrop=True):
     """-> dict(bone -> (F,3,3) local delta rotation from rest), hips translation (F,3), report"""
     F, L, A = P.F, rig.L, rig.arm
@@ -218,7 +226,7 @@ def evaluate(rig, P, fps=30.0, loop=False, T=None, chains=None, autodrop=True):
             fw = xf.mv(xf.ry(s * p("out")), xf.unit(0.5 * Rh[..., 2] + 0.5 * Rf[k][..., 2] + np.array([0, 0.0, 1e-3])))
             u, v, pd, ext = two_bone(X[ul], foot[k], rig.d["thigh"], rig.d["shin"], fw)
             rep["leg_" + k] = float((ext * (w > .99)).max())
-            q1, q2 = xf.frame_yz(-u, pd), xf.frame_yz(-v, pd)
+            q1, q2 = folded(u, X[ul], foot[k], pd), folded(v, X[ul], foot[k], pd)
             Qt, Qs, Qf = xf.blend(Qt, q1, w), xf.blend(Qs, q2, w), xf.blend(Qf, Rf[k], w)
         G[ul], G[ll], G[ft] = Qt, Qs, Qf
         joint(ll, ul)

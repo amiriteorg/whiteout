@@ -1,8 +1,9 @@
 extends SceneTree
-## How people carry their feet: planted ones stay where they are, at a stroll as much as at a run.
+## How people carry their feet: planted ones stay where they are, at a stroll as much as at a run, and no leg spins about its own bone.
 ##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/gait.gd
 
 const PEOPLE := ["scout", "tracker", "courier", "ranger", "freya", "orm", "mira"]
+const LEGS := ["upper_leg_l", "upper_leg_r", "lower_leg_l", "lower_leg_r"]
 
 var failures := 0
 
@@ -23,6 +24,11 @@ func _run() -> void:
 			said += " %.2f" % slip
 			worst = maxf(worst, slip)
 		_check(worst < 0.6, "%s: planted feet drift at%s m/s" % [who, said])
+	var rise := await _rise()
+	_check(rise > 0.3, "whoever is brought back takes %.2f s to stand up" % rise)
+	for who: String in PEOPLE + ["tor", "edda", "ivar", "runa", "soren", "aksel"]:
+		var spin := _spin(who)
+		_check(spin[0] < 45.0, "%s: a leg turns about its own bone by at most %.0f degrees in a thirtieth of a second (%s)" % [who, spin[0], spin[1]])
 	print("%s %d failures" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures else 0)
 
@@ -58,3 +64,44 @@ func _slip(who: String, vel: Vector3, aiming: bool) -> float:
 	slips.sort()
 	a.queue_free()
 	return slips[slips.size() / 2] if not slips.is_empty() else INF
+
+
+## Seconds the hips need from nearly down to nearly up.
+func _rise() -> float:
+	var a := Avatar.create("scout", false)
+	root.add_child(a)
+	var m := Avatar.motion(Vector3.ZERO, 0.0)
+	var heights := PackedFloat32Array()
+	for i in 200:
+		m.downed = i >= 40 and i < 120
+		a.drive(1.0 / 60.0, m)
+		await process_frame
+		heights.append(a.skeleton.get_bone_global_pose(a.skeleton.find_bone("hips")).origin.y)
+	a.queue_free()
+	var low := heights[118]
+	var high := heights[199]
+	var out := 0
+	for i in range(120, 200):
+		out += int(heights[i] > lerpf(low, high, 0.1) and heights[i] < lerpf(low, high, 0.9))
+	return out / 60.0
+
+
+## [the largest turn of a leg bone about its own length from one key to the next, in degrees, where].
+func _spin(who: String) -> Array:
+	var node: Node3D = (load("res://assets/models/characters/%s.glb" % who) as PackedScene).instantiate()
+	var player: AnimationPlayer = node.find_children("*", "AnimationPlayer", true, false)[0]
+	var worst := [0.0, "-"]
+	for clip in player.get_animation_list():
+		var anim := player.get_animation(clip)
+		for t in anim.get_track_count():
+			var bone := String(anim.track_get_path(t).get_concatenated_subnames())
+			if anim.track_get_type(t) != Animation.TYPE_ROTATION_3D or not bone in LEGS:
+				continue
+			for k in range(1, int(anim.length * 30.0) + 1):
+				var turn := anim.rotation_track_interpolate(t, (k - 1) / 30.0).inverse() * anim.rotation_track_interpolate(t, k / 30.0)
+				var about := rad_to_deg(absf(2.0 * atan2(turn.y, turn.w)))
+				about = minf(about, 360.0 - about)
+				if about > worst[0]:
+					worst = [about, "%s %s at %.2f s" % [clip, bone, k / 30.0]]
+	node.free()
+	return worst
