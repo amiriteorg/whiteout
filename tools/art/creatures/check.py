@@ -40,6 +40,7 @@ C = {
     "snow_leopard": (4000, "idle walk trot run stalk growl", "look jump", {"walk": 1.05, "trot": 2.85, "run": 7.5, "stalk": .7}, {}, "quad", ["neck", "head", "jaw"] + n_("tail_%d", 3), ("withers", .64)),
     "stoat": (2000, "idle walk run sniff", "look stand jump", {"walk": .55, "run": 3.6}, {}, "quad", ["neck", "head", "jaw"] + n_("tail_%d", 3), ("withers", .17)),
     "snowy_owl": (3500, "perch fly soar dive", "look ruffle takeoff land", {}, {}, "two", ["neck", "head", "jaw"], ("height", .62)),
+    "bear": (7000, "idle walk run growl lie", "look stand strike", {"walk": 1.4, "run": 6.5}, {"strike": .9}, "quad", ["seat", "neck", "head", "jaw"], ("withers", 1.5)),
 }
 PLAIN = ("musk_ox", "ptarmigan", "snow_leopard", "stoat", "snowy_owl")          # ordinary animals: nothing on them glows
 CT = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}

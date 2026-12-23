@@ -1,11 +1,86 @@
 {
  "external_sources": [
+  "tools/art/creatures/adopted/bear.provenance.json",
   "tools/art/creatures/adopted/guardian.provenance.json",
   "tools/art/creatures/adopted/lynx.provenance.json",
   "tools/art/creatures/adopted/manta.provenance.json",
   "tools/art/creatures/adopted/spirit_wolf.provenance.json"
  ],
  "files": {
+  "bear": {
+   "ankle": {
+    "front_foot_l": 0.14,
+    "hind_foot_l": 0.14
+   },
+   "bones": 29,
+   "bytes": 805628,
+   "chains": {
+    "tail": [
+     "tail_1",
+     "tail_2",
+     "tail_3"
+    ]
+   },
+   "clips": {
+    "growl": {
+     "duration": 2.6,
+     "loop": true
+    },
+    "idle": {
+     "duration": 4.8,
+     "loop": true
+    },
+    "lie": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "look": {
+     "duration": 2.2,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.5666666666666667,
+     "loop": true,
+     "speed": 6.5
+    },
+    "stand": {
+     "duration": 3.4,
+     "loop": false
+    },
+    "strike": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "walk": {
+     "duration": 1.0666666666666667,
+     "loop": true,
+     "speed": 1.4
+    }
+   },
+   "creator": "WHITEOUT creature_art, on a base mesh generated with Tripo Studio",
+   "face_axis": "+Z",
+   "file": "models/creatures/bear.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 1.5,
+   "id": "bear",
+   "kind": "creature",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
+   "materials": 1,
+   "notes": "stand: up by 1.05 s, roars until 2.15, all four feet down again at 2.68; strike: the right paw lands at 0.46-0.54 s, about 1.1 m before the root; lie is the resting pose itself, breathing: blend into it over about half a second",
+   "provenance": "tools/art/creatures/adopted/bear.provenance.json",
+   "seat": [
+    0.0,
+    1.56,
+    -0.16
+   ],
+   "sha256": "9b80bde0e0154bf4cdbb8670ba980d1917137c17e3dece894d65a31a61bb2e61",
+   "speeds": {
+    "run": 6.5,
+    "walk": 1.4
+   },
+   "triangles": 6894,
+   "vertices": 5976
+  },
   "branchwalker": {
    "ankle": 0.8,
    "bones": 23,

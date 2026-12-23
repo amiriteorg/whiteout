@@ -140,8 +140,8 @@ def ribbon(S, pts, wid, normals, cols, em, names, w0, rows=2, ridge=.05):
     return blade(S, pts, wid, normals, cols, ws, ridge, em=em, cols2=[lt(c, .12) for c in cols], under=cols)
 
 
-# ------------------------------------------------------------------ motion shared by all of them; lengths in shoulder heights
-def moves(sk, H, walk, run, Nw=16, Nr=24, neck=0.0, head=0.0, tail=0.0, flex=24, duty=(.52, .52), loose=None, gallop=(.12, .13), want=(), walkname="walk", bob=.02, sink=(.05, .11), stealth=0.0, wphase=(.25, .75, 0, .5), lift=(.12, .10)):
+# ------------------------------------------------------------------ motion shared by all of them; lengths in shoulder heights. foot: how the paws roll off, as in gait()
+def moves(sk, H, walk, run, Nw=16, Nr=24, neck=0.0, head=0.0, tail=0.0, flex=24, duty=(.52, .52), loose=None, gallop=(.12, .13), want=(), walkname="walk", bob=.02, sink=(.05, .11), stealth=0.0, wphase=(.25, .75, 0, .5), lift=(.12, .10), foot=None):
     u = H
     C = {}
     st = {"neck.pitch": neck, "head.pitch": head, "tail_1.pitch": tail, "front_l.z": .035 * u, "front_r.z": -.03 * u, "hind_l.z": -.05 * u, "hind_r.z": .05 * u, "hips.y": -.02 * u}
@@ -180,7 +180,7 @@ def moves(sk, H, walk, run, Nw=16, Nr=24, neck=0.0, head=0.0, tail=0.0, flex=24,
     b = {"neck.pitch": neck, "head.pitch": head, "tail_1.pitch": tail, "hips.y": -sink[0] * u}
     if stealth:
         b.update({"neck.pitch": neck + 30, "head.pitch": head - 24, "chest.pitch": 3, "hips.y": -(sink[0] + .16 * stealth) * u, "ears.pitch": -10})
-    C[walkname] = gait(sk, walk, Nw, duty, wphase, (lift[0] * u, lift[1] * u), wb, (.02 * u, -.01 * u), base=b, cannon=cw)
+    C[walkname] = gait(sk, walk, Nw, duty, wphase, (lift[0] * u, lift[1] * u), wb, (.02 * u, -.01 * u), base=b, cannon=cw, foot=foot)
     cr = {"front": ([0, .5, 1], [-34, 4, 50], [0, .32, .72, 1], [50, 116, 34, -34]), "hind": ([0, .5, 1], [-44, 0, 54], [0, .3, .7, 1], [54, 76, -6, -44])}
 
     def rb(p, C_):
@@ -189,7 +189,7 @@ def moves(sk, H, walk, run, Nw=16, Nr=24, neck=0.0, head=0.0, tail=0.0, flex=24,
         for a, v in lo(p, C_, 1.5).items():
             o[a] = o.get(a, 0) + v
         return o
-    C["run"] = gait(sk, run, Nr, gallop, (.50, .62, 0, .11), (.27 * u, .25 * u), rb, (.10 * u, .07 * u), base={"hips.y": -sink[1] * u, "neck.pitch": neck + 18, "head.pitch": head - 14, "tail_1.pitch": 22, "tail_2.pitch": 6, "ears.pitch": -20}, cannon=cr, fps=60)
+    C["run"] = gait(sk, run, Nr, gallop, (.50, .62, 0, .11), (.27 * u, .25 * u), rb, (.10 * u, .07 * u), base={"hips.y": -sink[1] * u, "neck.pitch": neck + 18, "head.pitch": head - 14, "tail_1.pitch": 22, "tail_2.pitch": 6, "ears.pitch": -20}, cannon=cr, foot=foot, fps=60)
     crouch = {"hips.y": -.20 * u, "hips.pitch": -5, "chest.pitch": 3, "neck.pitch": neck + 14, "hB.cannon": -20, "ears.pitch": -12}
     J = [(0, {"hips.y": -.05 * u}), (.16, crouch), (.30, {"hips.y": .14 * u, "hips.pitch": -30, "chest.pitch": 4, "fB.y": .46 * u, "fB.z": .24 * u, "fB.cannon": 92, "fB.foot": 60, "hB.y": 0, "hB.z": -.16 * u, "hB.foot": 42, "hB.cannon": 40, "neck.pitch": neck}),
          (.48, {"hips.y": .46 * u, "hips.pitch": -2, "spine.pitch": -4, "hB.y": .48 * u, "hB.z": -.42 * u, "hB.cannon": 66, "hB.foot": 70, "fB.y": .50 * u, "fB.z": .34 * u, "fB.cannon": 44, "tail_1.pitch": tail + 26}), (.64, {"hips.y": .16 * u, "hips.pitch": 19, "spine.pitch": 0, "fB.y": 0, "fB.z": .22 * u, "fB.cannon": -20, "fB.foot": 0, "hB.y": .40 * u, "hB.z": -.02 * u, "neck.pitch": neck - 14}),
