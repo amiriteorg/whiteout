@@ -8,18 +8,14 @@ var env := Environment.new()
 
 func _ready() -> void:
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
-	mat.shader = load("res://painterly.gdshader")   # snapshot of the world's material, settings of character.tres
-	mat.set_shader_parameter("ramp_lo", -0.1)
-	mat.set_shader_parameter("ramp_hi", 0.35)
-	mat.set_shader_parameter("rim", 0.55)
-	mat.set_shader_parameter("dab", float(cfg.get("dab", 0.24)))
+	mat.shader = load("res://figure.gdshader")      # the game's own, copied by shots.py with the weather taken out
 	if cfg.has("brush"):
 		var im := Image.load_from_file(cfg.brush)
 		im.generate_mipmaps()
 		mat.set_shader_parameter("brush", ImageTexture.create_from_image(im))
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(1.0, 0.87, 0.72)
-	sun.light_energy = float(cfg.get("sun_energy", 0.30))
+	sun.light_energy = float(cfg.get("sun_energy", 0.50))
 	sun.rotation_degrees = Vector3(-38, float(cfg.get("sun", 38)), 0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 30
@@ -28,7 +24,7 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.72, 0.735, 0.86)
-	env.ambient_light_energy = float(cfg.get("ambient", 1.0))
+	env.ambient_light_energy = float(cfg.get("ambient", 0.50))
 	if cfg.has("sun_pitch"):
 		sun.rotation_degrees.x = -float(cfg.sun_pitch)
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR

@@ -40,6 +40,19 @@ func _run() -> void:
 	await _scene("run", 1.2, func() -> void:
 		_put("lake", Vector3(60, 0, 30), 2.4)
 		_hold(Vector2(0, -1), Config.B_SPRINT))
+	if _wants("spray"):
+		for on_elk: bool in [false, true]:
+			_put("lake", Vector3(66, 0, 34), 1.2)
+			if on_elk:
+				_become("Silva")
+				client.sky.change("dusk", true)
+				_ride("elk")
+			_hold(Vector2(-1, 0.25), Config.B_SPRINT)
+			await _wait(1.3)
+			for k in 4:
+				await _wait(0.12)
+				await _shot("spray_%s%d" % ["elk" if on_elk else "", k])
+		client.sky.change("clear", true)
 	await _scene("windrun", 0.9, func() -> void:
 		_put("lake", Vector3(66, 0, 34), 1.2)
 		client.input.press(Config.B_DASH)
@@ -69,11 +82,48 @@ func _run() -> void:
 	await _moods()
 	await _fights()
 	await _wilds()
+	await _under()
 	await _scene("body", 0.8, func() -> void: _at_spot("body", 2.4))
 	await _scene("talk", 1.2, func() -> void:
 		room.case._mark("seen:body")
 		_at_spot("npc_runa", 2.0)
 		await _wait(0.4)
+		client._on_ui(&"interact"))
+	# A chest: shut, the die above it, and what was in it.
+	await _scene("chest", 1.0, func() -> void:
+		client.screens.close()
+		client.sky.change("clear", true)
+		_chest(0))
+	await _scene("chest_roll", 2.1, func() -> void:
+		_chest(1)
+		await _wait(0.6)
+		client._on_ui(&"interact"))
+	await _scene("chest_open", 1.2, func() -> void:
+		_chest(2)
+		await _wait(0.6)
+		room.hoard.chests[2].offer = ["owl_feather", "stone_eye", "moth_lantern"]
+		room.hoard.chests[2].merge({"state": Hoard.TURNING, "until": room.tick + 2, "by": 0, "good": true}, true))
+	await _scene("chest_after", 1.0, func() -> void:
+		client.screens.close()
+		_chest(2)
+		await _wait(0.6)
+		room._act(seat, "chest_2", "take", "stone_eye")
+		seat.relics.append_array(["owl_feather", "compass"])
+		client._carry(["owl_feather", "compass"]))
+	# Orm: his light from far off, and close by.
+	await _scene("orm_far", 1.0, func() -> void:
+		client.screens.close()
+		client.sky.change("dusk", true)
+		_orm("his_last_day")
+		_look_at(room.guide.pos, 60.0, room.guide.yaw + 0.3))
+	await _scene("orm", 2.6, func() -> void:
+		client.screens.close()
+		_orm("relay")
+		_look_at(room.guide.pos, 4.4, room.guide.yaw + 0.2))
+	await _scene("orm_talks", 1.6, func() -> void:
+		_orm("relay")
+		_look_at(room.guide.pos, 2.2, room.guide.yaw)
+		await _wait(1.0)
 		client._on_ui(&"interact"))
 	await _scene("clue", 1.0, func() -> void:
 		client.screens.close()
@@ -232,7 +282,7 @@ const VISTAS := [
 	["trestle", "Silva", Vector3(-134, 22, -34), Vector3(-97, 26, -88)],
 	["forest", "Eli", Vector3(-112, 9, 78), Vector3(-116, 10, 30)],
 	["cliffs", "Boden", Vector3(34, 1, -78), Vector3(40, 24, -122)],
-	["relay", "Kira", Vector3(-34, 40, -112), Vector3(-54, 46, -142)],
+	["relay", "Kira", Vector3(-24, 30.2, -104), Vector3(-54, 46, -142)],
 	["sanctuary", "Eli", Vector3(-98.5, 30.6, -102.5), Vector3(-123, 33, -112.5)],
 	["hamlet", "Silva", Vector3(108, 4, 104), Vector3(134, 6, 80)],
 	["dome", "Boden", Vector3(84, 45, -116), Vector3(72, 50, -147)],
@@ -280,6 +330,40 @@ func _vistas() -> void:
 			create_timer(1.6).timeout.connect(lens.queue_free)
 			for layer in client.find_children("*", "CanvasLayer", true, false):
 				layer.visible = false)
+	# Two of the animals close by, one walking and one running past, as the light in the valley shows them. --beasts=wolf,fox
+	await _scene("vista_beasts", 0.62, func() -> void:
+		_become("Kira")
+		client.sky.change("clear", true)
+		var sun: Vector3 = (client.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).global_basis.z
+		var front := Vector3(sun.x, 0, sun.z).normalized().rotated(Vector3.UP, -0.75)
+		var spot := room._ground(Vector3(98, 12, 106))
+		_place(spot - front * 60.0 + Vector3.UP * 12.0, 0.0)
+		var names := String(Args.parse().get("beasts", "wolf,fox")).split(",")
+		var across := front.cross(Vector3.UP)
+		for k in names.size():
+			client.creatures._add_animal(9000 + k, names[k])
+			var a: Dictionary = client.creatures.animals[9000 + k]
+			client.creatures.animals.erase(9000 + k)
+			a.node.visible = true
+			a.node.position = room._ground(spot + across * (k - (names.size() - 1) * 0.5) * 1.9 + front * (0.6 if k % 2 else 0.0) + Vector3.UP * 3.0)
+			a.node.rotation.y = atan2(front.x, front.z) + [0.95, -0.75, 0.6, -0.5][k % 4]
+			client.creatures._play(a, "walk" if k % 2 == 0 else "run", 1.0)
+			create_timer(1.6).timeout.connect(a.node.queue_free)
+		var lens := Camera3D.new()
+		lens.fov = 25.0
+		client.add_child(lens)
+		lens.global_position = spot + front * 6.0 + Vector3.UP * 0.95
+		lens.look_at(spot + Vector3.UP * 0.45)
+		lens.make_current()
+		create_timer(1.6).timeout.connect(lens.queue_free)
+		for layer in client.find_children("*", "CanvasLayer", true, false):
+			layer.visible = false)
+	# How the four move: one row a person, a frame every STEP ticks. Start Godot with --fixed-fps 60, or the photographs steal time from the stride.
+	for gait: Array in [["walk", 2.8, 5], ["run", 4.7, 4], ["sprint", 6.5, 4]]:
+		if _wants("stride_" + gait[0]):
+			await _strides(gait[0], gait[1], gait[2])
+	if _wants("holster"):
+		await _holsters()
 	# Walk on, then look back at what was left in the snow.
 	for hurt: bool in [false, true]:
 		await _scene("vista_trail_" + ("red" if hurt else "clean"), 0.5, func() -> void:
@@ -608,6 +692,153 @@ func _ride(kind: String) -> void:
 	room.events.append(["ride", 0, spirit.id])
 
 
+## The serpent's cave, from where one comes in to what the door kept.
+func _under() -> void:
+	const DOWN := ["cave_door", "cave_enter", "cave_bridge", "cave_bowl", "cave_listens", "cave_open", "cave_flight"]
+	if not DOWN.any(_wants):
+		return
+	_clear_spirits()
+	room._open_seal("sanctuary")
+	for k in 230:
+		await process_frame
+	var seal: Dictionary = room.world.seals.sanctuary
+	await _scene("cave_door", 1.5, func() -> void:
+		_place(seal.pos + Vector3(sin(seal.yaw), 0.3, cos(seal.yaw)) * 5.0, seal.yaw))
+	_become("Kira")
+	room.vigil.carry(seat, true)
+	await _wait(5.0)
+	var stand := func(at: Vector3, yaw: float) -> void:
+		room.vigil._until = room.tick + 6000
+		seat.motor.pos = Grotto.AT + at
+		seat.motor.vel = Vector3.ZERO
+		seat.motor.facing = yaw + PI
+		client.input.yaw = yaw
+		client.input.pitch = -0.02
+		client.rig.snap()
+	await _scene("cave_enter", 0.5, func() -> void: stand.call(Vector3(-4.6, 2.9, 20.4), -0.12))
+	await _scene("cave_bridge", 1.0, func() -> void:
+		stand.call(Vector3(-9.2, 1.7, -4.2), -0.75)
+		client.input.pitch = 0.08)
+	await _scene("cave_bowl", 2.0, func() -> void:
+		stand.call(Vector3(6.0, 0.8, 5.6), 0.25)
+		await _wait(0.4)
+		print("kindle: '", room.vigil.act(seat, "bowl_2", "kindle"), "'"))
+	await _scene("cave_listens", 2.2, func() -> void:
+		stand.call(Vector3(0.0, 1.6, -11.0), 0.15)
+		client.input.pitch = 0.22
+		room.vigil._until = room.tick)
+	await _scene("cave_open", 7.0, func() -> void:
+		for i: int in [0, 2]:
+			room.vigil.lit.append(i)
+			room.events.append(["kindle", 0, i, 3])
+		room.vigil.open = true
+		room.events.append(["hollow"])
+		stand.call(Vector3(-0.9, 4.0, -17.2), -0.12))
+	await _scene("cave_flight", 1.2, func() -> void:
+		stand.call(Vector3(9.0, 9.0, 14.0), 0.6)
+		_hold(Vector2(0, -1), Config.B_WINGS))
+	room.vigil.carry(seat, false)
+	await _wait(1.0)
+
+
+func _strides(label: String, pace: float, step: int) -> void:
+	const SHOTS := 9
+	_become("Kira")
+	client.sky.change("clear", true)
+	var spot := room._ground(room.world.landmarks["lake"] + Vector3(40, 6, 30))
+	_place(spot + Vector3(40, 12, 40), 0.0)
+	for layer in client.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+	var sun: Vector3 = (client.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).global_basis.z
+	var front := Vector3(sun.x, 0, sun.z).normalized().rotated(Vector3.UP, 0.5)
+	var ahead := front.cross(Vector3.UP)
+	var lens := Camera3D.new()
+	lens.fov = 24.0
+	client.add_child(lens)
+	lens.make_current()
+	var sheet: Image
+	var row := 0
+	for who: Dictionary in Kit.PEOPLE.slice(0, 4):
+		var a := Avatar.create(who.model, true)
+		client.add_child(a)
+		var walked := -pace * 1.2
+		var taken := 0
+		var tick := 0
+		while taken < SHOTS:
+			await process_frame
+			walked += pace / 60.0
+			tick += 1
+			var under := room._ground(spot + ahead * walked + Vector3.UP * 4.0)
+			a.position = under if under != Vector3.INF else spot + ahead * walked
+			var facts := Avatar.motion(ahead * pace, atan2(ahead.x, ahead.z))
+			facts.weapon = who.weapons[0]
+			facts.spare = who.weapons[1]
+			a.drive(1.0 / 60.0, facts)
+			lens.global_position = a.position + front * 6.4 + Vector3.UP * 1.0
+			lens.look_at(a.position + Vector3.UP * 0.98)
+			if tick > 90 and tick % step == 0:
+				await RenderingServer.frame_post_draw
+				var shot := root.get_texture().get_image()
+				var tall := shot.get_height()
+				var cut := Vector2i(int(tall * 0.62), int(tall * 0.92))
+				if sheet == null:
+					sheet = Image.create(cut.x * SHOTS, cut.y * 4, false, shot.get_format())
+				sheet.blit_rect(shot, Rect2i((shot.get_width() - cut.x) / 2, tall - cut.y, cut.x, cut.y), Vector2i(cut.x * taken, cut.y * row))
+				taken += 1
+		a.queue_free()
+		row += 1
+	sheet.save_png(out.path_join("play_stride_%s.png" % label))
+	lens.queue_free()
+
+
+## From behind: what hangs on the catch, how it is drawn, and how it goes back. One row a person.
+func _holsters() -> void:
+	const AT := [40, 100, 103, 106, 110, 150, 154, 159, 164, 166, 168, 171, 200]
+	_become("Kira")
+	client.sky.change("clear", true)
+	var spot := room._ground(room.world.landmarks["lake"] + Vector3(40, 6, 30))
+	_place(spot + Vector3(40, 12, 40), 0.0)
+	for layer in client.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+	var sun: Vector3 = (client.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).global_basis.z
+	var front := Vector3(sun.x, 0, sun.z).normalized()
+	var lens := Camera3D.new()
+	lens.fov = 21.0
+	client.add_child(lens)
+	lens.make_current()
+	var sheet: Image
+	var row := 0
+	for who: Dictionary in Kit.PEOPLE.slice(0, 4):
+		var a := Avatar.create(who.model, true)
+		client.add_child(a)
+		a.position = spot
+		var taken := 0
+		for tick in AT[-1] + 1:
+			await process_frame
+			var facts := Avatar.motion(Vector3.ZERO, atan2(-front.x, -front.z) + 0.55)
+			facts.weapon = who.weapons[0]
+			facts.spare = who.weapons[1]
+			facts.aiming = tick >= 100 and tick < 150
+			if tick == 150:
+				a._out = 0.0
+			a.drive(1.0 / 60.0, facts)
+			lens.global_position = spot + front * 6.4 + Vector3.UP * 1.3
+			lens.look_at(spot + Vector3.UP * 0.98)
+			if tick == AT[taken]:
+				await RenderingServer.frame_post_draw
+				var shot := root.get_texture().get_image()
+				var tall := shot.get_height()
+				var cut := Vector2i(int(tall * 0.62), int(tall * 0.92))
+				if sheet == null:
+					sheet = Image.create(cut.x * AT.size(), cut.y * 4, false, shot.get_format())
+				sheet.blit_rect(shot, Rect2i((shot.get_width() - cut.x) / 2, tall - cut.y, cut.x, cut.y), Vector2i(cut.x * taken, cut.y * row))
+				taken += 1
+		a.queue_free()
+		row += 1
+	sheet.save_png(out.path_join("play_holster.png"))
+	lens.queue_free()
+
+
 func _wants(label: String) -> bool:
 	return only.is_empty() or label in only
 
@@ -671,6 +902,31 @@ func _near_animal(kind: String, distance: float) -> void:
 		if a.kind == kind:
 			_look_at(a.pos, distance, 0.6)
 			return
+
+
+func _chest(i: int) -> void:
+	var c: Dictionary = room.hoard.chests[i]
+	for h in room.hostiles:
+		h.global_position += Vector3(0, 0, 400) if h.global_position.distance_to(c.pos) < 60.0 else Vector3.ZERO
+	for turn in 12:
+		var yaw: float = c.yaw + turn * TAU / 12
+		var at := room._ground(c.pos + Vector3(sin(yaw), 0, cos(yaw)) * 1.9 + Vector3.UP * 1.5, 4.0)
+		if at != Vector3.INF and absf(at.y - c.pos.y) < 0.6:
+			_place(at, yaw)
+			seat.motor.pos = at + Vector3.UP * 0.03
+			client.input.pitch = -0.22
+			return
+
+
+## Puts Orm where he waits in `stage`, whoever is looking.
+func _orm(stage: String) -> void:
+	room.case.stage = room.case.data.stages.find_custom(func(s: Dictionary) -> bool: return s.id == stage)
+	var g := room.guide
+	g._stage = stage
+	g.pos = g._post(room.case.data.guide.stages[stage])
+	g.yaw = deg_to_rad(float(room.case.data.guide.stages[stage].at[2]))
+	g.here = true
+	g._spoken = false
 
 
 func _at_spot(key: String, distance: float) -> void:

@@ -8,7 +8,7 @@ var camera := Camera3D.new()
 var steady := false  # reduced motion: no roll, no field-of-view kicks
 var shake := 1.0
 var _pivot := Vector3.ZERO
-var _distance := 3.8
+var _distance := 3.15
 var _side := Config.SHOULDER
 var _fov := FOV
 var _roll := 0.0
@@ -44,7 +44,7 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 	# Sideways the pivot is locked to the player so aim stays honest; vertically it eases over steps and landings.
 	_pivot = Vector3(pivot.x, lerpf(_pivot.y, pivot.y, 1.0 - exp(-(24.0 if m.flying or aiming else 15.0) * delta)), pivot.z)
 	var speed := m.vel.length()
-	var want := 3.8
+	var want := 3.15
 	var fov := FOV
 	var lift := 0.0
 	if m.mount == PlayerMotor.OWL:

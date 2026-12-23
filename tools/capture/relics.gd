@@ -1,0 +1,63 @@
+extends SceneTree
+## Pictures of the relics for the interface: game/assets/ui/relics/<relic>.png, on nothing.
+##   tools/godot.sh --path game --resolution 400x400 -s ../tools/capture/relics.gd
+## Run it again whenever a relic's model changes.
+
+const SIZE := 160
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var stage := Node3D.new()
+	root.add_child(stage)
+	var sky := Atmosphere.new()
+	stage.add_child(sky)
+	sky.pose(true)
+	var glass := SubViewport.new()
+	glass.size = Vector2i.ONE * SIZE * 2
+	glass.transparent_bg = true
+	glass.msaa_3d = Viewport.MSAA_4X
+	glass.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	glass.world_3d = root.world_3d
+	stage.add_child(glass)
+	var camera := Camera3D.new()
+	camera.fov = 20.0
+	var plain := Environment.new()
+	plain.background_mode = Environment.BG_COLOR
+	plain.background_color = Color(0, 0, 0, 0)
+	plain.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	plain.ambient_light_color = Color("c8d2e6")
+	plain.ambient_light_energy = 0.95
+	camera.environment = plain
+	glass.add_child(camera)
+	camera.make_current()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/ui/relics"))
+	var sun := Vector3(Atmosphere.TO_SUN.x, 0, Atmosphere.TO_SUN.z).normalized()
+	for which: String in Kit.RELICS:
+		var thing: Node3D = (load("res://assets/models/relics/%s.glb" % which) as PackedScene).instantiate()
+		stage.add_child(thing)
+		WorldBuilder.paint(thing, which)
+		thing.position = Vector3(0, 500, 0)
+		thing.rotation.y = atan2(sun.x, sun.z) - 0.4
+		var room := AABB()
+		var first := true
+		for mesh: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false):
+			var box := mesh.global_transform * mesh.get_aabb()
+			room = box if first else room.merge(box)
+			first = false
+		var middle := room.get_center()
+		var wide := room.size.length() * 0.5
+		camera.look_at_from_position(middle + (sun.rotated(Vector3.UP, 0.5) + Vector3.UP * 0.75).normalized() * wide / tan(deg_to_rad(10.0)) * 0.62, middle)
+		for i in 4:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var image := glass.get_texture().get_image()
+		image.convert(Image.FORMAT_RGBA8)
+		image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
+		image.save_png(ProjectSettings.globalize_path("res://assets/ui/relics/%s.png" % which))
+		print("relic ", which)
+		thing.queue_free()
+	quit()

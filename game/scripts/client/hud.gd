@@ -44,6 +44,10 @@ var unshared := 0
 var unread := 0
 var wheel := &"closed"  # the choice of marks, and which one the hand is on
 var threats: Array[Vector3] = []  # what is about to strike and can't be seen from here
+var relics: Array = []  # carried
+var relics_seen := 0.0  # seconds they are still shown after one was found
+var rolls: Array[Dictionary] = []  # Trove's own list: dice in the air and just landed
+var needle := Vector3.INF  # what an Old Compass points at
 var _banner := ""
 var _banner_age := 9.0
 var _caption := ""
@@ -179,6 +183,7 @@ func _process(delta: float) -> void:
 	_spread = maxf(_spread - delta * 5.0, 0.0)
 	_objective_age += delta
 	_banner_age += delta
+	relics_seen = maxf(relics_seen - delta, 0.0)
 	_caption_left = maxf(_caption_left - delta, 0.0)
 	_progress_seen = maxf(_progress_seen - delta, 0.0)
 	_breath_seen = 2.0 if breath < 99.5 or flying else maxf(_breath_seen - delta, 0.0)
@@ -205,6 +210,7 @@ func _draw() -> void:
 		_reticle(middle)
 		_directions(middle)
 	_places(middle)
+	_dice()
 	if wheel != &"closed":
 		for c: Array in [[&"danger", Vector2(-96, 10)], [&"look", Vector2(0, -84)], [&"gather", Vector2(96, 10)]]:
 			var at: Vector2 = middle + c[1]
@@ -252,6 +258,8 @@ func _strip() -> void:
 		marks.append({"at": Compass.bearing(eye, w.at), "kind": &"ping", "colour": Look.IVORY if w.mine else Look.GLACIER, "icon": &"flag"})
 	for p in pings:
 		marks.append({"at": Compass.bearing(eye, p.at), "kind": &"ping", "colour": Look.BLOOD if p.kind == &"danger" else Look.GLACIER, "icon": StringName(PINGS[p.kind][0])})
+	if needle != Vector3.INF:
+		marks.append({"at": Compass.bearing(eye, needle), "kind": &"clue", "colour": Color(Look.AMBER.lerp(Look.IVORY, 0.4), 0.9), "icon": &"needle"})
 	if marker != Vector3.INF:
 		marks.append({"at": Compass.bearing(eye, marker), "kind": &"goal", "colour": Look.AMBER})
 	var width := clampf(size.x - 2.0 * maxf(260.0 + inset.x, 300.0 + inset.z), 220.0, 560.0)
@@ -340,12 +348,19 @@ func _vitals() -> void:
 	var y := at.y
 	var weak := hp * 100 < full * 35
 	if life > 0.0 or wind > 0.0:
-		_band(Vector2(x + (26 + heart_w + 34 + breath_w) * 0.5, y), 150 + heart_w + breath_w, 34, maxf(life, wind))
+		for bar: Array in [[x + 13 + heart_w * 0.5, heart_w, life], [x + 43 + heart_w + breath_w * 0.5, breath_w, wind]]:
+			_band(Vector2(bar[0], y), bar[1] + 110, 26, bar[2] * 0.62)
 	if life > 0.0:
 		Icons.heart(self, Vector2(x + 9, y), 9, Color(Look.BLOOD, life))
 		_segments(Vector2(x + 26, y - 4), heart_w, 5, 9.0, float(hp) / full, Color(Look.BLOOD.lightened(0.12) if weak else Look.BLOOD, 1), life)
 		if weak:
 			_text(Vector2(x + 26, y - 12), tr("Badly hurt"), Look.sans_bold, 13, Color(Look.IVORY, life))
+	var kept := clampf(maxf(relics_seen, _fight), 0.0, 1.0)
+	for i in relics.size() if kept > 0.0 else 0:
+		var c := Vector2(x + 14 + i * 36, y - (46 if weak else 30))
+		draw_circle(c, 16, Color(Look.INK, 0.55 * kept))
+		draw_arc(c, 16, 0, TAU, 40, Color(Look.AMBER, 0.55 * kept), 1.5, true)
+		draw_texture_rect(Look.relic(relics[i]), Rect2(c - Vector2.ONE * 14, Vector2.ONE * 28), false, Color(1, 1, 1, kept))
 	x += 26 + heart_w + 34
 	if wind > 0.0:
 		Icons.draw(self, &"bolt", Vector2(x - 12, y), 10, Color(Look.IVORY, wind))
@@ -526,13 +541,36 @@ func _down(middle: Vector2) -> void:
 		_centred(middle + Vector2(0, 16), (tr("Watching %s. ") % watching if watching != "" else "") + tr("Tap to look at someone else" if touch else "Fire to look at someone else"), Look.sans, 14, Color(Look.IVORY, 0.85))
 
 
+## The die is in the world; what it came to is written beside it, so everybody standing there reads the same thing.
+func _dice() -> void:
+	for r in rolls:
+		var at := _see(r.node.position)
+		if at == Vector2.INF or eye.distance_to(r.node.position) > 25.0:
+			continue
+		at += Vector2(74, -8)
+		var down: bool = r.age >= Trove.TURN
+		var a: float = clampf((Trove.TURN + 2.4 - r.age) * 2.0, 0.0, 1.0)
+		var face: int = r.die if down else 1 + int(r.age * 21.0 + 7.0 * sin(r.age * 9.0)) % 20
+		var tint: Color = Look.IVORY if not down else (Look.AMBER if r.good else Look.BLOOD.lightened(0.45))
+		_band_from(at + Vector2(-60, 6), 330, 74, a * 0.8)
+		var n := str(face)
+		_text(at + Vector2(0, 14), n, Look.serif, 68, Color(tint, a))
+		var x := at.x + Look.serif.get_string_size(n, 0, -1, 68).x + 14
+		var trait_: String = tr(Trove.TRAIT[int(r.how)])
+		_text(Vector2(x, at.y - 10), ("%s %+d" % [trait_, r.bonus]), Look.sans_bold, 16, Color(Look.IVORY, a))
+		_text(Vector2(x, at.y + 12), tr("Needs %d") % r.dc, Look.sans, 15, Color(Look.IVORY, a * 0.85))
+		if down:
+			var said := "The best there is" if r.die == 20 else ("Something heard that" if r.die == 1 else ("It opens" if r.good else "It gives, slowly and loudly"))
+			_text(at + Vector2(0, 42), tr(said), Look.serif_italic, 22, Color(tint, a))
+
+
 func _words() -> void:
 	if _banner_age < 5.0:
 		var a := minf(_banner_age / 0.9, 1.0) * clampf(5.0 - _banner_age, 0.0, 1.0)
 		var at := Vector2(size.x * 0.5, size.y * 0.27)
 		var said := tr(_banner).to_upper()
 		var w := Look.spaced().get_string_size(said, 0, -1, 40).x
-		_band(at + Vector2(0, -12), w + 320, 74, a * 0.8)
+		_band(at + Vector2(0, -12), w + 260, 66, a * 0.45)
 		_centred(at, said, Look.spaced(), 40, Color(Look.IVORY, a))
 		var line := (w * 0.5 + 40) * minf(_banner_age / 1.2, 1.0)
 		draw_line(at + Vector2(-line, 16), at + Vector2(line, 16), Color(Look.AMBER, a * 0.8), 1.2, true)
@@ -540,6 +578,8 @@ func _words() -> void:
 	var y := 132.0 + inset.y + (22.0 if _flight > 0.0 else 0.0) + (44.0 if hold > 0.0 else 0.0)
 	if _banner_age < 5.0:
 		y = maxf(y, size.y * 0.27 + 58.0)
+	if downed_for > 0.0:  # never across the words that say how long it takes
+		y = maxf(y, size.y * 0.5 + 60.0)
 	for t in _toasts:
 		var a := minf(clampf(t[1], 0.0, 1.0), t[2])
 		var w := Look.serif.get_string_size(t[0], 0, -1, 23).x
@@ -572,26 +612,16 @@ static func subtitle(on: CanvasItem, at: Vector2, by: String, words: String, poi
 
 # --- shapes -------------------------------------------------------------------------------------------------------
 
-## Dark in the middle, gone at both ends.
+## Shade in the middle, gone all round.
 func _band(c: Vector2, width: float, tall: float, a: float) -> void:
-	var dark := Color(Look.INK, Look.solid(0.62) * a)
-	var none := Color(dark, 0.0)
-	for side: float in [-1.0, 1.0]:
-		var core := c + Vector2(side * width * 0.22, 0)
-		var up := Vector2(0, tall * 0.5)
-		draw_polygon(PackedVector2Array([c - up, core - up, core + up, c + up]), PackedColorArray([dark, dark, dark, dark]))
-		var tip := c + Vector2(side * width * 0.5, 0)
-		draw_polygon(PackedVector2Array([core - up, tip - up, tip + up, core + up]), PackedColorArray([dark, none, none, dark]))
+	var area := Vector2(width * 1.1, tall * 2.1)
+	Look.smoke(self, Rect2(c - area * 0.5, area), Look.solid(0.62) * a)
 
 
-## Dark at the left edge, gone towards the right.
+## Shade that comes in from the left edge of the screen.
 func _band_from(at: Vector2, width: float, tall: float, a: float) -> void:
-	var dark := Color(Look.INK, Look.solid(0.66) * a)
-	var none := Color(dark, 0.0)
-	var up := Vector2(0, tall * 0.5)
-	var mid := at + Vector2(width * 0.55, 0)
-	draw_polygon(PackedVector2Array([at - up, mid - up, mid + up, at + up]), PackedColorArray([dark, Color(dark, dark.a * 0.75), Color(dark, dark.a * 0.75), dark]))
-	draw_polygon(PackedVector2Array([mid - up, at + Vector2(width, 0) - up, at + Vector2(width, 0) + up, mid + up]), PackedColorArray([Color(dark, dark.a * 0.75), none, none, Color(dark, dark.a * 0.75)]))
+	var area := Vector2(width * 1.75, tall * 1.9)
+	Look.smoke(self, Rect2(at + Vector2(-width * 0.62, -area.y * 0.5), area), Look.solid(0.50) * a)
 
 
 func _segments(at: Vector2, width: float, n: int, tall: float, amount: float, colour: Color, a: float) -> void:

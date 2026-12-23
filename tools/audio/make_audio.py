@@ -210,6 +210,8 @@ def main():
     save("block", mix(env(sweep(320, 170, 0.35), 0.001, 0.06), gain(env(band(noise(s(0.3)), 500, 2600), 0.001, 0.04), 0.8)), 0.75)
     save("parry", reverb(mix(bell([(1046, 1), (1567, 0.6), (2637, 0.4), (3951, 0.2)], 0.35, 1.0), env(highpass(noise(s(0.2)), 3000), 0.001, 0.02)), 1.0, 0.4), 0.6)
     save("horn", reverb([sum(math.sin(2 * math.pi * f * i / RATE) / k for k, f in ((1, 73.4), (2, 146.9), (3, 220.3), (4, 294))) * min(1, i / RATE / 0.5) * max(0, 1 - i / RATE / 2.6) * (0.85 + 0.15 * math.sin(i / RATE * 31)) for i in range(s(2.6))], 2.4, 0.7), 0.8)
+    # A weapon meets the steel catch on the back: a pull, a knock, a short ring.
+    save("snap", mix(env(sweep(260, 120, 0.2), 0.001, 0.028), gain(env(band(noise(s(0.12)), 1400, 5200), 0.001, 0.009), 0.7), gain(bell([(2210, 1), (3340, 0.5), (5120, 0.25)], 0.05, 0.3), 0.35)), 0.6)
 
 
 if __name__ == "__main__":

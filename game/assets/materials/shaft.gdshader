@@ -4,6 +4,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 global uniform vec4 to_sun_dark;
 uniform vec3 tint = vec3(1.0, 0.80, 0.62);
 uniform float strength = 0.0;
+uniform vec2 clear = vec2(18.0, 90.0);  // metres from the eye: gone at the first, whole at the second
 
 varying float near;
 
@@ -13,7 +14,7 @@ void vertex() {
 	vec3 mid = foot + along * UV.y * MODEL_MATRIX[1].y;
 	vec3 side = normalize(cross(along, INV_VIEW_MATRIX[3].xyz - mid));
 	vec3 at = mid + side * (UV.x - 0.5) * MODEL_MATRIX[0].x * mix(1.0, 0.55, UV.y);
-	near = smoothstep(18.0, 90.0, distance(INV_VIEW_MATRIX[3].xyz, at));
+	near = smoothstep(clear.x, clear.y, distance(INV_VIEW_MATRIX[3].xyz, at));
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at, 1.0);
 }
 

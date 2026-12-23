@@ -29,12 +29,12 @@ class Out(Glb):
         self.g["meshes"][i]["primitives"][0]["attributes"]["TEXCOORD_0"] = self.accessor(uv, FLOAT, "VEC2", 34962)
         return i
 
-    def clip(self, name, t, tracks):
-        """tracks: [(node, path, array)]; tracks that never move keep a single key."""
+    def clip(self, name, t, tracks, thin=()):
+        """tracks: [(node, path, array)]; tracks that never move keep a single key. thin: nodes that get along with every third key."""
         cache = {}
 
         def tm(a):
-            k = len(a)
+            k = np.asarray(a, float).tobytes()
             if k not in cache:
                 cache[k] = self.accessor(np.asarray(a, float), FLOAT, "SCALAR", minmax=True)
             return cache[k]
@@ -43,6 +43,9 @@ class Out(Glb):
             arr = np.asarray(arr)
             if np.abs(arr - arr[:1]).max() < 1e-5:
                 arr, tt = arr[:1], t[:1]
+            elif node in thin and len(t) > 7:
+                k = sorted(set(range(0, len(t), 3)) - {len(t) - 2} | {len(t) - 1})
+                arr, tt = arr[k], np.asarray(t)[k]
             else:
                 tt = t
             o = self.accessor(arr, SHORT, "VEC4") if path == "rotation" else self.accessor(arr, FLOAT, "VEC3")
@@ -54,7 +57,7 @@ class Out(Glb):
 GEN = "WHITEOUT tools/art/characters"
 
 
-def skinned(path, name, sculpt, skel, clips, trans=("hips",), ao=None, material="character", empties=()):
+def skinned(path, name, sculpt, skel, clips, trans=("hips",), ao=None, material="character", empties=(), thin=()):
     """clips: {name: {t, rot: {bone: (F,3,3) delta from rest}, pos: {bone: (F,3)}}}"""
     g = Out(GEN)
     p, n, c, tri, w = sculpt.bake(**(ao or dict(ao=True, dist=.22, rays=28, strength=.50, bias=.004, floor=.35)))
@@ -95,7 +98,7 @@ def skinned(path, name, sculpt, skel, clips, trans=("hips",), ao=None, material=
             tr.append((nodes[b], "translation", a))
         for b, a in cl.get("scale", {}).items():
             tr.append((nodes[b], "scale", a))
-        g.clip(cn, cl["t"], tr)
+        g.clip(cn, cl["t"], tr, {nodes[b] for b in thin})
     g.save(path)
     return dict(triangles=int(len(tri)), vertices=int(len(p)), materials=1, bones=len(skel.names))
 

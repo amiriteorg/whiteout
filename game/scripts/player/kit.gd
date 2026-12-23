@@ -27,6 +27,43 @@ const PEOPLE: Array[Dictionary] = [
 ]
 
 
+## Three at a time, each found in a chest. `charm` is the bit the motor and the host look at.
+const CARRIED := 3
+const RELICS := {
+	"owl_feather": {"name": "Owl Feather", "text": "You sink more slowly when you glide.", "charm": 1},
+	"ember_heart": {"name": "Ember Heart", "text": "While your lantern burns, wounds close sooner and faster.", "charm": 2},
+	"rime_ring": {"name": "Rime Ring", "text": "Your cold lasts half as long again.", "charm": 4},
+	"wolf_tooth": {"name": "Wolf Tooth", "text": "You hit harder when they have lost their footing.", "charm": 8},
+	"moth_lantern": {"name": "Moth Lantern", "text": "Echo Sight reaches much further and shows you chests.", "charm": 16},
+	"railway_spike": {"name": "Railway Spike", "text": "Your first blow after a dash lands much harder.", "charm": 32},
+	"stone_eye": {"name": "Stone Eye", "text": "They stay still for a moment after you look away.", "charm": 64},
+	"compass": {"name": "Old Compass", "text": "The needle doesn't point north. It points at the nearest chest.", "charm": 128},
+}
+
+
+static func charms(relics: Array) -> int:
+	var out := 0
+	for r: String in relics:
+		out |= int(RELICS[r].charm)
+	return out
+
+
+## The same box on both sides, so nobody is corrected for bumping into it.
+static func chest_body(at: Vector3, yaw: float) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = Config.LAYER_WORLD
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.0, 0.66, 0.6)
+	shape.shape = box
+	shape.position.y = 0.18
+	body.add_child(shape)
+	body.position = at
+	body.rotation.y = yaw
+	return body
+
+
 ## A trait of person `who`, or of nobody in particular for -1.
 static func of(who: int, key: String) -> Variant:
 	if who >= 0 and who < PEOPLE.size() and PEOPLE[who].has(key):

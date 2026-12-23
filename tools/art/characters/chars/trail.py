@@ -11,8 +11,9 @@ import numpy as np
 from . import xf
 
 SUB = 4
+FLOOR = .035
 SKIRT = ("skirt_fl", "skirt_fr", "skirt_l", "skirt_r", "skirt_bl", "skirt_br")
-CLOTH = dict(skirt=dict(k=150.0, k2=60.0, damp=7.0, grav=9.8, drag=1.5, quad=.10, flut=.55, fan=.10, limit=62, r=.012, hits=("legs", "mount")),
+CLOTH = dict(skirt=dict(k=150.0, k2=60.0, damp=7.0, grav=9.8, drag=1.5, quad=.10, flut=.70, fan=.22, limit=62, r=.012, hits=("legs", "mount")),
              scarf=dict(k=9.0, k2=5.0, damp=2.2, grav=9.8, drag=1.0, quad=.42, flut=1.0, fan=0, limit=170, r=.03, hits=("torso", "pack", "legs", "mount")),
              hair=dict(k=26.0, k2=14.0, damp=4.0, grav=9.8, drag=1.3, quad=.18, flut=.8, fan=0, limit=130, r=.03, hits=("torso", "pack")),
              lamp=dict(k=6.0, k2=0.0, damp=1.6, grav=9.8, drag=.25, quad=0, flut=.25, fan=0, limit=75, r=.055, hits=("pack", "legs")))
@@ -29,6 +30,11 @@ def bones(trails):
                 out.append((b, p))
                 p = b
     return out
+
+
+def posed(trails):
+    """Every bone these chains pose, the older ones too."""
+    return {name(c, i) for c in trails for i in range(len(c["joints"]))}
 
 
 def name(c, i):
@@ -90,7 +96,7 @@ def run(rig, cl, skip=()):
         if clip in skip:
             continue
         F, loop = len(c["t"]), c["loop"]
-        off = c["hips"] - (c["X"]["hips"] - rig.J["hips"])
+        off = c["hips"] - c["X"]["hips"]          # settle() moved the hips alone
         G = {b: np.broadcast_to(c["G"][b], (F, 3, 3)) for b in set(par) | {"chest", "hips"}}
         O = np.stack([c["X"][p] + off + xf.mv(G[p], pts[i, 0] - rig.J[p]) for i, p in enumerate(par)], 1)      # F,C,3
         B = np.stack([G[p] for p in par], 1)                                                                          # F,C,3,3
@@ -168,12 +174,17 @@ def run(rig, cl, skip=()):
                         n_ = need[np.arange(C), j]
                         push = np.where(n_ > 0, n_, 0)[:, None] * dd[np.arange(C), j] / np.maximum(l[np.arange(C), j], 1e-6)[:, None]
                         z = z + push * (1 if y is z else 1.6)
-                    z[:, 1] = np.maximum(z[:, 1], .035)
+                    z[:, 1] = np.maximum(z[:, 1], FLOOR)
                 e = xf.unit(z - p)
                 co = np.clip((e * g).sum(-1), -1, 1)
                 side = xf.unit(e - g * co[:, None])
                 cap = np.stack([np.cos(lim), np.sin(lim)], -1)
                 e = np.where((co < cap[:, 0])[:, None], g * cap[:, :1] + side * cap[:, 1:], e)
+                # over the snow, whatever the limit says: lifted about its own joint
+                L_ = ln[:, i]
+                up = np.clip(np.maximum(e[:, 1], (FLOOR - p[:, 1]) / L_), -1, .98)
+                flat = xf.unit(e * [1, 0, 1] + [0, 0, -1e-6])
+                e = np.where((up > e[:, 1])[:, None], flat * np.sqrt(np.maximum(1 - up ** 2, 0))[:, None] + up[:, None] * np.array([0, 1.0, 0]), e)
                 xn[:, i] = p + e * ln[:, i, None]
                 R = _between(g, e) @ R
                 p = xn[:, i]
@@ -196,3 +207,35 @@ def run(rig, cl, skip=()):
                 Q = Gn
                 pp = pp + d * ln[i, j]
         c["rep"]["trail"] = float(np.abs(out).max())
+
+
+# ------------------------------------------------------------------ the sleeves
+def _twist(R, a):
+    """The part of the turns R (F,3,3) that goes round axis a, and how far the axis itself has swung (degrees)."""
+    q = xf.quat(R)
+    v = q[:, :3] @ a
+    w = q[:, 3]
+    ang = 2 * np.arctan2(v, w)
+    ang = (ang + np.pi) % (2 * np.pi) - np.pi
+    swing = np.degrees(np.arccos(np.clip((R @ a) @ a, -1, 1)))
+    return np.degrees(ang), swing
+
+
+def twists(rig, cl):
+    """upper_arm_twist takes the turn about its own length back out of the upper arm, so cloth at the shoulder swings but does not wring;
+    lower_arm_twist passes on what the hand turns. Run after every change to the arms."""
+    if not rig.d.get("twist"):
+        return
+    for c in cl.values():
+        F = len(c["t"])
+        for k in "lr":
+            a = rig.A[k] @ np.array([0, -1.0, 0])
+            for b, src, sg in (("upper_arm_twist_" + k, "upper_arm_" + k, -1.0), ("lower_arm_twist_" + k, "hand_" + k, 1.0)):
+                R = np.broadcast_to(c["rot"][src], (F, 3, 3))
+                t, sw = _twist(R, a)
+                t = np.clip(t, -130, 130) * xf.sm(172, 125, sw) * sg             # an arm straight overhead has no twist to speak of
+                m = xf.axis(a, t)
+                p = rig.parent[b]
+                c["rot"][b] = m
+                c["G"][b] = np.broadcast_to(c["G"][p], (F, 3, 3)) @ m
+                c["X"][b] = c["X"][p]

@@ -12,6 +12,8 @@ uniform vec3 cloud_shade : source_color = vec3(0.80, 0.68, 0.82);
 uniform vec3 sun_col : source_color = vec3(1.0, 0.95, 0.82);
 uniform vec3 to_sun = vec3(-0.80661, 0.40674, -0.42888);
 uniform float cloud_amount = 1.0;
+uniform sampler2D cloudscape : repeat_enable, filter_linear_mipmap;  // cut cumulus, painted by tools/art/make_clouds.py
+uniform float heaps = 1.0;  // how solid they stand
 uniform float glow = 1.0;
 uniform float night = 0.0;
 uniform float aurora = 0.0;
@@ -99,10 +101,30 @@ void sky() {
 		float wisp = texture(snow_detail, at * vec2(0.030, 0.190) + bend * 0.12 + 0.63).a * 0.6 + texture(snow_detail, at * vec2(0.085, 0.46) + 0.11).a * 0.4;
 		c = mix(c, mix(cloud_lit, vec3(1.0), 0.35), smoothstep(0.54, 0.74, wisp) * smoothstep(0.16, 0.42, y) * (1.0 - m) * 0.22 * cloud_amount * (1.0 - 0.8 * night));
 	}
+	// Heaps of cumulus in cut planes, lit by whatever sun or moon the hour has: cream where they face it, burning along the rim before it.
+	float solid = 0.0;
+	if (y > -0.02 && y < 0.62 && heaps > 0.01) {
+		vec4 k = textureLod(cloudscape, vec2(turn_ + TIME * 0.00022 + (dabs.g - 0.5) * 0.0011, (0.62 - y) / 0.64 + (dabs.r - 0.5) * 0.004), 0.0);
+		solid = smoothstep(0.30, 0.70, k.b) * heaps * smoothstep(-0.015, 0.05, y) * smoothstep(0.0, 0.30, k.a + (dabs.b - 0.5) * 0.22);  // the underside melts into the air
+		vec3 east = normalize(vec3(-d.z, 0.0, d.x));
+		vec3 n = vec3(k.rg * 2.0 - 1.0, 0.0);
+		n.z = sqrt(max(1.0 - dot(n.xy, n.xy), 0.0));
+		vec3 out_ = normalize(east * n.x + cross(east, d) * n.y - d * n.z);
+		float near_sun = az * az * az;
+		float open = clamp(dot(out_, s) * 0.62 + 0.42 + near_sun * 0.10 + n.y * 0.16, 0.0, 1.0) * (0.55 + 0.45 * smoothstep(0.0, 0.55, k.a));
+		vec3 bright = mix(mix(cloud_lit, vec3(1.0, 0.97, 0.92), 0.45 * (1.0 - night)), sun_col, 0.35 * near_sun);
+		vec3 heap = mix(mix(cloud_shade, body, 0.55), bright, smoothstep(0.16, 0.74, open));
+		heap += sun_col * vec3(1.0, 0.70, 0.45) * near_sun * pow(max(sd, 0.0), 6.0) * (0.10 + 0.30 * smoothstep(0.55, 1.0, k.a) + 0.35 * (1.0 - smoothstep(0.55, 0.95, k.b))) * glow;
+		heap = pigment(heap, dabs, 0.16);
+		heap = mix(heap, b, 0.62 * smoothstep(0.26, 0.0, y));  // the far ones drown in the air of the horizon
+		c = mix(c, heap, solid);
+	}
+	m = max(m * (1.0 - solid), solid);
 	// A pale disc in a coral haze.
 	float core = max(sd, 0.0);
-	c += vec3(1.0, 0.50, 0.36) * (pow(core, 700.0) * 0.20 + pow(core, 60.0) * 0.13) * glow * (1.0 - night);
-	c = mix(c, sun_col, smoothstep(0.99975, 0.99981, sd) * (1.0 - night) * min(glow, 1.0) * (1.0 - 0.6 * m));
+	vec3 haze = vec3(1.0, 0.70, 0.40) * (pow(core, 1600.0) * 0.55 + pow(core, 260.0) * 0.26) + vec3(1.0, 0.52, 0.36) * pow(core, 40.0) * 0.12;
+	c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - min(haze * glow * (1.0 - night), vec3(1.0)));  // laid over like light, so it never burns out to pink
+	c = mix(c, mix(sun_col, vec3(1.0, 0.99, 0.94), 0.75), smoothstep(0.99962, 0.99972, sd) * (1.0 - night) * min(glow, 1.0) * (1.0 - 0.6 * m));
 	if (night > 0.01 && sd > 0.98) {
 		// The moon: larger than life, cold, with its seas.
 		vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), s));

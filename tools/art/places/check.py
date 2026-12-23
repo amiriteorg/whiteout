@@ -97,8 +97,8 @@ def main():
     if spec.LODS:
         bad = [(n, T[n + "_lod"], T[n]) for n in spec.LODS if not .12 <= T[n + "_lod"] / T[n] <= .32]
         ok(not bad, "far models are about a quarter of the near ones (%d)" % len(spec.LODS), bad)
-    bad = [n for n, s in spec.SPEC.items() if s[2] > 1500 and n not in spec.LODS]
-    ok(not bad, "everything above 1.5k has a far model", bad)
+    bad = [n for n, s in spec.SPEC.items() if s[2] > 1500 and n not in spec.LODS + spec.ALONE]
+    ok(not bad, "everything above 1.5k has a far model, but for the rooms that are never seen from afar (%s)" % ", ".join(spec.ALONE), bad)
     bad = [(n, m) for n, s in spec.SPEC.items() for m in s[4] if m not in [q["name"] for q in G[n].nodes]]
     ok(not bad, "every named part and point is there", bad)
     bad = [n for n in names if G[n].nodes[G[n].g["scenes"][0]["nodes"][0]]["name"] != n or len(G[n].g["scenes"][0]["nodes"]) != 1]

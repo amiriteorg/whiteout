@@ -4,10 +4,11 @@ extends Node3D
 ## computer-controlled people all move by the same rules.
 
 signal footstep(foot_position: Vector3, running: bool)
+signal snapped(at: Vector3, on_back: bool)  # a weapon met the catch on the back, or the palm
 
 const LOOPS := ["idle", "idle_look", "walk", "run", "sprint", "walk_back", "strafe_l", "strafe_r", "fall", "slide", "glide", "aim_idle", "talk",
-	"talk_b", "sit", "downed", "revive", "dead", "ride", "ride_fast", "hang", "cast_hold", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready",
-	"shield_up", "staff_charge", "lantern", "glide_l", "glide_r", "glide_dive", "glide_flare", "stalk", "chase", "search", "listen"]
+	"talk_b", "lean", "sit", "downed", "revive", "dead", "ride", "ride_fast", "hang", "cast_hold", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready",
+	"shield_up", "staff_charge", "lantern", "idle_free", "walk_free", "run_free", "sprint_free", "glide_l", "glide_r", "glide_dive", "glide_flare", "stalk", "chase", "search", "listen"]
 const STATES := ["loco", "idle", "idle_look", "jump", "double_jump", "fall", "slide", "glide", "dash", "downed", "roll", "windup", "strike", "throw", "talk", "sit", "dead",
 	"revive", "victory", "land_hard", "ride", "ride_fast", "cast_hold", "mount", "mantle", "slam", "stagger", "knockdown", "crouch", "lunge", "cut_b", "fan", "ground_slam", "horn", "sidestep", "stalk",
 	"chase", "search", "listen", "wake", "cut_a", "get_up", "sidestep_l", "sidestep_r"]
@@ -17,18 +18,26 @@ const ACTS := ["fire", "reload", "interact", "cast", "veil", "bow_loose", "cross
 	"shield_parry", "slam", "call", "plant"]
 const QUICK := ["fire", "bow_loose", "crossbow_fire", "staff_bolt", "axe_a", "axe_b", "axe_c", "shield_hit", "shield_parry"]
 const UPPER := ["spine", "chest", "neck", "head", "shoulder_l", "shoulder_r", "upper_arm_l", "upper_arm_r", "lower_arm_l", "lower_arm_r", "hand_l", "hand_r",
-	"hand_socket_r"]
-const INSTEAD := {"jump": "fall", "double_jump": "fall", "glide": "fall", "ride": "sit", "ride_fast": "ride", "cast_hold": "aim_idle", "cast": "interact",
+	"hand_socket_r", "hand_socket_l", "finger_l_1", "finger_l_2", "finger_r_1", "finger_r_2", "upper_arm_twist_l", "lower_arm_twist_l", "upper_arm_twist_r", "lower_arm_twist_r"]
+const INSTEAD := {"idle_free": "idle", "walk_free": "walk", "run_free": "run", "sprint_free": "sprint", "jump": "fall", "double_jump": "fall", "glide": "fall", "ride": "sit", "ride_fast": "ride", "cast_hold": "aim_idle", "cast": "interact",
 	"veil": "interact", "mount": "jump", "mantle": "double_jump", "slam": "cast", "stagger": "hit", "knockdown": "downed", "crouch": "windup", "lunge": "strike", "cut_b": "strike",
 	"fan": "throw", "ground_slam": "windup", "horn": "throw", "sidestep": "strafe_l", "bow_aim": "aim_idle", "crossbow_aim": "aim_idle", "staff_aim": "aim_idle",
 	"axe_ready": "aim_idle", "shield_up": "aim_idle", "bow_draw": "bow_aim", "staff_charge": "staff_aim", "lantern": "aim_idle", "bow_loose": "fire", "crossbow_fire": "fire",
 	"crossbow_reload": "reload", "staff_bolt": "fire", "staff_orb": "cast", "axe_a": "interact", "axe_b": "interact", "axe_c": "interact", "shield_hit": "hit", "shield_parry": "hit",
 	"call": "interact", "plant": "interact", "glide_l": "glide", "glide_r": "glide", "glide_dive": "glide", "glide_flare": "glide",
 	"stalk": "walk", "chase": "run", "search": "idle_look", "listen": "idle", "wake": "idle", "cut_a": "strike", "get_up": "idle", "sidestep_l": "strafe_l", "sidestep_r": "strafe_r"}
+## A weapon nobody uses goes on the back after this many seconds, and both arms are free to swing.
+const KEEP_OUT := 4.0
+const REACH_BACK := 0.17  # seconds until the hand is over the shoulder and lets go
+## How far each leans into a run, and how loosely the trunk follows the hips.
+const CARRIAGE := {"scout": Vector2(0.20, 1.2), "tracker": Vector2(0.17, 1.0), "courier": Vector2(0.19, 0.7), "ranger": Vector2(0.14, 0.8)}
+## And how much of a run is falling forward from the ankles, as every runner does.
+const FALLING := 0.16
 const RIG := "res://assets/models/characters/%s.glb"
 
 static var _material: Material
 static var _libraries := {}
+static var _packs := {}  # character -> the shape of what is on the back
 
 var wounded := 0.0  # 0 to 1, how badly; it shows in the snow behind them
 var character := ""
@@ -41,6 +50,11 @@ var wings: Node3D
 var weapons := {}  # id in Weapon.KINDS -> [node in the right hand, node on the left or null]
 var _hands: Array[BoneAttachment3D] = []
 var _held := -1
+var _back: BoneAttachment3D
+var holster: Holster
+var _spare := -1  # the other weapon: it stays on the back while this one is used
+var _out := 0.0  # seconds until the weapon goes back
+var _stowed := 1.0  # 0 in the hand, 1 on the back
 var _holding := ""
 var muzzle := Vector3.ZERO
 var state := ""
@@ -54,6 +68,8 @@ var _bank := 0.0
 var _tilt := 0.0
 var _last_facing := 0.0
 var _last_velocity := Vector3.ZERO
+var _sway := Vector2.ZERO
+var _sway_speed := Vector2.ZERO
 var _squash := 0.0
 var _squash_speed := 0.0
 var _hold := 0.0  # seconds the current one-shot state still owns the body
@@ -120,21 +136,37 @@ func _build_tree(player: AnimationPlayer) -> void:
 			["strafe_r", 2.6, 0]]:
 		loco.add_blend_point(_clip(p[0]), Vector2(p[1], p[2]), -1, p[0])
 	graph.add_node("loco", loco)
+	var free := AnimationNodeBlendSpace1D.new()
+	free.min_space = 0.0
+	free.max_space = 7.0
+	free.sync_mode = AnimationNodeBlendSpace1D.SYNC_MODE_CYCLIC_MUTABLE
+	for p: Array in [["idle_free", 0.0], ["walk_free", 2.8], ["run_free", 4.7], ["sprint_free", 6.5]]:
+		free.add_blend_point(_clip(p[0]), p[1], -1, p[0])
+	graph.add_node("free", free)
+	var arms := AnimationNodeBlend2.new()
+	arms.sync = true
+	arms.filter_enabled = true
+	for path in _upper_tracks(player):
+		arms.set_filter_path(path, true)
+	graph.add_node("arms", arms)
+	graph.connect_node("arms", 0, "loco")
+	graph.connect_node("arms", 1, "free")
 	graph.add_node("pace", AnimationNodeTimeScale.new())
-	graph.connect_node("pace", 0, "loco")
+	graph.connect_node("pace", 0, "arms")
 
 	var pick := AnimationNodeTransition.new()
 	pick.xfade_time = 0.13
-	pick.input_count = STATES.size()
+	var states: Array = STATES + (["lean", "lift_lamp"] if has.has("lift_lamp") else [])
+	pick.input_count = states.size()
 	graph.add_node("state", pick)
-	for i in STATES.size():
-		pick.set_input_name(i, STATES[i])
-		pick.set_input_reset(i, STATES[i] != "loco")
-		if STATES[i] == "loco":
+	for i in states.size():
+		pick.set_input_name(i, states[i])
+		pick.set_input_reset(i, states[i] != "loco")
+		if states[i] == "loco":
 			graph.connect_node("state", i, "pace")
 		else:
-			graph.add_node("s_" + STATES[i], _clip(STATES[i]))
-			graph.connect_node("state", i, "s_" + STATES[i])
+			graph.add_node("s_" + states[i], _clip(states[i]))
+			graph.connect_node("state", i, "s_" + states[i])
 
 	var filter := _upper_tracks(player)
 	var aim := AnimationNodeBlend2.new()
@@ -199,10 +231,15 @@ func _attach_gear() -> void:
 		skeleton.add_child(hand)
 		hand.bone_name = bone if skeleton.find_bone(bone) >= 0 else "hand_l"
 		_hands.append(hand)
+	var back := BoneAttachment3D.new()
+	skeleton.add_child(back)
+	back.bone_name = "back_socket"
+	_back = back
+	holster = Holster.new()
+	holster.back = back
+	holster.shape = _shape_of_pack()
+	holster.snapped.connect(_on_snapped)
 	if ResourceLoader.exists(RIG % "wings"):
-		var back := BoneAttachment3D.new()
-		skeleton.add_child(back)
-		back.bone_name = "back_socket"
 		wings = (load(RIG % "wings") as PackedScene).instantiate()
 		back.add_child(wings)
 		wings.visible = false
@@ -213,24 +250,111 @@ func _attach_gear() -> void:
 			_wing_anim.get_animation("glide").loop_mode = Animation.LOOP_LINEAR
 
 
-## Puts weapon `id` in the hands. Each is made the first time it is needed.
-func _take(id: int) -> void:
+## Both nodes of weapon `id`, made the first time they are needed, on the back.
+func _make(id: int) -> Array:
 	if not weapons.has(id):
 		var kind: Dictionary = Weapon.KINDS[id]
-		weapons[id] = [_tool(kind.model, 1 if kind.how == "draw" and kind.get("shaft") == "arrow" else 0), _tool(kind.off, 1) if kind.has("off") else null]
+		weapons[id] = [_tool(kind.model, 1 if _left(id) else 0, kind.how), _tool(kind.off, 1, "off") if kind.has("off") else null]
+	return weapons[id]
+
+
+## A bow is held in the left hand; the right one has the string.
+func _left(id: int) -> bool:
+	return Weapon.KINDS[id].how == "draw" and Weapon.KINDS[id].get("shaft") == "arrow"
+
+
+## Weapon `id` is the one in use, `spare` the one on the back. A third one is nowhere to be seen.
+func _take(id: int, spare: int) -> void:
+	var first := _held < 0
+	if spare < 0 or spare == id:
+		spare = _held if _held != id else _spare
+	_held = id
+	_spare = spare
+	_make(id)
+	if spare >= 0:
+		_make(spare)
 	for other: int in weapons:
 		for part: Variant in weapons[other]:
+			if part == null:
+				continue
+			part.visible = other == id or other == spare
+			if first or other != id:
+				holster.stow(part, 0.0, first or other != spare)
+	_out = 0.0 if first else KEEP_OUT
+	_stowed = 1.0
+
+
+## Only what is fixed to the trunk counts: a scarf hangs further out, and moves.
+func _shape_of_pack() -> Dictionary:
+	var at := skeleton.get_bone_global_rest(skeleton.find_bone("back_socket")).origin
+	if _packs.has(character):
+		return _packs[character]
+	var out := {}
+	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		var trunk := {}
+		for i in mesh.skin.get_bind_count() if mesh.skin != null else 0:
+			var bone := String(mesh.skin.get_bind_name(i))
+			if bone == "":
+				bone = skeleton.get_bone_name(mesh.skin.get_bind_bone(i))
+			if bone in ["chest", "spine", "back_socket"]:
+				trunk[i] = true
+		var parts := mesh.mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = parts[Mesh.ARRAY_BONES]
+		var each := bones.size() / maxi(points.size(), 1)
+		for i in points.size():
+			var v := points[i]
+			if v.z < at.z + 0.1 and absf(v.x) < 0.45 and absf(v.y - at.y) < 0.6 and trunk.has(bones[i * each]):
+				var here := Vector2i(roundi((v.x - at.x) / Holster.CELL), roundi((v.y - at.y) / Holster.CELL))
+				for near: Vector2i in [here, here + Vector2i.LEFT, here + Vector2i.RIGHT, here + Vector2i.UP, here + Vector2i.DOWN]:
+					out[near] = minf(out.get(near, INF), v.z - at.z)
+	_packs[character] = out
+	return out
+
+
+## What is in use is in the hand; what nobody has used for a while goes over the shoulder and onto the catch.
+func _carry(delta: float, busy: bool) -> void:
+	_out = KEEP_OUT if busy else maxf(_out - delta, 0.0)
+	_stowed = move_toward(_stowed, 0.0 if _out > 0.0 else 1.0, delta * (9.0 if _out > 0.0 else 2.6))
+	tree.set("parameters/arms/blend_amount", smoothstep(0.3, 1.0, _stowed))
+	if _held >= 0:
+		for part: Variant in weapons[_held]:
+			if part == null:
+				continue
+			if _out > 0.0:
+				if holster.on_back(part):
+					footing.reach_back(1 if part.get_meta("hand") == _hands[1] else 0, 0.0)
+				holster.draw(part)
+			elif not holster.on_back(part):
+				footing.reach_back(1 if part.get_meta("hand") == _hands[1] else 0, REACH_BACK)
+				holster.stow(part, REACH_BACK)
+	holster.step(delta)
+
+
+## In the hand at once: somebody just used it.
+func _at_hand() -> void:
+	if _held >= 0:
+		_out = KEEP_OUT
+		_stowed = 0.0
+		for part: Variant in weapons[_held]:
 			if part != null:
-				part.visible = other == id
-	_held = id
+				holster.draw(part, true)
 
 
-func _tool(model: String, side: int) -> Node3D:
+## One feels it arrive: a knock between the shoulders, or the weight in the palm.
+func _on_snapped(at: Vector3, on_back: bool) -> void:
+	_sway_speed.x += 0.9 if on_back else 0.35
+	snapped.emit(at, on_back)
+
+
+func _tool(model: String, side: int, how: String) -> Node3D:
 	var path := RIG % model
 	if not ResourceLoader.exists(path):
 		return null
 	var node: Node3D = (load(path) as PackedScene).instantiate()
 	_hands[side].add_child(node)
+	node.set_meta("hand", _hands[side])
+	holster.add(node, _hands[side], how)
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = _material
 	return node
@@ -239,7 +363,7 @@ func _tool(model: String, side: int) -> Node3D:
 ## Motion facts for somebody who only stands or walks.
 static func motion(vel: Vector3, facing: float) -> Dictionary:
 	return {"vel": vel, "facing": facing, "grounded": true, "sliding": false, "flying": false, "windrun": false, "dash": false, "aiming": false,
-		"downed": false, "pitch": 0.0, "weapon": 0, "drawn": 0.0, "guard": false, "turn": 0.0, "reload": false, "mount": 0, "thread": false}
+		"downed": false, "pitch": 0.0, "weapon": 0, "drawn": 0.0, "guard": false, "turn": 0.0, "reload": false, "mount": 0, "thread": false, "spare": -1}
 
 
 ## `m` keys: see `motion`.
@@ -256,6 +380,7 @@ func drive(delta: float, m: Dictionary) -> void:
 	var top := maxf(want.length(), 0.001)
 	_loco = _loco.lerp(want * minf(1.0, 6.5 / top), 1.0 - exp(-14.0 * delta))
 	tree.set("parameters/loco/blend_position", _loco)
+	tree.set("parameters/free/blend_position", clampf(_loco.y, 0.0, 6.5))
 	# Above sprint speed the legs turn over faster instead of sliding.
 	tree.set("parameters/pace/scale", clampf(speed / 6.5, 1.0, 1.7) * speed_scale)
 
@@ -299,12 +424,27 @@ func drive(delta: float, m: Dictionary) -> void:
 	# In the air the wing's own turn decides, so the body never twitches with the hand on the controls.
 	var bank_goal := clampf(m.turn * speed * 0.05, -1.05, 1.05) if m.flying else clampf(turn * speed * 0.012, -0.22, 0.22)
 	var tilt_goal := clampf(forward_push * 0.006, -0.16, 0.16) + (0.10 if m.windrun else 0.0)
+	if next == "loco" and m.mount == 0:
+		# From the ankles: nothing at a walk, most of it at a sprint.
+		tilt_goal += FALLING * smoothstep(2.6, 7.0, _loco.y) * (0.5 if m.aiming else 1.0)
 	if m.flying:
 		tilt_goal = clampf(-atan2(velocity.y, maxf(speed, 1.0)) * 0.9, -0.7, 1.1)
 	_bank = lerpf(_bank, bank_goal, 1.0 - exp((-5.0 if m.flying else -7.0) * delta))
 	_tilt = lerpf(_tilt, tilt_goal, 1.0 - exp(-8.0 * delta))
 	_pivot.rotation = Vector3(_tilt, 0, -_bank)
 	_pivot.position = Vector3.ZERO
+	# From the waist up there is follow-through: thrown back by a start, forward by a stop, and swinging in after a turn.
+	var runs: bool = next == "loco" and m.mount == 0
+	var style: Vector2 = CARRIAGE.get(character, Vector2(0.10, 1.0))
+	var lean := Vector2.ZERO
+	if runs:
+		var ahead := clampf(_loco.y / 6.5, -0.4, 1.1)
+		lean = Vector2(style.x * ahead * absf(ahead) * (0.4 if m.aiming else 1.0), clampf(-turn * speed * 0.010, -0.16, 0.16))
+	_sway_speed += ((lean - _sway) * 95.0 - _sway_speed * 12.0) * delta
+	if runs:
+		_sway_speed.x -= clampf(forward_push * delta * 0.18 * style.y, -0.6, 0.6)
+	_sway = (_sway + _sway_speed * delta).limit_length(0.40)
+	footing.carriage = _sway if runs else footing.carriage.lerp(Vector2.ZERO, 1.0 - exp(-12.0 * delta))
 	footing.weight = 1.0 if next in ["loco", "cast_hold", "talk", "revive"] and visible else 0.0
 	if m.mount != 0 and steed != null:
 		_sit()
@@ -321,8 +461,10 @@ func drive(delta: float, m: Dictionary) -> void:
 		if m.flying and m.mount == 0 and not _wing_anim.is_playing():
 			_wing_anim.play("glide", 0.15)
 	if not _hands.is_empty():
-		if m.weapon != _held:
-			_take(m.weapon)
+		var spare: int = m.get("spare", -1)
+		if m.weapon >= 0 and (m.weapon != _held or (spare >= 0 and spare != _spare)):
+			_take(m.weapon, spare)
+		_carry(delta, m.aiming or m.guard or m.drawn > 0.0 or m.reload)
 		for hand in _hands:
 			hand.visible = not m.downed
 	_steps(delta, speed, m.grounded and not m.sliding and not m.dash and m.mount == 0)
@@ -369,7 +511,7 @@ func lantern(delta: float, on: bool, dark: float) -> void:
 	_lamp.global_transform = Transform3D(Basis.from_euler(Vector3(_swing.y, rotation.y, -_swing.x)), hips + beside + Vector3.UP * 0.02)
 	_flame.global_position = hips + beside * 2.2 + Vector3.UP * 0.35
 	var t := Time.get_ticks_msec() * 0.001 + float(get_instance_id() % 97)
-	_flame.light_energy = lerpf(_flame.light_energy, lerpf(0.10, 0.62, dark) * (1.0 + 0.05 * sin(t * 9.0) + 0.04 * sin(t * 23.0)), 1.0 - exp(-6.0 * delta))
+	_flame.light_energy = lerpf(_flame.light_energy, lerpf(0.12, 0.85, smoothstep(0.0, 0.5, dark)) * (1.0 + 0.05 * sin(t * 9.0) + 0.04 * sin(t * 23.0)), 1.0 - exp(-6.0 * delta))
 
 
 ## Four panes in an iron frame, for as long as there is no better one.
@@ -447,6 +589,7 @@ func shot(which: String) -> void:
 
 ## What the arms do when weapon `id` goes off; `step` is which swing of a chain, `power` how far it was drawn.
 func attack(id: int, step := 0, power := 1.0) -> void:
+	_at_hand()
 	var kind: Dictionary = Weapon.KINDS[id]
 	match kind.how:
 		"draw":
@@ -489,6 +632,7 @@ func effect(fx: int) -> void:
 
 
 func muzzle_position() -> Vector3:
+	_at_hand()
 	if weapons.has(_held) and weapons[_held][0] != null:
 		var gun: Node3D = weapons[_held][0]
 		var node := gun.find_child("Muzzle", true, false) as Node3D

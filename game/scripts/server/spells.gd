@@ -146,7 +146,7 @@ func _cut_line(s: Room.Seat) -> void:
 		if h.state == Hostile.State.DOWN or not h.active or s.line.has(h.id) or h.global_position.distance_to(s.motor.pos) > LINE_REACH:
 			continue
 		s.line[h.id] = true
-		h.chill = maxi(h.chill, 200)
+		h.chill = maxi(h.chill, room.arms.cold(s.id, 200))
 		room.arms.strike(h, s.id, 34, false, s.motor.vel.normalized() * 2.0, 45.0, h.global_position + Vector3.UP * 1.1)
 
 

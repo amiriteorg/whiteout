@@ -3,7 +3,7 @@ Places are in head heights from the chin: x to her left, y up, z forward."""
 import math
 import numpy as np
 from . import xf
-from .sculpt import dk, lt, mix, lin, rnd, nw, wmix, oval
+from .sculpt import Sculpt, dk, lt, mix, lin, rnd, nw, wmix, oval
 from .heads import Hair, HEAD
 
 X = lambda x, y, z: ("x", x, y, z)
@@ -110,6 +110,256 @@ def kira(S, skull, o, H, col=lin("#6F2E22"), wool=None, crown=None):
         K.lock(m([X(.055, .84, .400), X(.150, .765, .405), X(.262, .635, .315), X(.325, .44, .235), X(.352, .22, .215), X(.425, .06 if s > 0 else .10, .235)]), [.12, .20, .19, .17, .13, 0], .050, hi if s > 0 else c, side=-.35 * s)
         K.lock(m([X(.26, .78, .260), X(.345, .62, .165), X(.378, .42, .105), X(.392, .20, .100), X(.535, .06 if s > 0 else .02, .12)]), [.16, .22, .20, .15, 0], .060, dk(c, .10) if s > 0 else hi, side=.2 * s)
     K.lock([X(-.03, .83, .415), X(-.075, .755, .425), X(-.155, .675, .400), X(-.215, .60, .36)], [.07, .12, .09, 0], .030, hi, side=.3)
+
+
+def tips(o, H, y0, y1, amt, bones=("hair_1", "hair_2")):
+    """The hair belongs to the head; only what hangs free below y0 is lent to the hair bones."""
+    def f(p):
+        t = amt * float(xf.sm(o[1] + y0 * H, o[1] + y1 * H, p[1]))
+        return nw(("head", 1 - t), (bones[0], t * .5), (bones[1], t * .5))
+    return f
+
+
+def kira3(S, skull, o, H, free, col=lin("#74352A")):
+    """A bob in twelve wedges that all start under the hat and swing out at the jaw; a soft hat with a broad turn-up."""
+    from . import wander
+    K = Hair(S, skull, o, H, tips(o, H, .20, -.08, .55))
+    c, hi, lo = col, lt(col, .10), dk(col, .16)
+    pol = lambda a, r, y: X(math.sin(math.radians(a)) * r, y, math.cos(math.radians(a)) * r)
+    K.cap([(0, 52), (30, 47), (54, 34), (72, 10), (86, -2), (112, -16), (145, -28), (180, -30)], lo, lift=.016, rows=3, seed=4, tones=(0,), w=HEAD)          # no skin between the hat and the wedges
+    for a, y1, r1, wd, q, sd in ((180, .10, .57, .50, lo, 0), (146, .06, .63, .46, c, .4), (214, .09, .63, .46, c, -.4), (117, .10, .66, .36, hi, .3), (243, .07, .66, .36, hi, -.3)):
+        t = 12 * np.sign(180 - a)
+        K.lock([pol(a, .36, .74), pol(a, .455, .52), pol(a, .480, .32), pol(a - t * .5, .54, .17), pol(a - t, r1 + .04, y1)], [wd * .8, wd, wd, wd * .74, wd * .16], .070, q, side=sd, tip=False)
+    for s in (1, -1):
+        m = (lambda p: p) if s > 0 else mir
+        # the parting, then the piece in front of the ear
+        K.lock(m([X(.015, .875, .375), X(.130, .790, .400), X(.246, .660, .328), X(.312, .48, .250), X(.330, .34, .215)]), [.10, .22, .24, .16, .04], .045, hi if s > 0 else c, side=-.3 * s)
+        K.lock(m([X(.245, .76, .240), X(.322, .62, .150), X(.350, .44, .110), X(.356, .22, .130), X(.405, .06, .165)]), [.26, .30, .24, .15, .02], .046, c if s > 0 else hi, side=.3 * s)
+    for ch, sg in zip(free, (1, -1)):        # one strand on each side of the nape that will not lie down
+        J, nm = wander.chain_of(ch)
+        loose(S, J, wander.along(J, nm), hi if sg > 0 else c, [(0, .010 * sg, -.25, 1.05, .044, 0)], .010)
+    top = soft_hat(S, o, H, CREAM_)
+    yarn3(S, top + np.array([0, .020, -.004]), .050, CREAM_, {"crown_1": 1.0})
+
+
+def knit_hat(S, c, pitch, st, col, ribs=14, w=None):
+    """A knitted hat pulled down behind, in metres. c: middle of its opening, pitch: how far it leans back. st: [(height along its axis, half width, front, back)]:
+    the first four are the turn-up from its lower inner edge round to the top, the rest the crown."""
+    from . import soft, form
+    w = w or HEAD
+    a = math.radians(pitch)
+    n, f = np.array([0, math.cos(a), -math.sin(a)]), np.array([0, math.sin(a), math.cos(a)])
+    c = np.asarray(c, float)
+
+    def R(h, x, zf, zb):
+        q = oval(0, x, zf, -zb, ribs, ph=.5, pw=2.1)
+        return c + q[:, :1] * [1, 0, 0] + q[:, 2:3] * f + n * h
+    mid = c + n * .05
+
+    def lines(m, P_, wd):
+        for j in range(ribs):
+            q = [r[j] + xf.unit(r[j] - mid) * .0009 for r in P_]
+            for u, v in zip(q[:-1], q[1:]):
+                ax = xf.unit(np.cross(v - u, (u + v) / 2 - mid)) * wd
+                i0 = m.add_v([u - ax, u + ax, v + ax, v - ax], w)
+                ff = [i0, i0 + 1, i0 + 2, i0 + 3]
+                m.add_f(ff if np.cross(2 * ax, v - u) @ ((u + v) / 2 - mid) > 0 else ff[::-1], dk(col, .24), 0, .001)
+    A, B = [R(*q) for q in st[:5]], [R(*q) for q in st[5:]]
+    m = Sculpt()
+    m.shell(A, lambda i, j: dk(col, .40) if i == 0 else col, w)
+    m = soft.bevel(m, .005, 48, .08)
+    lines(m, A[1:4], .0019)
+    S.add(soft.grade(form.planes(m, .035, 4, .4, .6, 0, .5), .92, 1.04))
+    m = Sculpt()
+    m.shell(B, col, w, False, True)
+    lines(m, B[:-1], .0014)
+    S.add(soft.grade(form.planes(m, .035, 4, 1.4, .6, 0, .5), .94, 1.04))
+
+
+def kira4(S, skull, o, H, free, col, wool, bob, r):
+    """The sheet's head: a knitted hat pulled down behind, its big bobble at the back of the crown; under it a short bob, parted in the middle like a curtain,
+    that turns out at the jaw and flips up at the nape. bob: where the bobble sits."""
+    from . import wander, form, soft
+    K = Hair(S, skull, o, H, tips(o, H, .20, -.08, .55))
+    c, hi, lo = col, lt(col, .09), dk(col, .16)
+    K.cap([(0, 50), (30, 46), (54, 32), (72, 8), (86, -4), (112, -18), (145, -30), (180, -32)], lo, lift=.012, rows=3, seed=4, tones=(0,), w=HEAD)
+    at = np.array([0, o[1] + .111, o[2] + .001])
+    ax, fw = np.array([0, math.cos(math.radians(36.5)), -math.sin(math.radians(36.5))]), np.array([0, math.sin(math.radians(36.5)), math.cos(math.radians(36.5))])
+    for v in S.v:          # what the hat covers of the head is pressed in under it; the ears stand clear
+        t, f_ = (v - at) @ ax, (v - at) @ fw
+        u = math.hypot(v[0] / .105, f_ / (.105 if f_ > 0 else .111)) * (1 + max(0.0, t - .05) * 3.2)
+        if v[1] > o[1] + .07 and t > -.012 and u < 1.5:
+            q = min(1.0, .955 / max(u, 1e-6))
+            q = 1 + (q - 1) * min(1.0, (t + .012) / .014)
+            v[:] = at + ax * t + np.array([v[0], 0, 0]) * q + fw * f_ * q
+    mass(S, o, H, [(-.095, .27, -.44, -.12), (-.04, .32, -.45, -.08), (.08, .355, -.43, .03), (.20, .385, -.42, .06), (.32, .385, -.36, .10), (.44, .37, -.30, .14)], lo)
+    pol = lambda a, r_, y: X(math.sin(math.radians(a)) * r_, y, math.cos(math.radians(a)) * r_)
+    # the bob behind: one body of hair that sweeps out from under the hat, its lower edge cut into points
+    A = np.arange(-9, 10)
+    long_ = [.5, 0, 1, .25, .85, .1, 1, .3, .7, 0]
+    G = []
+    for r_, y in ((.375, .42), (.430, .27), (.490, .165)):
+        G.append([pol(180 + 11.2 * j, r_ + .012 * (j % 2), y) for j in A])
+    G.append([pol(180 + 11.2 * j, .565 + .040 * long_[abs(j)], .100 - .010 * long_[abs(j)] - .02 * abs(j) / 9) for j in A])
+    G.append([pol(180 + 11.2 * (j + (0 if long_[abs(j)] > .4 else .35 * np.sign(j))), .575 + .175 * long_[abs(j)], .070 - .010 * long_[abs(j)] - .03 * abs(j) / 9) for j in A])
+    m = Sculpt()
+    m.sheet(np.array([[(q[1] * (1 - .13 * min(1.0, abs(q[1]) / .5)), q[2], q[3]) for q in g] for g in G], float) * H + o, lambda i, j: (c, hi, c, lo, c, hi)[(j + i // 3) % 6], .045 * H, dk(col, .35), ref=(o[0], o[1] + .2 * H, o[2]), w=K.w if hasattr(K, "w") else HEAD)
+    S.add(soft.grade(m, .86, 1.05))
+    for s in (1, -1):          # over the ear, up under the hat
+        K.lock([(lambda p: p if s > 0 else mir([p])[0])(X(*q)) for q in ((.31, .66, .10), (.350, .50, .07), (.350, .36, .05), (.350, .26, .04))], [.26, .30, .26, .10], .040, lo)
+    for s in (1, -1):
+        m = (lambda p: p) if s > 0 else mir
+        K.lock(m([X(.34, .40, .03), X(.405, .27, .03), X(.460, .175, .03), X(.575, .085, .04)]), [.26, .30, .24, 0], .055, hi if s > 0 else c, side=.3 * s)
+        K.lock(m([X(.34, .34, .08), X(.390, .19, .07), X(.415, .06, .07), X(.450, -.055, .08)]), [.26, .28, .20, 0], .050, lo, side=.3 * s)
+        K.lock(m([X(.275, .66, .225), X(.372, .47, .165), X(.405, .28, .140), X(.398, .11, .150), X(.350, -.045, .165)]), [.22, .25, .23, .17, 0], .048, c if s > 0 else hi, side=.3 * s)
+        K.lock(m([X(.030, .790, .290), X(.170, .695, .345), X(.306, .565, .300), X(.366, .39, .235), X(.352, .17, .215)]), [.20, .21, .17, .13, 0], .044, hi if s > 0 else c, side=-.3 * s)
+    for ch, sg in zip(free, (1, -1)):
+        J, nm = wander.chain_of(ch)
+        loose(S, J, wander.along(J, nm), hi if sg > 0 else c, [(0, .008 * sg, -.25, .95, .036, 0)], .010)
+    knit_hat(S, at, 36.5, [(.012, .100, .102, -.106), (.000, .110, .112, -.118), (.034, .120, .120, -.129), (.067, .114, .111, -.128), (.070, .107, .104, -.120),
+                           (.060, .110, .107, -.124), (.104, .093, .086, -.117), (.132, .066, .057, -.094), (.150, .028, .020, -.046)], wool)
+    q = Sculpt()
+    b_ = np.asarray(bob, float)
+    q.shell([b_ + oval(y * r, r * k, r * k, r * k, 8, ph=p, pw=2) for y, k, p in ((-.93, .36, 0), (-.52, .86, .5), (.08, 1.02, 0), (.62, .80, .5), (.96, .30, 0))], wool, {"crown_1": 1.0}, True, True)
+    S.add(soft.grade(form.planes(q, .05, 3, .4, 1.0, .03), .88, 1.04))
+
+
+CREAM_ = lin("#B4A793")
+
+
+def soft_hat(S, o, H, col, brim=.655, tall=.215, rx=.432, zf=.462, zb=.505, tilt=.20, ribs=14, w=None, dome=None):
+    """The hat of the sheet: a turn-up in broad flat ribs parted by a thin dark line, over it a round crown cut along the same ribs."""
+    from . import soft
+    w = w or HEAD
+    T = lambda q: np.stack([q[:, 0], q[:, 1] + q[:, 2] * tilt, q[:, 2]], 1) * H + o
+    R = lambda y, k, cz=0.0: T(oval(y, rx * k, zf * k, zb * k, ribs, ph=.5, pw=2.1, cz=cz))
+    C_ = o + np.array([0, .75, 0]) * H
+
+    def lines(m, prof, wd):
+        """Thin dark lines down the edges between the planes. prof: [(y, k, cz)]"""
+        P_ = [R(*q) for q in prof]
+        for j in range(ribs):
+            q = [r[j] + xf.unit(r[j] - C_) * .0008 for r in P_]
+            for u, v in zip(q[:-1], q[1:]):
+                ax = xf.unit(np.cross(v - u, (u + v) / 2 - C_)) * wd
+                i0 = m.add_v([u - ax, u + ax, v + ax, v - ax], w)
+                ff = [i0, i0 + 1, i0 + 2, i0 + 3]
+                n = np.cross(2 * ax, v - u)
+                m.add_f(ff if n @ ((u + v) / 2 - C_) > 0 else ff[::-1], dk(col, .26), 0, .001)
+    m = Sculpt()
+    m.shell([R(brim + .03, .91), R(brim, .955), R(brim, 1.04), R(brim + tall * .5, 1.045), R(brim + tall, 1.0), R(brim + tall + .004, .90)], lambda i, j: dk(col, .40) if i == 0 else col, w)
+    m = soft.bevel(m, .0055, 48, .10)
+    lines(m, [(brim + .016, 1.0402), (brim + tall * .5, 1.0452), (brim + tall - .016, 1.0067)], .0021)
+    soft.grade(m, .88, 1.05)
+    S.add(m)
+    m = Sculpt()
+    y0 = brim + tall
+    prof = [(y0 + q[0],) + tuple(q[1:]) for q in (dome or [(-.02, .945), (.10, .92, -.02), (.22, .74, -.055), (.295, .44, -.085), (.325, .15, -.105)])]
+    m.shell([R(*q) for q in prof], col, w, False, True)
+    lines(m, prof[:4], .0016)
+    S.add(soft.grade(m, .92, 1.06))
+    return T(np.array([[0, y0 + .325, -.12]]))[0]
+
+
+def yarn3(S, c, r, col, w):
+    """The bobble: an uneven cut stone, wider than it is tall."""
+    from . import soft
+    m = Sculpt()
+    m.shell([c + oval(y * r, r * k, r * k, r * k, 7, ph=p, pw=2) * [1.06, 1, 1] for y, k, p in ((-.80, .55, 0), (-.05, 1.05, .5), (.72, .62, 0))], col, w, True, True)
+    S.add(soft.grade(m, .90, 1.05))
+
+
+# ------------------------------------------------------------------ ELI
+def mass(S, o, H, st, col, w=HEAD, n=12, lo=.88):
+    """The body of the hair as one closed form. st in head heights: [(y, half width, back, front)] from the nape up."""
+    from . import soft, form
+    m = Sculpt()
+    form.tube(m, [(y * H, -x * H, x * H, zb * H, zf * H) for y, x, zb, zf in st], col, w, n, True, True, 2.2)
+    m.v = [v + o for v in m.v]
+    S.add(soft.grade(m, lo, 1.05))
+
+
+def eli3(S, skull, o, H, free, col=lin("#352B2C")):
+    """Uncombed, in few big leaves with points that break the outline: three over the crown, two out to each side, a swallow's tail behind, a fringe parted over
+    his left eye and swept to his right, tufts at the nape. Every tip is read off the sheet, in head heights."""
+    from . import wander
+    K = Hair(S, skull, o, H, HEAD)
+    c, hi, lo = col, lt(col, .10), dk(col, .10)
+    K.cap([(0, 52), (26, 49), (50, 33), (70, 12), (86, -2), (112, -14), (140, -26), (180, -30)], lo, lift=.020, rows=3, seed=6, tones=(0,), w=HEAD)
+    mass(S, o, H, [(.12, .19, -.34, -.14), (.26, .260, -.45, -.12), (.42, .312, -.555, -.08), (.57, .350, -.610, -.02), (.71, .368, -.560, .11), (.84, .345, -.440, .24), (.935, .265, -.300, .24), (.985, .13, -.14, .13)], lo)
+    for p, w_, q, sd in (([(.02, .98, -.10), (.04, .915, -.36), (.03, .78, -.57), (.00, .635, -.745)], (.26, .52, .46, 0), hi, .3),              # behind: two points over each other
+                         ([(.02, .78, -.52), (.02, .67, -.625), (.00, .58, -.68), (-.02, .485, -.725)], (.34, .50, .40, 0), c, -.3),
+                         ([(.10, .955, -.10), (.27, .86, -.32), (.36, .69, -.48), (.41, .54, -.60)], (.24, .46, .42, 0), c, -.3),
+                         ([(-.10, .955, -.10), (-.27, .86, -.32), (-.36, .69, -.48), (-.41, .55, -.60)], (.24, .46, .42, 0), hi, .3),
+                         ([(.00, .60, -.58), (.01, .44, -.60), (.00, .27, -.50), (.00, .08, -.37)], (.36, .50, .38, 0), lo, .3),                    # the nape
+                         ([(.20, .62, -.48), (.265, .44, -.47), (.25, .27, -.39), (.21, .06, -.29)], (.28, .38, .28, 0), c, .3),
+                         ([(-.20, .62, -.48), (-.265, .44, -.47), (-.25, .27, -.39), (-.21, .06, -.29)], (.28, .38, .28, 0), c, -.3),
+                         ([(.22, .86, .00), (.36, .73, -.05), (.415, .61, -.05), (.500, .485, -.02)], (.20, .36, .28, 0), lo, .3),                   # her left side
+                         ([(.10, .965, .05), (.25, .935, .04), (.385, .82, .02), (.555, .665, .00)], (.24, .42, .36, 0), hi, .3),
+                         ([(-.02, .955, .05), (-.27, .87, .06), (-.44, .70, .04), (-.635, .525, .02)], (.24, .46, .42, 0), c, -.3),                 # her right side
+                         ([(.00, .985, .05), (-.22, .98, .06), (-.37, .90, .04), (-.530, .845, .02)], (.20, .36, .30, 0), hi, -.3),
+                         ([(.06, .955, .10), (.05, 1.045, -.06), (.02, 1.045, -.26), (.00, .985, -.47)], (.22, .40, .36, 0), c, .3),               # the crown
+                         ([(.09, .96, .06), (-.06, 1.030, .04), (-.18, 1.050, .02), (-.330, 1.055, .00)], (.20, .30, .22, 0), hi, .3),
+                         ([(.05, .95, .06), (.09, 1.035, .04), (.09, 1.110, -.02)], (.16, .17, 0), c, -.3)):
+        K.lock([X(*a) for a in p], list(w_), .070, q, side=sd, n=6)
+    for p, w_, q, sd in (([(.10, .945, .14), (-.16, .93, .24), (-.35, .78, .23), (-.465, .615, .17)], (.20, .38, .32, 0), lo, .35),
+                         ([(.12, .945, .13), (-.10, .915, .265), (-.265, .755, .335), (-.305, .425, .250)], (.20, .42, .36, 0), c, .35),
+                         ([(.14, .945, .14), (.03, .905, .290), (-.105, .775, .410), (-.085, .545, .420)], (.18, .36, .30, 0), hi, .35),
+                         ([(.12, .945, .14), (.235, .885, .250), (.325, .75, .265), (.350, .470, .225)], (.16, .34, .30, 0), c, -.35)):
+        K.lock([X(*a) for a in p], list(w_), .058, q, side=sd, n=6)
+    for s in (1, -1):
+        m = (lambda p: p) if s > 0 else mir
+        K.lock(m([X(.325, .74, .165), X(.350, .58, .125), X(.348, .46, .105), X(.332, .36, .130)]), [.18, .20, .14, 0], .045, lo, side=.2)
+        K.lock(m([X(.275, .46, -.25), X(.300, .33, -.23), X(.278, .22, -.20), X(.312, .125, -.13)]), [.18, .19, .11, 0], .034, c, side=.2)       # the tuft that shows under the ear
+    for ch, sg in zip(free, (1, -1)):
+        J, nm = wander.chain_of(ch)
+        loose(S, J, wander.along(J, nm), c, [(0, .006 * sg, -.2, .72, .040, 0)], .012)
+
+
+# ------------------------------------------------------------------ BODEN
+def beard3(S, o, H, col, r0=.352, long=1.0, tuft=True):
+    """A full beard cut from one block: it climbs from under the lip over the cheeks to the ears, juts at the chin and ends blunt."""
+    from . import soft
+    A = np.array([-106, -84, -62, -40, -15, 15, 40, 62, 84, 106.0])
+    t = np.abs(A)
+    at = lambda ys, q: np.interp(t, [15, 40, 62, 84, 106], ys) if q else None
+    rs = np.interp(t, [15, 40, 62, 84, 106], [r0 + .018, r0 + .004, r0 - .016, r0 - .022, r0 - .010])
+    rows = []
+    for ys, k in (((.105, .215, .330, .500, .600), (-.030, -.030, -.024, -.020, -.02)), ((.095, .190, .305, .470, .560), (.045, .050, .048, .034, .018)), ((-.020, .060, .185, .325, .430), (.092, .078, .058, .040, .020)),
+                  ((-.165 * long, -.110 * long, .030, .185, .320), (.050, .030, .020, .010, .000)), ((-.150 * long, -.095 * long, .035, .180, .310), (-.06, -.06, -.06, -.06, -.06))):
+        r = rs + np.interp(t, [15, 40, 62, 84, 106], k)
+        rows.append(np.stack([np.sin(np.radians(A)) * r, at(ys, 1), np.cos(np.radians(A)) * r + .010], 1))
+    m = Sculpt()
+    m.sheet(np.array(rows) * H + o, col, .016, w=HEAD, ref=o + np.array([0, .1, .02]) * H, inner=dk(col, .3))
+    S.add(soft.grade(soft.bevel(m, .0035, 45, .10), .84, 1.10))
+
+
+def boden3(S, skull, o, H, col=lin("#372C2B"), grey=lin("#736C69")):
+    """Swept back off a broad brow in a few heavy planes, short at the neck, a streak of grey over each ear, a beard like a block of dark wood."""
+    K = Hair(S, skull, o, H)
+    c, hi, lo = col, lt(col, .12), dk(col, .14)
+    pol = lambda a, r, y: X(math.sin(math.radians(a)) * r, y, math.cos(math.radians(a)) * r)
+    K.cap([(0, 56), (24, 53), (46, 38), (62, 18), (80, 0), (112, -14), (140, -26), (180, -30)], lo, lift=.040, rows=5, seed=8, tones=(0,))
+    for a, y1, wd, q, sd in ((106, .30, .30, c, .3), (140, .20, .42, lo, -.3), (180, .15, .44, c, .2), (220, .20, .42, lo, .3), (254, .30, .30, c, -.3)):
+        t = 6 * np.sign(180.5 - a)
+        K.lock([pol(a, .43, .78), pol(a, .478, .58), pol(a, .466, .34), pol(a - t, .458, y1)], [wd * .8, wd, wd * .85, wd * .45], .050, q, side=sd, tip=False)
+    for p, w_, q, sd in (([(-.045, .870, .372), (-.03, 1.03, .280), (-.02, 1.07, .02), (.00, .98, -.27), (.01, .74, -.50)], (.13, .26, .34, .36, .10), c, .3),
+                         ([(.085, .872, .362), (.13, 1.01, .260), (.17, 1.03, .02), (.17, .95, -.26), (.14, .72, -.49)], (.13, .25, .32, .34, .10), hi, -.3),
+                         ([(-.165, .855, .325), (-.21, .97, .220), (-.24, .99, .00), (-.22, .90, -.26), (-.17, .68, -.48)], (.13, .25, .30, .32, .10), hi, .3),
+                         ([(.195, .835, .305), (.275, .93, .200), (.325, .92, -.02), (.300, .82, -.25), (.24, .62, -.44)], (.13, .24, .28, .28, .10), c, -.3),
+                         ([(-.255, .800, .270), (-.325, .89, .160), (-.365, .86, -.05), (-.420, .79, -.26)], (.13, .24, .28, 0), c, .3),
+                         ([(.02, .90, .370), (.01, 1.08, .370), (-.07, 1.16, .240), (-.20, 1.175, .06)], (.12, .22, .20, 0), hi, .3),
+                         ([(.12, .92, .330), (.17, 1.06, .290), (.21, 1.10, .130), (.25, 1.09, -.05)], (.11, .19, .17, 0), c, -.3),
+                         ([(-.12, .97, .200), (-.24, 1.06, .110), (-.35, 1.03, -.05), (-.46, .97, -.20)], (.13, .24, .20, 0), c, -.3)):
+        K.lock([X(*a) for a in p], list(w_), .062, q, side=sd, n=6)
+    for s in (1, -1):
+        m = (lambda p: p) if s > 0 else mir
+        K.lock(m([X(.285, .775, .235), X(.362, .775, .080), X(.392, .690, -.100), X(.400, .56, -.24)]), [.07, .15, .15, 0], .048, grey, side=.2)
+        K.lock(m([X(.330, .74, .165), X(.366, .62, .110), X(.374, .48, .090)]), [.16, .19, .17], .040, c, side=.2, tip=False)
+    beard3(S, o, H, c)
+    for s in (1, -1):
+        m = (lambda p: p) if s > 0 else mir
+        K.lock(m([X(.000, .262, .452), X(.095, .252, .458), X(.200, .185, .420), X(.268, .080, .372)]), [.075, .125, .120, 0], .058, lt(c, .12) if s > 0 else lt(c, .06), side=-.3)
 
 
 # ------------------------------------------------------------------ SILVA

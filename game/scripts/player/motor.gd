@@ -138,6 +138,7 @@ class MotorState:
 	var turn := 0.0  # flight: how fast the heading swings and tips right now, rad/s
 	var tip := 0.0
 	var flap := 0  # ticks left of a wing beat
+	var charms := 0  # relics carried, as Kit.RELICS counts them
 	var stun := 0  # ticks of being thrown about: hardly any grip or steering
 
 	func pack() -> Array:
@@ -147,7 +148,7 @@ class MotorState:
 			snappedf(facing, 0.0001),
 			int(grounded) | int(on_ice) << 1 | int(sliding) << 2 | int(flying) << 3 | int(windrun) << 4,
 			coyote, jump_buffer, held, snappedf(breath, 0.001), air_jumps, dash, snappedf(lift, 0.0001), mount, cast,
-			who, snappedf(turn, 0.0001), snappedf(tip, 0.0001), flap, stun,
+			who, snappedf(turn, 0.0001), snappedf(tip, 0.0001), flap, stun, charms,
 		]
 
 	static func unpack(a: Array) -> MotorState:
@@ -175,6 +176,7 @@ class MotorState:
 		s.tip = a[19]
 		s.flap = int(a[20])
 		s.stun = int(a[21])
+		s.charms = int(a[22]) if a.size() > 22 else 0
 		return s
 
 	## What a tick leaves behind is exactly what a snapshot can carry. Otherwise whoever is corrected starts again from rounded numbers,
@@ -557,7 +559,7 @@ static func _heading(s: MotorState, yaw: float, pitch: float) -> Vector3:
 
 
 static func _sink(s: MotorState) -> float:
-	return FLY_SINK * float(Kit.of(s.who, "sink"))
+	return FLY_SINK * float(Kit.of(s.who, "sink")) * (0.72 if s.charms & Kit.RELICS.owl_feather.charm else 1.0)
 
 
 static func _fly(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float, pitch: float) -> void:

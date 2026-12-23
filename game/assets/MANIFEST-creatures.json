@@ -61,6 +61,57 @@
    "triangles": 5989,
    "vertices": 17967
   },
+  "cloud_whale": {
+   "bones": 19,
+   "bytes": 630192,
+   "chains": {
+    "fin_l": [
+     "fin_l_1",
+     "fin_l_2",
+     "fin_l_3"
+    ],
+    "fin_r": [
+     "fin_r_1",
+     "fin_r_2",
+     "fin_r_3"
+    ],
+    "fluke_l": [
+     "fluke_l_1",
+     "fluke_l_2"
+    ],
+    "fluke_r": [
+     "fluke_r_1",
+     "fluke_r_2"
+    ],
+    "spine": [
+     "spine_1",
+     "spine_2",
+     "spine_3",
+     "spine_4",
+     "spine_5"
+    ]
+   },
+   "clips": {
+    "swim": {
+     "duration": 12.0,
+     "loop": true
+    }
+   },
+   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "face_axis": "+Z",
+   "file": "models/creatures/cloud_whale.glb",
+   "generator": "tools/art/creatures/build.py",
+   "height": 34.0,
+   "id": "cloud_whale",
+   "kind": "creature",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "notes": "origin in the middle of the body; 90 m from chin to flukes, looks along +Z; swim is one stroke of 12 s, good for about 8 m/s; it banks well with up to 15 degrees of roll on root",
+   "sha256": "f8bd30e19cb466515680439a1011cdb2396caee3d9dd291fb50cfc5222afb470",
+   "speeds": {},
+   "triangles": 3753,
+   "vertices": 11259
+  },
   "elk": {
    "ankle": {
     "front_foot_l": 0.2,

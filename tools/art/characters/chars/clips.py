@@ -7,7 +7,7 @@ from .pose import Curves, evaluate
 RIDE_H = .80          # metres: the hips bone in every riding clip, straight above the root, whoever rides
 
 FPS = 30.0
-BREEZE = {"wind.x": 1.7, "wind.y": 0.35, "wind.z": -1.5}
+BREEZE = {"wind.x": .7, "wind.y": 0.15, "wind.z": -.8}
 SHORT = {"a": "arm_", "l": "leg_", "f": "foot_", "h": "hand_"}
 
 
@@ -198,12 +198,13 @@ def make(rig, st):
     def add(name, r, drop=True):
         C[name] = r + (drop,)
     g = st.get("gait", {})
+    G = lambda s: R(s * g.get("pace", 1.0))         # pace < 1: quicker, shorter steps at the same speed
 
     # ---- idle: weight on one leg, breath travels hips > chest > shoulders > head
     I = st.get("idle", {})
-    a = dict({"h.x": -.085, "h.y": -.035, "h.roll": -4.5, "h.yaw": -7, "spine.roll": 3.5, "chest.roll": 3, "chest.yaw": 5,
-              "fL.x": .15, "fL.z": .10, "fL.yaw": 30, "fR.x": .015, "fR.z": -.02, "fR.yaw": 12, "lL.out": 10,
-              "aL.swing": 2, "aL.abd": 13, "aL.elbow": 24, "aR.swing": -6, "aR.abd": 9, "aR.elbow": 16, "head.roll": -2,
+    a = dict({"h.x": -.105, "h.y": -.030, "h.roll": -6.5, "h.yaw": -7, "spine.roll": 5, "chest.roll": 4.5, "chest.yaw": 6,
+              "fL.x": .13, "fL.z": .13, "fL.yaw": 28, "fR.x": .010, "fR.z": -.02, "fR.yaw": 12, "lL.out": 8,
+              "aL.swing": 3, "aL.abd": 10, "aL.elbow": 24, "aR.swing": -3, "aR.abd": 12, "aR.elbow": 17, "head.roll": -2,
               "head.yaw": 6, "chest.pitch": 0, "spine.pitch": 0, "aB.shup": 0, "neck.pitch": 2}, **I)
     ia = ex(a)
 
@@ -215,11 +216,11 @@ def make(rig, st):
     T = 4.0
     add("idle", keyed(T, [
         (0, a),
-        (.9, off(a, spine__pitch=-1.6, chest__pitch=-3.0, aB__shup=4.5, h__y=.008, aB__abd=2.5, head__pitch=1.5)),
-        (1.9, off(a, spine__pitch=.8, chest__pitch=1.0, aB__shup=0, h__y=-.010, h__x=.018, aB__abd=0, head__pitch=-1, head__yaw=-5,
-                  aL__elbow=4)),
-        (2.9, off(a, spine__pitch=-1.2, chest__pitch=-2.6, aB__shup=4, h__y=.004, h__x=.022, aB__abd=2, head__yaw=-9, head__roll=2,
-                  h__yaw=2, aR__swing=3)),
+        (.9, off(a, spine__pitch=-1.8, chest__pitch=-3.6, aB__shup=5.5, h__y=.008, aB__abd=2.5, head__pitch=1.5, head__yaw=5)),
+        (1.9, off(a, spine__pitch=.9, chest__pitch=1.4, aB__shup=-.5, h__y=-.010, h__x=.020, h__roll=.8, aB__abd=0, head__pitch=-1.5, head__yaw=-15, neck__yaw=-5,
+                  aL__elbow=4, aL__hflex=4)),
+        (2.9, off(a, spine__pitch=-1.4, chest__pitch=-3.2, aB__shup=5, h__y=.004, h__x=.026, h__roll=1.2, aB__abd=2, head__yaw=-20, neck__yaw=-7, head__roll=3,
+                  chest__yaw=-3, h__yaw=2, aR__swing=3)),
         (4.0, a)], B, True, 2.2))
     T = 5.0
     add("idle_look", keyed(T, [
@@ -236,18 +237,18 @@ def make(rig, st):
 
     # ---- gaits
     gb = {k: v for k, v in B.items()}
-    walk = dict(stance=((0, 20), (.16, 0), (.50, -2), (1, -48)), lift=(.10, .14, .02), fsw=-42, bob=.028, bobp=.10, sway=.035, hyaw=9,
-                cyaw=9, lean=4, clean=3, roll=4, arm=(2, 30), elbow=(30, 14), abd=9, track=.45, hcross=5)
+    walk = dict(stance=((0, 20), (.16, 0), (.50, -2), (1, -48)), lift=(.10, .14, .02), fsw=-42, bob=.030, bobp=.10, sway=.045, hyaw=11,
+                cyaw=11, lean=4, clean=3, roll=5.5, arm=(2, 30), elbow=(30, 14), abd=9, track=.45, hcross=5)
     walk.update(g.get("walk", {}))
-    add("walk", gait(rig, st, 2.8, R(.60), .50, base=gb, **walk), "const")
-    run = dict(stance=((0, 7), (.14, 0), (.42, -5), (1, -58)), lift=(.34, .34, .06), fsw=-95, bob=-.055, sway=.022, hyaw=12, cyaw=14, lean=9,
-               clean=7, roll=5, arm=(4, 44), elbow=(78, 24), abd=12, track=.6, hcross=12, mid=-.03)
+    add("walk", gait(rig, st, 2.8, G(.60), .50, base=gb, **walk), "const")
+    run = dict(stance=((0, 7), (.14, 0), (.42, -5), (1, -58)), lift=(.34, .34, .06), fsw=-95, bob=-.066, sway=.024, hyaw=14, cyaw=17, lean=9,
+               clean=7, roll=6.5, arm=(4, 44), elbow=(78, 24), abd=12, track=.6, hcross=12, mid=-.03)
     run.update(g.get("run", {}))
-    add("run", gait(rig, st, 4.7, R(.533), .28, base=dict(gb, **{"h.y": -.055}), **run), "const")
+    add("run", gait(rig, st, 4.7, G(.533), .28, base=dict(gb, **{"h.y": -.055}), **run), "const")
     spr = dict(stance=((0, -6), (.2, -5), (.45, -14), (1, -64)), lift=(.46, .46, .06), fsw=-112, bob=-.060, sway=.012, hyaw=16, cyaw=18, lean=16,
                clean=11, roll=5, arm=(6, 62), elbow=(88, 26), abd=10, track=.75, hcross=14, mid=-.06)
     spr.update(g.get("sprint", {}))
-    add("sprint", gait(rig, st, 6.5, R(.467), .215, base=dict(gb, **{"h.y": -.06}), **spr), "const")
+    add("sprint", gait(rig, st, 6.5, G(.467), .215, base=dict(gb, **{"h.y": -.06}), **spr), "const")
     add("walk_back", gait(rig, st, 2.6, R(.533), .50, heading=180, base=dict(gb, **{"h.y": -.05}),
                           stance=((0, -26), (.25, -2), (.70, 0), (1, 8)), lift=(.10, .16, .02), fsw=6, bob=.02, sway=.03, hyaw=-6, cyaw=-6,
                           lean=-2, clean=9, roll=3, arm=(8, -18), elbow=(48, 6), abd=16, track=.3, k1=.5, k2=.4), "const")
@@ -255,6 +256,24 @@ def make(rig, st):
               roll=3, arm=(12, 18), elbow=(58, 10), abd=15, track=.5, fyaw=0)
     add("strafe_l", gait(rig, st, 2.6, R(.533), .42, heading=90, pelvis=58, tilt=4, base=dict(gb, **{"h.y": -.05}), **sd), "const")
     add("strafe_r", gait(rig, st, 2.6, R(.533), .42, heading=-90, pelvis=-58, tilt=-4, base=dict(gb, **{"h.y": -.05}), **sd), "const")
+
+    # ---- the same steps with nothing in the hands: hips and legs to the last digit those of the clip without _free, both arms swing alike
+    if st.get("free") is not None:
+        fr = st["free"]
+        loose = {"fing_l.curl": .34, "fing_r.curl": .34}
+        sf = dict(st, hold=None)
+        for n_, kw, v_, T_, du, hy in (("walk", walk, 2.8, .60, .50, None), ("run", run, 4.7, .533, .28, -.055), ("sprint", spr, 6.5, .467, .215, -.06)):
+            b_ = dict(gb, **loose, **({} if hy is None else {"h.y": hy}))
+            if n_ != "walk":         # a runner's hand is closed further, without a grip
+                b_.update({"fing_l.curl": .55, "fing_r.curl": .55})
+            only = {k: v for k, v in fr.get(n_, {}).items() if k in ("arm", "elbow", "abd", "hcross", "cyaw")}
+            add(n_ + "_free", gait(rig, sf, v_, G(T_), du, base=b_, **dict(kw, **only)), "const")
+        P, t, lp, dr = C["idle"]
+        P, src = Curves(P.F), P
+        P.update(src)
+        for k, v in loose.items():
+            P[k] = np.full(P.F, v)
+        C["idle_free"] = (P, t, lp, dr)
 
     # ---- turning in place, 90 degrees over 0.5 s: planted feet counter-turn, then step round
     def turn(s):
@@ -614,7 +633,7 @@ def extras(rig, st, B, air, rise, add):
     port = bool(st.get("port"))
     hh = lambda m: (m - rig.J["hips"][1]) / L
     # ---- the glider. It is fixed to the chest, so chest pitch is the pitch of the sail: 20 degrees is level flight.
-    hg = {"bar.w": 1, "h.pitch": 31, "spine.pitch": -5, "chest.pitch": -6, "h.y": .06, "aB.shup": 20, "aB.pout": 1.0, "aB.pdown": .35, "aB.pback": .25, "neck.pitch": -4,
+    hg = {"bar.w": 1, "h.pitch": 31, "spine.pitch": -5, "chest.pitch": -6, "h.y": .06, "aB.shup": 20 + st.get("shrug", 0), "aB.pout": 1.0, "aB.pdown": .35, "aB.pback": .25, "neck.pitch": -4,
           "lL.swing": -10, "lL.knee": 20, "lR.swing": 2, "lR.knee": 42, "lB.ankle": -46, "lB.abd": 4, "h.roll": 0, "h.yaw": 0, "spine.roll": 0, "chest.roll": 0}
     hb = dict(air, **{"bar.w": 1, "head.stab": .85, "gaze.pitch": 6, "wind.z": -7.5, "wind.y": 1.6, "wind.x": .3})
     add("hang", keyed(3.0, [
@@ -634,8 +653,8 @@ def extras(rig, st, B, air, rise, add):
         (2.4, gl)], gb, True, 1.4))
     add("flap", keyed(.5, [          # hauls the nose up, then kicks through
         (0, gl),
-        (.13, {"h.pitch": 22, "spine.pitch": 2, "chest.pitch": -14, "h.y": .02, "aB.shup": 30, "lL.swing": 34, "lL.knee": 62, "lR.swing": 26, "lR.knee": 66, "lB.ankle": -20}),
-        (.29, {"h.pitch": 50, "spine.pitch": -12, "chest.pitch": -14, "h.y": .13, "aB.shup": 12, "lL.swing": -20, "lL.knee": 6, "lR.swing": -16, "lR.knee": 10, "lB.ankle": -56}),
+        (.13, {"h.pitch": 22, "spine.pitch": 2, "chest.pitch": -14, "h.y": .02, "aB.shup": 30 + st.get("shrug", 0), "lL.swing": 34, "lL.knee": 62, "lR.swing": 26, "lR.knee": 66, "lB.ankle": -20}),
+        (.29, {"h.pitch": 50, "spine.pitch": -12, "chest.pitch": -14, "h.y": .13, "aB.shup": 12 + st.get("shrug", 0), "lL.swing": -20, "lL.knee": 6, "lR.swing": -16, "lR.knee": 10, "lB.ankle": -56}),
         (.5, gl)], gb))
 
     feats.flight(rig, st, hg, hb, add, keyed)
@@ -708,7 +727,7 @@ def extras(rig, st, B, air, rise, add):
         (.7, {"h.y": -.012, "h.yaw": 0, "h.pitch": 0, "spine.yaw": 0, "chest.yaw": 0, "spine.pitch": 0, "chest.pitch": 0, "aB.swing": -2, "aB.abd": 9, "aB.elbow": 20, "aB.shup": 0, "aB.hflex": 14, "fB.x": .05, "head.pitch": -1})], cb, lag=.45))
 
 
-GROUND_SPEED = {"walk": 2.8, "run": 4.7, "sprint": 6.5, "walk_back": 2.6, "strafe_l": 2.6, "strafe_r": 2.6}
+GROUND_SPEED = {"walk": 2.8, "run": 4.7, "sprint": 6.5, "walk_free": 2.8, "run_free": 4.7, "sprint_free": 6.5, "walk_back": 2.6, "strafe_l": 2.6, "strafe_r": 2.6}
 
 
 def bake(rig, st, only=None):

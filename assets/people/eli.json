@@ -1,0 +1,92 @@
+{
+  "attribution": "WHITEOUT player sculpts, garments and rig. Owner-supplied four-player turnaround 091B9B0C-763F-4640-A5BD-2C5C38868448 for visual direction.",
+  "bones": 42,
+  "bytes": 1226848,
+  "clips": {
+    "cast": {
+      "duration": 0.6,
+      "loop": false
+    },
+    "fall": {
+      "duration": 0.8,
+      "loop": true
+    },
+    "idle": {
+      "duration": 4.0,
+      "loop": true
+    },
+    "idle_look": {
+      "duration": 5.0,
+      "loop": true
+    },
+    "interact": {
+      "duration": 0.8,
+      "loop": false
+    },
+    "jump": {
+      "duration": 0.35,
+      "loop": false
+    },
+    "land": {
+      "duration": 0.3,
+      "loop": false
+    },
+    "land_hard": {
+      "duration": 0.7,
+      "loop": false
+    },
+    "run": {
+      "duration": 0.6,
+      "loop": true
+    },
+    "sprint": {
+      "duration": 0.5333333333333333,
+      "loop": true
+    },
+    "strafe_l": {
+      "duration": 0.6,
+      "loop": true
+    },
+    "strafe_r": {
+      "duration": 0.6,
+      "loop": true
+    },
+    "turn_l": {
+      "duration": 0.5,
+      "loop": false
+    },
+    "turn_r": {
+      "duration": 0.5,
+      "loop": false
+    },
+    "walk": {
+      "duration": 0.6666666666666666,
+      "loop": true
+    },
+    "walk_back": {
+      "duration": 0.6,
+      "loop": true
+    }
+  },
+  "creator": "WHITEOUT art with Codex",
+  "face_axis": "+Z",
+  "file": "eli.glb",
+  "id": "eli",
+  "import_fps": 60,
+  "kind": "people",
+  "licence": "project-owned original work",
+  "materials": 1,
+  "sha256": "87b755ce12d8fd8a934a83d7bdc4fd981d83362731746800878fb70f590eec1c",
+  "source": "tools/art/collection/people.py",
+  "speeds": {
+    "run": 4.7,
+    "sprint": 6.5,
+    "strafe_l": 2.6,
+    "strafe_r": 2.6,
+    "walk": 2.8,
+    "walk_back": 2.6
+  },
+  "triangles": 8416,
+  "units": "metres",
+  "vertices": 14270
+}

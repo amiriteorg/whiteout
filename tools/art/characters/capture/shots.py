@@ -18,6 +18,17 @@ wl = lambda n: "%s/wildlife/%s.glb" % (M, n)
 os.makedirs(OUT, exist_ok=True)
 
 
+def stage(folder):
+    """The scratch project: the game's character shader as it is today, without the air between the camera and the figure."""
+    for f in ("project.godot", "main.tscn", "capture.gd"):
+        shutil.copy(os.path.join(HERE, f), folder)
+    mat = os.path.join(ROOT, "game/assets/materials/")
+    s = open(mat + "figure.gdshader").read()
+    s = s.replace('#include "air.gdshaderinc"', "").replace('#include "brush.gdshaderinc"', open(mat + "brush.gdshaderinc").read().replace("global uniform", "uniform"))
+    s = "\n".join("\tcloud = 1.0;" if "cloud_light(" in x else x for x in s.splitlines() if "FOG = " not in x)
+    open(os.path.join(folder, "figure.gdshader"), "w").write(s)
+
+
 def dur(path):
     import struct
     b = open(path, "rb").read()
@@ -183,14 +194,13 @@ for s in SETS:
         c, t = c.split("@")
         p = [float(v) for v in at_.split("/")]
         for a in NAMES:
-            shots.append(dict(out=OUT + "/zoom_%s.png" % a, size=(560, 560), ground=False, items=[dict(model=ch(a), yaw=float(yw), clip=c, time=float(t), attach=held(c, float(t), a))], cam=dict(pos=[p[0], p[1] + .5, 6], target=p, ortho=float(sz))))
+            shots.append(dict(out=OUT + "/zoom_%s.png" % a, size=(800, 800), ground=False, items=[dict(model=ch(a), yaw=float(yw), clip=c, time=float(t), attach=held(c, float(t), a))], cam=dict(pos=[p[0], p[1] + .5, 6], target=p, ortho=float(sz))))
     elif s.startswith("clip:"):
         _, clip, view = s.split(":")
         for a in NAMES:
             shots.append(sheet(a, clip, OUT + "/%s_%s_%s.png" % (a, clip, view), view))
 P = tempfile.mkdtemp(prefix="wo_char_")
-for f in ("project.godot", "main.tscn", "capture.gd", "painterly.gdshader"):
-    shutil.copy(os.path.join(HERE, f), P)
+stage(P)
 json.dump({"shots": shots, "brush": BRUSH}, open(P + "/shots.json", "w"))
 r = subprocess.run([GODOT, "--path", P, "--rendering-method", "gl_compatibility", "--", P + "/shots.json"], capture_output=True, text=True)
 t = r.stdout + r.stderr

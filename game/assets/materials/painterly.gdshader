@@ -16,7 +16,9 @@ uniform float bounce = 0.35;          // sunlight thrown back up by the snow; ke
 uniform float drift_tone = 0.0;       // wind-laid tone streaks in open snow (terrain only)
 uniform float baked_sun : hint_range(0.0, 1.0) = 0.0;
 uniform float gain = 1.0;             // lightens the pigment itself: people must stand out from the world
+uniform float depth = 1.0;            // dark pigment is laid on thick: rock and timber go deep, snow stays where it is
 uniform float dab = 0.24;             // how plainly the brush shows
+uniform float fray : hint_range(0.0, 1.0) = 1.0;  // how dry the brush is along the edge of a shadow
 uniform float dab_uv = 0.0;           // 1 = strokes stay on the skin (UV in metres), for what moves
 uniform float sway = 0.0;          // metres of lean per metre of height squared
 uniform float sway_speed = 1.1;
@@ -42,6 +44,9 @@ void vertex() {
 	if (OUTPUT_IS_SRGB) {
 		COLOR.rgb = to_screen(COLOR.rgb);
 	}
+	float top = max(COLOR.r, max(COLOR.g, COLOR.b));
+	float thin = smoothstep(0.38, 0.84, top);
+	COLOR.rgb = mix(vec3(dot(COLOR.rgb, vec3(0.30, 0.55, 0.15))), COLOR.rgb, 1.0 + 0.26 * depth * (1.0 - thin)) * mix(1.0 - 0.34 * depth, 1.0, thin);
 	sun_vis = mix(1.0, COLOR.a, baked_sun);
 	up_facing = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -71,7 +76,7 @@ void fragment() {
 	float far = length(VERTEX);
 	vec3 facet = normalize(cross(dFdx(wpos), dFdy(wpos)));
 	vec4 b = brush_at(dab_uv > 0.5 ? UV * 2.6 : brush_plane(wpos, facet), far);
-	ragged = (b.g - 0.5) * min(dab * 4.0, 1.0);
+	ragged = (b.g - 0.5) * min(dab * 4.0, 1.0) * fray;
 	c = pigment(c, b, dab * (1.0 - glow));
 	if (drift_tone > 0.0) {
 		Snow s = snow_at(wpos, far, VIEW, smoothstep(0.75, 0.93, up_facing));

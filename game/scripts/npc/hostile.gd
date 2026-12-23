@@ -70,6 +70,7 @@ var observed := false
 var aimed_at := false  # someone's weapon is pointed at it
 var active := false
 var chill := 0  # ticks of frost left
+var held_by_stone := 0  # until this tick somebody's Stone Eye still holds it
 var history: Array[Vector3] = []  # newest last, one per tick, for lag compensation
 var last_known := Vector3.INF  # where it lost someone, or heard a shot
 var views := {}  # player id -> yaw, so it can come from behind

@@ -133,6 +133,204 @@
         {"from": 0.0, "to": 0.65, "start": 4.0, "pace": 1.0, "look": "still"}
       ]}
   },
+  "guide": {
+   "name": {
+    "title": "Orm, the Wayfarer"
+   },
+   "again": {
+    "text": "Still here. So are you. One of us ought to do something about that."
+   },
+   "asks": [
+    {
+     "label": "What would you do?"
+    },
+    {
+     "label": "Say that more plainly."
+    },
+    {
+     "label": "Just tell us, Orm."
+    }
+   ],
+   "stages": {
+    "find_aksel": {
+     "at": [
+      12,
+      100,
+      20
+     ],
+     "text": "You're late. Everybody is, up here. There's a man across the lake who has stopped being late for anything. Go and be kind to him.",
+     "help": [
+      {
+       "text": "Follow the smoke. Where there's a stove, there was somebody to light it."
+      },
+      {
+       "text": "The red cabin on the far shore. He isn't inside."
+      },
+      {
+       "text": "On the ice, a few steps out from the red cabin. Look at him properly. He took some trouble to be found."
+      }
+     ]
+    },
+    "his_last_day": {
+     "at": [
+      74,
+      8,
+      -60
+     ],
+     "text": "So now you know what it looks like. I can tell you what killed him. I can't tell you who. Dead men are my trade. Liars are yours.",
+     "help": [
+      {
+       "text": "A careful man leaves two things behind him: what he wrote down, and what he was told. Start with the first."
+      },
+      {
+       "text": "He kept a journal in the cabin. And somebody hung a note on a branch in the birch wood. People should do that more."
+      },
+      {
+       "text": "You want two numbers. The channel is in his journal, in the red cabin. The bearing is with the torn scarf in the birch wood, west over the lake."
+      }
+     ]
+    },
+    "relay": {
+     "at": [
+      -88,
+      -52,
+      120
+     ],
+     "text": "That dish has been quiet for days. I slept well. I suppose that's over.",
+     "help": [
+      {
+       "text": "A dish wants to know two things: what to say, and which way to face."
+      },
+      {
+       "text": "Two dials in the station, one on each side of the room. Channel on the one, bearing on the other. You did write them down?"
+      },
+      {
+       "text": "Channel four. Bearing six. And stand away from the window when it starts."
+      }
+     ]
+    },
+    "station_records": {
+     "at": [
+      -40,
+      -122,
+      160
+     ],
+     "text": "Hear that? No. You feel it, in the teeth. So do they. Don't run from the ones that stand still. Look at them. It's only manners.",
+     "help": [
+      {
+       "text": "A station writes everything down. That's its whole nature. Somebody will have tried to teach it not to."
+      },
+      {
+       "text": "Two papers in there don't agree with what you've been told. One is about goods. The other is about an hour."
+      },
+      {
+       "text": "The manifest and the radio transcript, by the back wall of the station. Read them aloud to each other. Evidence in one pocket is only a secret."
+      }
+     ]
+    },
+    "observatory": {
+     "at": [
+      81, -105, 200
+     ],
+     "text": "It's dark, and you're climbing a mountain to listen to a dead man. I've known worse evenings. Not many.",
+     "help": [
+      {
+       "text": "What is sent from down there is heard up here. It always was."
+      },
+      {
+       "text": "The observatory on the ridge keeps a copy of whatever the relay says. Somebody forgot that."
+      },
+      {
+       "text": "In the dome, on the recorder. Play it when you're all there. It isn't a thing to hear alone."
+      }
+     ]
+    },
+    "accuse": {
+     "at": [
+      -20,
+      134,
+      90
+     ],
+     "text": "You have it, then. You've gone quiet in the right way. Go inside, put it on the wall and say the name out loud. I won't. It has to be one of you.",
+     "help": [
+      {
+       "text": "A name isn't enough. A name, a reason, and the papers that hold them up."
+      },
+      {
+       "text": "They'll ask you four things. Who was he going to meet? Who gained from his silence? Whose story doesn't fit the clock? And what heard it happen?"
+      },
+      {
+       "text": "Read what you've found again, slowly, and count how often one name comes up. Then go in and write it down. That's as near as I come."
+      }
+     ]
+    },
+    "pass": {
+     "at": [
+      136,
+      -136,
+      220
+     ],
+     "text": "Well. You've said it, and now the weather is answering. Up to the pass, all of you. Stay close enough to touch.",
+     "help": [
+      {
+       "text": "There's a gate up there, and a winch. It's slow. They aren't."
+      },
+      {
+       "text": "One of you turns the winch. The others stand with their backs to it and look. At all of them, all the time."
+      },
+      {
+       "text": "Start the winch beside the gate and stay near it until it's up. Don't chase anything. Then everybody goes through, and nobody goes back for a hat."
+      }
+     ]
+    }
+   },
+   "tales": [
+    {
+     "id": "who",
+     "label": "Who are you?",
+     "requires": [],
+     "text": "Orm. I walk. It isn't much of a trade, but there's no queue for it. People see an amber light and think: somebody has been there, so it must be possible to go there. That's all I do."
+    },
+    {
+     "id": "lamp",
+     "label": "Your lamp is always lit.",
+     "requires": [],
+     "text": "So that I can find it."
+    },
+    {
+     "id": "still",
+     "label": "What are the Still Ones?",
+     "requires": [],
+     "until": [
+      "relay_on"
+     ],
+     "text": "They stand. They listen. Look at one and it's a statue. Look away and it's an appointment."
+    },
+    {
+     "id": "tone",
+     "label": "Why do they come when it hums?",
+     "requires": [
+      "relay_on"
+     ],
+     "text": "They're older than the railway and better behaved. They stood still and listened so that the rest of us could make a noise. Then somebody found out they come when they're called. It's a wicked thing to know, and a worse one to use."
+    },
+    {
+     "id": "doors",
+     "label": "Those sealed doors.",
+     "requires": [],
+     "text": "There's one in the old hall by the stone arch, and one at the owls' tower. Hold a thread of light on the seal until it tires. It tires sooner with two of you. I'm not saying you should. I'm saying it tires."
+    },
+    {
+     "id": "serpent",
+     "label": "What sleeps under the hall?",
+     "requires": [
+      "opened:sanctuary"
+     ],
+     "text": "Walk as you'd walk past a sleeping child that bites. Light the bowls. When she lifts her head, be furniture."
+    }
+   ]
+  },
+  "hollow": {"title": "What the door kept", "text": "A small bronze bell, wrapped in seven scarves. On the stone beneath it, in a careful hand: We did not kill it. We sang until it slept, and then we stopped, so that it would have nothing to wake for. Whoever carries this away carries the quiet too. Keep it.\n\nYour own footsteps sound further off than they did."},
   "secrets": [
     {"title": "A chair on the ice", "text": "Somebody carried a kitchen chair out here and set it facing the water. The snow on the seat is thinner than the snow around it."},
     {"title": "Seven knots", "text": "A cord with seven knots, tied round a root. The old people counted the Still Ones every winter. There used to be six."},

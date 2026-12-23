@@ -32,3 +32,19 @@ Front, left, back and right of each thing: [wings and gliders](concept/cat-wings
 5. **One warm light against the cold**: a low sun, a lantern on the pack or in the hand, a window.
 6. **The person fills a third of the height of the frame**, seen from behind: big pack with a bedroll and a lantern, wide coat with a pale zigzag hem split into pointed tails, long torn scarf streaming, pale loose hair and braids, fur cuffs, wrapped boots. The silhouette moves.
 7. **Something large and quiet is always there**, a whale, a serpent, antlers in the fog, and nobody remarks on it.
+
+## Turnaround sheets (added 23 December 2026)
+
+The owner supplied flat-on drawings of 25 subjects from four sides: `docs/concept/turnaround-*.jpg`. **For the shape, proportion, clothing and colour of anything on them they come before every other picture.** The mood pictures still decide light and setting.
+
+- `turnaround-expedition.jpg` Kira (scout), Eli (tracker), Boden (courier), Silva (ranger)
+- `turnaround-villagers.jpg` weather observer (Ivar), ranger, lodge keeper (Søren), traveler, courier
+- `turnaround-wayfarer.jpg` the Wayfarer (Orm) and the staff
+- `turnaround-beasts-small.jpg` arctic fox, snowshoe hare, raven, ptarmigan
+- `turnaround-beasts-large.jpg` snow leopard, stoat, snowy white owl, black wolf
+- `turnaround-grazers.jpg` reindeer with and without antlers, musk ox
+- `turnaround-spirits.jpg` sky manta, snow wisp, moonfeather owl
+
+The owner's words about them: "Boden is a big tall lad, silva is tall and slim, eli medium athletic build, short and cute kira." "Pixel peep, perfectionist mindset." A model has to be as elegant as the drawing; the finish aimed for is a sculpt of about 10,000 triangles with closed, softly rounded forms, broad cloth folds and clean faces and hands.
+
+`tools/art/likeness.py` draws a model from the sheet's four sides beside the drawing and measures the outlines. Aim for an overlap of 0.90 or more in every view, then look at the faces: the number finds wrong proportions, only the eye finds a wrong expression.

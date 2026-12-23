@@ -27,9 +27,12 @@ var fx := Fx.new()
 var sky := Atmosphere.new()
 var sound := Sound.new()
 var creatures := Creatures.new()
+var whale := SkyWhale.new()
+var vapour := Vapour.new()
 var magic := Magic.new()
 var battle := Battle.new()
 var procession := Procession.new()
+var cavern := Cavern.new()
 var quality := Quality.new()
 var hud := Hud.new()
 var touch := TouchPad.new()
@@ -66,8 +69,15 @@ var _trial := 0
 var _req := 0
 var _frames := 0
 var _seal_near := ""
+var _deep_near := ""
+var _chest_near := ""
+var trove := Trove.new()
 var _steed_near := {}
 var _residents := {}  # name -> {track, act}
+var _beacon: Beacon
+var _orm_met := false
+var _orm_lifts := 0.0
+var _orm_heard := -100000.0  # the last tick anybody told us where he stands
 var _was_mounted := 0
 var _songs := 20.0
 
@@ -86,10 +96,11 @@ func _ready() -> void:
 		set_physics_process(false)
 		get_tree().quit(1)
 		return
-	for n: Node in [net, input, sky, fx, sound, creatures, magic, battle, procession, rig, player, quality]:
+	for n: Node in [net, input, sky, fx, sound, creatures, whale, vapour, magic, battle, procession, cavern, trove, rig, player, quality]:
 		add_child(n)
 	if world.root.has_node("backdrop"):
 		sky.adopt(world)
+		vapour.setup(world)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	veil.color = Color(Look.INK, 0.0)
@@ -106,6 +117,9 @@ func _ready() -> void:
 	chatter.opened.connect(_release_for_ui)
 	chatter.closed.connect(_resume)
 	magic.setup(world, fx, sound)
+	cavern.setup(world, fx, sound)
+	trove.setup(fx, sound)
+	hud.rolls = trove.rolls
 	battle.setup(world, fx, sound, creatures)
 	battle.look_of = func(id: int) -> String: return roster[id][1] if roster.has(id) else "scout"
 	creatures.frosted.connect(func(at: Vector3) -> void: fx.puff(at, 3, 0.5, 0.09, Color(0.78, 0.94, 1.0), 0.6, 0.05, 0.8))
@@ -340,6 +354,9 @@ func _on_message(m: Dictionary) -> void:
 			screens.dialogue(m)
 			if suspects.has(m.npc):
 				suspects[m.npc].play_state("talk", 2.5)
+		"find":
+			_release_for_ui()
+			screens.find(m)
 		"read":
 			_release_for_ui()
 			screens.read(m.title, m.text)
@@ -425,6 +442,9 @@ func _on_welcome(m: Dictionary) -> void:
 		sky.squall(Vector2(wall[0], wall[1]), (float(m.tick) - float(wall[2])) * Config.DT)
 	for key: String in m.get("seals", []):
 		magic.open_seal(key, true)
+	cavern.reset(m.get("deep", {}), "sanctuary" in m.get("seals", []))
+	trove.reset(m.get("chests", []))
+	_carry(m.get("relics", []))
 	for b: Array in m.get("blooms", []):
 		magic.bloom(int(b[0]), Vector3(b[1], b[2], b[3]), b[4], false)
 	_residents.clear()
@@ -489,6 +509,10 @@ func _on_snapshot(m: Dictionary) -> void:
 	battle.roll(m.get("b", []))
 	for r: Array in m.get("r", []):
 		var who := String(r[0]).trim_prefix("npc_")
+		if who == "orm":
+			if tick - _orm_heard > 60:
+				_residents.erase(who)  # he has been away; he doesn't glide from there to here
+			_orm_heard = tick
 		if not _residents.has(who):
 			_residents[who] = {"track": Track.new(), "act": 0}
 		_residents[who].track.push(tick, Vector3(r[1], r[2], r[3]), r[4], [])
@@ -629,6 +653,28 @@ func _on_event(e: Array) -> void:
 			sound.play("shatter", Vector3(e[2], e[3], e[4]), 2.0)
 		"sight":
 			_on_sight(int(e[1]), e[2], e[3])
+			for id: String in e[4]:
+				if trove.chests.has(id):
+					fx.beacon(trove.chests[id].pos, Color(1.0, 0.74, 0.36))
+					hud.clue_marks.append([trove.chests[id].pos, 14.0])
+		"chests":
+			trove.reset(e[1])
+		"roll":
+			trove.roll(e[2], int(e[3]), int(e[4]), int(e[5]), int(e[6]) == 1, int(e[1]) == me)
+		"chest_open":
+			trove.opened(e[1])
+		"relic":
+			trove.emptied(e[4], int(e[5]) == 1)
+			var found: String = tr(Kit.RELICS[e[2]].name)
+			if int(e[1]) == me:
+				var now := hud.relics.duplicate()
+				now.erase(e[3])
+				now.append(e[2])
+				_carry(now)
+				hud.toast("%s. %s" % [found, tr(Kit.RELICS[e[2]].text)], 6.0)
+				sound.ui("seal", -8.0, 1.3)
+			else:
+				hud.toast(tr("%s carries the %s now") % [_name_of(int(e[1])), found])
 		"bloom":
 			magic.bloom(int(e[2]), Vector3(e[3], e[4], e[5]), e[6], true)
 		"bloom_end":
@@ -642,8 +688,37 @@ func _on_event(e: Array) -> void:
 				hud.seal_progress(e[2])
 		"opened":
 			magic.open_seal(e[1])
+			if e[1] == "sanctuary":
+				cavern.unlock()
 			hud.toast("The seal gives way")
 			rig.kick(0.3)
+		"pass":
+			_on_pass(int(e[1]), e[2] == 1, float(e[3]))
+		"din":
+			cavern.din = e[1]
+			if cavern.here and cavern.din > 0.12:
+				hud.seal_progress(cavern.din)
+		"ear":
+			var word := cavern.listen(int(e[1]))
+			if word != "":
+				hud.toast(word, 3.5)
+			if cavern.here and cavern.ear == Cavern.Ear.AWAKE:
+				rig.kick(0.6)
+				_buzz(120)
+		"kindle":
+			cavern.kindled(int(e[2]))
+			if cavern.here:
+				hud.toast(tr("%d of %d") % [e[3], Grotto.BOWLS.size()])
+		"snuff":
+			cavern.snuffed(int(e[1]))
+		"hollow":
+			cavern.hollow()
+			if cavern.here:
+				hud.toast("The door is opening. It sleeps on")
+				rig.kick(0.25)
+		"hushed":
+			if int(e[1]) == me:
+				hud.toast("The Still Ones will notice you later from now on", 7.0)
 		"ride":
 			var a: Variant = creatures.animals.get(int(e[2]))
 			if a != null:
@@ -687,12 +762,49 @@ func _on_event(e: Array) -> void:
 			hud.toast(tr("%s made it through") % _name_of(int(e[1])))
 
 
+## Somebody went down into the cave, came up, or was blown back to where they came in.
+func _on_pass(who: int, down: bool, yaw: float) -> void:
+	if who != me:
+		if avatars.has(who):
+			fx.puff(avatars[who].position + Vector3.UP, 24, 3.0, 0.5, Color(0.93, 0.96, 1.0), 0.4, 0.5, 1.2)
+		return
+	input.yaw = yaw
+	input.pitch = -0.04
+	rig.snap()
+	var blown := down and cavern.here
+	veil.color = Color(0.88, 0.95, 1.0, 1.0) if blown else Color(Look.INK, 1.0)
+	create_tween().tween_property(veil, "color:a", 0.0, 1.5).set_trans(Tween.TRANS_SINE).set_delay(0.25)
+	if blown:
+		rig.kick(0.6)
+		sound.ui("veil", 0.0, 0.6)
+	elif down:
+		sound.ui("bell", -8.0, 0.5)
+		hud.arrive("The Serpent's Sanctuary")
+		get_tree().create_timer(2.5).timeout.connect(func() -> void: hud.toast("Walk softly. Something is asleep", 6.0))
+
+
+## Changes the air when the player is somewhere else than a moment ago, and leaves out the valley while nobody can see it.
+func _go_under() -> void:
+	var under := _started and Grotto.below(player.view_position) and cavern.ready_to_enter()
+	if under == sky.under:
+		return
+	if under:
+		sky.underground(Grotto.data().air.merged(Cavern.AIR, true), Grotto.data().shaft.merged({"energy": 0.55}, true), Grotto.AT.y)
+	else:
+		sky.underground({}, {}, 0.0)
+	for n: Node3D in [world.root, creatures, whale, vapour, procession]:
+		n.visible = not under
+	hud.marker = Vector3.INF
+	if not under and world.landmarks.has(case_state.get("marker", "")):
+		hud.marker = world.landmarks[case_state.marker] + Vector3.UP * 5.0
+
+
 func _on_objective(m: Dictionary) -> void:
 	var before: String = case_state.get("stage", "")
 	case_state = m
 	open_spots = m.open
 	hud.set_objective(m.text)
-	hud.marker = world.landmarks[m.marker] + Vector3.UP * 5.0 if m.marker != "" and world.landmarks.has(m.marker) else Vector3.INF
+	hud.marker = world.landmarks[m.marker] + Vector3.UP * 5.0 if m.marker != "" and world.landmarks.has(m.marker) and not sky.under else Vector3.INF
 	magic.light_trail(m.marker)
 	map.goal = world.landmarks[m.marker] if world.landmarks.has(m.marker) else Vector3.INF
 	map.objective = m.text
@@ -747,7 +859,7 @@ func _on_vote(m: Dictionary) -> void:
 
 func _on_refused(code: String) -> void:
 	var text: String = {"locked": "It's dead without the relay running", "range": "Too far away", "too_early": "Not yet", "cooldown": "Your eyes need a moment",
-		"not_yours": "You don't have that", "wary": "It doesn't trust you yet. Come slowly", "mounted": "Get off first"}.get(code, "")
+		"not_yours": "You don't have that", "wary": "It doesn't trust you yet. Come slowly", "mounted": "Get off first", "lamp": "Light your lantern first"}.get(code, "")
 	if text != "":
 		hud.toast(text, 2.0)
 
@@ -950,10 +1062,16 @@ func _process(delta: float) -> void:
 	Footing.eye = rig.camera.global_position
 	Footing.wind = sky.wind
 	magic.moving_air(PlayerMotor.moving_air.filter(func(c: Array) -> bool: return c[1] == 13.0))
+	whale.update(_render_tick() / Config.TICK_RATE)
+	vapour.update(sky.wind, sky.now)
 	battle.update(delta, _render_tick())
 	if _started:
 		procession.update(rig.camera, player.view_position)
 		_mind_the_edge()
+	_go_under()
+	cavern.update(delta, player.view_position if _started else rig.camera.global_position)
+	trove.update(delta, rig.camera)
+	hud.needle = trove.closest_shut(player.view_position) if hud.relics.has("compass") else Vector3.INF
 	magic.update(delta, _hand_of, _started and player.motor.flying)
 	_update_suspects(delta)
 	_update_glints()
@@ -1049,7 +1167,7 @@ func _update_avatars(delta: float) -> void:
 		_seat(a, me, m.mount, delta, a.position, m.vel, player.view_facing, m.grounded, m.flying)
 		a.drive(delta, {"vel": m.vel, "facing": player.view_facing, "turn": m.turn, "grounded": m.grounded or m.coyote > 3, "sliding": m.sliding, "flying": m.flying,
 			"windrun": m.windrun, "dash": m.dash > 0, "aiming": input.aiming(), "downed": player.downed, "pitch": input.pitch,
-			"weapon": player.weapon.id(), "drawn": player.weapon.drawn(), "guard": player.weapon.blocking(), "reload": player.weapon.reload > 0, "mount": m.mount, "thread": magic.threading(me) != ""})
+			"weapon": player.weapon.id(), "spare": player.weapon.ids[1 - player.weapon.slot], "drawn": player.weapon.drawn(), "guard": player.weapon.blocking(), "reload": player.weapon.reload > 0, "mount": m.mount, "thread": magic.threading(me) != ""})
 		if player.weapon.reload > 0 and _reloading == 0:
 			a.shot("crossbow_reload" if player.weapon.id() == 3 else "reload")
 			sound.play("reload", a.position, -6.0)
@@ -1110,6 +1228,15 @@ func _seat(a: Avatar, id: int, mount: int, delta: float, at: Vector3, vel: Vecto
 		return
 	a.steed = steed.node
 	creatures.carry(steed, delta, at, vel, facing, grounded, flying)
+	var pace := Vector2(vel.x, vel.z).length()
+	if grounded and not flying and pace > 5.0 and at.distance_to(rig.camera.global_position) < 60.0:
+		var gone: float = a.get_meta(&"gone", 0.0) + pace * delta
+		if gone > 1.5:
+			gone = 0.0
+			var ahead := Vector3(sin(facing), 0, cos(facing))
+			var side := ahead.cross(Vector3.UP) * randf_range(-0.35, 0.35)
+			fx.spray(at + ahead * (0.8 if randf() < 0.5 else -0.8) + side, (side * 2.0 - ahead).normalized(), clampf(pace / 5.5, 1.0, 2.8), sky.darkness())
+		a.set_meta(&"gone", gone)
 
 
 var _edge_told := false
@@ -1244,6 +1371,8 @@ func _update_hud() -> void:
 	map.mates = hud.mates
 	var near := _nearest_spot()
 	_seal_near = _nearest_seal()
+	_deep_near = cavern.nearest(player.motor.pos) if player.motor.mount == 0 else ""
+	_chest_near = trove.nearest(player.motor.pos) if player.motor.mount == 0 else ""
 	_steed_near = creatures.rideable(player.motor.pos, 4.4) if player.motor.mount == 0 else {}
 	touch.mounted = player.motor.mount != 0
 	hud.prompt = ""
@@ -1255,6 +1384,12 @@ func _update_hud() -> void:
 		hud.prompt_at = avatars[_friend_down].position + Vector3.UP * 0.7
 	elif player.motor.mount != 0:
 		pass
+	elif _deep_near != "":
+		hud.prompt = cavern.prompt_for(_deep_near)
+		hud.prompt_at = Grotto.spots(world)[_deep_near] + Vector3.UP * 0.8
+	elif _chest_near != "":
+		hud.prompt = trove.prompt_for(_chest_near)
+		hud.prompt_at = trove.chests[_chest_near].pos + Vector3.UP * 0.9
 	elif near != "":
 		hud.prompt = _prompt_for(near)
 		var who := near.trim_prefix("npc_")
@@ -1337,6 +1472,16 @@ func _on_ui(action: StringName) -> void:
 				return
 			if player.motor.mount != 0:
 				return
+			var deep := cavern.nearest(player.motor.pos)
+			if deep != "":
+				avatars[me].shot("interact")
+				_act(deep, cavern.action_for(deep), "")
+				return
+			var chest := trove.nearest(player.motor.pos)
+			if chest != "":
+				avatars[me].shot("interact")
+				_act(chest, "open", "")
+				return
 			var key := _nearest_spot()
 			if key == "":
 				if _seal_near != "":
@@ -1372,6 +1517,12 @@ func _on_ui(action: StringName) -> void:
 
 var _last_act := ""
 var _last_act_at := -10000
+
+
+func _carry(relics: Array) -> void:
+	hud.relics = relics
+	hud.relics_seen = 8.0 if not relics.is_empty() else 0.0
+	screens.relics = relics
 
 
 func _act(target: String, action: String, arg: String) -> void:
@@ -1412,6 +1563,14 @@ func _dress_world() -> void:
 				a.position = _spot(key)
 				a.rotation.y = world.spots[key][3]
 				suspects[who] = a
+	if ResourceLoader.exists(Avatar.RIG % "orm"):
+		var orm := Avatar.create("orm", false)
+		add_child(orm)
+		orm.position = Vector3(0, -500, 0)
+		suspects["orm"] = orm
+		world.spots["npc_orm"] = [0.0, -500.0, 0.0, 0.0]
+		_beacon = Beacon.new(orm)
+		add_child(_beacon)
 	if ResourceLoader.exists(Avatar.RIG % "aksel"):
 		var body := Avatar.create("aksel", false)
 		add_child(body)
@@ -1478,6 +1637,14 @@ func _update_suspects(delta: float) -> void:
 		var a: Avatar = suspects[who]
 		var d := a.position.distance_to(rig.camera.global_position)
 		a.visible = d < 90.0
+		if who == "orm":
+			var here := _server_tick - _orm_heard < 30
+			if here and _residents.has(who):
+				a.position = _residents[who].track.at(_render_tick() - 8.0)[0]
+			elif _beacon.visible == false:
+				a.position = Vector3(0, -500, 0)
+			a.visible = here and a.position.distance_to(rig.camera.global_position) < 110.0
+			_beacon.update(delta, a, here, rig.camera)
 		a.process_mode = Node.PROCESS_MODE_INHERIT if a.visible else Node.PROCESS_MODE_DISABLED
 		if not a.visible:
 			continue
@@ -1495,6 +1662,14 @@ func _update_suspects(delta: float) -> void:
 		a.drive(delta, Avatar.motion(velocity, turned))
 		var close := _started and player.view_position.distance_to(a.position) < 9.0
 		a.footing.gaze = player.view_position + Vector3.UP * 1.55 if close else Vector3.INF
+		if who == "orm" and _talking != who:
+			# He leans on the staff until somebody comes, then he lifts the lamp to see who it is.
+			var met := player.view_position.distance_to(a.position) < 14.0
+			if met and not _orm_met:
+				_orm_lifts = 1.4
+			_orm_met = met
+			_orm_lifts -= delta
+			a.play_state("lift_lamp" if _orm_lifts > 0.0 else ("idle" if met else "lean"))
 		if _talking == who:
 			a.play_state("talk")
 			a.footing.gaze = player.view_position + Vector3.UP * 1.5
@@ -1506,9 +1681,16 @@ func _ensure_avatar(id: int) -> void:
 	var a := Avatar.create(roster[id][1], true)
 	add_child(a)
 	a.footstep.connect(_on_footstep.bind(a, id == me))
+	a.snapped.connect(_on_snapped.bind(id == me))
 	avatars[id] = a
 	if id != me and not tracks.has(id):
 		tracks[id] = Track.new()
+
+
+## Steel finds steel. One's own is heard close by, the others' only by whoever stands next to them.
+func _on_snapped(at: Vector3, on_back: bool, mine: bool) -> void:
+	if _boot_ms > 0 and at.distance_to(rig.camera.global_position) < 18.0:
+		sound.play("snap", at, (-5.0 if on_back else -9.0) - (0.0 if mine else 4.0), 1.0 if on_back else 1.35)
 
 
 func _on_footstep(at: Vector3, running: bool, a: Avatar, mine: bool) -> void:
@@ -1522,7 +1704,11 @@ func _on_footstep(at: Vector3, running: bool, a: Avatar, mine: bool) -> void:
 	fx.print_at(hit.position, hit.normal, a.rotation.y, ice, a.wounded if battle.blood > 0 else 0.0)
 	sound.play(("step_ice_%d" % (randi() % 3)) if ice else ("step_snow_%d" % (randi() % 4)), at, (-9.0 if running else -14.0) - (0.0 if mine else 3.0))
 	if running:
-		fx.puff(hit.position, 4, 1.1, 0.13, Color(0.95, 0.94, 0.99), 0.6, 0.08, 0.5)
+		var back := -Vector3(sin(a.rotation.y), 0, cos(a.rotation.y))
+		if ice:
+			fx.puff(hit.position, 4, 1.1, 0.13, Color(0.95, 0.94, 0.99), 0.6, 0.08, 0.5)
+		else:
+			fx.spray(hit.position + back * 0.12, back, 1.0, sky.darkness())
 
 
 func _update_sound(delta: float) -> void:
@@ -1538,7 +1724,7 @@ func _update_sound(delta: float) -> void:
 	if case_state.get("relay", false):
 		relay = clampf(1.0 - player.view_position.distance_to(world.landmarks.relay) / 190.0, 0.06, 0.6)
 	sound.update(delta, {
-		"wind": 0.28 if sky.wind.length() < 6.0 else 0.12, "storm": clampf((sky.wind.length() - 5.0) / 9.0, 0.0, 0.55),
+		"wind": 0.10 if sky.under else (0.28 if sky.wind.length() < 6.0 else 0.12), "storm": clampf((sky.wind.length() - 5.0) / 9.0, 0.0, 0.55),
 		"rush": clampf((speed - 10.0) / 18.0, 0.0, 0.6) if m.flying or m.windrun else 0.0,
 		"slide": clampf(speed / 14.0, 0.0, 0.4) if m.sliding and m.grounded else 0.0, "relay_tone": relay,
 		"music_calm": 0.0 if dread or danger > 0.2 else 0.34, "music_dread": 0.42 if dread or danger > 0.2 else 0.0,

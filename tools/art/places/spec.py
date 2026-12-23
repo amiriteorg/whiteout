@@ -35,9 +35,12 @@ for n, lo, hi, size, more in (("drowned_house_a", 800, 1200, None, []), ("drowne
 for n, lo, hi, size, more in (("chapel", 2400, 3500, [None, (8.5, 10.6), None], ["Door", "Bell", "Fire"]), ("fishing_hut", 800, 1200, None, ["Door", "Fire", "Hole"]), ("stable", 1500, 2200, None, ["Lantern"]), ("dock", 650, 1000, None, ["Lantern"]),
                               ("stone_bridge", 1300, 2000, [None, None, (18.0, 21.0)], []), ("bell_frame", 500, 800, None, ["Bell"]), ("bell", 250, 400, [None, (1.2, 1.6), None], ["Clapper"])):
     SPEC[n] = ("rest", lo, hi, size, more)
+SPEC["serpents_sanctuary"] = ("sanctuary", 12000, 26000, None, ["Floor", "Shell", "Crystals", "Fall", "Works", "Pool", "DoorLeft", "DoorRight", "Door", "Start", "Stand1", "Stand2", "Stand3", "ShaftTop", "ShaftFoot"])
+SPEC["serpent_asleep"] = ("sleeper", 3000, 9000, None, ["Head", "Lids"])
+ALONE = ["serpents_sanctuary", "serpent_asleep"]        # a room one is either in or not: nothing of it is ever seen from afar, so it has no far model
 
 SOLID = [n for n, s in SPEC.items() if s[0] != "relics"]        # has a collision mesh
-LODS = [n for n in SOLID if SPEC[n][2] > 1500]        # has a far model of about a quarter
+LODS = [n for n in SOLID if SPEC[n][2] > 1500 and n not in ALONE]        # has a far model of about a quarter
 
 
 def is_relic(n):

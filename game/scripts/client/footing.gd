@@ -8,6 +8,7 @@ const REACH := 0.75  # metres a foot may be moved, times `size`
 ## Set by the owner every frame.
 var grounded := true
 var gaze := Vector3.INF  # world point to look at
+var carriage := Vector2.ZERO  # how far the trunk leans, radians: forward, and to its left
 var weight := 1.0  # 0 turns the legs off (far away, sitting, in the air)
 
 ## Shared by everyone: where the camera is, what the wind does, and how far away this is still worth its cost.
@@ -15,7 +16,9 @@ static var eye := Vector3.INF
 static var wind := Vector3.ZERO
 static var reach := 30.0
 
-const LOOSE := {"scarf": [0.55, 0.32, 0.9], "hair": [5.0, 0.55, 0.3], "coat_l": [3.0, 0.55, 0.4], "coat_r": [3.0, 0.55, 0.4], "coat_b": [2.6, 0.5, 0.4],
+const LOOSE := {"scarf": [0.55, 0.32, 0.9], "scarf_b": [0.55, 0.32, 0.9], "hair": [5.0, 0.55, 0.3], "hair_b": [3.0, 0.5, 0.4], "hair_c": [3.0, 0.5, 0.4],
+	"coat_l": [3.0, 0.55, 0.4], "coat_r": [3.0, 0.55, 0.4], "coat_b": [2.6, 0.5, 0.4], "skirt_fl": [6.0, 0.55, 0.2], "skirt_fr": [6.0, 0.55, 0.2],
+	"skirt_l": [5.0, 0.5, 0.3], "skirt_r": [5.0, 0.5, 0.3], "skirt_bl": [4.0, 0.5, 0.3], "skirt_br": [4.0, 0.5, 0.3], "skirt_lamp": [1.2, 0.18, 1.0],
 	"tail": [1.6, 0.4, 0.5], "mane": [2.6, 0.5, 0.4], "ribbon_l": [0.35, 0.25, 0.1], "ribbon_r": [0.35, 0.25, 0.1]}  # stiffness, drag, gravity
 
 var loose: SpringBoneSimulator3D
@@ -24,10 +27,14 @@ var body: Node3D  # its +Y is the clip's floor plane
 var _legs: Array[Array] = []  # [upper, lower, foot, smoothed offset, ground normal]
 var _hips := -1
 var _necks: Array[int] = []
+var _back: Array[int] = []
 var _drop := 0.0
 var _on := 0.0
 var _look := Vector2.ZERO
 var _gaze_on := 0.0
+var _arms := [[], []]  # right, left: [upper, lower, hand]
+var _reach := [0.0, 0.0]  # seconds each arm still reaches over its shoulder
+var _reached := [0.0, 0.0]  # how far it is there
 
 
 static func attach(skeleton: Skeleton3D, owner_node: Node3D, scale_: float) -> Footing:
@@ -45,10 +52,19 @@ static func attach(skeleton: Skeleton3D, owner_node: Node3D, scale_: float) -> F
 				foot = skeleton.find_bone(prefix + "foot" + side)
 			if upper >= 0 and lower >= 0 and foot >= 0:
 				f._legs.append([upper, lower, foot, 0.0, Vector3.UP])
+	for bone: String in ["spine", "chest"]:
+		var i := skeleton.find_bone(bone)
+		if i >= 0:
+			f._back.append(i)
 	for bone: String in ["neck", "head"]:
 		var i := skeleton.find_bone(bone)
 		if i >= 0:
 			f._necks.append(i)
+	for side in 2:
+		for part: String in ["upper_arm", "lower_arm", "hand"]:
+			var i := skeleton.find_bone(part + ["_r", "_l"][side])
+			if i >= 0:
+				f._arms[side].append(i)
 	skeleton.add_child(f)
 	f._loosen(skeleton)
 	return f
@@ -62,7 +78,9 @@ func _loosen(skeleton: Skeleton3D) -> void:
 		while skeleton.find_bone("%s_%d" % [stem, last + 1]) >= 0:
 			last += 1
 		if last > 1:
-			chains.append([stem, last])
+			chains.append(["%s_1" % stem, "%s_%d" % [stem, last], LOOSE[stem]])
+		elif skeleton.find_bone(stem) >= 0:  # a lantern on its ring
+			chains.append([stem, stem, LOOSE[stem]])
 	if chains.is_empty():
 		return
 	loose = SpringBoneSimulator3D.new()
@@ -70,9 +88,9 @@ func _loosen(skeleton: Skeleton3D) -> void:
 	skeleton.add_child(loose)
 	loose.setting_count = chains.size()
 	for i in chains.size():
-		var feel: Array = LOOSE[chains[i][0]]
-		loose.set_root_bone_name(i, "%s_1" % chains[i][0])
-		loose.set_end_bone_name(i, "%s_%d" % [chains[i][0], chains[i][1]])
+		var feel: Array = chains[i][2]
+		loose.set_root_bone_name(i, chains[i][0])
+		loose.set_end_bone_name(i, chains[i][1])
 		loose.set_extend_end_bone(i, true)
 		loose.set_end_bone_length(i, 0.2 * size)
 		loose.set_end_bone_direction(i, SkeletonModifier3D.BONE_DIRECTION_FROM_PARENT)
@@ -100,7 +118,44 @@ func _process_modification_with_delta(delta: float) -> void:
 	_on = move_toward(_on, weight if grounded else 0.0, delta * 6.0)
 	if _on > 0.01 and not _legs.is_empty():
 		_plant(s, delta)
+	if carriage.length_squared() > 0.00002:
+		_carry(s)
 	_follow(s, delta)
+	for side in 2:
+		_reach[side] = maxf(_reach[side] - delta, 0.0)
+		_reached[side] = move_toward(_reached[side], 1.0 if _reach[side] > 0.0 else 0.0, delta * (9.0 if _reach[side] > 0.0 else 4.5))
+		if _reached[side] > 0.01 and _arms[side].size() == 3:
+			_over_shoulder(s, _arms[side], -1.0 if side == 0 else 1.0, smoothstep(0.0, 1.0, _reached[side]))
+
+
+## Hand `side` (0 right, 1 left) goes to the catch between the shoulders and is back after `seconds` and a little.
+func reach_back(side: int, seconds: float) -> void:
+	_reach[side] = seconds + 0.1
+
+
+## Elbow up and forward, hand behind the neck: the way anybody reaches for what is on their back.
+func _over_shoulder(s: Skeleton3D, arm: Array, out: float, on: float) -> void:
+	var a := s.get_bone_global_pose(arm[0])
+	var b := s.get_bone_global_pose(arm[1])
+	var c := s.get_bone_global_pose(arm[2])
+	var upper := a.origin.distance_to(b.origin)
+	var lower := b.origin.distance_to(c.origin)
+	var there := a.origin + Vector3(-out * 0.04, 0.55, -0.42) * upper
+	var to := c.origin.lerp(there, on) + Vector3(out * 0.5, 0.3, 0.9) * upper * 0.7 * sin(on * PI) - a.origin
+	var length := clampf(to.length(), absf(upper - lower) + 0.01, (upper + lower) * 0.995)
+	var dir := to.normalized()
+	var pole := (b.origin - a.origin - dir * (b.origin - a.origin).dot(dir)).normalized().lerp(Vector3(out * 0.45, 0.75, 0.6).normalized(), on)
+	pole = (pole - dir * pole.dot(dir)).normalized()
+	if pole == Vector3.ZERO:
+		return
+	var along := (upper * upper - lower * lower + length * length) / (2.0 * length)
+	var elbow := a.origin + dir * along + pole * sqrt(maxf(upper * upper - along * along, 0.0))
+	a.basis = Basis(Quaternion((b.origin - a.origin).normalized(), (elbow - a.origin).normalized())) * a.basis
+	s.set_bone_global_pose(arm[0], a)
+	var fore := s.get_bone_global_pose(arm[1])
+	var old := s.get_bone_global_pose(arm[2]).origin - fore.origin
+	fore.basis = Basis(Quaternion(old.normalized(), (a.origin + dir * length - fore.origin).normalized())) * fore.basis
+	s.set_bone_global_pose(arm[1], fore)
 
 
 func _plant(s: Skeleton3D, delta: float) -> void:
@@ -171,6 +226,20 @@ func _bend(s: Skeleton3D, leg: Array, by: Vector3) -> void:
 	var lean := Quaternion(Vector3.UP, normal)
 	foot.basis = Basis(Quaternion.IDENTITY.slerp(lean, 0.7 * _on)) * foot_basis
 	s.set_bone_global_pose(leg[2], foot)
+
+
+## The trunk leans from the waist up, and the head stays level: the eyes are on where one is going.
+func _carry(s: Skeleton3D) -> void:
+	for bone in _back:
+		_turn(s, bone, carriage / _back.size())
+	if not _necks.is_empty():
+		_turn(s, _necks[0], carriage * -0.75)
+
+
+func _turn(s: Skeleton3D, bone: int, by: Vector2) -> void:
+	var pose := s.get_bone_global_pose(bone)
+	pose.basis = Basis(Vector3.RIGHT, by.x) * Basis(Vector3.BACK, by.y) * pose.basis
+	s.set_bone_global_pose(bone, pose)
 
 
 func _follow(s: Skeleton3D, delta: float) -> void:

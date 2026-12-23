@@ -11,6 +11,8 @@ var snow_material: ShaderMaterial
 var detail := 1.0
 var _puffs: Array[CPUParticles3D] = []
 var _next_puff := 0
+var _clods: Array[CPUParticles3D] = []
+var _next_clod := 0
 var _tracers: Array[Array] = []  # [node, life]
 var _next_tracer := 0
 var _prints: MultiMesh
@@ -26,6 +28,7 @@ var _drift := Vector3.ZERO
 func _ready() -> void:
 	_build_snow()
 	_build_puffs()
+	_build_clods()
 	_build_tracers()
 	_build_prints()
 
@@ -120,6 +123,67 @@ func puff(at: Vector3, count: int, speed: float, size: float, colour := Color(0.
 	p.color = colour
 	p.emission_sphere_radius = spread
 	p.restart()
+
+
+## Lumps of snow with cut faces, lit from above for good: what a running foot throws up behind it.
+func _build_clods() -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top := Vector3(0.1, 0.55, 0.0)
+	var foot := Vector3(-0.1, -0.45, 0.1)
+	var ring := [Vector3(0.55, 0.05, 0.1), Vector3(0.05, -0.05, 0.6), Vector3(-0.55, 0.1, 0.1), Vector3(-0.1, 0.0, -0.5)]
+	for i in 4:
+		for part: Array in [[ring[i], ring[(i + 1) % 4], top, Color(0.95, 0.95, 1.0).lerp(Color(0.60, 0.67, 0.93), 0.28 * i)], [ring[(i + 1) % 4], ring[i], foot, Color(0.50, 0.57, 0.86).darkened(0.05 * i)]]:
+			for k in 3:
+				tool.set_color(part[3])
+				tool.add_vertex(part[k])
+	var mesh := tool.commit()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0, material)
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0, 0.9))
+	shrink.add_point(Vector2(0.7, 0.8))
+	shrink.add_point(Vector2(1, 0.0))
+	for i in 12:
+		var p := CPUParticles3D.new()
+		p.mesh = mesh
+		p.one_shot = true
+		p.emitting = false
+		p.explosiveness = 0.55
+		p.scale_amount_curve = shrink
+		p.gravity = Vector3(0, -9.0, 0)
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.particle_flag_rotate_y = true
+		p.angle_min = -180.0
+		p.angle_max = 180.0
+		p.angular_velocity_min = -400.0
+		p.angular_velocity_max = 400.0
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(p)
+		_clods.append(p)
+
+
+## Snow thrown up at `at`, flying the way of `way`. `heavy` 1 is a person running, 2 and more an animal at the gallop.
+func spray(at: Vector3, way: Vector3, heavy: float, night: float) -> void:
+	var p := _clods[_next_clod]
+	_next_clod = (_next_clod + 1) % _clods.size()
+	p.position = at + Vector3.UP * 0.04
+	p.amount = maxi(int(20.0 * heavy * detail), 3)
+	p.lifetime = 0.55 + 0.12 * heavy
+	p.direction = (way + Vector3.UP * 1.25).normalized()
+	p.spread = 34.0
+	p.initial_velocity_min = 0.6 + 0.3 * heavy
+	p.initial_velocity_max = 3.6 + 1.0 * heavy
+	p.scale_amount_min = 0.018 * (0.6 + 0.4 * heavy)
+	p.scale_amount_max = 0.11 * (0.6 + 0.4 * heavy)
+	p.emission_sphere_radius = 0.13 * heavy
+	p.color = Color(1, 1, 1).lerp(Color(0.36, 0.46, 0.70), night)
+	p.restart()
+	puff(at - way * 0.05, int(6 * heavy), 0.9 + 0.5 * heavy, 0.22 + 0.16 * heavy, Color(0.86, 0.89, 1.0, 0.6).lerp(Color(0.36, 0.46, 0.70, 0.5), night), 0.5, 0.12 * heavy, 0.6)
 
 
 func _build_tracers() -> void:
