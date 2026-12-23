@@ -25,7 +25,7 @@ class Switch:
 	func _init(on: bool) -> void:
 		toggle_mode = true
 		button_pressed = on
-		custom_minimum_size = Vector2(66, 44)
+		custom_minimum_size = Vector2(66, maxf(44, Look.finger))
 		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 			add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		toggled.connect(func(_on: bool) -> void: queue_redraw())
@@ -148,7 +148,12 @@ func show_page(which: String) -> void:
 	_right.add_child(scroll)
 	var list := Look.column(8)
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
-	scroll.add_child(list)
+	var beside := MarginContainer.new()  # room for the bar
+	beside.size_flags_horizontal = SIZE_EXPAND_FILL
+	beside.add_theme_constant_override("margin_right", 14)
+	beside.add_child(list)
+	scroll.add_child(beside)
+	var phone := touch and size.y <= 640.0
 	match which:
 		"Controls":
 			_slider(list, "Look speed", &"aim", "sensitivity", 0.3, 2.5)
@@ -157,12 +162,15 @@ func show_page(which: String) -> void:
 			_row(list, "First steps", &"book").add_child(tips)
 			_switch(list, "Invert vertical look", &"swap", "invert_y")
 			_switch(list, "Aim help for thumbs and sticks", &"fire", "aim_help")
-			_switch(list, "Left-handed layout", &"hand", "left_handed")
-			_switch(list, "Vibration", &"bolt", "buzz")
+			if touch:
+				_switch(list, "Left-handed layout", &"hand", "left_handed")
+			if phone and not OS.has_feature("web"):  # nothing else shakes
+				_switch(list, "Vibration", &"bolt", "buzz")
 			_choice(list, "Language", &"globe", "language", [["en", "English"], ["da", "Dansk"]], Prefs.language())
 		"Graphics":
 			_choice(list, "Detail", &"screen", "quality", [[0, "Automatic"], [1, "Best"], [2, "Medium"], [4, "Light"]])
-			_slider(list, "HUD size", &"letters", "hud_scale", 0.8, 1.3)
+			if not phone:  # on a phone everything is as small as a finger allows already
+				_slider(list, "HUD size", &"letters", "hud_scale", 0.8, 1.1 if touch else 1.3)
 			_slider(list, "HUD opacity", &"half", "hud_opacity", 0.4, 1.0)
 			_switch(list, "Round map in the corner", &"map", "round_map")
 		"Audio":
@@ -267,7 +275,7 @@ func _choice(list: Control, text: String, icon: StringName, key: String, choices
 		Look.dress(b, false, Vector2(14, 4))
 		b.add_theme_font_override("font", Look.sans)
 		b.add_theme_font_size_override("font_size", 15)
-		b.custom_minimum_size.y = 60 if touch else 40
+		b.custom_minimum_size = Vector2(Look.finger, 60 if touch else 40)
 		b.toggle_mode = true
 		b.button_group = group
 		b.button_pressed = c[0] == (now if now != null else Prefs.values[key])

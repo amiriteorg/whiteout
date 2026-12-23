@@ -20,6 +20,10 @@ const CATEGORY := {"orm": "A page of Orm’s", "signal": "Signals", "keepsake": 
 	"identity": "Who he was meeting", "motive": "Why", "contradiction": "A story that doesn't fit", "corroboration": "Proof",
 	"cleared": "Explains someone's night", "trace": "On the ice", "memory": "In Aksel’s own words"}
 const READING := ["read", "notebook", "console", "lock", "board", "menu", "map", "history"]  # a tap outside closes these
+const PUT_AWAY := ["read", "notebook", "console", "lock", "board", "map", "history", "dialogue", "find"]  # by somebody who falls
+
+const UNASKED := ["read", "dialogue", "find", "vote", "ending"]  # these can open under a thumb that is still busy
+const FRAMED := ["title", "lobby", "menu", "ending"]  # these keep clear of the notch as a whole
 
 var inset := Vector4.ZERO:
 	set(value):
@@ -27,7 +31,10 @@ var inset := Vector4.ZERO:
 		_fit_safe_area()
 var can_host := false
 var web := false
-var touch := false
+var touch := false:
+	set(value):
+		touch = value
+		Look.finger = 60.0 if value else 0.0
 var facts := {}  # id -> fact fields
 var fact_order: Array[String] = []
 var history: Array[Array] = []  # [who, words], oldest first
@@ -56,11 +63,27 @@ var _alone := false
 var _ready_button: Button
 var _said: VBoxContainer
 var _draft := ""
+var _pane: SettingsPane
+var _spoken: Control
+var _held_in: Control  # what is centred between the notch and the home bar
+var _settles := 0  # when a page that came by itself starts to listen
+var later := []  # evidence somebody handed over while they were still speaking
+var _put_away_at := 0
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
+
+
+func _input(event: InputEvent) -> void:
+	if current == "":
+		return
+	if Time.get_ticks_msec() < _settles and event.is_pressed() and (event is InputEventScreenTouch or event is InputEventMouseButton or event.is_action("ui_accept")):
+		get_viewport().set_input_as_handled()
+	elif current == "notebook" and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_TAB:
+		get_viewport().set_input_as_handled()  # or it would only move the frame to the next button
+		close()
 
 
 func reconnecting(on: bool) -> void:
@@ -92,15 +115,42 @@ func close() -> void:
 		_root = null
 	if was == "":
 		return
+	_put_down("")
 	current = ""
 	if not _question.is_empty():  # something else lay on top of a question nobody has answered yet
 		vote.callv(_question)
+	_put_away_at = Time.get_ticks_msec()
 	if current == "":
 		closed.emit()
 
 
+## What was handed over comes a breath after the conversation is closed, so that one press always gives the valley back.
+func hand_over() -> void:
+	if later.is_empty() or is_open() or Time.get_ticks_msec() - _put_away_at < 250:
+		return
+	var page := later
+	later = []
+	read.callv(page)
+
+
+## Back one page: Escape, or B on a controller. The settings lead back to where they were opened.
+func back() -> void:
+	if current == "menu":
+		_pane.back.emit()
+	else:
+		close()
+
+
+## However the settings are left, what was chosen is kept.
+func _put_down(next: String) -> void:
+	if current == "menu" and next != "menu":
+		Prefs.write()
+
+
 func _fit_safe_area() -> void:
-	if _root == null or current not in ["title", "lobby", "menu", "map", "ending"]:
+	if is_instance_valid(_held_in):
+		_between(_held_in)
+	if _root == null or current not in FRAMED:
 		return
 	_root.offset_left = inset.x
 	_root.offset_top = inset.y
@@ -118,7 +168,9 @@ func _open(which: String, scrim := 0.0) -> Control:
 		if map != null and map.get_parent() == _root:
 			_root.remove_child(map)
 		_root.queue_free()
-	var again := current == which
+	var was := current
+	var again := was == which
+	_put_down(which)
 	current = which
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -136,6 +188,8 @@ func _open(which: String, scrim := 0.0) -> Control:
 	if which in READING:
 		_root.gui_input.connect(_dismiss)
 	if not again:
+		if was == "" and which in UNASKED:
+			_settles = Time.get_ticks_msec() + 350
 		_root.modulate.a = 0.0
 		create_tween().tween_property(_root, "modulate:a", 1.0, 0.16)
 	return _root
@@ -147,6 +201,21 @@ func _centre(child: Control) -> void:
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	_root.add_child(c)
 	c.add_child(child)
+	if current not in FRAMED:
+		_held_in = c
+		_between(c)
+
+
+func _between(c: Control) -> void:
+	c.offset_left = inset.x
+	c.offset_top = inset.y
+	c.offset_right = -inset.z
+	c.offset_bottom = -inset.w
+
+
+## What is left between the notch and the home bar.
+func _tall() -> float:
+	return size.y - inset.y - inset.w
 
 
 func _gap(height: float) -> Control:
@@ -188,8 +257,8 @@ func _round(icon: StringName, action: Callable, size_ := 44.0) -> Button:
 	b.custom_minimum_size = Vector2.ONE * (maxf(size_, 62.0) if touch else size_)
 	b.size_flags_vertical = SIZE_SHRINK_BEGIN
 	for state: Array in [["normal", Color(Look.INK, 0.55), Color(Look.IVORY, 0.35)], ["hover", Color(Look.SLATE, 0.9), Look.AMBER], ["pressed", Color(Look.AMBER, 0.4), Look.AMBER]]:
-		b.add_theme_stylebox_override(state[0], Look.box(state[1], int(size_ * 0.5), Vector2.ZERO, state[2]))
-	b.add_theme_stylebox_override("focus", Look.box(Color.TRANSPARENT, int(size_ * 0.5), Vector2.ZERO, Look.AMBER, 2))
+		b.add_theme_stylebox_override(state[0], Look.box(state[1], int(b.custom_minimum_size.x * 0.5), Vector2.ZERO, state[2]))
+	b.add_theme_stylebox_override("focus", Look.box(Color.TRANSPARENT, int(b.custom_minimum_size.x * 0.5), Vector2.ZERO, Look.AMBER, 2))
 	b.draw.connect(func() -> void: Icons.draw(b, icon, b.size * 0.5, size_ * 0.2, Look.IVORY))
 	b.pressed.connect(action)
 	return b
@@ -222,6 +291,7 @@ func title(who: String, code: String, message := "", look := -1) -> void:
 	if look >= 0:
 		_look_index = clampi(look, 0, Kit.PEOPLE.size() - 1)
 	var root := _open("title")
+	root.gui_input.connect(_put_keyboard_away)
 	_shade_left(root, 0.66)
 	var compact := size.y <= 640
 	var col := Look.column(7 if compact else 12)
@@ -302,9 +372,9 @@ func _normalize(text: String) -> String:
 ## A phone keyboard would hide Join in landscape. Only show keys the host can actually give out.
 func _code_keys(root: Control, edit: LineEdit) -> void:
 	edit.virtual_keyboard_enabled = false
-	var sheet := Look.sheet(Vector2(12, 12))
+	var sheet := Look.sheet(Vector2(10, 10))
 	sheet.set_anchors_and_offsets_preset(PRESET_CENTER_RIGHT)
-	sheet.offset_right = -24
+	sheet.offset_right = -6
 	sheet.grow_horizontal = GROW_DIRECTION_BEGIN
 	sheet.grow_vertical = GROW_DIRECTION_BOTH
 	root.add_child(sheet)
@@ -312,8 +382,8 @@ func _code_keys(root: Control, edit: LineEdit) -> void:
 	var grid := GridContainer.new()
 	grid.columns = 8
 	grid.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
 	sheet.add_child(grid)
 	for key in RoomCode.LETTERS + "⌫":
 		var b := Look.button(key, func() -> void:
@@ -327,7 +397,7 @@ func _code_keys(root: Control, edit: LineEdit) -> void:
 			elif edit.text.length() < RoomCode.LENGTH or edit.has_selection():
 				edit.insert_text_at_caret(key)
 			edit.grab_focus())
-		b.custom_minimum_size = Vector2(64, 64)
+		b.custom_minimum_size = Vector2(62, 64)
 		Look.dress(b, false, Vector2(4, 4))
 		b.add_theme_font_override("font", Look.sans_bold)
 		b.focus_mode = FOCUS_NONE
@@ -446,10 +516,11 @@ func lobby(state: Dictionary, room: String, hosting: bool) -> void:
 		top.add_child(code)
 		if hosting:
 			var tip := Look.paragraph("Friends on the same Wi-Fi join with this code", Look.sans, 16, Look.IVORY, 240)
-			tip.add_theme_constant_override("outline_size", 5)
-			tip.add_theme_color_override("font_outline_color", Color(Look.INK, 0.8))
-			tip.size_flags_vertical = SIZE_SHRINK_CENTER
-			top.add_child(tip)
+			var plate := PanelContainer.new()
+			plate.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.7), 8, Vector2(14, 6)))
+			plate.size_flags_vertical = SIZE_SHRINK_CENTER
+			plate.add_child(tip)
+			top.add_child(plate)
 			if OS.has_feature("macos"):
 				GuestLink.watch(tip, room)
 	var gear := _round(&"gear", func() -> void: menu(room, hosting, true), 48)
@@ -493,6 +564,15 @@ func lobby(state: Dictionary, room: String, hosting: bool) -> void:
 		send.call()
 		edit.grab_focus())
 	write.add_child(edit)
+	if touch:  # the keyboard takes the lower half, and the line being written with it
+		var low := talk.offset_bottom
+		edit.focus_entered.connect(func() -> void:
+			talk.offset_top = 8.0
+			talk.offset_bottom = size.y * 0.45)
+		edit.focus_exited.connect(func() -> void:
+			talk.offset_top = 92.0
+			talk.offset_bottom = low)
+		root.gui_input.connect(_put_keyboard_away)
 	write.add_child(_round(&"send", send, 48))
 	refresh_said()
 
@@ -514,6 +594,7 @@ func lobby(state: Dictionary, room: String, hosting: bool) -> void:
 	_ready_button.custom_minimum_size = Vector2(174, 76)
 	_ready_button.add_theme_color_override("font_disabled_color", Look.IVORY)
 	_ready_button.add_theme_stylebox_override("disabled", Look.box(Color(Look.INK, 0.75), 38, Vector2(14, 8), Color(Look.IVORY, 0.55)))
+	_ready_button.add_theme_stylebox_override("focus", Look.box(Color.TRANSPARENT, 38, Vector2(14, 8), Look.AMBER, 2))
 	_ready_button.size_flags_vertical = SIZE_SHRINK_END
 	_ready_button.add_theme_font_size_override("font_size", 26)
 	for s: Array in [["normal", 0.85], ["hover", 1.0], ["pressed", 0.7]]:
@@ -551,10 +632,10 @@ func _fill_cards() -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = SIZE_EXPAND_FILL
 		card.custom_minimum_size.y = 112
-		card.add_theme_stylebox_override("panel", Look.box(Color(Look.INK.lerp(Look.SLATE, 0.4), Look.solid(0.84 if not p.is_empty() else 0.4)), 8, Vector2(8, 8), Look.AMBER if not p.is_empty() and p == mine else Color(Look.IVORY, 0.22)))
+		card.add_theme_stylebox_override("panel", Look.box(Color(Look.INK.lerp(Look.SLATE, 0.4), Look.solid(0.84 if not p.is_empty() else 0.7)), 8, Vector2(8, 8), Look.AMBER if not p.is_empty() and p == mine else Color(Look.IVORY, 0.22)))
 		_cards.add_child(card)
 		if p.is_empty():
-			var empty := Look.label("An empty place", Look.serif_italic, 19, Color(Look.IVORY, 0.7))
+			var empty := Look.label("An empty place", Look.serif_italic, 19, Look.IVORY)
 			empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			card.add_child(empty)
@@ -586,7 +667,7 @@ func _fill_cards() -> void:
 				if e is InputEventMouseButton and e.pressed:
 					_next_look())
 			card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			card.tooltip_text = "Tap to be someone else"
+			card.tooltip_text = "Tap to be someone else" if touch else "Click to be someone else"
 			var turn := Look.icon(&"swap", 16, Look.AMBER)
 			turn.size_flags_vertical = SIZE_SHRINK_BEGIN
 			name_line.add_child(turn)
@@ -639,7 +720,7 @@ func refresh_said() -> void:
 	for s in said.slice(-30):
 		var l := Look.paragraph("", Look.sans, 15, Look.IVORY, 270)
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		l.text = "%s: %s" % [s[0], s[1]]
+		l.text = "%s: %s" % [s[0] + (" (" + tr("only you") + ")" if s[2] else ""), s[1]]
 		_said.add_child(l)
 	var scroll: ScrollContainer = _said.get_parent()
 	await get_tree().process_frame
@@ -798,9 +879,10 @@ func dialogue(d: Dictionary) -> void:
 	panel.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
 	panel.grow_vertical = GROW_DIRECTION_BEGIN
 	panel.grow_horizontal = GROW_DIRECTION_BOTH
-	panel.offset_bottom = -22
-	panel.custom_minimum_size.x = minf(size.x - 330.0, 860.0)
+	panel.offset_bottom = -maxf(22.0, inset.w + 6.0)
+	panel.custom_minimum_size.x = minf(size.x - inset.x - inset.z - 60.0, 860.0)
 	root.add_child(panel)
+	_spoken = panel
 	var col := Look.column(10)
 	panel.add_child(col)
 	var head := Look.row(14)
@@ -808,6 +890,10 @@ func dialogue(d: Dictionary) -> void:
 	var who := Look.heading(String(d.name).get_slice(",", 0), 23)
 	who.size_flags_horizontal = SIZE_EXPAND_FILL
 	head.add_child(who)
+	var past := _answer("History", func() -> void: _show_history("dialogue"), &"book")
+	past.size_flags_horizontal = SIZE_SHRINK_END
+	past.autowrap_mode = TextServer.AUTOWRAP_OFF
+	head.add_child(past)
 	col.add_child(head)
 	var words := Look.paragraph(d.text, Look.sans, roundi(21 * Prefs.num("subtitles")), Look.IVORY, 640)
 	words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -825,23 +911,32 @@ func dialogue(d: Dictionary) -> void:
 	options.columns = 2
 	options.add_theme_constant_override("h_separation", 10)
 	options.add_theme_constant_override("v_separation", 8)
-	col.add_child(options)
+	options.size_flags_horizontal = SIZE_EXPAND_FILL
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	scroll.add_child(options)
+	col.add_child(scroll)
+	var fit := func() -> void:  # as tall as the choices, or as the room above them allows
+		scroll.custom_minimum_size.y = minf(options.get_combined_minimum_size().y,
+			maxf(_tall() - 104.0 - head.get_combined_minimum_size().y - words.get_combined_minimum_size().y, 132.0))
+	options.minimum_size_changed.connect(fit)
+	words.minimum_size_changed.connect(fit)
 	for t: Array in d.topics:
 		var b := _answer(t[1], func() -> void: act.emit("npc_" + d.npc, "ask", t[0]), &"check" if t[2] else &"chat")
 		if t[2]:
 			b.modulate.a = 0.7
 		options.add_child(b)
 	options.add_child(_answer("Leave", close, &"back"))
+	fit.call()
 	(options.get_child(0) as Button).grab_focus()
-	var past := _answer("History", func() -> void: _show_history("dialogue"), &"book")
-	past.custom_minimum_size.x = 132
-	past.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
-	past.grow_vertical = GROW_DIRECTION_BEGIN
-	past.offset_left = 26
-	past.offset_bottom = -26
-	root.add_child(past)
 	if again:
 		_root.modulate.a = 1.0
+
+
+## Where somebody's words stand, for whatever else is on the screen beside them.
+func talking() -> Rect2:
+	return Rect2(_spoken.position, _spoken.size) if current == "dialogue" and is_instance_valid(_spoken) else Rect2()
 
 
 func _answer(text: String, action: Callable, icon: StringName) -> Button:
@@ -849,7 +944,7 @@ func _answer(text: String, action: Callable, icon: StringName) -> Button:
 	Look.dress(b, false, Vector2(18, 7))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
-	b.custom_minimum_size.y = 46
+	b.custom_minimum_size.y = maxf(46, Look.finger)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.add_theme_font_override("font", Look.sans)
 	b.add_theme_font_size_override("font_size", 17)
@@ -867,7 +962,7 @@ func _show_history(back_to: String) -> void:
 	sheet.add_child(col)
 	col.add_child(_head("What has been said"))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(700, minf(size.y - 190.0, 440.0))
+	scroll.custom_minimum_size = Vector2(700, minf(_tall() - (236.0 if back_to == "dialogue" else 190.0), 440.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(scroll)
 	var list := Look.column(14)
@@ -903,6 +998,7 @@ var _journal_scroll: ScrollContainer
 func clear_evidence() -> void:
 	facts.clear()
 	fact_order.clear()
+	later = []
 	_pairs.clear()
 	_board = {}
 	_choice = {"suspect": "", "motive": "", "evidence": {}}
@@ -960,7 +1056,7 @@ func notebook() -> void:
 	col.add_child(head)
 	var scroll := ScrollContainer.new()
 	_journal_scroll = scroll
-	scroll.custom_minimum_size = Vector2(820, minf(size.y - 180.0, 440.0))
+	scroll.custom_minimum_size = Vector2(820, minf(_tall() - 180.0, 440.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(scroll)
 	var list := Look.column(18)
@@ -1044,7 +1140,7 @@ func console(which: String, value: int) -> void:
 		var b := Look.button(str(i), func() -> void:
 			act.emit(which, "set", str(i))
 			console(which, i), i == value)
-		b.custom_minimum_size = Vector2(56, 60)
+		b.custom_minimum_size = Vector2(maxf(56, Look.finger), 60)
 		dial.add_child(b)
 	col.add_child(dial)
 	col.add_child(Look.paragraph("Both consoles have to be right at the same time. Someone in the valley will know the numbers.", Look.sans, 17, Look.IVORY, 540))
@@ -1112,6 +1208,7 @@ func board(b: Dictionary) -> void:
 	col.add_child(across)
 	var left := Look.column(8)
 	left.custom_minimum_size.x = 440
+	left.size_flags_horizontal = SIZE_EXPAND_FILL
 	var people := GridContainer.new()
 	people.columns = 2
 	people.add_theme_constant_override("h_separation", 8)
@@ -1121,12 +1218,18 @@ func board(b: Dictionary) -> void:
 	left.add_child(_gap(2))
 	left.add_child(Look.label("Why?", Look.serif, 24, Look.IVORY))
 	_options(left, b.motives, "motive")
-	across.add_child(left)
+	var room := _tall() - (292.0 if touch else 250.0)
+	var side := ScrollContainer.new()
+	side.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side.follow_focus = true
+	side.add_child(left)
+	across.add_child(side)
+	var fit := func() -> void: side.custom_minimum_size.y = minf(left.get_combined_minimum_size().y, room)
+	left.minimum_size_changed.connect(fit)
 	var right := Look.column(6)
-	right.custom_minimum_size.x = 420
 	right.add_child(Look.label("What proves it?", Look.serif, 24, Look.IVORY))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(510, clampf(size.y - 330.0, 200.0, 340.0))
+	scroll.custom_minimum_size = Vector2(minf(size.x - inset.x - inset.z - 580.0, 510.0), clampf(room - 36.0, 200.0, 340.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var list := Look.column(6)
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -1191,7 +1294,7 @@ func _toggle(text: String, on: bool) -> Button:
 	b.toggle_mode = true
 	b.button_pressed = on
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size.y = 42
+	b.custom_minimum_size.y = maxf(42, Look.finger)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.add_theme_font_override("font", Look.sans)
 	b.add_theme_font_size_override("font_size", 16)
@@ -1239,13 +1342,14 @@ func show_map() -> void:
 	root.gui_input.disconnect(_dismiss)
 	root.add_child(map)
 	map.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	map.inset = inset
 	map.opened(facts, fact_order)
 	var x := _round(&"cross", close, 48)
 	x.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	x.offset_left = -80
-	x.offset_right = -18
-	x.offset_top = 26
-	x.offset_bottom = 74
+	x.offset_left = -80 - inset.z
+	x.offset_right = -18 - inset.z
+	x.offset_top = 26 + inset.y
+	x.offset_bottom = 74 + inset.y
 	root.add_child(x)
 
 
@@ -1254,6 +1358,7 @@ func menu(room: String, hosting := false, playing := true) -> void:
 	_open("menu", 0.5)
 	_root.gui_input.disconnect(_dismiss)
 	var pane := SettingsPane.new()
+	_pane = pane
 	pane.touch = touch
 	pane.room = room
 	pane.hosting = hosting
@@ -1261,7 +1366,6 @@ func menu(room: String, hosting := false, playing := true) -> void:
 	pane.others = others
 	pane.mute = mute
 	var out := func() -> void:
-		Prefs.write()
 		if from == "title":
 			title(_name, _code)
 		elif from == "lobby":
@@ -1269,9 +1373,7 @@ func menu(room: String, hosting := false, playing := true) -> void:
 		else:
 			close()
 	pane.back.connect(out)
-	pane.leave.connect(func() -> void:
-		Prefs.write()
-		leave.emit())
+	pane.leave.connect(leave.emit)
 	pane.changed.connect(func(key: String) -> void: setting.emit(key))
 	_root.add_child(pane)
 
@@ -1341,6 +1443,12 @@ func ending(e: Dictionary, mine: int) -> void:
 	actions.add_child(again)
 	actions.add_child(Look.button("Leave", func() -> void: leave.emit()))
 	_centre(sheet)
+
+
+## A tap beside a field is done with it.
+func _put_keyboard_away(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and get_viewport().gui_get_focus_owner() is LineEdit:
+		get_viewport().gui_release_focus()
 
 
 func _dismiss(event: InputEvent) -> void:

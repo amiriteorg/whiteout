@@ -25,7 +25,10 @@ var goal := Vector3.INF
 var objective := ""
 var touch := false
 var found := {}  # landmark -> true
-var inset := Vector4.ZERO
+var inset := Vector4.ZERO:
+	set(value):
+		inset = value
+		_fit()
 var _chart := TextureRect.new()
 var _seen := Image.create_empty(CELLS, CELLS, false, Image.FORMAT_L8)
 var _seen_texture: ImageTexture
@@ -37,6 +40,7 @@ var _middle := Vector2(0.5, 0.5)  # what the view is centred on, in the picture'
 var _fingers := {}
 var _moved := 0.0
 var _side: PanelContainer
+var _steps: VBoxContainer  # closer, further, back to where I stand
 var _places: GridContainer
 var _clues: VBoxContainer
 var _aim: Label
@@ -66,18 +70,32 @@ func setup(of: WorldBuilder.World) -> void:
 	_chart.draw.connect(over.queue_redraw)
 	_build_side()
 	var zoom := Look.column(8)
+	_steps = zoom
 	zoom.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
 	zoom.grow_vertical = GROW_DIRECTION_BEGIN
 	zoom.grow_horizontal = GROW_DIRECTION_BEGIN
-	zoom.offset_right = -32
-	zoom.offset_bottom = -72
 	add_child(zoom)
-	for b: Array in [[&"plus", func() -> void: _zoom_at(1.4, size * 0.5)], [&"minus", func() -> void: _zoom_at(1.0 / 1.4, size * 0.5)], [&"aim", func() -> void: _look_at_me()]]:
+	_fit()
+	for b: Array in [[&"plus", func() -> void: _zoom_at(1.4, _centre())], [&"minus", func() -> void: _zoom_at(1.0 / 1.4, _centre())], [&"aim", func() -> void: _look_at_me()]]:
 		var button := Look.button("", b[1])
 		button.custom_minimum_size = Vector2(62, 62)
 		Look.dress(button, false, Vector2(4, 4))
 		button.draw.connect(func() -> void: Icons.draw(button, b[0], button.size * 0.5, 11, Look.IVORY))
 		zoom.add_child(button)
+
+
+## The picture runs to every edge; what is read and pressed on it keeps clear of the notch and the home bar.
+func _fit() -> void:
+	if _steps == null:
+		return
+	_side.offset_left = 26 + inset.x
+	_side.offset_right = 326 + inset.x
+	_side.offset_top = 22 + inset.y
+	_side.offset_bottom = -62 - inset.w
+	_steps.offset_right = -32 - inset.z
+	_steps.offset_left = _steps.offset_right
+	_steps.offset_bottom = -72 - inset.w
+	_steps.offset_top = _steps.offset_bottom
 
 
 ## A new night: nobody has been anywhere.
@@ -87,6 +105,21 @@ func forget() -> void:
 	_paint.set_shader_parameter("seen", _seen_texture)
 	found.clear()
 	picture = null
+
+
+## What this player has uncovered, for the same night after a restart.
+func memory() -> Dictionary:
+	return {"seen": Marshalls.raw_to_base64(_seen.get_data().compress(FileAccess.COMPRESSION_DEFLATE)), "found": found.keys()}
+
+
+func recall(kept: Dictionary) -> void:
+	var seen := Marshalls.base64_to_raw(str(kept.get("seen", ""))).decompress(CELLS * CELLS, FileAccess.COMPRESSION_DEFLATE)
+	if seen.size() == CELLS * CELLS:
+		_seen.set_data(CELLS, CELLS, false, Image.FORMAT_L8, seen)
+		_seen_texture.update(_seen)
+	for key: Variant in kept.get("found", []) if kept.get("found") is Array else []:
+		if NAMES.has(key) and world.landmarks.has(key):
+			found[key] = true
 
 
 ## Takes the picture, once, in clear weather. The main view is covered while it happens.
@@ -190,10 +223,6 @@ func opened(facts: Dictionary, order: Array[String]) -> void:
 func _build_side() -> void:
 	_side = Look.sheet(Vector2(20, 18))
 	_side.set_anchors_and_offsets_preset(PRESET_LEFT_WIDE)
-	_side.offset_left = 26
-	_side.offset_top = 22
-	_side.offset_right = 326
-	_side.offset_bottom = -62
 	add_child(_side)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -225,7 +254,12 @@ func _span() -> float:
 
 
 func _screen(p: Vector2) -> Vector2:
-	return Vector2(size.x * 0.5 + 150.0, size.y * 0.5) + (p - _middle) * _span()
+	return _centre() + (p - _middle) * _span()
+
+
+## The middle of what the page beside it leaves free.
+func _centre() -> Vector2:
+	return Vector2((size.x + inset.x - inset.z) * 0.5 + 150.0, size.y * 0.5)
 
 
 func _look_at_me() -> void:
@@ -233,8 +267,11 @@ func _look_at_me() -> void:
 	_zoom = maxf(_zoom, 2.2)
 
 
-func _zoom_at(by: float, _at: Vector2) -> void:
+## Closer or further, with the same ground staying under `at`.
+func _zoom_at(by: float, at: Vector2) -> void:
+	var off := (at - _centre()) / _span()
 	_zoom = clampf(_zoom * by, 0.9, 7.0)
+	_middle += off - (at - _centre()) / _span()
 
 
 func _process(_delta: float) -> void:
@@ -266,11 +303,15 @@ func _gui_input(event: InputEvent) -> void:
 			for other: int in _fingers:
 				if other != i:
 					var before: float = _fingers[i].distance_to(_fingers[other])
-					_zoom_at(event.position.distance_to(_fingers[other]) / maxf(before, 1.0), size * 0.5)
+					_zoom_at(event.position.distance_to(_fingers[other]) / maxf(before, 1.0), (event.position + _fingers[other]) * 0.5)
 					break
 		_fingers[i] = event.position
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		_zoom_at(1.12 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.12, event.position)
+	elif event is InputEventMagnifyGesture:  # a trackpad: pinch, and two fingers to move
+		_zoom_at(event.factor, event.position)
+	elif event is InputEventPanGesture:
+		_middle += event.delta * 30.0 / _span()
 
 
 ## Puts the waypoint on the ground under the finger; tapping the waypoint takes it up again.
@@ -326,10 +367,10 @@ func _draw_over(on: Control) -> void:
 		Icons.diamond(on, at, 7.0, colour, true)
 	arrow(on, here, yaw, 14.0)
 	# Legend.
-	var y := size.y - 28.0
-	on.draw_rect(Rect2(0, size.y - 52, size.x, 52), Color(Look.INK, 0.72))
-	var x := 40.0
-	for l: Array in [[&"you", "You"], [&"mate", "Others"], [&"goal", "Objective"], [&"flag", "Waypoint: tap the map"], [&"fog", "Not seen yet"]]:
+	var y := size.y - 28.0 - inset.w
+	on.draw_rect(Rect2(0, size.y - 52 - inset.w, size.x, 52 + inset.w), Color(Look.INK, 0.72))
+	var x := 40.0 + inset.x
+	for l: Array in [[&"you", "You"], [&"mate", "Others"], [&"goal", "Objective"], [&"flag", "Waypoint: tap the map" if touch else "Waypoint: click the map"], [&"fog", "Not seen yet"]]:
 		match l[0]:
 			&"you": arrow(on, Vector2(x, y), 0.0, 9.0)
 			&"mate": Icons.diamond(on, Vector2(x, y), 8.0, Look.GLACIER, true)
@@ -378,7 +419,7 @@ func _sign(on: Control, at: Vector2, words: String, icon: StringName) -> void:
 
 
 func _label_area() -> Rect2:
-	return Rect2(332, 8, size.x - 430, size.y - 66)
+	return Rect2(332 + inset.x, 8 + inset.y, size.x - 430 - inset.x - inset.z, size.y - 66 - inset.y - inset.w)
 
 
 # --- the round one ------------------------------------------------------------------------------------------------
@@ -390,6 +431,7 @@ class Round:
 	const SHOWN := 130.0  # metres from the middle to the rim
 
 	var chart: MapView
+	var shown := false
 	var _picture := TextureRect.new()
 	var _paint := ShaderMaterial.new()
 
@@ -415,12 +457,24 @@ class Round:
 			MapView.arrow(over, c, chart.yaw, 8.0))
 		_picture.draw.connect(over.queue_redraw)
 
+	## Under the row in the corner, on the side away from the party, and above the buttons on glass.
+	func stand(hud: Hud) -> void:
+		shown = hud.visible
+		var under := 80.0 + hud.inset.y
+		var k := 1.0
+		if hud.touch:
+			k = clampf((hud.size.y - hud.inset.w - 376.0 - 4.0 - under) / (R * 2.0), 0.5, 1.0)
+		var left := hud.touch and Prefs.on("left_handed")
+		scale = hud.scale * k
+		position = Vector2(hud.inset.x + 24.0 if left else hud.size.x - hud.inset.z - 24.0 - R * 2.0 * k, under) * hud.scale
+		modulate.a = Prefs.num("hud_opacity")
+
 	func _dot(on: Control, at: Vector3, colour: Color, full: bool) -> void:
 		var off := (chart.at_picture(at) - chart.at_picture(chart.me)) * R / (SHOWN / (HALF * 2.0))
 		Icons.diamond(on, Vector2.ONE * R + off.limit_length(R), 7.0, colour, full)
 
 	func _process(_delta: float) -> void:
-		visible = Prefs.on("round_map") and chart.picture != null
+		visible = shown and Prefs.on("round_map") and chart.picture != null
 		if not visible:
 			return
 		if _paint.shader == null:

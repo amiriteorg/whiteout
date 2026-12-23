@@ -7,7 +7,9 @@ extends Node3D
 const PLAYER_VIEW := 220.0
 const PORT := 9080
 const SEAT_FILE := "user://seat.json"
-const SEAT_AGE := 900.0  # seconds; the host decides whether the seat is still there
+const SEAT_AGE := 900.0  # seconds since it was last in use; the host decides whether the seat is still there
+const NIGHT_FILE := "user://night.json"
+const KEEP_EVERY := 5.0
 const PROPS := {
 	"clue_bag": "satchel", "clue_flags": "map_note", "clue_kettle": "map_note", "clue_parcel": "journal", "clue_glass": "journal",
 	"clue_satchel": "satchel",
@@ -96,6 +98,9 @@ var _orm_lifts := 0.0
 var _orm_heard := -100000.0  # the last tick anybody told us where he stands
 var _was_mounted := 0
 var _songs := 20.0
+var _story := ""  # the case this seat is in
+var _keep_in := KEEP_EVERY
+var _night_kept := ""
 
 
 func _ready() -> void:
@@ -226,6 +231,9 @@ func _case_path() -> String:
 func _title(message := "") -> void:
 	opening.cancel()
 	_started = false
+	chatter.close()
+	_muted.clear()
+	hud.forget()
 	hud.visible = false
 	touch.visible = false
 	input.enabled = false
@@ -294,26 +302,79 @@ func _remember_seat() -> void:
 	if _host != null:
 		return
 	var seat := {"room": net.room, "name": net.player_name, "look": net.look, "token": net.token, "url": net.url, "at": Time.get_unix_time_from_system()}
-	if screens.web:
-		JavaScriptBridge.eval("sessionStorage.setItem('whiteout-seat',%s)" % JSON.stringify(JSON.stringify(seat)), true)
-	else:
-		var file := FileAccess.open(SEAT_FILE, FileAccess.WRITE)
-		if file != null:
-			file.store_string(JSON.stringify(seat))
+	_store(SEAT_FILE, JSON.stringify(seat))
 
 
 func _forget_seat() -> void:
+	_store(SEAT_FILE, "")
+	_forget_night()
+
+
+## A small note to this game itself after a restart. In a browser it lives as long as the tab. No words: take it away.
+func _store(file_name: String, words: String) -> void:
 	if screens.web:
-		JavaScriptBridge.eval("sessionStorage.removeItem('whiteout-seat')", true)
-	elif FileAccess.file_exists(SEAT_FILE):
-		DirAccess.remove_absolute(SEAT_FILE)
+		var key := "whiteout-" + file_name.get_file().get_basename()
+		JavaScriptBridge.eval("sessionStorage.setItem('%s',%s)" % [key, JSON.stringify(words)] if words != "" else "sessionStorage.removeItem('%s')" % key, true)
+	elif words == "":
+		if FileAccess.file_exists(file_name):
+			DirAccess.remove_absolute(file_name)
+	else:
+		var file := FileAccess.open(file_name, FileAccess.WRITE)
+		if file != null:
+			file.store_string(words)
+
+
+func _stored(file_name: String) -> Dictionary:
+	var raw: Variant = JavaScriptBridge.eval("sessionStorage.getItem('whiteout-%s')" % file_name.get_file().get_basename(), true) if screens.web \
+		else FileAccess.get_file_as_string(file_name) if FileAccess.file_exists(file_name) else ""
+	var found: Variant = JSON.parse_string(raw) if raw is String and raw != "" else null
+	return found if found is Dictionary else {}
+
+
+## What this player has seen of the map and been told, for coming back after the app was closed. The host sends evidence again itself.
+func _keep_night() -> void:
+	if _host != null or not _started or net.state != NetClient.State.JOINED or world.wilds == null:
+		return
+	var night := map.memory()
+	night.merge({"room": net.room, "id": me, "story": _story, "wilds": world.wilds.seed_, "said": screens.history})
+	var words := JSON.stringify(night)
+	if words != _night_kept:
+		_night_kept = words
+		_store(NIGHT_FILE, words)
+
+
+## Only for the same seat in the same game. Anything else is another night, and this one is over.
+func _recall_night(m: Dictionary) -> void:
+	var night := _stored(NIGHT_FILE)
+	if not m.get("resumed", false) or _company.get("open", false) or night.get("room") != net.room or night.get("id") != float(m.id) \
+			or night.get("story") != m.get("story", "") or night.get("wilds") != float(m.wilds):
+		_forget_night()
+		return
+	map.recall(night)
+	if screens.history.is_empty() and night.get("said") is Array:
+		for line: Variant in night.said:
+			if line is Array and line.size() == 2 and line[0] is String and line[1] is String:
+				screens.history.append(line)
+
+
+func _forget_night() -> void:
+	_night_kept = ""
+	_store(NIGHT_FILE, "")
+
+
+## The system may throw the app away at any moment after this without another word.
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST] and world != null:
+		if screens.current == "menu":
+			Prefs.write()
+		if net.state == NetClient.State.JOINED:
+			_remember_seat()
+			_keep_night()
 
 
 func _resume_seat() -> bool:
-	var raw: Variant = JavaScriptBridge.eval("sessionStorage.getItem('whiteout-seat')", true) if screens.web \
-		else FileAccess.get_file_as_string(SEAT_FILE) if FileAccess.file_exists(SEAT_FILE) else ""
-	var seat: Variant = JSON.parse_string(raw) if raw is String and raw != "" else null
-	if not seat is Dictionary or not seat.has_all(["room", "name", "look", "token", "url", "at"]) \
+	var seat := _stored(SEAT_FILE)
+	if not seat.has_all(["room", "name", "look", "token", "url", "at"]) \
 			or Time.get_unix_time_from_system() - float(seat.at) > SEAT_AGE:
 		_forget_seat()
 		return false
@@ -344,14 +405,19 @@ func _leave() -> void:
 	_have_tick = false
 	_stop_host()
 	screens.clear_evidence()
-	screens.history.clear()
-	screens.said.clear()
+	_forget_words()
 	screens.catalogue.clear()
 	chatter.close()
-	chatter.lines.clear()
 	_company = {}
 	sky.change("clear", true)
 	_title()
+
+
+## What was said in one room is nobody's business in the next.
+func _forget_words() -> void:
+	screens.history.clear()
+	screens.said.clear()
+	chatter.lines.clear()
 
 
 func _on_status(state: NetClient.State, detail: String) -> void:
@@ -373,6 +439,7 @@ func _on_status(state: NetClient.State, detail: String) -> void:
 		NetClient.State.FAILED:
 			net.token = ""
 			_forget_seat()
+			_forget_words()
 			_title(ERRORS.get(detail, "The connection was lost."))
 
 
@@ -506,6 +573,8 @@ func _on_said(from: int, to: int, text: String) -> void:
 		return
 	if from != me:
 		sound.ui("ui", -6.0, 1.3)
+		if _started and screens.is_open() and screens.current != "dialogue":
+			hud.unread += 1
 
 
 func _say(to: int, text: String) -> void:
@@ -575,8 +644,10 @@ func _on_welcome(m: Dictionary) -> void:
 	_ways.clear()
 	for w: Array in m.get("ways", []):
 		_ways[int(w[0])] = Vector3(w[1], w[2], w[3])
+	_story = m.get("story", "")
 	if not keep_map:
 		map.forget()
+		_recall_night(m)
 	# Somebody else began again: whoever is still on the last page may finish it.
 	if screens.current != "ending" or not _company.open:
 		screens.close()
@@ -703,6 +774,9 @@ func _on_event(e: Array) -> void:
 				_buzz(25)
 		"down":
 			sound.play("down", _where(int(e[1])), 2.0)
+			if int(e[1]) == me and screens.current in Screens.PUT_AWAY:
+				screens.later = []
+				screens.close()
 			if int(e[1]) != me:
 				hud.toast(tr("%s is down") % _name_of(int(e[1])))
 		"revive":
@@ -1072,7 +1146,11 @@ func _on_fact(m: Dictionary) -> void:
 		_pack("", avatars[int(m.finder)].global_position + Basis(Vector3.UP, avatars[int(m.finder)].rotation.y) * Vector3(0, 0.75, 0.55), int(m.finder))
 	if fresh and (int(m.finder) == me or not m.shared) and Time.get_ticks_msec() - _boot_ms > 0 and _recent_act("examine", "ask"):
 		_release_for_ui()
-		screens.read(m.title, m.text, m.category, "" if m.shared else m.id)
+		var page := [m.title, m.text, m.category, "" if m.shared else m.id]
+		if screens.current == "dialogue":
+			screens.later = page
+		else:
+			screens.read.callv(page)
 		sound.ui("echo" if m.category == "corroboration" else "clue", -4.0)
 	elif fresh and m.shared:
 		hud.toast(tr("%s showed you: %s") % [_name_of(int(m.finder)), m.title])
@@ -1305,11 +1383,26 @@ func _process(delta: float) -> void:
 	hud.touch = input.touch_mode
 	map.touch = input.touch_mode
 	chatter.touch = input.touch_mode
-	chatter.caption = hud.caption_box
+	opening.touch = input.touch_mode
 	hud.visible = _started and not opening.visible and not screens.is_open()
+	hud.roof = chatter.foot() / hud.scale.y
+	chatter.ceiling = hud.words_end()
+	chatter.beside = 262.0 if input.touch_mode and not player.downed else 34.0
+	chatter.caption = Rect2(hud.caption_box.position * hud.scale, hud.caption_box.size * hud.scale) if hud.visible else screens.talking()
+	round_map.stand(hud)
 	chatter.visible = _started and not opening.visible and (not screens.is_open() or screens.current == "dialogue")
 	screens.touch = input.touch_mode
+	if _started and input.enabled and not player.downed and not opening.visible and not screens.later.is_empty():
+		screens.hand_over()
+		if screens.is_open():
+			_release_for_ui()
 	_update_safe_area()
+	_keep_in -= delta
+	if _keep_in <= 0.0:
+		_keep_in = KEEP_EVERY
+		if net.state == NetClient.State.JOINED:
+			_remember_seat()
+			_keep_night()
 
 	sky.update(delta)
 	fx.weather(delta, sky.wind, sky.snow)
@@ -1664,9 +1757,9 @@ func _update_hud() -> void:
 		touch.set(key, hud.get(key))
 	hud.sight_wait = maxf(hud.sight_wait - get_process_delta_time(), 0.0)
 	hud.watching = _name_of(_watching) if _watching >= 0 else ""
-	if player.downed and not input.touch_mode and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _clicked:
+	if player.downed and not input.touch_mode and input.firing() and not _clicked:
 		_watch_next()
-	_clicked = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	_clicked = input.firing()
 	_seen_in -= get_process_delta_time()
 	if _seen_in <= 0.0:
 		_seen_in = 0.3
@@ -1800,13 +1893,18 @@ func _nearest_spot() -> String:
 
 
 func _on_ui(action: StringName) -> void:
+	if screens.current == "menu" and action in [&"menu", &"back"]:  # also over the title and the lobby
+		screens.back()
+		return
 	if not _started or opening.visible:
 		return
 	if screens.is_open():
-		if action in [&"menu", &"notebook", &"map"] and not screens.current in ["ending", "vote", "lobby"]:
-			screens.close()
+		if action in [&"menu", &"notebook", &"map", &"back"] and not screens.current in ["ending", "vote", "lobby"]:
+			screens.back()
 		return
 	if chatter.writing:
+		if action == &"back":
+			chatter.close()
 		return
 	if action.begins_with("ping_"):
 		_act("self", "mark", action.trim_prefix("ping_"))
@@ -2263,7 +2361,7 @@ func _update_safe_area() -> void:
 			var safe := DisplayServer.get_display_safe_area()
 			var scale_ := get_viewport().get_visible_rect().size.x / maxf(window.x, 1.0)
 			hud.inset = Vector4(safe.position.x, safe.position.y, window.x - safe.end.x, window.y - safe.end.y).max(Vector4.ZERO) * scale_
-			for c: Control in [touch, map, chatter, screens]:
+			for c: Control in [touch, map, chatter, screens, opening]:
 				c.set("inset", hud.inset)
 		return
 	if not OS.has_feature("web") or Engine.get_process_frames() % 60 != 0:
@@ -2273,7 +2371,7 @@ func _update_safe_area() -> void:
 		var p: PackedStringArray = raw.split(",")
 		var k := get_viewport().get_visible_rect().size.x / maxf(float(p[4]), 1.0)
 		hud.inset = Vector4(float(p[0]), float(p[1]), float(p[2]), float(p[3])) * k
-		for c: Control in [touch, map, chatter, screens]:
+		for c: Control in [touch, map, chatter, screens, opening]:
 			c.set("inset", hud.inset)
 
 
@@ -2289,4 +2387,4 @@ func _where(id: int) -> Vector3:
 
 
 func _name_of(id: int) -> String:
-	return roster[id][0] if roster.has(id) else "Someone"
+	return roster[id][0] if roster.has(id) else tr("Someone")

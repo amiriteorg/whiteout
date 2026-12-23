@@ -50,6 +50,9 @@ var _mouse_fire := 0
 
 
 func _ready() -> void:
+	Input.joy_connection_changed.connect(func(_pad: int, here: bool) -> void:
+		if not here:  # out of battery with the trigger down
+			release_all())
 	touch_mode = DisplayServer.is_touchscreen_available() and (OS.has_feature("web_ios") or OS.has_feature("web_android")
 		or OS.has_feature("mobile"))
 
@@ -100,6 +103,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed and PAD_UI.has(event.button_index):
 			ui_action.emit(PAD_UI[event.button_index])
 			return
+		if event.pressed and event.button_index == JOY_BUTTON_B and not enabled:
+			ui_action.emit(&"back")
+			return
 		_button(PAD.get(event.button_index, 0), event.pressed)
 	if not enabled:
 		return
@@ -144,6 +150,10 @@ func press(button: int) -> void:
 	_latched |= button
 
 
+func firing() -> bool:
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or _mouse_fire & Config.B_FIRE != 0
+
+
 func aiming() -> bool:
 	return _buttons_now() & (Config.B_AIM | Config.B_FIRE) != 0
 
@@ -173,6 +183,7 @@ func _process(delta: float) -> void:
 		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
 	if touch != null and touch.stick != Vector2.ZERO:
 		stick = touch.stick
+	_mouse_fire = 0
 	for pad in Input.get_connected_joypads():
 		var left := Vector2(Input.get_joy_axis(pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y))
 		if left.length() > DEAD_ZONE:
@@ -180,7 +191,7 @@ func _process(delta: float) -> void:
 		var right := Vector2(Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X), Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y))
 		if right.length() > DEAD_ZONE:
 			look(right * right.length() * 3.2 * delta)
-		_mouse_fire = (Config.B_FIRE if Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > 0.4 else 0) \
+		_mouse_fire |= (Config.B_FIRE if Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > 0.4 else 0) \
 			| (Config.B_AIM if Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT) > 0.4 else 0)
 	if touch != null:
 		look(touch.take_look() * touch_speed * (0.55 if touch.buttons & Config.B_AIM else 1.0))
