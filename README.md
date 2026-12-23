@@ -12,6 +12,8 @@ Third person, 1 to 5 players, built in Godot 4.8 for desktop and phone browsers 
 
 > **Spoilers:** `docs/03-mystery-and-ai.md`, `content/` and `server_content/` contain the full solution.
 
+**Playing tonight?** [docs/PLAY.md](docs/PLAY.md) has hosting, heroes and controls, without spoilers.
+
 ## Run it
 ```sh
 tools/setup_toolchain.sh   # pinned Godot 4.8 into .toolchain/ (macOS arm64)
