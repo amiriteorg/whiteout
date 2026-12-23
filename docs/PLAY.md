@@ -57,5 +57,7 @@ After setting out, the game holds a disconnected player's seat for 90 seconds. R
 - **Look at the ones that stand still.** They move when nobody does.
 - **Don't wander off alone after dark.** If you must, watch what the animals do.
 - If you bleed, stand still and bind it, or let a friend do it faster.
-- Stuck? Find the amber light. Orm says a little, then a little more, and in the end he just tells you.
+- When you wake after a fall, nothing can find or hurt you for four seconds, unless you strike first. Use them to get away.
+- Caught between two rocks? Push in every direction for a few seconds and you are back where you last walked.
+- Stuck on the story? Find the amber light. Orm says a little, then a little more, and in the end he just tells you.
 - Blood can be turned off under Settings, and so can shaking and strong motion.
