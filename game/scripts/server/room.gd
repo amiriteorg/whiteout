@@ -481,7 +481,7 @@ func _step_seat(seat: Seat) -> void:
 			spells.cast(seat, Kit.spell_id(seat.look, true))
 	if seat.steed != null and seat.motor.mount == PlayerMotor.NO_MOUNT:
 		_unseat(seat)
-	if seat.motor.pos.y < (Grotto.AT.y - 12.0 if seat.below else -30.0) or absf(seat.motor.pos.x) > Wilds.REACH + 90.0 or absf(seat.motor.pos.z) > Wilds.REACH + 90.0:
+	if not seat.motor.pos.is_finite() or not seat.motor.vel.is_finite() or seat.motor.pos.y < (Grotto.AT.y - 12.0 if seat.below else -30.0) or absf(seat.motor.pos.x) > Wilds.REACH + 90.0 or absf(seat.motor.pos.z) > Wilds.REACH + 90.0:
 		_spawn(seat)
 		events.append(["respawn", seat.id])
 	if tick % 30 == seat.id and not seat.below:
