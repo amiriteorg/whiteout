@@ -577,7 +577,7 @@ func _places(middle: Vector2) -> void:
 	if touch:
 		occupied.append(Rect2(inset.x if flipped else size.x - inset.z - 380, size.y - inset.w - 390, 380, 390))
 	if _banner_age < 5.0 and _toasts.is_empty():
-		occupied.append(Rect2(middle.x - 250, size.y * 0.27 - 42, 500, 70))
+		occupied.append(Rect2(middle.x - 250, minf(140.0, size.y * 0.21) - 42, 500, 70))
 	if not _toasts.is_empty():
 		var y := 110 + inset.y
 		occupied.append(Rect2(middle.x - 210, y, 420, _toasts.size() * 44))
@@ -734,7 +734,7 @@ func _words() -> void:
 	var named := _banner_age < 5.0 and _toasts.is_empty() and signs.is_empty()  # the captive's signs stand where a place gives its name
 	if named:
 		var a := minf(_banner_age / 0.9, 1.0) * clampf(5.0 - _banner_age, 0.0, 1.0)
-		var at := Vector2(size.x * 0.5, size.y * 0.27)
+		var at := Vector2(size.x * 0.5, minf(140.0, size.y * 0.21))
 		var said := tr(_banner).to_upper()
 		var w := Look.spaced().get_string_size(said, 0, -1, 40).x
 		_band(at + Vector2(0, -12), w + 260, 66, a * 0.45)
@@ -744,7 +744,7 @@ func _words() -> void:
 		Icons.diamond(self, at + Vector2(0, 16), 6, Color(Look.AMBER, a), true)
 	var y := 132.0 + inset.y + (22.0 if _flight > 0.0 else 0.0) + (44.0 if hold > 0.0 else 0.0)
 	if named:
-		y = maxf(y, size.y * 0.27 + 58.0)
+		y = maxf(y, minf(140.0, size.y * 0.21) + 58.0)
 	if not signs.is_empty():
 		y = maxf(y, 176.0 + inset.y + 98.0)
 	if downed_for > 0.0:  # never across the words that say how long it takes
