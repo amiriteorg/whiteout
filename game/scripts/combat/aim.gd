@@ -31,6 +31,15 @@ static func sweep(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryPara
 	query.transform.origin = from
 	query.motion = to - from
 	var clear := space.cast_motion(query)[0]
+	# A sphere already brushing a cliff can miss that entire face on a cast.
+	# The centre line must also be clear, even right at the shoulder.
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, query.collision_mask))
+	if not hit.is_empty():
+		var radius := (query.shape as SphereShape3D).radius
+		var reach := from.distance_to(hit.position) - radius
+		if reach < 0.0:
+			return hit.position + hit.normal * (radius + 0.01)
+		return from + query.motion.normalized() * maxf(0.0, minf(reach, query.motion.length() * clear) - 0.01)
 	if clear >= 1.0:
 		return to
 	return from + query.motion.normalized() * maxf(0.0, query.motion.length() * clear - 0.01)

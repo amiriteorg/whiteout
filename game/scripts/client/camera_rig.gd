@@ -84,7 +84,8 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 	# A clear shoulder and arm can still wrap around a corner. Shorten along the
 	# view axis so the reticle stays on the firing line and extension stays eased.
 	if Aim.sweep(space, _near, chest, eye) != eye:
-		var low := shoulder
+		# The larger probe can already overlap a cliff at the starting point.
+		var low := Aim.sweep(space, _near, chest, shoulder)
 		var high := eye
 		for i in 7:
 			var mid := low.lerp(high, 0.5)

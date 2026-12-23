@@ -100,7 +100,7 @@ func clear_step(from: Vector3, to: Vector3, radius: float, height: float) -> boo
 		return false
 	_body.transform.origin = to + up
 	_body.motion = Vector3.ZERO
-	return space.intersect_shape(_body, 1).is_empty() and (from == to or not blocked(from + up, to + up))
+	return space.intersect_shape(_body, 1).is_empty()
 
 
 ## Test the segment, not just the destination. An elk can travel farther than a wolf is wide.
