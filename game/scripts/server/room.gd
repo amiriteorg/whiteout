@@ -1240,6 +1240,8 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 		"board":
 			return case.board(seat.id)
 		"propose":
+			if not case.proposal.is_empty():  # two boards can submit before either sees the ballot
+				return "taken"
 			var parts := arg.split("|")
 			return case.propose(seat.id, parts[0], parts[1], Array(parts[2].split(",", false))) if parts.size() == 3 else "bad_vote"
 		"winch":
