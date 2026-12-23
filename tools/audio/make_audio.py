@@ -213,6 +213,22 @@ def main():
     # A weapon meets the steel catch on the back: a pull, a knock, a short ring.
     save("snap", mix(env(sweep(260, 120, 0.2), 0.001, 0.028), gain(env(band(noise(s(0.12)), 1400, 5200), 0.001, 0.009), 0.7), gain(bell([(2210, 1), (3340, 0.5), (5120, 0.25)], 0.05, 0.3), 0.35)), 0.6)
 
+    # The Gaunt. Gristle and knuckles: dry pops in a clump, a long run of them, and air dragged in through something wet.
+
+    def pops(count, over):
+        parts = []
+        for k in range(count):
+            at = s(over * (k + rng.random() * 0.7) / count)
+            f = rng.uniform(150, 420)
+            loud = rng.uniform(0.35, 1.0)
+            pop = mix(env(sweep(f * 2.2, f * 0.6, 0.07), 0.0006, 0.007 + 0.008 * rng.random()), gain(env(band(noise(s(0.07)), 700, 4200), 0.0005, 0.004), 1.1))
+            parts.append([0.0] * at + gain(pop, loud))
+        return mix(*parts)
+    save("joint", reverb(pops(4, 0.13), 0.35, 0.16), 0.8)
+    save("joints", reverb(pops(19, 0.85), 0.6, 0.22), 0.85)
+    gasp = band(noise(s(1.5)), 350, 2600)
+    save("gasp", reverb([v * (i / len(gasp)) ** 2.2 * (0.55 + 0.45 * math.sin(2 * math.pi * (19 + 16 * i / len(gasp)) * i / RATE)) for i, v in enumerate(gasp)], 0.5, 0.25), 0.7)
+
 
 if __name__ == "__main__":
     main()

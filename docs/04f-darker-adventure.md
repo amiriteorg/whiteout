@@ -50,3 +50,16 @@ So the order is: looks before systems.
 - One weapon on the back, one small one at the right hip (`small` in `Weapon.KINDS`), two spells. Nothing else is worn on the outside.
 - Relics and evidence go into the rucksack where everybody can see it (`Avatar.put_away`), and the notebook is now the rucksack: what is worn on top,
   three pockets for relics, then what we know.
+
+### What hunts them: the Gaunt (owner, 23 December, with two sheets: `docs/concept/gaunt/`)
+
+> Super eerie monster enemy … moving and articulating its joints in the most disturbing unnatural ways possible
+>
+> Creature moving almost too quick/random
+
+- Black, faceless, one joint too many in each leg, hands that reach the ground. 3.9 m at full stretch, 7,000 triangles, 60 bones (`tools/art/gaunt/build.py`).
+- It has no clips. `game/scripts/client/gaunt.gd` works the body out: ten poses from the sheet, hands and feet that hold the real ground,
+  joints that fold either way. `tools/capture/gaunt.gd` photographs the poses like the sheet and films it.
+- **Slow and deliberate, never twitching.** The head turns first, in small audible clicks, then the neck, then the rest in one slow pull. Then nothing at
+  all for a while. One joint at a time goes wrong, stays wrong, and is wound back. It runs in long even strides, now and then on its back.
+- Less motion in the settings: no clicks and nothing goes wrong, it only changes how it stands.

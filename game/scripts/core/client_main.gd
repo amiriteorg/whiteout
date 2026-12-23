@@ -72,6 +72,8 @@ var _seal_near := ""
 var _deep_near := ""
 var _chest_near := ""
 var trove := Trove.new()
+var stalker := Stalker.new()
+var _sign_near := -1
 var _steed_near := {}
 var _residents := {}  # name -> {track, act}
 var _beacon: Beacon
@@ -96,7 +98,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		get_tree().quit(1)
 		return
-	for n: Node in [net, input, sky, fx, sound, creatures, whale, vapour, magic, battle, procession, cavern, trove, rig, player, quality]:
+	for n: Node in [net, input, sky, fx, sound, creatures, whale, vapour, magic, battle, procession, cavern, trove, stalker, rig, player, quality]:
 		add_child(n)
 	if world.root.has_node("backdrop"):
 		sky.adopt(world)
@@ -119,6 +121,7 @@ func _ready() -> void:
 	magic.setup(world, fx, sound)
 	cavern.setup(world, fx, sound)
 	trove.setup(fx, sound)
+	stalker.setup(fx, sound)
 	battle.setup(world, fx, sound, creatures)
 	battle.look_of = func(id: int) -> String: return roster[id][1] if roster.has(id) else "scout"
 	creatures.frosted.connect(func(at: Vector3) -> void: fx.puff(at, 3, 0.5, 0.09, Color(0.78, 0.94, 1.0), 0.6, 0.05, 0.8))
@@ -353,6 +356,13 @@ func _on_message(m: Dictionary) -> void:
 			screens.dialogue(m)
 			if suspects.has(m.npc):
 				suspects[m.npc].play_state("talk", 2.5)
+		"lure":
+			if m.has("x"):
+				stalker.call_from(Vector3(m.x, m.y, m.z), m.s)
+			else:
+				stalker._put_out()
+		"signs":
+			stalker.order = m.order
 		"find":
 			_release_for_ui()
 			screens.find(m)
@@ -444,6 +454,8 @@ func _on_welcome(m: Dictionary) -> void:
 	cavern.reset(m.get("deep", {}), "sanctuary" in m.get("seals", []))
 	trove.me = me
 	trove.reset(m.get("chests", []))
+	stalker.me = me
+	stalker.reset(m.get("snare", {}))
 	_carry(m.get("relics", []))
 	for b: Array in m.get("blooms", []):
 		magic.bloom(int(b[0]), Vector3(b[1], b[2], b[3]), b[4], false)
@@ -505,6 +517,7 @@ func _on_snapshot(m: Dictionary) -> void:
 	player.downed = not living
 	player.reconcile(int(m.a), m.me, m.wp)
 	creatures.snapshot(tick, m.n, m.get("f"))
+	stalker.snapshot(tick, m.get("c", []))
 	battle.helpers(tick, m.get("h", []))
 	battle.roll(m.get("b", []))
 	for r: Array in m.get("r", []):
@@ -665,6 +678,37 @@ func _on_event(e: Array) -> void:
 					hud.clue_marks.append([trove.chests[id].pos, 14.0])
 		"chests":
 			trove.reset(e[1])
+		"comes":
+			var at := Vector3(e[2], e[3], e[4])
+			stalker.comes(at, int(e[1]))
+			if int(e[1]) == me:
+				hud.toast(tr("It has found you. Run, or get to the others"), 6.0)
+				rig.kick(0.4)
+				_buzz(80)
+			else:
+				hud.toast(tr("Something has found %s") % _name_of(int(e[1])), 6.0)
+				hud.pings.append({"who": int(e[1]), "at": _where(int(e[1])), "kind": &"danger", "name": _name_of(int(e[1])), "left": 9.0})
+		"goes":
+			stalker.goes(Vector3(e[1], e[2], e[3]), e[4])
+		"held":
+			stalker.close(int(e[1]), e.slice(2))
+			if int(e[1]) == me:
+				rig.snap()
+				veil.color = Color(Look.INK, 1.0)
+				create_tween().tween_property(veil, "color:a", 0.0, 1.4)
+				hud.toast(tr("You are shut in. Read the signs to the others"), 9.0)
+			else:
+				hud.toast(tr("%s is gone. A ring of ice has closed somewhere") % _name_of(int(e[1])), 8.0)
+				_buzz(60)
+		"sign":
+			stalker.sign(int(e[1]), int(e[2]), int(e[3]) == 1)
+			if int(e[3]) == 0:
+				hud.toast(tr("The wrong stone. It begins again"), 4.0)
+		"cracks":
+			stalker.cracks(e[1])
+		"freed":
+			stalker.open()
+			hud.toast(tr("You are free") if int(e[1]) == me else tr("%s is free") % _name_of(int(e[1])), 5.0)
 		"chest_at":
 			trove.at(e[1], int(e[2]), e[3], e[4], int(e[5]))
 		"chest_open":
@@ -1105,6 +1149,14 @@ func _process(delta: float) -> void:
 	cavern.update(delta, player.view_position if _started else rig.camera.global_position)
 	trove.update(delta, rig.camera)
 	hud.busy = trove.busy()
+	stalker.steady = rig.steady
+	var voice := stalker.update(delta, _render_tick(), rig.camera)
+	if voice != "" and not hud.mates.is_empty():
+		hud.caption(tr(voice), 3.5, hud.mates[0].name)  # in the voice of somebody you know
+	hud.held_at = stalker.middle if stalker.held >= 0 and stalker.held != me else Vector3.INF
+	hud.held_name = _name_of(stalker.held) if stalker.held >= 0 else ""
+	hud.signs = stalker.order
+	hud.signs_got = stalker.got
 	hud.needle = trove.closest_shut(player.view_position) if hud.relics.has("compass") else Vector3.INF
 	magic.update(delta, _hand_of, _started and player.motor.flying)
 	_update_suspects(delta)
@@ -1407,6 +1459,7 @@ func _update_hud() -> void:
 	_seal_near = _nearest_seal()
 	_deep_near = cavern.nearest(player.motor.pos) if player.motor.mount == 0 else ""
 	_chest_near = trove.nearest(player.motor.pos) if player.motor.mount == 0 else ""
+	_sign_near = stalker.nearest(player.motor.pos) if player.motor.mount == 0 else -1
 	_steed_near = creatures.rideable(player.motor.pos, 4.4) if player.motor.mount == 0 else {}
 	touch.mounted = player.motor.mount != 0
 	hud.prompt = ""
@@ -1418,6 +1471,9 @@ func _update_hud() -> void:
 		hud.prompt_at = avatars[_friend_down].position + Vector3.UP * 0.7
 	elif player.motor.mount != 0:
 		pass
+	elif _sign_near >= 0:
+		hud.prompt = "Touch the stone"
+		hud.prompt_at = Snare.stone_at(stalker.middle, _sign_near) + Vector3.UP * 1.4
 	elif _deep_near != "":
 		hud.prompt = cavern.prompt_for(_deep_near)
 		hud.prompt_at = Grotto.spots(world)[_deep_near] + Vector3.UP * 0.8
@@ -1505,6 +1561,11 @@ func _on_ui(action: StringName) -> void:
 				avatars[me].play_state("revive", 2.5)
 				return
 			if player.motor.mount != 0:
+				return
+			var stone := stalker.nearest(player.motor.pos)
+			if stone >= 0:
+				avatars[me].shot("interact")
+				_act("sign_%d" % stone, "touch", "")
 				return
 			var deep := cavern.nearest(player.motor.pos)
 			if deep != "":
@@ -1753,7 +1814,7 @@ func _update_sound(delta: float) -> void:
 	var speed := m.vel.length()
 	var stage: String = case_state.get("stage", "")
 	var dread := stage in ["observatory", "accuse", "pass", "hold"]
-	var danger := 0.0
+	var danger := stalker.near
 	for h: Dictionary in creatures.hostiles.values():
 		if h.avatar.visible and not h.state in [Hostile.State.STILL, Hostile.State.DOWN, Hostile.State.SEARCH]:
 			danger = maxf(danger, 1.0 - h.avatar.position.distance_to(player.view_position) / 50.0)

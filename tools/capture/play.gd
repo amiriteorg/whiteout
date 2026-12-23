@@ -372,6 +372,8 @@ func _vistas() -> void:
 		await _faces()
 	if _wants("still"):
 		await _still(String(Args.parse().get("glb", "")), float(Args.parse().get("tall", "1.68")), float(Args.parse().get("turn", "0")))
+	if _wants("hunter"):
+		await _hunter()
 	if _wants("freya"):
 		await _freya()
 	if _wants("bodies"):
@@ -978,6 +980,69 @@ func _still(path: String, tall_: float, turned: float) -> void:
 	sheet.save_png(out.path_join("play_still.png"))
 	stand.queue_free()
 	lens.queue_free()
+
+
+## What hunts the party: far off, its false lantern, coming; and the ring of ice from outside and from inside.
+func _hunter() -> void:
+	_become("Kira")
+	client.sky.change("dusk", true)
+	for h in room.hostiles:
+		h.global_position += Vector3(0, 0, 900)
+	var friend: Room.Seat = room.join("Boden", "", 2).seat
+	var c := room.caller
+	friend.motor.pos = room._ground(Vector3(-60, 40, 70))
+	_place(room._ground(room.world.landmarks["lake"] + Vector3(34, 8, 26)), 0.6)
+	c.prey = seat.id
+	c.state = Caller.WATCHING
+	c._until = room.tick + 100000
+	c._stand(seat, 24.0)
+	_toward(c.pos, 0.02)
+	await _keep("hunter_far", 3.0)
+	c._until = room.tick
+	await _wait(0.3)
+	_toward(c.light, 0.0)
+	await _keep("hunter_light", 1.8)
+	c._stand(seat, 11.0)
+	c._unlight(seat)
+	c.state = Caller.COMING
+	c._until = room.tick + Caller.WARNS + Caller.COMES
+	room.events.append(["comes", seat.id, c.pos.x, c.pos.y, c.pos.z])
+	_toward(c.pos, 0.0)
+	await _keep("hunter_near", 0.9)
+	await _keep("hunter_drops", 0.7)
+	await _keep("hunter_runs", 0.75)
+	c.state = Caller.AWAY
+	c._until = room.tick + 100000
+	_place(room._ground(room.world.landmarks["lake"] + Vector3(34, 8, 26)), 0.6)
+	if not c._shut_in(seat):
+		print("nowhere to shut them in")
+		return
+	var at: Vector3 = c.ring.pos
+	client.input.yaw = 0.8
+	await _wait(1.8)
+	await _keep("ring_inside", 0.8)
+	c._free("signs")
+	await _wait(1.0)
+	c._build(friend, at)
+	var stone := Snare.stone_at(at, 0)
+	_place(room._ground(stone + (stone - at).normalized() * 3.0 + Vector3.UP * 4.0), 0.0)
+	_toward(at, 0.0)
+	await _wait(1.6)
+	await _keep("ring_outside", 0.8)
+
+
+func _toward(at: Vector3, up: float) -> void:
+	var to := at - seat.motor.pos
+	client.input.yaw = atan2(-to.x, -to.z)
+	client.input.pitch = up
+	client.rig.snap()
+
+
+func _keep(called: String, after: float) -> void:
+	await _wait(after)
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(out.path_join("play_%s.png" % called))
+	print(called)
 
 
 ## The fire that mends and the bell that stops them.

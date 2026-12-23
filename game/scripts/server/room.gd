@@ -133,6 +133,7 @@ var company := Company.new(self)
 var vigil := Vigil.new(self)
 var guide := Wayfarer.new(self)
 var hoard := Hoard.new(self)
+var caller := Caller.new(self)
 var loose: Loose
 var rings: Array[Dictionary] = []  # frost running over the ground: {pos, r, hit}
 
@@ -281,7 +282,7 @@ func welcome(seat: Seat) -> String:
 	return Protocol.encode("welcome", {
 		"wilds": tonight,
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
-		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "relics": seat.relics,
+		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "relics": seat.relics,
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
 			func(h: Hostile) -> Array: return [h.id, h.kind]),
@@ -342,6 +343,7 @@ func _physics_process(_delta: float) -> void:
 	loose.step()
 	vigil.step()
 	hoard.step()
+	caller.step()
 	if tick % ANIMAL_EVERY == 0:
 		_step_animals()
 		_step_squall()
@@ -432,7 +434,7 @@ func _step_hostiles() -> void:
 	for seat in seats:
 		if seat != null and seat.connected:
 			eyes.append(seat)
-			if seat.alive() and not seat.escaped and not seat.hidden and not seat.below and tick >= seat.unseen_until:
+			if seat.alive() and not seat.escaped and not seat.hidden and not seat.below and tick >= seat.unseen_until and not caller.holds(seat):
 				targets[seat.id] = seat.motor.pos
 	targets.merge(spells.bait())
 	var views := {}
@@ -650,6 +652,7 @@ func _populate_spirits(n: int) -> void:
 	vigil.reset()
 	guide.reset()
 	hoard.reset()
+	caller.reset()
 	threads.clear()
 	remembered.clear()
 	secrets.clear()
@@ -1039,6 +1042,9 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 	var chest := hoard.act(seat, target, action, arg)
 	if chest != "?":
 		return chest
+	var stone := caller.act(seat, target, action)
+	if stone != "?":
+		return stone
 	var there := vigil.act(seat, target, action)
 	if there != "?":
 		return there
@@ -1256,6 +1262,9 @@ func _snapshot() -> void:
 				out["b"] = rolling
 		if not s.alive():
 			out["dn"] = _r((s.downed_until - tick) / float(Config.TICK_RATE))
+		var hunter := caller.row(s)
+		if not hunter.is_empty():
+			out["c"] = hunter
 		if case.hold_left > 0.0:
 			out["hold"] = snappedf(case.hold_left, 0.1)
 		if tick % (Config.SNAPSHOT_EVERY * 3) == 0:
@@ -1309,6 +1318,7 @@ func _tell_events() -> void:
 ## Everybody is ready: the clocks start now.
 func begin() -> void:
 	_next_squall = tick + 200 * Config.TICK_RATE
+	caller.reset()
 	for s in seats:
 		if s != null:
 			_spawn(s)

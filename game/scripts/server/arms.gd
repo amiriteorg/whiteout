@@ -73,6 +73,7 @@ func fire(seat: Room.Seat) -> void:
 		(wall.collider as RigidBody3D).apply_impulse(dir * kind.push * 5.0, end - wall.collider.global_position)
 	elif hit == 1:
 		room.hoard.struck(room.hoard.of_body(wall.collider), kind.damage, seat.id)
+		room.caller.struck(wall.collider, kind.damage)
 
 
 func _loose(seat: Room.Seat, kind: Dictionary, from: Vector3, dir: Vector3) -> void:
@@ -146,6 +147,7 @@ func step() -> void:
 			(wall.collider as RigidBody3D).apply_impulse(dir * b.kind.push * 6.0, b.pos - wall.collider.global_position)
 		elif end == 1:
 			room.hoard.struck(room.hoard.of_body(wall.collider), b.amount, b.owner)
+			room.caller.struck(wall.collider, b.amount)
 			if b.kind.has("slow"):
 				room.hoard.chilled(b.pos, 0.5, b.owner)
 		room.events.append(["bolt_end", b.id, end, Room._r(b.pos.x), Room._r(b.pos.y), Room._r(b.pos.z), victim if end == 2 else -1])
@@ -226,6 +228,7 @@ func _swing(seat: Room.Seat, power: float, kind: Dictionary) -> void:
 		var wall := room.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Aim.direction(seat.yaw, seat.pitch) * 1.9, Config.LAYER_WORLD))
 		if not wall.is_empty():
 			room.events.append(["chip", Room._r(wall.position.x), Room._r(wall.position.y), Room._r(wall.position.z)])
+			room.caller.struck(wall.collider, Weapon.damage(kind, power))
 
 
 func _first_hostile(from: Vector3, dir: Vector3, reach: float, lag: float, skip: Array[int]) -> Dictionary:

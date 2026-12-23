@@ -46,6 +46,10 @@ var wheel := &"closed"  # the choice of marks, and which one the hand is on
 var threats: Array[Vector3] = []  # what is about to strike and can't be seen from here
 var relics: Array = []  # carried
 var relics_seen := 0.0  # seconds they are still shown after one was found
+var held_at := Vector3.INF  # the ring of ice a friend is shut into
+var held_name := ""
+var signs: Array = []  # what glows inside it, for whoever is in there
+var signs_got := 0
 var busy: Array = []  # what is being opened: [where, words, 0..1]
 var needle := Vector3.INF  # what an Old Compass points at
 var _banner := ""
@@ -211,6 +215,10 @@ func _draw() -> void:
 		_directions(middle)
 	_places(middle)
 	_working()
+	if held_at != Vector3.INF and eye.distance_to(held_at) > 14.0:
+		_pin(held_at + Vector3.UP * 7.0, &"needle", held_name, Look.BLOOD.lightened(0.25), 0.95, middle)
+	if not signs.is_empty():
+		_signs()
 	if wheel != &"closed":
 		for c: Array in [[&"danger", Vector2(-96, 10)], [&"look", Vector2(0, -84)], [&"gather", Vector2(96, 10)]]:
 			var at: Vector2 = middle + c[1]
@@ -541,6 +549,24 @@ func _down(middle: Vector2) -> void:
 		_centred(middle + Vector2(0, 16), (tr("Watching %s. ") % watching if watching != "" else "") + tr("Tap to look at someone else" if touch else "Fire to look at someone else"), Look.sans, 14, Color(Look.IVORY, 0.85))
 
 
+## What glows inside the ring. Only the one in there sees it, and it is no use to them alone.
+func _signs() -> void:
+	var c := Vector2(size.x * 0.5, 176 + inset.y)
+	_band(c + Vector2(0, 6), 420, 118, 0.85)
+	for i in signs.size():
+		var at := c + Vector2((i - (signs.size() - 1) * 0.5) * 92, -6)
+		var tint: Color = Look.AMBER if i < signs_got else Look.IVORY
+		for line: Array in Snare.SIGNS[int(signs[i])]:
+			var out := PackedVector2Array()
+			for k in line.size() / 2:
+				out.append(at + Vector2(line[k * 2], line[k * 2 + 1]) * 25.0)
+			draw_polyline(out, Color(Look.INK, 0.6), 9.0, true)
+			draw_polyline(out, tint, 5.0, true)
+		if i > 0:
+			_text(at + Vector2(-50, 6), "›", Look.sans_bold, 20, Color(Look.IVORY, 0.6))
+	_centred(c + Vector2(0, 50), tr("Tell the others: these stones, in this order"), Look.serif_italic, 19, Look.IVORY)
+
+
 ## Over whatever is being opened: what is going on, and how far along it is, the same for everybody standing there.
 func _working() -> void:
 	for b: Array in busy:
@@ -560,7 +586,8 @@ func _working() -> void:
 
 
 func _words() -> void:
-	if _banner_age < 5.0:
+	var named := _banner_age < 5.0 and signs.is_empty()  # the captive's signs stand where a place gives its name
+	if named:
 		var a := minf(_banner_age / 0.9, 1.0) * clampf(5.0 - _banner_age, 0.0, 1.0)
 		var at := Vector2(size.x * 0.5, size.y * 0.27)
 		var said := tr(_banner).to_upper()
@@ -571,8 +598,10 @@ func _words() -> void:
 		draw_line(at + Vector2(-line, 16), at + Vector2(line, 16), Color(Look.AMBER, a * 0.8), 1.2, true)
 		Icons.diamond(self, at + Vector2(0, 16), 6, Color(Look.AMBER, a), true)
 	var y := 132.0 + inset.y + (22.0 if _flight > 0.0 else 0.0) + (44.0 if hold > 0.0 else 0.0)
-	if _banner_age < 5.0:
+	if named:
 		y = maxf(y, size.y * 0.27 + 58.0)
+	if not signs.is_empty():
+		y = maxf(y, 176.0 + inset.y + 98.0)
 	if downed_for > 0.0:  # never across the words that say how long it takes
 		y = maxf(y, size.y * 0.5 + 60.0)
 	for t in _toasts:

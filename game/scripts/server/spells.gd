@@ -75,6 +75,7 @@ func cast(seat: Room.Seat, spell: String) -> void:
 			room.events.append(["double", seat.id, id])
 		"thunder":
 			room.arms.burst(at + Vector3.UP * 0.8, THUNDER_REACH, 45, 11.0, 130.0, seat.id)
+			room.caller.rung(at, THUNDER_REACH)
 			room.events.append(["thunder", seat.id, Room._r(at.x), Room._r(at.y), Room._r(at.z)])
 		"wolf":
 			for h in helpers:
@@ -91,6 +92,7 @@ func cast(seat: Room.Seat, spell: String) -> void:
 			# Whatever they were about to do, they don't. It rings through walls; the ones asleep sleep on.
 			room.events.append(["bell", seat.id, Room._r(at.x), Room._r(at.y), Room._r(at.z), BELL_REACH])
 			room.hoard.read(at, BELL_REACH, seat)
+			room.caller.rung(at, BELL_REACH)
 			for h in room.hostiles:
 				if h.active and not h.state in [Hostile.State.DOWN, Hostile.State.STILL] and h.global_position.distance_to(at) < BELL_REACH:
 					room.arms.strike(h, seat.id, 6, false, Hostile._flat(h.global_position - at).normalized() * 2.5, h.spec.poise * 1.1, h.global_position + Vector3.UP)

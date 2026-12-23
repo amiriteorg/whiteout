@@ -26,6 +26,19 @@ Buttons: 1 jump, 2 slide, 4 aim, 8 fire, 16 walk, 32 sprint, 64 reload.
 | `pong` | `n`, `k` |
 | `err` | `code`: `bad_room`, `room_full`, `version`, `bad_join`, `bad_msg`, `replaced`, `rate` |
 
+Added since, for what hunts the party and for the chests. Who is told is part of the contract:
+| Message | Goes to | Fields |
+|---|---|---|
+| `s.c` | whoever it is after; everybody within 110 m once it comes | `[x, y, z, yaw, state]`, state 1 watching, 2 calling, 3 coming |
+| `lure` | only whoever it is after | `x, y, z, s` seconds, or no fields when it goes out |
+| `signs` | **only the one inside the ring** | `order`: three sign numbers. Sent just before `held` |
+| `welcome.snare` | everybody who joins while somebody is held | `id`, `at` as in `held`; `order` only to the one inside |
+| `ev` `comes` / `goes` | everybody | `[id, x, y, z]` / `[x, y, z, how]`, how: `""`, `driven`, `struck`, `taken` |
+| `ev` `held` | everybody | `[id, x, y, z, stones, got]`: which sign each of the six stones carries, never the order |
+| `ev` `sign` / `cracks` / `freed` | everybody | `[stone, got, right]` / `[share]` / `[id, how]`, how: `signs`, `broken`, `thawed`, `lost` |
+| `act` `sign_0..5` `touch` | from a client | refused with `range` from inside the ring |
+| `ev` `chest_at` / `chest_open` | everybody | state of a chest being worked on / `[id, quiet]` |
+
 ## Rules
 - Simulation runs at 60 Hz on both sides; inputs are sent as pairs (30 frames/s); snapshots go out at 15 Hz.
 - Movement is command-driven: the server steps a player once per received command. A token bucket (60/s, burst 30)

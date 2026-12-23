@@ -23,6 +23,8 @@ var _paths := {}
 var _stuck := {}
 var _duels := {}  # [seat id, hostile] -> [its health when last hurt, since when, leave it alone until]
 var _last := {}
+var _taken := {}  # seat id -> when the ring closed on them
+var _longest := 0  # ticks anybody sat in it
 var _capsule := CapsuleShape3D.new()
 
 
@@ -116,6 +118,7 @@ func _story() -> void:
 	for i in 120:
 		await _tick()
 	check(not ended.is_empty() and ended.outcome == "solved", "and the party leaves with the truth")
+	check(_taken.is_empty() and _longest < 60 * 90, "whoever was shut in got out within a minute and a half (longest %d s)" % (_longest / 60))
 	print("played %d:%02d, walked %.0f m; downs %s, falls %s" % [ticks / 3600, ticks / 60 % 60, walked,
 		seats.map(func(x: Room.Seat) -> int: return x.stats.downs), seats.map(func(x: Room.Seat) -> int: return x.stats.falls)])
 
@@ -159,7 +162,7 @@ func _walk(seat: Room.Seat, to: Vector3) -> void:
 		_paths.erase(seat.id)
 		_send(seat, Vector2.ZERO, seat.yaw, 0.0, 0)
 		return
-	if _fight(seat, 16.0):
+	if _break_out(seat) or _fight(seat, 16.0):
 		return
 	var path: PackedVector3Array = _paths.get(seat.id, PackedVector3Array())
 	if path.is_empty() or path[0].distance_to(pos) > 6.0:
@@ -185,7 +188,7 @@ func _walk(seat: Room.Seat, to: Vector3) -> void:
 
 
 func _defend(seat: Room.Seat) -> void:
-	if not _fight(seat, 40.0):
+	if not _break_out(seat) and not _fight(seat, 40.0):
 		_send(seat, Vector2.ZERO, seat.yaw + 0.03, 0.0, 0)
 
 
@@ -197,6 +200,24 @@ func _can_hit(seat: Room.Seat, h: Hostile) -> bool:
 	var space := room.get_world_3d().direct_space_state
 	var from := Aim.shoulder_point(space, seat.motor.pos, atan2(-flat.x, -flat.z), seat.buttons & Config.B_LEFT_SHOULDER != 0)
 	return space.intersect_ray(PhysicsRayQueryParameters3D.create(from, chest, Config.LAYER_WORLD)).is_empty()
+
+
+## Shut into the ring of ice, and nobody comes: strike it until it breaks. The case has to go on for whoever is taken.
+func _break_out(seat: Room.Seat) -> bool:
+	if not seat.alive() or not room.caller.holds(seat):
+		return false
+	if not _taken.has(seat.id):
+		_taken[seat.id] = ticks
+	var buttons := 0
+	match seat.weapon.kind().how:
+		"draw":
+			buttons = Config.B_AIM | (Config.B_FIRE if seat.weapon.drawn() < 0.98 else 0)
+		"melee":
+			buttons = Config.B_FIRE if ticks % 40 < 4 else 0
+		_:
+			buttons = Config.B_RELOAD if seat.weapon.ammo[seat.weapon.slot] == 0 else (Config.B_FIRE if ticks % 3 else 0)
+	_send(seat, Vector2(0, -1), seat.yaw, 0.0, buttons)
+	return true
 
 
 func _fight(seat: Room.Seat, reach: float) -> bool:
@@ -255,6 +276,10 @@ func _send(seat: Room.Seat, move: Vector2, yaw: float, pitch: float, buttons: in
 
 func _tick() -> void:
 	ticks += 1
+	for id: int in _taken.keys():
+		if not room.caller.holds(seats[id]):
+			_longest = maxi(_longest, ticks - _taken[id])
+			_taken.erase(id)
 	await physics_frame
 
 
