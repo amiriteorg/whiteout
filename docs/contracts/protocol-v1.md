@@ -83,6 +83,8 @@ Added since, for what hunts the party and for the chests. Who is told is part of
 | `ev` `forced` | everybody | `[spot]` for the sound of breaking a lock. No answer or fact is broadcast. |
 | `conflicts` | everybody after sharing or pinning, also on reconnect | `pairs` is the current list of `{id,left,right,text,pinned}`. Both fact ids must already be shared. |
 | `act` with `target: "board"`, `action: "pin"` or `"unpin"` | from the journal, anywhere | `arg` is a public pair id. Idempotent. Pins affect everybody's board. They do not select evidence for a vote. |
+| `vote` | everybody, and whoever joins while it is open | `open` 1: `n` (counts proposals; the same accusation put again has a new one), `by`, `suspect`, `motive`, `evidence`, `yes`, `need`. Somebody who is down may still answer. |
+| `end` after a reconnect | whoever joins once the night is over | the same last page again, sent with the baseline |
 | `hint` | per player, once after three minutes without progress on a lock | `name, text` for a subtitle and the journal. Only a holder sees a reminder about an unshared clue. |
 
 ## Rules
@@ -91,4 +93,6 @@ Added since, for what hunts the party and for the chests. Who is told is part of
   bounds how fast commands can be spent, so sending faster does not move you faster. After 250 ms without commands
   the server steps the player with neutral input.
 - A dropped client keeps its seat for 90 s. The token is 128-bit random, single seat, and rotates on every join.
-- Seats: 4. A fifth join gets `room_full`.
+- Close code 4010 from a client means its player chose to leave: the seat, the hero and what they had found are free at once. Any other
+  close holds the seat. `ev` `leave` is `[id, left]`, `left` 1 for a goodbye.
+- Seats: 5. A sixth join gets `room_full`.

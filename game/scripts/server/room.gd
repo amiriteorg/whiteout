@@ -111,6 +111,7 @@ var events: Array[Array] = []
 var noise: Array[Array] = []  # [position, expiry tick]
 var rng := RandomNumberGenerator.new()
 var ended := false
+var _last_page := {}  # what `end` said, for whoever comes back to it
 var _next_id := 1000
 var _unsettled := true  # animals still have to be put on the ground, which needs a running physics space
 var _wave_at := 0

@@ -62,6 +62,7 @@ func _run() -> void:
 		room.join("Friend %d" % i, "", i)
 	await _until(func() -> bool: return client.hud.mates.size() == 4)
 	await _votes(room)
+	await _last_page(room)
 	await _out_and_in(room)
 	await _host_gone()
 	client.queue_free()
@@ -118,6 +119,23 @@ func _votes(room: Room) -> void:
 	seat.downed_until = 0
 	seat.hp = 100
 	await _until(func() -> bool: return not client.player.downed, 2000)
+
+
+func _last_page(room: Room) -> void:
+	room.case.tokens["solved"] = true
+	room.case.tokens["winch"] = true
+	room.case.tokens["gate_open"] = true
+	room.case.outcome = "solved"
+	room.case._advance()
+	room._finish()
+	_check(await _until(func() -> bool: return client.screens.current == "ending", 3000), "the last page")
+	host._close(host._clients[0], 4001, "test")
+	await _until(func() -> bool: return client.net.state == NetClient.State.RETRYING)
+	await _until(func() -> bool: return client.net.state == NetClient.State.JOINED)
+	_check(await _until(func() -> bool: return client.screens.current == "ending", 3000), "whoever drops out on the last page gets it back")
+	client.screens.close()
+	room._restart()
+	await _until(func() -> bool: return client.case_state.stage == "find_aksel", 3000)
 
 
 ## Leave is one tap in the menu. Whoever meant to do something else comes straight back with the same code.

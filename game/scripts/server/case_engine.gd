@@ -128,6 +128,12 @@ func console(which: String, value: int) -> String:
 	return ""
 
 
+## The dials may already have stood right before anybody found Aksel.
+func _try_relay() -> void:
+	if consoles.channel == int(data.puzzle.channel) and consoles.bearing == int(data.puzzle.bearing) and tokens.has("seen:body"):
+		_mark("relay_on")
+
+
 func talk(player: int, npc: String, first_up := false) -> String:
 	if not data.npcs.has(npc):
 		return "unknown"
