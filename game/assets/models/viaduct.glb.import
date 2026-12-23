@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://kesayk2x77al"
-path="res://.godot/imported/lone.glb-cddce738078f77017f42558089d11fcc.scn"
+uid="uid://k5i2vcfgtkx4"
+path="res://.godot/imported/viaduct.glb-6f4cabf611db76fcef6673102c2fadce.scn"
 
 [deps]
 
-source_file="res://assets/models/lone.glb"
-dest_files=["res://.godot/imported/lone.glb-cddce738078f77017f42558089d11fcc.scn"]
+source_file="res://assets/models/viaduct.glb"
+dest_files=["res://.godot/imported/viaduct.glb-6f4cabf611db76fcef6673102c2fadce.scn"]
 
 [params]
 

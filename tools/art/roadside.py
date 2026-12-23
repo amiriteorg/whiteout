@@ -1,5 +1,5 @@
 """Things modelled in world space and merged so they cost one draw call each region.
-wayside.glb: every rock, fence, lantern, crate, barrel, woodpile, banner and the scarf branch, with their colliders. lone.glb: trees that stand alone. fringe.glb: the trees beyond the 200 m bound."""
+wayside.glb: every rock, fence, lantern, crate, barrel, woodpile, banner and the scarf branch, with their colliders. fringe.glb: the trees beyond the 200 m bound."""
 import math
 import numpy as np
 from mathutils import Vector
@@ -107,30 +107,6 @@ def wayside(path, terrain_path):
         p, nn, c, t = join(parts)
         g.node("Wayside" + name.capitalize(), mesh=g.mesh("Wayside" + name.capitalize(), p, nn, c, t, mat))
         add_box_colliders(g, "Wayside" + name.capitalize() + "Box", boxes)
-        n += len(t)
-    g.save(path)
-    return n
-
-
-def lone(path, terrain_path):
-    """The trees that stand by themselves, four regions, trunks solid."""
-    at = ground_of(terrain_path)
-    kinds, regions = {}, {}
-    for k, x, z, yaw, s in PL.scatter()["_lone"]:
-        kinds.setdefault(k, Baked(KIT[k]))
-        r = regions.setdefault(("N" if z < 0 else "S") + ("W" if x < 15 else "E"), ([], []))
-        y = min([at(x, z)] + [at(x + .5 * s * a, z + .5 * s * b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]) - .05
-        r[0].append(kinds[k].at(x, y, z, yaw, s))
-        c = COLLIDERS.get(k)
-        if c:
-            r[1].append(((x, y + c["h"] * s / 2, z), (c["r"] * 1.8 * s, c["h"] * s, c["r"] * 1.8 * s), rot("y", math.degrees(yaw))))
-    g = Glb(GEN)
-    mat = g.material("vertex_paint")
-    n = 0
-    for k in sorted(regions):
-        p, nn, c, t = join(regions[k][0])
-        g.node("Lone" + k, mesh=g.mesh("Lone" + k, p, nn, c, t, mat))
-        add_box_colliders(g, "Lone" + k + "Box", regions[k][1])
         n += len(t)
     g.save(path)
     return n

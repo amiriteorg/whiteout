@@ -24,7 +24,7 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "16428b19f0301685c2860a1b08a9673d41e1f03712cecd5af665ee4830feeb36",
+   "sha256": "643e46c84a1265c579e7ee647bfb29b29be8b5698a3ab6e68c2f9ec9a2974bc7",
    "bytes": 929904,
    "triangles": 24499,
    "materials": 1,
@@ -96,19 +96,6 @@
    "material_override": "res://assets/materials/paint.tres"
   },
   {
-   "id": "lone",
-   "path": "game/assets/models/lone.glb",
-   "generator": "tools/art/roadside.py",
-   "creator": "WHITEOUT world_art, procedural geometry written for this project",
-   "licence": "Original work, owned by the project",
-   "source": null,
-   "sha256": "e155a126cd34b5d041c7d8d9db6b3f191e216c69c910b55aea2b1cd4eae481bd",
-   "bytes": 536804,
-   "triangles": 7306,
-   "materials": 1,
-   "material_override": "res://assets/materials/paint.tres"
-  },
-  {
    "id": "fringe",
    "path": "game/assets/models/fringe.glb",
    "generator": "tools/art/roadside.py",
@@ -144,6 +131,19 @@
    "sha256": "0fb58b2d8e1bc6c478427acf51694fe9bd8ae43e815085f608ed0d3b8e87d58f",
    "bytes": 212112,
    "triangles": 2398,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "viaduct",
+   "path": "game/assets/models/viaduct.glb",
+   "generator": "tools/art/viaduct.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "8712ae4c9ccf0d9d16abd0e88d5cbb966a396a07c3f652585d1dbf068b07fc4e",
+   "bytes": 265112,
+   "triangles": 3532,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
   },
@@ -1380,8 +1380,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "84a137b99963e21a3b94ac4f2ef355aa7b689c200d5b42e0765a15192550ad97",
-   "bytes": 234037
+   "sha256": "3c789f1a045210930f645c79f372913a86aed7e28a13f85dde077ee566f0339a",
+   "bytes": 232697
   }
  ]
 }
