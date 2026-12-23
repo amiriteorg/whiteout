@@ -75,6 +75,7 @@ var _breath_seen := 0.0
 var _hp_seen := 0.0
 var _flight := 0.0
 var _toasts: Array[Array] = []
+var _heard := Rect2()  # where the notices stood a moment ago, so that a prompt goes under them
 var _told := Rect2()  # where the objective stands now, so that a notice goes under it instead of across it
 var _last_team_hint := ""
 var _blows: Array[Array] = []  # [where it came from, seconds left]
@@ -571,6 +572,8 @@ func _prompt() -> void:
 	var gap := Rect2(size * 0.5 - Vector2(wide * 0.5 + 26, 58), Vector2(wide + 52, 116))
 	if gap.has_point(c):
 		c.y = gap.end.y
+	if _heard.has_area() and _heard.intersects(Rect2(c - Vector2(wide * 0.5, 26), Vector2(wide, 52))):
+		c.y = maxf(_heard.end.y + 30.0, gap.end.y if gap.has_point(Vector2(c.x, _heard.end.y + 30.0)) else 0.0)
 	pointing = pointing and absf(at.x - c.x) < wide * 0.4 and at.y > c.y
 	var half := Vector2(wide * 0.5, 31 if touch else 23)
 	var box := Rect2(c - half, half * 2)
@@ -752,7 +755,7 @@ func _working() -> void:
 
 
 func _words() -> void:
-	var named := _banner_age < 5.0 and _toasts.is_empty() and signs.is_empty()  # the captive's signs stand where a place gives its name
+	var named := _banner_age < 5.0 and _toasts.is_empty() and signs.is_empty() and hold <= 0.0  # the captive's signs stand where a place gives its name
 	if named:
 		var a := minf(_banner_age / 0.9, 1.0) * clampf(5.0 - _banner_age, 0.0, 1.0)
 		var at := Vector2(size.x * 0.5, minf(140.0, size.y * 0.21))
@@ -780,6 +783,7 @@ func _words() -> void:
 		var w := Look.serif.get_string_size(t[0], 0, -1, 23).x + 52
 		if Rect2((size.x - w) * 0.5, y - 20, w, 40).intersects(_told):
 			y = _told.end.y + 24
+	_heard = Rect2()
 	for t in _toasts:
 		var a := minf(clampf(t[1], 0.0, 1.0), t[2])
 		var w := Look.serif.get_string_size(t[0], 0, -1, 23).x
@@ -787,6 +791,8 @@ func _words() -> void:
 		draw_line(Vector2(size.x * 0.5 - w * 0.5 - 30, y + 19), Vector2(size.x * 0.5 + w * 0.5 + 30, y + 19), Color(Look.AMBER, a * 0.6), 1.0, true)
 		Icons.diamond(self, Vector2(size.x * 0.5 - w * 0.5 - 16, y), 8, Color(Look.AMBER, a), true)
 		_text(Vector2(size.x * 0.5 - w * 0.5 + 6, y + 7), t[0], Look.serif, 23, Color(Look.IVORY, a), 0.0, false)
+		var line := Rect2(size.x * 0.5 - w * 0.5 - 30, y - 18, w + 60, 38)
+		_heard = _heard.merge(line) if _heard.has_area() else line
 		y += 44.0
 	if _caption_left > 0.0:
 		var k := Prefs.num("subtitles")
