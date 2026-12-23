@@ -339,4 +339,6 @@ func _apply() -> void:
 		_ice.set_shader_parameter("sky_tint", seen.body)
 		_ice.set_shader_parameter("sky_low", seen.band.lerp(seen.fog, 0.3))
 		_ice.set_shader_parameter("sun_tint", seen.sun)
+		for key: String in ["sky_tint", "sky_low"]:
+			WorldBuilder.water().set_shader_parameter(key, _ice.get_shader_parameter(key))
 		_ice.set_shader_parameter("streak", 0.5 * seen.glow)

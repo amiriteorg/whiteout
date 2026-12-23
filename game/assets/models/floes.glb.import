@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://kesayk2x77al"
-path="res://.godot/imported/lone.glb-cddce738078f77017f42558089d11fcc.scn"
+uid="uid://dj0p5wt433m1s"
+path="res://.godot/imported/floes.glb-add2f37ce177646f0080b153b33076b4.scn"
 
 [deps]
 
-source_file="res://assets/models/lone.glb"
-dest_files=["res://.godot/imported/lone.glb-cddce738078f77017f42558089d11fcc.scn"]
+source_file="res://assets/models/floes.glb"
+dest_files=["res://.godot/imported/floes.glb-add2f37ce177646f0080b153b33076b4.scn"]
 
 [params]
 

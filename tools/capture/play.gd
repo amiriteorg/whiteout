@@ -661,6 +661,10 @@ func _fights() -> void:
 		await stand.call("Kira")
 		var h := _foe("warden", 9.0)
 		h._enter(Hostile.State.SLAM, Hostile.SLAM_RELEASE + 0.1))
+	await _scene("water", 1.0, func() -> void:
+		await stand.call("Kira")
+		_place(Vector3(80.5, 0.5, -7), 1.75)
+		await _wait(0.6))
 	await _scene("wounded", 1.3, func() -> void:
 		await stand.call("Kira")
 		room._hurt(seat, 40, seat.motor.pos + Vector3(3, 0, 1), Vector3.ZERO)

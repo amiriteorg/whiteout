@@ -649,6 +649,12 @@ func _on_event(e: Array) -> void:
 			if int(e[2]) == me:
 				Hud.remember("help")
 			hud.toast(tr("%s is back up") % _name_of(int(e[1])))
+		"splash":
+			var wet := _where(int(e[1]))
+			fx.puff(wet, 14, 2.4, 0.2, Color(0.72, 0.88, 0.95), 0.4, 0.3, 0.7)
+			sound.play("land", wet, -2.0, 1.5)
+			if int(e[1]) == me:
+				hud.toast(tr("The water is killing you. Get out"), 2.5)
 		"bleed":
 			_bleed(int(e[1]), int(e[2]) == 1, int(e[3]))
 		"bind":
@@ -2000,6 +2006,9 @@ func _on_footstep(at: Vector3, running: bool, a: Avatar, mine: bool) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(
 		PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.5, Config.LAYER_WORLD))
 	if hit.is_empty():
+		return
+	if WorldBuilder.wet(world, hit.position):
+		fx.puff(hit.position, 6, 1.4, 0.16, Color(0.72, 0.88, 0.95), 0.4, 0.25, 0.6)
 		return
 	var ice := (hit.collider as Node).is_in_group(&"ice")
 	fx.print_at(hit.position, hit.normal, a.rotation.y, ice, a.wounded if battle.blood > 0 else 0.0)

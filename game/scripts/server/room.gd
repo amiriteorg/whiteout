@@ -12,6 +12,8 @@ const REVIVE_TICKS := 150
 const INTERACT_RANGE := 3.0
 const SIGHT_COOLDOWN := 9 * Config.TICK_RATE
 const SIGHT_RANGE := 60.0
+const COLD := 6  # what open water takes, this often
+const COLD_EVERY := 45
 const REGEN_DELAY := 6 * Config.TICK_RATE
 const NPC_RANGE := 110.0
 const GIANT_RANGE := 430.0
@@ -396,6 +398,9 @@ func _step_seat(seat: Seat) -> void:
 	var warm := seat.relics.has("ember_heart") and lit(seat)
 	if seat.alive() and seat.hp < wounds.ceiling(seat) and tick - seat.hurt_at > (REGEN_DELAY / 2 if warm else REGEN_DELAY) and tick % (3 if warm else 6) == 0:
 		seat.hp = mini(seat.hp + 1, seat.full())
+	if (tick + seat.id * 7) % COLD_EVERY == 0 and seat.alive() and seat.motor.grounded and WorldBuilder.wet(world, seat.motor.pos):
+		_hurt(seat, COLD)
+		events.append(["splash", seat.id])
 	_step_revive(seat)
 	var fx := 0
 	if seat.queue.is_empty():
