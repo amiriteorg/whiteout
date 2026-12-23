@@ -81,7 +81,7 @@ func examine(player: int, spot: String, answer := "", opens := -1) -> String:
 		return ""
 	for id: String in data.facts:
 		var f: Dictionary = data.facts[id]
-		if f.spot == spot:
+		if spot != "" and f.spot == spot:
 			if not _met(f.get("requires", []), player):
 				return "locked"
 			if not facts.has(id) and data.get("locks", {}).has(id):
@@ -362,6 +362,12 @@ func _dialogue(player: int, npc: String, text: String) -> void:
 		if _can_ask(t, player):
 			topics.append([t.id, t.label, tokens.has("asked:%s.%s" % [npc, t.id])])
 	private.emit(player, "dlg", {"npc": npc, "name": data.suspects[npc], "text": text, "topics": topics})
+
+
+## Earned together. A page of Orm’s has no group, clue token or place on the board.
+func ice_page(finder: int) -> void:
+	facts["ice_page"] = {"holders": {}, "shared": true, "finder": finder}
+	public.emit("fact", _fact_fields("ice_page"))
 
 
 func _grant(player: int, id: String) -> void:

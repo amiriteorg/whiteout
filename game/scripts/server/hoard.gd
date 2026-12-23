@@ -72,6 +72,21 @@ func _place() -> void:
 	room.events.append(["chests", state()])
 
 
+## The ice gives this one up already open. Leave the choice to the people at the lid,
+## including anybody with a full pack. Never replace a carried relic for them.
+func unearth(at: Vector3) -> void:
+	var body := Kit.chest_body(at, 0)
+	room.add_child(body)
+	var offer := []
+	for id: String in ["owl_feather", "rime_ring", "moth_lantern", "stone_eye", "ember_heart"]:
+		if room.seats.any(func(s: Room.Seat) -> bool: return s != null and s.connected and id not in s.relics):
+			offer.append(id)
+			if offer.size() == 2:
+				break
+	chests.append({"id": "chest_ice", "pos": at, "yaw": 0.0, "how": FROZEN, "state": OPEN, "offer": offer, "body": body})
+	room.events.append(["chest_rise", state().back()])
+
+
 func state() -> Array:
 	return chests.map(func(c: Dictionary) -> Array: return [c.id, c.pos.x, c.pos.y, c.pos.z, c.yaw, c.how, int(c.state == OPEN) + int(c.state == OPEN and c.offer.is_empty())])
 

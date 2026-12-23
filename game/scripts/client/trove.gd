@@ -27,6 +27,10 @@ func reset(rows: Array) -> void:
 		chests[id].node.queue_free()
 		chests[id].body.queue_free()
 	chests.clear()
+	place(rows)
+
+
+func place(rows: Array) -> void:
 	for r: Array in rows:
 		var at := Vector3(r[1], r[2], r[3])
 		var body := Kit.chest_body(at, r[4])
