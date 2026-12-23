@@ -212,8 +212,8 @@ func _places() -> void:
 		await _take("glide", secs)
 	for i in client.world.starts.size() if "starts" in client.world else 0:  # looking about in the wide land
 		if _wants("start_%d" % i):
-			var at: Array = client.world.starts[i]
-			_put(Vector3(at[0], at[1], at[2]), at[3])
+			var at: Transform3D = client.world.starts[i]
+			_put(at.origin, at.basis.get_euler().y)
 			_hold(Vector2.ZERO, 0)
 			await create_timer(2.0).timeout
 			await _take("start_%d" % i, secs)
