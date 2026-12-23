@@ -221,7 +221,9 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 			var whole := WINDUP_TIME if state == State.WINDUP else SECOND_TIME
 			if target != null and timer > whole * 0.4:
 				_face(target - global_position, 6.0)  # commits for the last part, so sidestepping works
-			if timer == 0.0:
+			if observed and _shy() and _faced(targets):
+				_enter(State.STALK)  # held by a look, its arm raised
+			elif timer == 0.0:
 				var first := state == State.WINDUP
 				for pid: int in targets:
 					if _in_reach(targets[pid]):
@@ -342,6 +344,14 @@ func _passed(left: float) -> bool:
 
 func _shy() -> bool:
 	return not awake and kind != "warden"
+
+
+## Whether somebody is turned towards it. What stands at a player's very back is in their picture too, but they aren't looking at it.
+func _faced(targets: Dictionary) -> bool:
+	for pid: int in views:
+		if targets.has(pid) and Vector3(-sin(views[pid]), 0, -cos(views[pid])).dot(_flat(global_position - targets[pid])) > 0.0:
+			return true
+	return false
 
 
 func _rouse() -> void:

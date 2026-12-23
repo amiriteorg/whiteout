@@ -37,6 +37,7 @@ func _run() -> void:
 	open = room._ground(Vector3(8, 20, -240), 60.0)  # level snow
 	await _shot_from_afar()
 	await _at_a_wall()
+	await _watched()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -86,6 +87,19 @@ func _at_a_wall() -> void:
 	check(blind == 0, "nothing winds up for a blow at a wall: %d times" % blind)
 	check(not blows.is_empty(), "it finds the way round one")
 	wall.free()
+
+
+## An unwoken one can be held by looking, up to the moment the blow falls.
+func _watched() -> void:
+	for looking: bool in [true, false]:
+		_clear()
+		_put(open)
+		seat.yaw = 0.0 if looking else PI
+		var h := _foe("sentinel", 1.5)
+		h.target_id = seat.id
+		h._enter(S.WINDUP, Hostile.WINDUP_TIME)
+		await _ticks(90)
+		check(blows.is_empty() == looking, "a raised arm stops when you look at it" if looking else "and comes down when you don't")
 
 
 func _heard(_to: Room.Seat, text: String) -> void:
