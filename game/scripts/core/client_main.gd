@@ -1234,7 +1234,7 @@ func _gather(delta: float) -> void:
 		a.footing.gaze = rig.camera.global_position
 		a.lantern(delta, i == 0, 1.0)
 	var window := get_viewport().get_visible_rect().size
-	rig.regard(at.origin + ahead * 5.6 * maxf(1.0, 1.75 * window.y / window.x) - side * (0.9 + sin(_clock * 0.17) * 0.3) + Vector3.UP * 1.5, at.origin + Vector3.UP * 0.62 - side * 0.9, 42.0)
+	rig.regard(at.origin + ahead * (7.2 if here.size() == 5 else 5.6) * maxf(1.0, 1.85 * window.y / window.x) - side * (0.9 + sin(_clock * 0.17) * 0.3) + Vector3.UP * 1.5, at.origin + Vector3.UP * 0.62 - side * 0.9, 42.0)
 
 
 func _on_setting(key: String) -> void:
@@ -1914,12 +1914,12 @@ func _keep(s: Dictionary) -> void:
 
 func _update_safe_area() -> void:
 	if OS.has_feature("ios") or OS.has_feature("android"):
-		if Engine.get_process_frames() % 60 == 0:
+		if _frames == 1 or Engine.get_process_frames() % 60 == 0:
 			var window := Vector2(DisplayServer.window_get_size())
 			var safe := DisplayServer.get_display_safe_area()
 			var scale_ := get_viewport().get_visible_rect().size.x / maxf(window.x, 1.0)
 			hud.inset = Vector4(safe.position.x, safe.position.y, window.x - safe.end.x, window.y - safe.end.y).max(Vector4.ZERO) * scale_
-			for c: Control in [touch, map, chatter]:
+			for c: Control in [touch, map, chatter, screens]:
 				c.set("inset", hud.inset)
 		return
 	if not OS.has_feature("web") or Engine.get_process_frames() % 60 != 0:
@@ -1929,7 +1929,7 @@ func _update_safe_area() -> void:
 		var p: PackedStringArray = raw.split(",")
 		var k := get_viewport().get_visible_rect().size.x / maxf(float(p[4]), 1.0)
 		hud.inset = Vector4(float(p[0]), float(p[1]), float(p[2]), float(p[3])) * k
-		for c: Control in [touch, map, chatter]:
+		for c: Control in [touch, map, chatter, screens]:
 			c.set("inset", hud.inset)
 
 

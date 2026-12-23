@@ -43,6 +43,10 @@ static func fit(c: Control, k: float) -> void:
 		c.size = window / k
 
 
+static func room_code(code: String) -> String:
+	return code.left(4) + " " + code.right(4) if RoomCode.address(code) != "" else code
+
+
 static func label(text: String, font: Font, size: int, colour: Color) -> Label:
 	var l := Label.new()
 	l.text = text

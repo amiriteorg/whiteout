@@ -49,7 +49,7 @@ func _ready() -> void:
 	centre.add_child(sheet)
 	var across := Look.row(0)
 	sheet.add_child(across)
-	var tall := minf(get_viewport_rect().size.y - 40.0, 640.0)
+	var tall := minf(size.y - 32.0, 640.0)
 
 	var side := MarginContainer.new()
 	for m in ["left", "right"]:
@@ -86,7 +86,7 @@ func _ready() -> void:
 		body.add_theme_constant_override("margin_" + m, 26)
 	body.add_theme_constant_override("margin_top", 18)
 	body.add_theme_constant_override("margin_bottom", 16)
-	body.custom_minimum_size = Vector2(minf(get_viewport_rect().size.x - 330.0, 680.0), tall)
+	body.custom_minimum_size = Vector2(minf(size.x - 330.0, 680.0), tall)
 	across.add_child(body)
 	_right = Look.column(10)
 	body.add_child(_right)
@@ -289,7 +289,7 @@ func _people(list: Control) -> void:
 func _help(list: Control) -> void:
 	if room != "":
 		var r := _row(list, "Room code", &"house")
-		r.add_child(Look.label(room, Look.sans_bold, 22, Look.AMBER))
+		r.add_child(Look.label(Look.room_code(room), Look.sans_bold, 30, Look.AMBER))
 		if hosting:
 			_say(list, "Friends on the same Wi-Fi join with this code. Keep this device awake: the valley lives on it.")
 	var lines := [["Move, look", "WASD, mouse"], ["Fire, aim", "Left, right button"], ["Jump, again in the air, then wings", "Space"], ["Dash, hold on to wind-run", "Q"],
