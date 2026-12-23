@@ -28,7 +28,7 @@ void fragment() {
 	vec3 own = pigment(COLOR.rgb, textureLod(brush, vec2(turn_ * 15.0, wpos.y / 340.0), 0.5), 0.34);
 	// Snow stays pale even in its own shade and rock is slate, never navy: a mountain an hour's walk away is painted in three close tones.
 	float value = dot(own, vec3(0.3, 0.59, 0.11));
-	vec3 soft = mix(mix(vec3(0.44, 0.46, 0.63), vec3(0.74, 0.74, 0.90), smoothstep(0.24, 0.58, value)), vec3(1.0, 0.93, 0.87), smoothstep(0.62, 0.86, value));
+	vec3 soft = mix(mix(vec3(0.45, 0.49, 0.60), vec3(0.74, 0.77, 0.88), smoothstep(0.24, 0.58, value)), vec3(1.0, 0.93, 0.87), smoothstep(0.62, 0.86, value));
 	own = mix(own, soft, 0.72 * (1.0 - to_sun_dark.w));
 	own = mix(own, vec3(dot(own, vec3(0.3, 0.59, 0.11))) * vec3(0.86, 0.97, 1.12), to_sun_dark.w * (1.0 - 0.75 * dusk));  // moonlight has no warm side
 	float tip = dusk * smoothstep(0.55, 0.80, own.r) * smoothstep(60.0, 260.0, wpos.y);

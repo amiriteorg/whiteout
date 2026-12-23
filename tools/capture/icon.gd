@@ -35,7 +35,20 @@ func _run() -> void:
 	frame.add_child(camera)
 	camera.add_child(Contour.new())
 	var chest := at + Vector3.UP * float(o.get("chest", "1.28"))
-	camera.look_at_from_position(chest - to_sun * float(o.get("far", "5.2")) - Vector3.UP * 0.55, chest)
+	if o.has("from"):  # before a view: --from=x,y,z --toward=x,y,z, and whoever it is stands in the way
+		var spot := func(k: String) -> Vector3:
+			var n := String(o[k]).split_floats(",")
+			return Vector3(n[0], n[1], n[2])
+		var eye: Vector3 = spot.call("from")
+		to_sun = Vector3(spot.call("toward").x - eye.x, 0, spot.call("toward").z - eye.z).normalized()
+		facing = atan2(-to_sun.x, -to_sun.z) + float(o.get("yaw", "0.3"))
+		camera.fov = float(o.get("fov", "40"))
+		camera.look_at_from_position(eye, spot.call("toward"))
+		at = eye + to_sun * float(o.get("far", "2.4")) + to_sun.cross(Vector3.UP) * float(o.get("aside", "0")) - Vector3.UP * float(o.get("low", "1.9"))
+		who.global_position = at
+		chest = at + Vector3.UP * 1.5
+	else:
+		camera.look_at_from_position(chest - to_sun * float(o.get("far", "5.2")) - Vector3.UP * 0.55, chest)
 	var fill := OmniLight3D.new()
 	fill.light_color = Color(1.0, 0.86, 0.78)
 	fill.light_energy = float(o.get("fill", "0.5"))

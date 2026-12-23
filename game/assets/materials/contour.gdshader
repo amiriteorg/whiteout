@@ -6,7 +6,7 @@ render_mode unshaded, blend_mul, cull_disabled, depth_test_disabled, depth_draw_
 uniform sampler2D depths : hint_depth_texture, filter_nearest, repeat_disable;
 uniform float pen = 1.5;                      // pixels on a picture 720 lines high
 uniform float strength : hint_range(0.0, 1.0) = 0.62;
-uniform vec3 colour : source_color = vec3(0.23, 0.18, 0.36);
+uniform vec3 colour : source_color = vec3(0.20, 0.19, 0.30);
 uniform float near_fade = 22.0;               // metres: here it starts to thin...
 uniform float far_fade = 110.0;               // ...and here it is gone
 

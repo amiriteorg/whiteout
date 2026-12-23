@@ -52,7 +52,7 @@ void vertex() {
 	float top = max(COLOR.r, max(COLOR.g, COLOR.b));
 	float thin = smoothstep(0.38, 0.84, top);
 	deep = depth * (1.0 - thin) * mix(0.3, 1.0, smoothstep(-0.05, 0.03, COLOR.r - COLOR.g));
-	COLOR.rgb = mix(vec3(dot(COLOR.rgb, vec3(0.30, 0.55, 0.15))), COLOR.rgb, 1.0 + 0.26 * depth * (1.0 - thin)) * mix(1.0 - 0.20 * depth, 1.0, thin);
+	COLOR.rgb = mix(vec3(dot(COLOR.rgb, vec3(0.30, 0.55, 0.15))), COLOR.rgb, 1.0 + 0.10 * depth * (1.0 - thin)) * mix(1.0 - 0.20 * depth, 1.0, thin);
 	// Windows seen from the room (wo/build.py paints the sky in them lilac) go dark with the sky outside.
 	float pane = (1.0 - baked_sun) * step(COLOR.a, 0.04) * step(0.006, min(COLOR.r, COLOR.b) - COLOR.g);
 	COLOR.rgb *= mix(vec3(1.0), vec3(0.15, 0.26, 0.46), pane * to_sun_dark.w);
@@ -62,7 +62,7 @@ void vertex() {
 	cloud = cloud_light(wpos);
 	// Shade is not one colour: planes that see the sky are cool and light, planes that see the ground are deep, and the two sides differ.
 	vec3 wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	form = mix(vec3(0.70, 0.66, 0.78), vec3(1.0), clamp(0.62 + 0.38 * wn.y + 0.16 * dot(wn, vec3(0.62, 0.0, -0.78)), 0.0, 1.0));
+	form = mix(vec3(0.71, 0.71, 0.78), vec3(1.0), clamp(0.62 + 0.38 * wn.y + 0.16 * dot(wn, vec3(0.62, 0.0, -0.78)), 0.0, 1.0));
 	if (sway > 0.0) {
 		vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 		float ph = w.x * 0.37 + w.z * 0.23;
@@ -117,7 +117,7 @@ void light() {
 		lit += LIGHT_COLOR * (rim * a / PI) * smoothstep(0.55, 0.95, edge) * smoothstep(-0.35, 0.3, n);
 		lit += LIGHT_COLOR * (bounce * (0.75 - 0.5 * up_facing) / PI) * vec3(1.0, 0.92, 1.0) * mix(0.6, 1.0, cloud);
 		// A cliff with its back to the sun still has a whole white valley in front of it: warm grey rock, never a navy hole.
-		lit += LIGHT_COLOR * (deep * (1.0 - r * a) * (0.80 + ragged) / PI) * vec3(1.05, 0.88, 1.0);
+		lit += LIGHT_COLOR * (deep * (1.0 - r * a) * (0.80 + ragged) / PI) * vec3(1.0, 0.93, 0.98);
 		lit += LIGHT_COLOR * (glint * a * 3.0);
 		DIFFUSE_LIGHT += lit;
 	}

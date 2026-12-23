@@ -50,14 +50,14 @@ void vertex() {
 	leafy = sheer * smoothstep(0.20, 0.42, COLOR.r - COLOR.b);
 	float top = max(COLOR.r, max(COLOR.g, COLOR.b));
 	float thin = smoothstep(0.38, 0.84, top);
-	COLOR.rgb = mix(vec3(dot(COLOR.rgb, vec3(0.30, 0.55, 0.15))), COLOR.rgb, 1.0 + 0.26 * depth * (1.0 - thin)) * mix(1.0 - 0.20 * depth, 1.0, thin);
+	COLOR.rgb = mix(vec3(dot(COLOR.rgb, vec3(0.30, 0.55, 0.15))), COLOR.rgb, 1.0 + 0.10 * depth * (1.0 - thin)) * mix(1.0 - 0.20 * depth, 1.0, thin);
 	sun_vis = mix(1.0, COLOR.a, baked_sun);
 	up_facing = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	cloud = cloud_light(wpos);
 	// Shade is not one colour: planes that see the sky are cool and light, planes that see the ground are deep, and the two sides differ.
 	vec3 wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	form = mix(vec3(0.70, 0.66, 0.78), vec3(1.0), clamp(0.62 + 0.38 * wn.y + 0.16 * dot(wn, vec3(0.62, 0.0, -0.78)), 0.0, 1.0));
+	form = mix(vec3(0.71, 0.71, 0.78), vec3(1.0), clamp(0.62 + 0.38 * wn.y + 0.16 * dot(wn, vec3(0.62, 0.0, -0.78)), 0.0, 1.0));
 	if (sway > 0.0) {
 		vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 		float ph = w.x * 0.37 + w.z * 0.23;
