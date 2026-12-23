@@ -16,6 +16,7 @@ mkdir -p "$OUT/creatures"
 export BLENDER OUT TMP PYTHONDONTWRITEBYTECODE=1
 echo "$NAMES" | tr ',' '\n' | xargs -P "${JOBS:-6}" -I{} bash -c \
 	'"$BLENDER" -b --python-exit-code 1 -P build.py -- --out "$OUT" --info "$TMP" --only {} > "$TMP/{}.log" 2>&1 || { cat "$TMP/{}.log"; exit 255; }; grep "^built" "$TMP/{}.log"'
+"$BLENDER" -b --python-exit-code 1 -P ../soften.py -- "$OUT"/creatures/*.glb | grep -c "^softened"  # figure.gdshader needs rounded normals
 python3 manifest.py "$TMP"
 if [ -n "$WILD" ]; then ../characters/build.sh reindeer,reindeer_cow,fox,hare; fi
 python3 check.py

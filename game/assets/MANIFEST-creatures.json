@@ -54,7 +54,7 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "walk takes 4 s and 6.4 m; `ankle` is above the flat sole; legs are two straight segments with the knee in front, so code can place the steps; bend lowers the head to about 6 m and one hand to the ground",
-   "sha256": "09d9176c1ff95a0e4874c14309f30f50aa61c8313edea938d506de1fa83c5c11",
+   "sha256": "7d5d8d4e290eae351a40df9fd9aa93033d823b7c09d4f37679e9367eff6de1f0",
    "speeds": {
     "walk": 1.6
    },
@@ -134,7 +134,7 @@
     2.6,
     -0.12
    ],
-   "sha256": "44c2bcbb8a997cd85115595d4d1fc7a2f762a4b716b008867b20f02b983acb41",
+   "sha256": "c70a4266306e6d97fd048f5c96e7f0c2523fcde61a1b52e53b7f2c589363ce2a",
    "speeds": {
     "run": 14.0,
     "walk": 2.0
@@ -187,7 +187,7 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "rise starts from rubble and ends in stand, settle the other way; block ends braced and holds its last frame; slam strikes the ground at 0.98 s about 1.9 m ahead",
-   "sha256": "7b0ba79331284f13346c76d8e95807313c83fa99b0ffce691ac03566af3f09fd",
+   "sha256": "09b04e72bfcb30548d9feee929cd6f6b610e5cdd24f5f5ee5d949b2b2e06e104",
    "speeds": {
     "walk": 1.8
    },
@@ -254,7 +254,7 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "leap starts and ends in the crouch, body stays over the root: move the root about 6 m between 0.30 and 0.84 s",
-   "sha256": "4bb494f550a6a3b54badb78457705dcc554e6baa2801a7841139c0957e117ff9",
+   "sha256": "cacc424cf8dec23cb106d713bbbe85cc13088b92d6b89f425824bf2a8b67192a",
    "speeds": {
     "prowl": 1.8,
     "run": 11.0
@@ -313,7 +313,7 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "origin in the body's middle; `turn` banks to its own left and returns to the first frame of glide (mirror the node for the right)",
-   "sha256": "4ff5e835f63475e75367e75a7ab4a466ca5a10e52f6a81dc5e00391b4e7d9f2c",
+   "sha256": "06b16ce4b1b776915f54ccd74f7007a1a8ecc4e8cd73c8dd444c78e8e6c1cf5e",
    "speeds": {},
    "triangles": 2069,
    "vertices": 6207
@@ -331,7 +331,7 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "wings lie in the XZ plane, raised slightly; fold them about the Z axis by |x|",
-   "sha256": "0a641b1713df79294bd7a0847efebc4d673f9f135b647ab398e1e8b2008cf42a",
+   "sha256": "28c01e2ab8f64316ca7914a9d3fd896ecbad8cc0b25099b95dc148de192cbea7",
    "speeds": {},
    "triangles": 56,
    "vertices": 168
@@ -388,7 +388,7 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "stamp strikes at 0.84 s with the left forefoot, then rakes back",
-   "sha256": "b0b3ec942b2270fd43c668557a5d4ea4c2264ac1c647982d17b5f91c4bab40a0",
+   "sha256": "b5f761812539b6ed1ca9bd214e006a5bba7acc079a2b84938b4786bb2e1c72b0",
    "speeds": {
     "run": 6.0,
     "walk": 1.2
@@ -452,7 +452,7 @@
     1.706,
     -0.27
    ],
-   "sha256": "ff21a280d7d5f58f4c0ddf7796741f14c671e3dec2d41644f26371788bc799ac",
+   "sha256": "8b8b05b7defbc238b9f955ccbb94d54be1edc7015140294a500d3821f57c1b5f",
    "speeds": {
     "dive": 28.0,
     "fly": 15.0,
@@ -494,7 +494,7 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "takeoff ends in the first frame of fly, 0.10 m above where it stood",
-   "sha256": "e5d9800d0d29f74ea8fd6160bd6fb3178aa7fd899792a5da2b02a2e4a1685d54",
+   "sha256": "4d14c10aaf993e4150ec1c26137e843b80ee238582362d793612796062fe2a1c",
    "speeds": {
     "fly": 11.0
    },
@@ -571,7 +571,7 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "vanish ends with the hips bone scaled to 0.01; spawn the snow puff there",
-   "sha256": "5f900c359af1b77c1a2c66b45afb7f1b3df16f19bffedfa3a058062f01e23c31",
+   "sha256": "c0ea2fb1504bb13c51e4a0a0bacafeb335d956048e020d25bbcb6beb7da0cd97",
    "speeds": {
     "run": 8.5,
     "walk": 1.5
@@ -632,7 +632,7 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "spine_01 is right behind the head and carries head, jaw and the rest of the chain, 2.55 m apart; root at the middle, on the ice line. breach leaves the ice 18.5 m behind the root at about 0.6 s and enters 18.5 m in front of it, top of the arc about 16 m",
-   "sha256": "82a3419f3f1655df1e3418373abd93b55c96f246db1642aad0b94818b8e2c196",
+   "sha256": "5f4edfccff69798fe8dd23b3ffe9d89eeb3e841043e757ccac92dbab75157c8d",
    "speeds": {},
    "triangles": 3012,
    "vertices": 9036
@@ -693,7 +693,7 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "fade ends with the hips bone scaled to 0.01, blown up and back; spawn snow over the last half",
-   "sha256": "aac96ffeeb45a0d53e0458d24e1ca0c297220c853a1dccb174f8dc1974227e66",
+   "sha256": "2aeffed5af63e46e9dee65efa0d1237dbb04e15e6dbd85b376f24fcd8912c334",
    "speeds": {
     "run": 9.5,
     "walk": 1.8
@@ -754,7 +754,7 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "origin at the light; `open` ends wide open and holds there; `fade` starts from drift and ends scaled to 0.01",
-   "sha256": "2e5d172fa8ac5881a29bc0107843b2cef1f1d32934a3c0f8ac9bfc2f0da4e1b7",
+   "sha256": "be41b03583ef7f1cdf54c9525fd70af81e40057bbb11d6598b91b79a106399cd",
    "speeds": {},
    "triangles": 372,
    "vertices": 1116
