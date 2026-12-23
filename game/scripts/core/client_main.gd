@@ -1744,9 +1744,9 @@ func _update_hud() -> void:
 		touch.set(key, hud.get(key))
 	hud.sight_wait = maxf(hud.sight_wait - get_process_delta_time(), 0.0)
 	hud.watching = _name_of(_watching) if _watching >= 0 else ""
-	if player.downed and not input.touch_mode and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _clicked:
+	if player.downed and not input.touch_mode and input.firing() and not _clicked:
 		_watch_next()
-	_clicked = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	_clicked = input.firing()
 	_seen_in -= get_process_delta_time()
 	if _seen_in <= 0.0:
 		_seen_in = 0.3
@@ -1880,16 +1880,18 @@ func _nearest_spot() -> String:
 
 
 func _on_ui(action: StringName) -> void:
-	if screens.current == "menu" and action == &"menu":  # also over the title and the lobby
+	if screens.current == "menu" and action in [&"menu", &"back"]:  # also over the title and the lobby
 		screens.back()
 		return
 	if not _started or opening.visible:
 		return
 	if screens.is_open():
-		if action in [&"menu", &"notebook", &"map"] and not screens.current in ["ending", "vote", "lobby"]:
+		if action in [&"menu", &"notebook", &"map", &"back"] and not screens.current in ["ending", "vote", "lobby"]:
 			screens.back()
 		return
 	if chatter.writing:
+		if action == &"back":
+			chatter.close()
 		return
 	if action.begins_with("ping_"):
 		_act("self", "mark", action.trim_prefix("ping_"))

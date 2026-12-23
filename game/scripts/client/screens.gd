@@ -22,6 +22,7 @@ const CATEGORY := {"orm": "A page of Orm’s", "signal": "Signals", "keepsake": 
 const READING := ["read", "notebook", "console", "lock", "board", "menu", "map", "history"]  # a tap outside closes these
 const PUT_AWAY := ["read", "notebook", "console", "lock", "board", "map", "history", "dialogue", "find"]  # by somebody who falls
 
+const UNASKED := ["read", "dialogue", "find", "vote", "ending"]  # these can open under a thumb that is still busy
 const FRAMED := ["title", "lobby", "menu", "ending"]  # these keep clear of the notch as a whole
 
 var inset := Vector4.ZERO:
@@ -65,12 +66,23 @@ var _draft := ""
 var _pane: SettingsPane
 var _spoken: Control
 var _held_in: Control  # what is centred between the notch and the home bar
+var _settles := 0  # when a page that came by itself starts to listen
 var later := []  # evidence somebody handed over while they were still speaking
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
+
+
+func _input(event: InputEvent) -> void:
+	if current == "":
+		return
+	if Time.get_ticks_msec() < _settles and event.is_pressed() and (event is InputEventScreenTouch or event is InputEventMouseButton or event.is_action("ui_accept")):
+		get_viewport().set_input_as_handled()
+	elif current == "notebook" and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_TAB:
+		get_viewport().set_input_as_handled()  # or it would only move the frame to the next button
+		close()
 
 
 func reconnecting(on: bool) -> void:
@@ -149,7 +161,8 @@ func _open(which: String, scrim := 0.0) -> Control:
 		if map != null and map.get_parent() == _root:
 			_root.remove_child(map)
 		_root.queue_free()
-	var again := current == which
+	var was := current
+	var again := was == which
 	_put_down(which)
 	current = which
 	_root = Control.new()
@@ -168,6 +181,8 @@ func _open(which: String, scrim := 0.0) -> Control:
 	if which in READING:
 		_root.gui_input.connect(_dismiss)
 	if not again:
+		if was == "" and which in UNASKED:
+			_settles = Time.get_ticks_msec() + 350
 		_root.modulate.a = 0.0
 		create_tween().tween_property(_root, "modulate:a", 1.0, 0.16)
 	return _root
