@@ -69,6 +69,7 @@ func _run() -> void:
 			_lens("return", m.pos)
 	_back_up(seat.body)
 	_transitions()
+	_cliff()
 	if frames < 10000 or shots.slice(1).min() < 15:
 		_fail("insufficient coverage", m.pos)
 	print("PASS " if failures.is_empty() else "FAIL ", "Lens checks ", frames, ", wall strikes by weapon ", shots.slice(1), ", failures ", failures)
@@ -199,3 +200,15 @@ func _transitions() -> void:
 	print("Largest frame entering/leaving conversation or riding at 60 Hz %.3f m" % peak)
 	if peak > 0.65:
 		_fail("camera jump", m.pos)
+
+
+func _cliff() -> void:
+	var m := PlayerMotor.MotorState.new()
+	for feet: Vector3 in [Vector3(-179.6523, 66.565796, -175.94409), Vector3(-154.03209, 54.6352, -189.6986)]:
+		m.pos = feet
+		rig.snap()
+		input.pitch = -0.2
+		for i in 48:
+			input.yaw = TAU * i / 48.0
+			rig.follow(Config.DT, m.pos, input, m)
+			_lens("launch by cliff", m.pos)
