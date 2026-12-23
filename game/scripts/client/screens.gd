@@ -17,7 +17,7 @@ const ABOUT := {
 	"Freya": "Keeper. Mends everyone by the fire, and rings a bell that stops them cold.",
 }
 const CATEGORY := {"identity": "Who he was meeting", "motive": "Why", "contradiction": "A story that doesn't fit", "corroboration": "Proof",
-	"cleared": "Explains someone's night", "trace": "On the ice"}
+	"cleared": "Explains someone's night", "trace": "On the ice", "memory": "In Aksel’s own words"}
 const READING := ["read", "notebook", "console", "lock", "board", "menu", "map", "history"]  # a tap outside closes these
 
 var inset := Vector4.ZERO:
@@ -1068,6 +1068,8 @@ func board(b: Dictionary) -> void:
 		if pair.pinned:
 			list.add_child(_comparison(pair, true))
 	for id in fact_order:
+		if facts[id].category == "memory":
+			continue
 		var title: String = facts[id].title
 		if not facts[id].shared:
 			title += "  ·  " + tr("Not shared")
@@ -1199,6 +1201,13 @@ func menu(room: String, hosting := false, playing := true) -> void:
 	_root.add_child(pane)
 
 
+static func night(narrative: Array) -> String:
+	var sentences := PackedStringArray()
+	for line: Dictionary in narrative:
+		sentences.append(line.text if line.args.is_empty() else line.text % line.args)
+	return " ".join(sentences)
+
+
 func ending(e: Dictionary, mine: int) -> void:
 	_open("ending", 0.5)
 	var sheet := Look.sheet(Vector2(28, 18))
@@ -1217,6 +1226,9 @@ func ending(e: Dictionary, mine: int) -> void:
 		left.add_child(Look.paragraph(e.after, Look.sans, 17, Color(Look.IVORY, 0.92), 490))
 	var lost: bool = e.outcome == "lost"
 	left.add_child(Look.label("What put the seven out" if lost else "What happened", Look.serif, 25, Look.AMBER))
+	var account := night(e.get("night", []))
+	if account != "":
+		left.add_child(Look.paragraph(account, Look.sans_bold, 16, Look.IVORY, 490))
 	for line: String in e.chain:
 		left.add_child(Look.paragraph(line, Look.sans, 15, Color(Look.IVORY, 0.92), 490))
 	if lost:

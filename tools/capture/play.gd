@@ -313,6 +313,11 @@ func _five() -> void:
 	client.screens.close()
 	room.company.act(room.seats[4], "ready", "1")
 	room.company.act(seat, "begin", "")
+	await _keep("five_opening", 3.6)
+	client.opening.cancel()
+	client.opening.finished.emit()
+	for i in range(1, 5):
+		room.seats[i].watching_until = 0
 	await _wait(1.3)
 	_put("lake", Vector3(66, 0, 34), 1.2)
 	for i in range(1, 5):
@@ -530,6 +535,8 @@ func _vistas() -> void:
 		await _hunter()
 	if _wants("freya"):
 		await _freya()
+	if _wants("heads"):
+		await _heads()
 	if _wants("bodies"):
 		await _bodies()
 	# Walk on, then look back at what was left in the snow.
@@ -1161,6 +1168,13 @@ func _hunter() -> void:
 	await _wait(0.3)
 	_toward(c.light, 0.0)
 	await _keep("hunter_light", 1.8)
+	var lamp := c.light
+	var home := seat.motor.pos
+	for far: float in [13.0, 6.4]:
+		_place(room._ground(lamp + (home - lamp).normalized() * far + Vector3.UP * 4.0), 0.0)
+		_toward(lamp, 0.0)
+		await _keep("hunter_double_%d" % int(far), 1.2 if far > 10.0 else 5.0)
+	_place(home, 0.0)
 	c._stand(seat, 11.0)
 	c._unlight(seat)
 	c.state = Caller.COMING
@@ -1201,7 +1215,29 @@ func _keep(called: String, after: float) -> void:
 	await _wait(after)
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out.path_join("play_%s.png" % called))
+	if Args.parse().has("cost") and called in ["five_party", "five_lobby"]:
+		print("fps= whole ", await _count())
+		await _cost()
 	print(called)
+
+
+## They all turn their heads at once: to the dish, then to whoever looks.
+func _heads() -> void:
+	_become("Kira")
+	client.sky.change("night", true)
+	var near := room.hostiles.filter(func(h: Hostile) -> bool: return h.kind == "sentinel")
+	var middle: Vector3 = room.world.landmarks["lake"] + Vector3(30, 4, 22)
+	for i in 5:
+		near[i].global_position = room._ground(middle + Vector3(i * 3.2 - 6.0, 8, absf(i - 2) * -2.4))
+		near[i].yaw = 0.5 * i
+		near[i].state = Hostile.State.STILL
+		near[i].spec = near[i].spec.merged({"sight": 0.0}, true)
+	_place(middle + Vector3(-1, 4, 7.5), 0.0)
+	_toward(middle + Vector3(1.5, 0, 0), 0.0)
+	await _keep("heads_before", 2.0)
+	client.creatures.heed(room.world.landmarks.relay + Vector3.UP * 8.0, 60.0)
+	await _keep("heads_relay", 3.6)
+	await _keep("heads_you", 7.0)
 
 
 ## The fire that mends and the bell that stops them.
@@ -1311,24 +1347,50 @@ func _shot(label: String) -> void:
 
 ## Where the triangles go: hides one part at a time and counts what is missing.
 func _cost() -> void:
-	var parts := {"trees near": Array(client.world.near_nodes), "trees far": Array(client.world.far_nodes), "grass": Array(client.world.grass_nodes),
-		"people": client.avatars.values(), "creatures": client.creatures.get_children(), "shadows": [client.sky.sun]}
+	var bodies := []
+	for a: Avatar in client.avatars.values():
+		bodies.append_array(a.find_children("*", "MeshInstance3D", true, false))
+	var beasts: Array = client.creatures.find_children("*", "MeshInstance3D", true, false)
+	var parts := {"shadow of people": bodies, "layer people": bodies.duplicate(), "layer beasts": beasts, "trees near": Array(client.world.near_nodes), "trees far": Array(client.world.far_nodes), "grass": Array(client.world.grass_nodes),
+		"shadows": [client.sky.sun]}
 	var counted: Array = parts["trees near"] + parts["trees far"] + parts["grass"]
 	for node in client.world.root.get_children():
 		if node is Node3D and not counted.has(node) and not node is OmniLight3D:
 			parts["world " + String(node.name).rstrip("0123456789")] = parts.get("world " + String(node.name).rstrip("0123456789"), []) + [node]
+	print("   cost threshold is ", root.mesh_lod_threshold)
+	for t: float in [1.0, 2.0, 3.0, 4.0, 6.0]:
+		root.mesh_lod_threshold = t
+		print("   cost at a mesh threshold of %.0f: " % t, await _count())
+		root.get_texture().get_image().save_png(out.path_join("lod_%d.png" % t))
+	root.mesh_lod_threshold = 2.0
+	for t: float in [1.0, 0.5, 0.25, 0.12, 0.06, 0.03, 1.0]:
+		for m: MeshInstance3D in bodies:
+			m.lod_bias = t
+		print("   cost with people at a bias of %.2f: " % t, await _count())
 	var whole := await _count()
 	var rows := []
+	for node in client.world.root.find_children("*", "GeometryInstance3D", true, false):
+		if node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			parts.get_or_add("shadow of " + String(node.get_parent().name if node is MeshInstance3D else node.name).rstrip("0123456789"), []).append(node)
 	for part: String in parts:
 		var hidden := []
 		for node: Node in parts[part]:
 			if node is DirectionalLight3D:
 				node.shadow_enabled = false
+			elif part.begins_with("layer"):
+				node.layers = 0
+			elif part.begins_with("shadow of"):
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			elif node is Node3D and node.visible:
 				node.visible = false
 				hidden.append(node)
 		var now := await _count()
 		rows.append([whole[0] - now[0], whole[1] - now[1], part])
+		for node: Node in parts[part]:
+			if part.begins_with("layer"):
+				node.layers = 1
+			elif part.begins_with("shadow of"):
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		for node: Node3D in hidden:
 			node.visible = true
 		client.sky.sun.shadow_enabled = true

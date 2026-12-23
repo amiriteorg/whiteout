@@ -156,6 +156,13 @@ func _axe() -> void:
 	await _ticks(3, Vector2.ZERO, Config.B_FIRE)
 	await _ticks(20)
 	check(behind.hp == behind.full, "it cuts what is in front of you only")
+	_become(seat, "Freya")
+	_clear()
+	var rung := _foe("warden", 1.9)
+	await _ticks(3, Vector2.ZERO, Config.B_FIRE)
+	await _ticks(34)
+	var mace: int = rung.full - rung.hp
+	check(mace > 0 and mace < losses[0], "a bell mace hits with its own weight, not the axe's (%d against %d)" % [mace, losses[0]])
 
 
 func _shield() -> void:
@@ -253,6 +260,37 @@ func _spells() -> void:
 	await _ticks(1, Vector2.ZERO, Config.B_SPELL_B)
 	await _ticks(2)
 	check(room.spells.columns.size() == 1, "air rises where you ask it to")
+	# Hearth: it mends whoever stands by it, soon after a blow, and nobody further off
+	_clear()
+	_become(seat, "Freya")
+	seat.hp = 40
+	seat.hurt_at = room.tick + 10000
+	await _ticks(1, Vector2.ZERO, Config.B_SPELL_A)
+	await _ticks(Spells.HEARTH_EVERY * 20)
+	check(room.spells.hearths.size() == 1 and seat.hp >= 59 and seat.hp <= 61, "Hearth mends whoever stands by it (%d)" % seat.hp)
+	seat.motor.pos += Vector3(0, 0, Spells.HEARTH_RADIUS + 3.0)
+	var cold_hp := seat.hp
+	await _ticks(Spells.HEARTH_EVERY * 4)
+	check(seat.hp == cold_hp, "and nobody who walks away")
+	await _ticks(Spells.HEARTH_TIME)
+	check(room.spells.hearths.is_empty(), "it burns down")
+	# Clear Bell
+	_become(seat, "Freya")
+	_clear()
+	h = _foe("sentinel", 6.0)
+	h.wake()
+	h.target_id = seat.id
+	h._enter(Hostile.State.AWAKE)
+	var far_off := _foe("sentinel", 22.0)
+	far_off.wake()
+	far_off._enter(Hostile.State.AWAKE)
+	await _ticks(1, Vector2.ZERO, Config.B_SPELL_B)
+	await _ticks(2)
+	check(h.state == Hostile.State.STAGGER and far_off.state != Hostile.State.STAGGER, "Clear Bell stops what is near and nothing else")
+	_become(seat, "Silva")
+	_clear()
+	await _ticks(1, Vector2.ZERO, Config.B_SPELL_B)
+	await _ticks(2)
 	# Breath pays for it all
 	seat.motor.breath = 3.0
 	seat.motor.cast = 0
@@ -374,6 +412,7 @@ func _lantern() -> void:
 	await _ticks(1, Vector2.ZERO, Config.B_LANTERN)
 	await _ticks(2)
 	check(room.lit(seat), "unless they want to")
+	await _ticks(Config.SNAPSHOT_EVERY)  # until the next picture of the world has gone out
 	check(int(_mine()[9]) >> 18 & 1 == 1, "and everybody sees it")
 	await _ticks(1, Vector2.ZERO, Config.B_LANTERN)
 	await _ticks(2)

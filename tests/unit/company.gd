@@ -130,5 +130,19 @@ func _run() -> void:
 	room._act(b, "self", "lang", "en")
 	check(b.lang == "en" and _last(1, "obj").text.begins_with("Aksel is dead"), "changing it says everything known again")
 	check(room._act(b, "self", "lang", "xx") == "unknown", "an unknown one is refused")
+	print("the last player leaves")
+	room.hold_ticks = 12
+	var previous := room.case
+	for seat in [a, b, c]:
+		room.drop(seat)
+	await _ticks(4)
+	check(room.case == previous and not room.company.lobby, "a party with no connection still owns its game during the grace period")
+	check(room.join("Bo", b.token).resumed, "the last player can still get back")
+	await _ticks(12)
+	check(room.case == previous and room.player_count() == 1, "other reservations expiring leave that game alone")
+	room.drop(b)
+	await _ticks(14)
+	check(room.case != previous and room.case.facts.is_empty() and room.case.tokens.is_empty(), "the last reservation expiring clears the case")
+	check(room.company.lobby and room.join("New", "").seat.id == 0, "a new group starts back in the lobby")
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)

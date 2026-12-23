@@ -51,6 +51,9 @@ func _run() -> void:
 	_check(client.avatars[seat.id].character == Kit.PEOPLE[1].model, "the visible hero matches the lobby choice")
 	client.screens._step_up()
 	_check(await _until(func() -> bool: return client._started), "host sets out")
+	_check(await _until(func() -> bool: return client.opening.visible and not client.hud.visible and not client.touch.visible), "the story opens with nothing over it")
+	_tap(client.get_viewport().get_visible_rect().get_center())
+	_check(not client.opening.visible and await _until(func() -> bool: return seat.watching_until <= host.room.tick), "one tap skips it, here and on the host")
 	for i in range(1, 5):
 		host.room.join("Friend %d" % i, "", i)
 	_check(await _until(func() -> bool: return client.hud.mates.size() == 4), "four friends appear")
