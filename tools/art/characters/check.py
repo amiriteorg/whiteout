@@ -51,7 +51,8 @@ ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axi
     "bolt": (1200, ["Tip"], [], {}, (2, .40)), "frost_staff": (1200, ["Muzzle"], [], {}, (1, 1.70)), "axe": (1200, ["Edge"], [], {}, None), "shield": (1200, [], [], {}, (1, .75)), "bell_mace": (1200, ["Bell"], [], {}, None),
     "lamp_staff": (1200, ["Flame"], ["stone"], {}, None),
     "lantern": (1200, ["Flame"], ["swing"], {"swing": 2.4}, None), "chest": (1200, ["Lid"], [], {}, None), "d20": (1200, [], [], {}, None)}
-BRUSHED = [n for n in PEOPLE if n not in PENDING] + list(ARMS)          # the painterly brush is laid on with their own coordinates
+PAINTED = ["scout"]                                     # who wears a picture of their own (chars/adopt.py)
+BRUSHED = [n for n in PEOPLE if n not in PENDING + PAINTED] + list(ARMS)          # the painterly brush is laid on with their own coordinates
 SEAT, BAR = (0, .80, 0), (.27, .60, .34)               # hips bone while riding; left fist from back_socket, chest axes, right is mirrored
 SPEED = {"walk": (2.8, 0), "run": (4.7, 0), "sprint": (6.5, 0), "walk_back": (2.6, 180), "strafe_l": (2.6, 90), "strafe_r": (2.6, -90)}
 WINGS = dict(sets="wings wings_crystal wings_owl wings_raven wings_moth wings_aurora".split(), bones=["wing_%s_%d" % (s, i) for s in "lr" for i in (1, 2, 3)], clips=["fold", "unfold", "glide", "flap"], loops=["glide"], fixed={"fold": .3, "unfold": .3, "flap": .5})
@@ -498,6 +499,20 @@ def common(name, path, lo, hi, meshes=1):
             uv, ps = at["TEXCOORD_0"], at["POSITION"]
             if not np.all(np.min(np.stack([np.abs(uv - ps[:, c]).max(1) for c in ([0, 2], [2, 1], [0, 1])]), 0) < 1e-4):
                 bad("%s: TEXCOORD_0 is not the bind pose seen along an axis" % name)
+    if name in PAINTED:                  # one picture; the body is white under it, and what we hung on reads one white spot of it
+        uv, c = at.get("TEXCOORD_0"), at["COLOR_0"]
+        if len(g.j.get("images", [])) != 1 or "baseColorTexture" not in g.j["materials"][0]["pbrMetallicRoughness"]:
+            bad("%s: %d pictures, or none on the material (want one)" % (name, len(g.j.get("images", []))))
+        if uv is None or uv.min() < 0 or uv.max() > 1:
+            bad("%s: TEXCOORD_0 is missing or leaves the picture" % name)
+        else:
+            own = np.any(c[:, :3] < .999, axis=1)
+            if own.mean() > .5 or np.ptp(uv[own], axis=0).max(initial=0) > 1e-5:
+                bad("%s: vertex colours lie over the picture" % name)
+        if c.shape[1] < 4 or c[:, 3].min() < .999:
+            bad("%s: COLOR_0 alpha is not 1 everywhere" % name)
+    elif g.j.get("images"):
+        bad("%s: carries a picture nobody asked for" % name)
     if "COLOR_0" not in at:
         bad("%s: no vertex colour" % name)
     if "WEIGHTS_0" in at and np.abs(at["WEIGHTS_0"].sum(1) - 1).max() > 1e-3:

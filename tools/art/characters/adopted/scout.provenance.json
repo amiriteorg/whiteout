@@ -1,0 +1,162 @@
+{
+ "asset": "Kira (hero)",
+ "date": "2026-12-23",
+ "service": "Tripo Studio through its MCP server (the project owner's paid Pro account)",
+ "input_images": {
+  "files": [
+   "00_input/body_sheet.png",
+   "00_input/head_sheet.png"
+  ],
+  "origin": "turnaround sheets supplied by the project owner; each was cut into four views and enlarged twice on our side, and those eight views were sent"
+ },
+ "credits": {
+  "cap": 200,
+  "spent_by_reference_price_list": 100,
+  "actual_charge": "not reported by any tool",
+  "price_source": "credit-rules.md of the tripo-studio-mcp skill"
+ },
+ "steps": [
+  {
+   "n": 1,
+   "tool": "tripo_multiview_to_model",
+   "what": "head and shoulders",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a121-0b54-7db7-a52c-d0ff1b7910dd",
+   "model_id": "01a2a122-825a-7ab1-a70a-e040031229c7",
+   "export_task_id": "01a2a122-ffec-7269-89b2-b12603bc763f",
+   "inputs": [
+    "00_input/head_front.png",
+    "00_input/head_left.png",
+    "00_input/head_back.png",
+    "00_input/head_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 400000
+   },
+   "reference_credits": 50,
+   "output": "01_hd_head/",
+   "triangles": 399506
+  },
+  {
+   "n": 2,
+   "tool": "tripo_multiview_to_model",
+   "what": "whole figure",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a121-159d-78b7-9427-a198d7e26f0e",
+   "model_id": "01a2a122-1853-7814-88a4-f2b4b7809617",
+   "export_task_id": "01a2a123-03f0-705f-8613-6ae4e9e64e57",
+   "inputs": [
+    "00_input/body_front.png",
+    "00_input/body_left.png",
+    "00_input/body_back.png",
+    "00_input/body_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 600000
+   },
+   "reference_credits": 50,
+   "output": "02_hd_body/",
+   "triangles": 587720
+  },
+  {
+   "n": 3,
+   "tool": "own work: numpy, scipy, numba, xatlas and Blender (scripts/, order in RECIPE.md)",
+   "reference_credits": 0,
+   "output": "03_low/",
+   "triangles": 14666,
+   "pieces": {
+    "head": 2905,
+    "hair": 2301,
+    "hat": 1252,
+    "body": 4994,
+    "hands": 1614,
+    "coat_l": 438,
+    "coat_r": 446,
+    "coat_back": 716
+   },
+   "by_hand": [
+    "loose forelock laid back on the brow (it covered the eye from her right)",
+    "highlight knob on each eye pressed flat",
+    "roll-neck taken from the head run",
+    "hips and crotch built up to the belt",
+    "coat split in three closed pieces with a lining",
+    "collar repainted where hair had stained it"
+   ]
+  }
+ ],
+ "decoder": "gltf-transform dequantize",
+ "licence": {
+  "plan": "paid Pro plan, confirmed by the project owner; outputs of a paid plan may be used commercially according to the vendor's pricing and help pages",
+  "caution": "The text of the user agreement was not read by us: the page refuses automated requests.",
+  "terms": "https://www.tripo3d.ai/terms"
+ },
+ "outline_overlap_with_sheet": {
+  "body front": 0.954,
+  "body left": 0.942,
+  "body back": 0.971,
+  "body right": 0.933,
+  "head front": 0.937,
+  "head left": 0.941,
+  "head back": 0.943,
+  "head right": 0.938
+ },
+ "files_sha256": {
+  "00_input/body_back.png": "cf9ee9ffa292818c00ed951ef5fa8bf8c3cccf121d23d2998fd539d570f647a7",
+  "00_input/body_front.png": "9e8016db620aa599ec418d2d4d0556cecdf18cb1e5e0faf1f88980f4846d7eb7",
+  "00_input/body_left.png": "6a864cd5ebf16b2a02d33a628fa4daecb3e7cd81ce997a9cda948b3feff61794",
+  "00_input/body_right.png": "3ea0dc1fba11346d4f721f674cfc39de39adbdde5a835454371ef93065d56411",
+  "00_input/body_sheet.png": "8a5461aaf10501f9f3ba78b8e0d88fb47cec495348e750aa60cda39c7f001daf",
+  "00_input/head_back.png": "8a0aa2a3378ba51752994d03694d3f1eb2f3d104593cf87d9aa4e8719d34c825",
+  "00_input/head_front.png": "21b0bad46ae8654a0ca2b8e5b9d3cdaa29a60354027b0a7d9e2b860d86f4f112",
+  "00_input/head_left.png": "cc5abd1da7ab01d2c9654964a04ff5dd25ff1e7ec6cc8e26cd1cdcddf8a5dda0",
+  "00_input/head_right.png": "96566b5117184fc6cf5af24c9631cf4f02e2eac62a7591aabd8dc265b7a32fb6",
+  "00_input/head_sheet.png": "7375deab0ce312bd1c9e8cad85ccf40b2a4d3d9ee3ac81e30e8e4915761ac7d2",
+  "01_hd_head/kira_head_hd_decoded.glb": "adc394c2a3b56ab8322e7532faae62067ab4fe5d842458d3f38f8ec684f71103",
+  "01_hd_head/kira_head_hd_meshopt.glb": "ef50aa845201d840339a1b77acd87cb17706adb72f0ff20dc810625ab2548acc",
+  "02_hd_body/kicp.npy": "8f8f974b2bce42e7b190377109e72dce3ef25437dd317f0c126fecf4abfda396",
+  "02_hd_body/kira_body_hd_decoded.glb": "4b4e17fc4466da69f04e214b6d812d6f878468ff774ff516e8c11f5cb0d74a48",
+  "02_hd_body/kira_body_hd_meshopt.glb": "9e18c56d4aa7783f193952100798816444676e38149860093d3af1817b8d0355",
+  "03_low/kira.glb": "ea807ef7f2b6a0d59557bd34d49453492e281a54ce14065f6e5fc9513915305c",
+  "03_low/kira_colour.png": "901cd348b42984dd5273d1a4fe874669327d86f18343b276bdfb755d44a581a3",
+  "03_low/kira_joints.json": "cb4fa15b0a9e5e0bcd21aedc63abd254963d4c35945e252f3807cb93b057fa8f",
+  "renders/hd_body_vs_sheet.png": "7fc257282cac69c5ac59252165906c12b2893360df10f3f75051ec0886fa8120",
+  "renders/hd_head_vs_sheet.png": "a8e727daa788e0783d93f52da7b2383aacc3f9572c17fff7713349e30acec243",
+  "renders/kira_coat_swing.png": "b3dd756a7ed84d854caa48b34ae007ce6d59445c71dfe2865fba02d55f223db1",
+  "renders/kira_vs_sheet.json": "8d12810926b0f100a05a56871fe86bd6fb640441d892f1cfbeb2c3c5906c5974",
+  "renders/kira_vs_sheet.png": "91efe3701ef0cbaf4239163c63f37916415e87f5f52df193d52d9b538c7e8edf",
+  "renders/kira_vs_sheet_body.png": "9a4d4642d1d7a494943f2a5b59febd26d2f36bb1fe6881c3f2d6e5d35b14eb71",
+  "renders/kira_vs_sheet_faces.png": "d4d424de554f9188a87323c37ab8c35084fdb8852b8469220d3421713ffbab38",
+  "scripts/asm.py": "7411aadff54d0eabc21f4986b1b87e79626ad028c261be0c5bec517a234beb18",
+  "scripts/bake.py": "ead14af88cdb1f853f08b2b335aaa74219befaa30ade85b2cc296e9cfd875966",
+  "scripts/build.sh": "2978915ddc9722580c7ac4671da62e92cd635d02eaafb5bd1e0525b2c4b9af76",
+  "scripts/chk.py": "934bb2c50b77db5c6cab229534b3261ab73888aefaae78c1090c081714dae342",
+  "scripts/compare.py": "0b8c9107b8ce210114bd90bdf771935c9c3a25a48c917eaf08196dcae0303fec",
+  "scripts/dump.py": "598b34dbf77250bf0ded3346cb507886467447a4099b9b5062b05e1590ae0733",
+  "scripts/export.py": "accb8d44b54af40c1ecc3d5d540593d33ff9afb06ced7f7accf8f110c55efb47",
+  "scripts/final_tex.py": "06e3c8b8b49e1908ff4f3f3a2bca1a2edefcb055229eefc34cc47e5718222dd1",
+  "scripts/grade.py": "0dafe5d9dc5a50f8b02b79411560fead24f07ab3c0e41095c3686601a3fb7a8f",
+  "scripts/labbody.py": "857ca465c5a26a98bf011d436147fd9ed71e9106e387cae68c23c54ecc1d4b94",
+  "scripts/labhead.py": "58be8b928439ac1512eb9c7f2996c05080a7ddca059cfa37614cdd0ee2572691",
+  "scripts/loops.py": "bd620e7ffe56eeac5d8dd1ae47c61b9c914f431afbec8f07d9a2e17dd0698ada",
+  "scripts/low2.py": "28cff96da65eb7a496dc5bb83f230ac585efd2284bfd66179744ca683ae8662f",
+  "scripts/meshkit.py": "3bdf0b4c9c88779799dffc7dca020978c99731b759128cc149b45f60d784a2a4",
+  "scripts/prepare_views.py": "32230c1f2903e7f30c82112bffd73dda6bcadcb75a02fe9389d4734d2d44c664",
+  "scripts/qem.py": "9ad29dc4d4552e8cd08e48aa864f28cde07b1a9b79e9d8da3ed36d7ae7bdebfd",
+  "scripts/ras.py": "31b0fcf877054aa76b1fdcf9301ede94741042172acac4cc16947a793b2422ce",
+  "scripts/render4.py": "b904a914f8a981c73587d4839a618e924137b8cd85b3a486aa7ce501c971c97a",
+  "scripts/strand.py": "d5127572de37323d5a93c1d30f901be30d0568f1fe98e35e1c059332e0d38e0a",
+  "scripts/swing.py": "9069c42924fd2ebaac386b426f3f1ec51d0740419ac80c5d70d0470081886ad3",
+  "scripts/uv.py": "06e90f1cb675555eb1872ab938f0a84801fbf3d00453b4294a86267da0c70824",
+  "scripts/uvface.py": "f1976a218a4bdb92137663c0dee56b6b5aea63bdf8abda676c7c5b274916dd07"
+ }
+}

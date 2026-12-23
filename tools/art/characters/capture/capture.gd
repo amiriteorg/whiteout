@@ -2,6 +2,7 @@ extends Node3D
 # Renders the shots listed in the JSON file given after `--`. GLBs are loaded at run time, so no import step is needed.
 var mat := ShaderMaterial.new()
 var cache := {}
+var pictures := {}
 var stage: Node3D
 var cam := Camera3D.new()
 var env := Environment.new()
@@ -46,9 +47,19 @@ func model(path: String) -> Node3D:
 		cache[path] = doc.generate_scene(st)      # once: a second call on the same state renames the bones
 	return cache[path].duplicate()
 
+func worn(own: BaseMaterial3D) -> ShaderMaterial:      # a hero with a picture of their own wears it, as Avatar.paint() does
+	if own == null or own.albedo_texture == null:
+		return mat
+	if not pictures.has(own.albedo_texture):
+		var m: ShaderMaterial = mat.duplicate()
+		m.set_shader_parameter("painted", own.albedo_texture)
+		m.set_shader_parameter("grain", 0.0)
+		pictures[own.albedo_texture] = m
+	return pictures[own.albedo_texture]
+
 func paint(n: Node) -> void:
 	if n is MeshInstance3D:
-		n.material_override = mat
+		n.material_override = worn(n.mesh.surface_get_material(0) as BaseMaterial3D)
 	for c in n.get_children():
 		paint(c)
 

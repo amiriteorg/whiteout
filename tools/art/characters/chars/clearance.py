@@ -47,6 +47,10 @@ def _samples(rig, S):
                 for b, v in SW[i].items():
                     m[b] = m.get(b, 0) + v / len(ix)
             P.append(np.mean([S.v[i] for i in ix], 0)), W.append(m)
+    thin = rig.d.get("thin")          # a dense mesh: one place in every cell of this size speaks for its neighbours
+    if thin and P:
+        k = np.unique(np.round(np.array(P) / thin).astype(int), axis=0, return_index=True)[1]
+        P, W = [P[i] for i in k], [W[i] for i in k]
     return np.array(P), W
 
 

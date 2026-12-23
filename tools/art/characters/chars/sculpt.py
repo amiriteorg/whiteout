@@ -284,6 +284,7 @@ class Sculpt(Mesh):
         return self
 
     # ---- shade
+    over = None         # facets that throw shade besides its own, over the same corners
     people = False      # people take the finer bake below; everything else keeps the shared one
     soft = False        # third generation: no colour of its own for any facet, shade that runs on over the edges, corners shared wherever they agree
 
@@ -299,7 +300,7 @@ class Sculpt(Mesh):
         if self.soft:
             n = rounded(p, tri.reshape(-1))
         V = [Vector(v) for v in self.v]
-        tree = BVHTree.FromPolygons(V, [f[0] for f in self.f if not f[2][0] > 0])
+        tree = BVHTree.FromPolygons(V, [f[0] for f in (self.over or self.f) if not f[2][0] > 0])
         k = np.arange(rays) + .5
         ph, zz, rr = k * math.pi * (3 - math.sqrt(5)), np.sqrt(1 - k / rays), np.sqrt(k / rays)
         hemi = np.stack([rr * np.cos(ph), rr * np.sin(ph), zz], 1)

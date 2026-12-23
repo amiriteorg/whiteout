@@ -67,6 +67,7 @@ class Human(Skel):
             J["lower_leg_" + k] = (s * d["hipx"], d["ankle"] + d["shin"], 0)
             J["foot_" + k] = (s * d["hipx"], d["ankle"], 0)
         self.arm = d["uarm"] + d["farm"]
+        self.short = float(np.clip((.383 - self.arm) / .06, 0, 1.2))      # arms shorter than any drawn before: what is fixed in metres has to be reached for
         self.grip = np.array([0, -g("grip", 0.075), 0.012])      # in the straight-down hand frame
         h = g("hand_s", 1.0)                                     # size of the hands: where the knuckles are
         for s, k in ((1, "l"), (-1, "r")):

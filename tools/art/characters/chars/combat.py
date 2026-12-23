@@ -55,6 +55,7 @@ def upper(rig, st, B, add, keyed):
     a_ = np.array
     # the straight arm is as long as the arm is: small people hold the bow nearer, everyone draws it as far
     big = np.clip((A - .395) / .09, 0, 1.2)
+    short = rig.short                                            # and whose arms are shorter still brings the crossbow in and the left shoulder forward
     U = dict(B, **{"head.stab": .95, "gaze.pitch": 2, "gaze.yaw": 0, "gaze.roll": 0, "cloth.calm": .8, "neck.yaw": 0, "head.yaw": 0, "head.roll": 0})
 
     # ---- short bow. Left fist on the grip, three fingers on the string; the draw is linear, so the game can hold it anywhere
@@ -86,10 +87,10 @@ def upper(rig, st, B, add, keyed):
         (.35, dict(ready, **nock(W.BRACE), **{"fing_r.curl": .62}))], bow, lag=.25))
 
     # ---- crossbow: butt in the shoulder, left hand under the fore stock
-    g0 = m(-.088 - .012 * big, .150 + .015 * big, .262 + .045 * big)
+    g0 = m(-.088 - .012 * big + .012 * short, .150 + .015 * big, .262 + .045 * big - .048 * short)
     up = a_([0, 1.0, 0])
     fore = dict(at("l", h=xf.unit([.78, 0, .62]), e=xf.unit([-.62, .10, .78]), o=W.XB_FORE + [0, .0, 0], w=1, on=1, auto=.15), **{"fing_l.curl": .55})
-    xb = dict(U, **fore, **at("r", g0, up, be, w=1), **{"fing_r.curl": .88, "arm_r.pout": 1.0, "arm_r.pdown": .55, "arm_r.pback": .5, "arm_l.pout": .30, "arm_l.pdown": 1.0, "arm_l.pback": 0, "arm_r.shfwd": -4, "arm_l.shfwd": 15,
+    xb = dict(U, **fore, **at("r", g0, up, be, w=1), **{"fing_r.curl": .88, "arm_r.pout": 1.0, "arm_r.pdown": .55, "arm_r.pback": .5, "arm_l.pout": .30, "arm_l.pdown": 1.0, "arm_l.pback": 0, "arm_r.shfwd": -4, "arm_l.shfwd": 15 + 18 * short,
               "arm_r.shup": 6, "arm_l.shup": 1, "gaze.roll": 6, "gaze.pitch": 4, "neck.pitch": 6}, **twist(-34, 6))
     X0 = {k: xb[k] for k in xb if k.split(".")[0] in ("grip_r", "grip_l", "spine", "chest", "arm_r", "arm_l", "gaze", "fing_l", "neck") and not k.endswith(".w")}
     add("crossbow_aim", keyed(2.4, [(0, X0), (.7, dict(at("r", g0 + m(.002, .005, 0), xf.unit([0, 1, -.008])), **{"chest.pitch": 2.2, "arm_r.shup": 7.5, "arm_l.shup": 2.5})),
