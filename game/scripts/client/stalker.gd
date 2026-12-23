@@ -18,6 +18,7 @@ var got := 0
 var stones: Array = []
 var lure := Vector3.INF
 var cracked := 0.0
+var double_of := ""  # whose voice and shape it uses, a friend's name
 var steady := false  # less motion was asked for
 
 var _figure: Gaunt
@@ -29,6 +30,9 @@ var _after_me := true
 var _quiet := 0.0  # until its joints may be heard again
 var _light: Node3D
 var _light_left := 0.0
+var _double: Avatar
+var _wring: Wring
+var _double_yaw := 0.0
 var _calls := 0.0
 var _ring: Node3D
 var _body: StaticBody3D
@@ -113,6 +117,8 @@ func _step_figure(delta: float, tick: float, eye: Vector3) -> void:
 
 ## How much of it is in the air, and where it is.
 func fear() -> float:
+	if _double != null and _wring.turn > 0.0:
+		return maxf(smoothstep(0.25, 1.0, near), 0.7 * _wring.turn)
 	return maxf(smoothstep(0.25, 1.0, near), 0.45 if held == me and held >= 0 else 0.0)
 
 
@@ -173,7 +179,85 @@ func call_from(at: Vector3, seconds: float) -> void:
 	_light.add_child(bulb)
 
 
+## Somebody they know stands before the light with their back turned. The name over a friend's head is missing, and so is the face.
+func pretend(model: String, friend: String, eye: Vector3) -> void:
+	double_of = friend
+	if model == "" or lure == Vector3.INF:
+		return
+	_double = Avatar.create(model, true)
+	add_child(_double)
+	var from := lure - eye
+	_double_yaw = atan2(from.x, from.z)
+	_double.position = _beside_light(eye)
+	_wring = Wring.new()
+	_wring.neck = _double.skeleton.find_bone("neck")
+	_wring.head = _double.skeleton.find_bone("head")
+	_double.skeleton.add_child(_wring)
+
+
+func _beside_light(eye: Vector3) -> Vector3:
+	var to := Vector3(eye.x - lure.x, 0, eye.z - lure.z).normalized()
+	var at := lure + to * 1.1 + to.cross(Vector3.UP) * 0.45
+	var floor_ := _ground(at)
+	return at if is_nan(floor_) else Vector3(at.x, floor_, at.z)
+
+
+## However one walks round it, there is only ever the back. Close to, the head comes round alone, and further than a head can.
+func _step_double(delta: float, eye: Vector3) -> void:
+	if _double == null:
+		return
+	var from := _double.position - eye
+	var away := atan2(from.x, from.z)
+	_double_yaw = rotate_toward(_double_yaw, away, delta * 1.6)
+	_double.drive(delta, Avatar.motion(Vector3.ZERO, _double_yaw))
+	_double.footing.gaze = Vector3.INF
+	var near_ := smoothstep(15.0, 7.0, Vector2(from.x, from.z).length())
+	if near_ > 0.0 and _wring.turn < 0.02:
+		_wring.jerk = 0.0
+	var was := _wring.turn
+	_wring.advance(delta, near_, steady)
+	if int(was * 9.0) != int(_wring.turn * 9.0):
+		sound.play("joint", _double.position + Vector3.UP * 1.6, -2.0, randf_range(0.8, 1.1))
+
+
+## It was never there: what stood in its place comes apart like smoke.
+func _undo_double() -> void:
+	if _double == null:
+		return
+	fx.puff(_double.position + Vector3.UP * 1.0, 46, 2.2, 0.5, Color(0.07, 0.06, 0.12), 0.5, 1.0, 1.3)
+	_double.queue_free()
+	_double = null
+	_wring = null
+
+
+## A neck that turns past what a neck does. It goes in small catches, not in one movement.
+class Wring:
+	extends SkeletonModifier3D
+	var neck := -1
+	var head := -1
+	var turn := 0.0  # 0 to 1, as far as straight behind
+	var jerk := 0.0
+
+	func advance(delta: float, to: float, calm: bool) -> void:
+		jerk -= delta
+		if jerk <= 0.0 or calm:
+			jerk = 0.22
+			turn = move_toward(turn, to, 0.6 * delta if calm else 0.11)
+
+	func _process_modification() -> void:
+		var skeleton := get_skeleton()
+		if turn <= 0.0 or head < 0:
+			return
+		for part: Array in [[neck, 0.4], [head, 0.6]]:
+			if part[0] < 0:
+				continue
+			var now := skeleton.get_bone_global_pose(part[0])
+			now.basis = Basis(Vector3.UP, PI * 0.97 * turn * part[1]) * now.basis
+			skeleton.set_bone_global_pose(part[0], now)
+
+
 func _put_out() -> void:
+	_undo_double()
 	if _light != null:
 		_light.queue_free()
 		_light = null
@@ -188,6 +272,7 @@ func _step_lure(delta: float, camera: Camera3D) -> String:
 	if _light_left <= 0.0:
 		_put_out()
 		return ""
+	_step_double(delta, camera.global_position)
 	var flicker := 0.85 + 0.10 * sin(_clock * 9.0) + 0.05 * sin(_clock * 23.0)
 	var glow: MeshInstance3D = _light.get_node("Glow")
 	glow.global_basis = camera.global_basis

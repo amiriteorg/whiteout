@@ -1166,6 +1166,13 @@ func _hunter() -> void:
 	await _wait(0.3)
 	_toward(c.light, 0.0)
 	await _keep("hunter_light", 1.8)
+	var lamp := c.light
+	var home := seat.motor.pos
+	for far: float in [13.0, 6.4]:
+		_place(room._ground(lamp + (home - lamp).normalized() * far + Vector3.UP * 4.0), 0.0)
+		_toward(lamp, 0.0)
+		await _keep("hunter_double_%d" % int(far), 1.2 if far > 10.0 else 5.0)
+	_place(home, 0.0)
 	c._stand(seat, 11.0)
 	c._unlight(seat)
 	c.state = Caller.COMING

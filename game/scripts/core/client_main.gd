@@ -392,6 +392,8 @@ func _on_message(m: Dictionary) -> void:
 		"lure":
 			if m.has("x"):
 				stalker.call_from(Vector3(m.x, m.y, m.z), m.s)
+				var friend := _farthest_friend()
+				stalker.pretend("" if friend < 0 else String(roster[friend][1]), "" if friend < 0 else _name_of(friend), player.view_position)
 			else:
 				stalker._put_out()
 		"signs":
@@ -1305,7 +1307,7 @@ func _process(delta: float) -> void:
 	stalker.steady = rig.steady
 	var voice := stalker.update(delta, _render_tick(), rig.camera)
 	if voice != "" and not hud.mates.is_empty():
-		hud.caption(tr(voice), 3.5, hud.mates[0].name)  # in the voice of somebody you know
+		hud.caption(tr(voice), 3.5, stalker.double_of if stalker.double_of != "" else String(hud.mates[0].name))  # in the voice of somebody you know
 	sky.fear = move_toward(sky.fear, 0.0 if screens.current == "ending" else stalker.fear(), delta * 0.45)
 	sky.fear_at = stalker.whereabouts()
 	hud.held_at = stalker.middle if stalker.held >= 0 and stalker.held != me else Vector3.INF
@@ -1850,6 +1852,17 @@ func _resume() -> void:
 	input.enabled = true
 	input.capture_mouse(true)
 	touch.visible = input.touch_mode
+
+
+func _farthest_friend() -> int:
+	var best := -1
+	var far := 0.0
+	for id: int in avatars:
+		var d: float = avatars[id].position.distance_to(player.view_position)
+		if id != me and roster.has(id) and d > far:
+			far = d
+			best = id
+	return best
 
 
 # --- world dressing -----------------------------------------------------------------------------------------------
