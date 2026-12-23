@@ -812,6 +812,21 @@ def ranger():
     return adopt("ranger", st, wear, thigh_r=.105, hair_sim=dict(k=260.0, k2=160.0, damp=60.0, grav=2.0, drag=.4, quad=.10, flut=.3, r=.10, lean="chest", limit=9), sim=dict(locks=dict(k=160.0, k2=120.0, damp=9.0, flut=.2, limit=14)))
 
 
+# ================================================================== EDDA
+def edda():
+    """1.68 m, the lamp-tender: sturdy, unhurried, warm. A mustard coat that swings from the waist, the copper ponytail bobs behind. The sheet leaves her tools off;
+    from us she has the pouch for wicks and flint on the left and the catch on her back, under the hood."""
+    LEATH, POU, STEEL = sh("#5E4A3C"), sh("#6B5145"), sh("#A9A6A4")
+
+    def wear(S, rig, cast, k):
+        p = rig.J["back_socket"]
+        soft.catch(S, p, p[2] + .034, STEEL, {"chest": 1.0}, pad=LEATH)
+        soft.belt_bag(S, cast, 32, .990, (.096, .108, .040), POU, lt(POU, .22), {"hips": .84, "coat_l_1": .16}, 4, -.008)
+    st = dict(bow=dict(x=-.055, z=.038), hold="one", glider=1, shrug=36, shield=.05, cross=.4, step=.05, press=18, deep=.5, tempo=1.14, stance={"h.y": -.012, "aB.abd": 19, "fB.x": .055, "chest.pitch": 1}, idle={"h.x": .050, "h.roll": 3, "spine.roll": -2, "aL.swing": 2, "aL.abd": 23, "aR.abd": 25, "head.yaw": -4, "head.roll": 2, "fR.x": .10, "fR.z": .06},
+              gait=dict(walk=dict(arm=(0, 24), roll=4, bob=.026, sway=.030, lean=4), run=dict(arm=(4, 40), lean=10, clean=5, roll=4), sprint=dict(lean=17)))
+    return adopt("edda", st, wear, reach=.6, thigh_r=.112, shin_r=.095, hair_sim=dict(k=70.0, k2=40.0, damp=7.0, grav=6.0, drag=1.2, quad=.15, flut=.4, r=.12, limit=35))
+
+
 # ================================================================== ORM
 def orm():
     """1.83 m, old and unhurried, in a coat to the shins. The staff is never out of his hand, so nothing hangs on his back; the short braid lies on the hood."""
