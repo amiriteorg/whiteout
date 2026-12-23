@@ -262,8 +262,9 @@ func party_changed(size: int, gone := -1, reserved := false) -> void:
 	party_size = maxi(size, 1)
 	if gone >= 0 and not reserved:
 		# Whatever a departed player was holding goes to the team, so no clue can leave with them.
+		# Whoever is left on their own has nobody to show anything to.
 		for id: String in facts:
-			if facts[id].holders.has(gone) and not facts[id].shared:
+			if (facts[id].holders.has(gone) or party_size == 1) and not facts[id].shared:
 				facts[id].shared = true
 				_announce(id)
 	# A dropped connection reserves the papers, never a vote. Nobody can

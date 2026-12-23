@@ -62,6 +62,8 @@ func _run() -> void:
 	await _new_room()
 	await _helped_and_gone()
 	await _new_room()
+	await _left_alone()
+	await _new_room()
 	await _wakes()
 	await _new_room()
 	await _again()
@@ -135,6 +137,20 @@ func _helped_and_gone() -> void:
 	room.events.append(["fx", 0, 1])
 	await _ticks(2)
 	check(room.seats[1] == null and _last(party[2], "ev").get("e", []).has(["fx", 0.0, 1.0]) and room.events.is_empty(), "the evening goes on for the others")
+
+
+## The last of the party has nobody to show a find to, so nothing may be waiting to be shown.
+func _left_alone() -> void:
+	var c := room.case
+	c.examine(0, "body")
+	for id: String in ["e01", "e02"]:
+		c.tokens["relay_on"] = true
+		c.examine(0, c.data.facts[id].spot, "force")
+	check(not c.facts.e01.shared and not c.facts.e02.shared, "a find is private in company")
+	for i in range(1, 5):
+		room.drop(party[i], true)
+	await _ticks(3)
+	check(c.facts.e01.shared and c.facts.e02.shared and c.objective(0).text != c.data.sharing.text, "alone, everything found is on the table")
 
 
 ## Wherever you last were, you wake on the ground there and can walk away.
