@@ -29,6 +29,9 @@ func _run() -> void:
 	for who: String in PEOPLE + ["tor", "edda", "ivar", "runa", "soren", "aksel"]:
 		var spin := _spin(who)
 		_check(spin[0] < 45.0, "%s: a leg turns about its own bone by at most %.0f degrees in a thirtieth of a second (%s)" % [who, spin[0], spin[1]])
+	for kind: String in ["hare", "stoat", "fox", "wolf", "snow_leopard"]:
+		var slip := await _paws(kind)
+		_check(slip < 1.0, "%s: at a run the hind feet drift at %.2f m/s while they are down" % [kind, slip])
 	print("%s %d failures" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures else 0)
 
@@ -63,6 +66,36 @@ func _slip(who: String, vel: Vector3, aiming: bool) -> float:
 				slips.append(absf((row[i] - row[i - 1]).dot(vel.normalized())) * 60.0)
 	slips.sort()
 	a.queue_free()
+	return slips[slips.size() / 2] if not slips.is_empty() else INF
+
+
+## The usual speed of a running animal's hind feet along the ground, in m/s, while they are on it.
+func _paws(kind: String) -> float:
+	var herd := Creatures.new()
+	root.add_child(herd)
+	herd.reset([], [[1, kind]])
+	var skeleton: Skeleton3D = herd.animals[1].node.find_children("*", "Skeleton3D", true, false)[0]
+	var rows := [PackedVector3Array(), PackedVector3Array()]
+	skeleton.skeleton_updated.connect(func() -> void:
+		for k in 2:
+			rows[k].append((skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(["hind_foot_l", "hind_foot_r"][k]))).origin))
+	for i in range(1, 241):
+		var z: float = Animal.SPECS[kind].run * i / 60.0
+		if i % 12 == 1:
+			herd.snapshot(i, [], [[1, 0.0, 0.0, z, 0.0, Animal.State.RUN]])
+		herd.update(1.0 / 60.0, i, Vector3(6, 1, z), Vector3.INF)
+		await process_frame
+	var slips := PackedFloat32Array()
+	for row: PackedVector3Array in rows:
+		row = row.slice(90)
+		var low := INF
+		for p in row:
+			low = minf(low, p.y)
+		for i in range(1, row.size()):
+			if maxf(row[i].y, row[i - 1].y) < low + 0.012:
+				slips.append(absf(row[i].z - row[i - 1].z) * 60.0)
+	herd.queue_free()
+	slips.sort()
 	return slips[slips.size() / 2] if not slips.is_empty() else INF
 
 

@@ -807,7 +807,8 @@ def ranger():
         soft.belt_bag(S, cast, 62, 1.005, (.100, .126, .042), POU, lt(POU, .22), {"hips": .84, "coat_l_1": .16}, 4, -.008)
     st = dict(shield=.12, port=dict(x=-.22, y=-.38, z=.46, yaw=52, pitch=34, roll=-10, fast=dict(x=-.25, y=-.29, pitch=20, yaw=46)), glider=1, tempo=1.12, stance={"h.y": -.006, "aB.abd": 9, "fB.x": .03}, idle={"h.x": -.050, "h.roll": -4, "spine.roll": 3, "chest.pitch": -2, "aR.ik": 0, "aL.swing": 4, "head.yaw": 4, "fL.z": .07, "fL.x": .05},
               gait=dict(walk=dict(arm=(0, 24), roll=3, bob=.022, clean=1, lean=3), run=dict(arm=(4, 38), lean=6, clean=6), sprint=dict(lean=12)),
-              free=dict(walk=dict(arm=(0, 28), cyaw=11), run=dict(arm=(-6, 46), elbow=(82, 20), cyaw=18), sprint=dict(arm=(-4, 62), elbow=(90, 24), cyaw=20)), cy0=0)
+              free=dict(walk=dict(arm=(0, 28), cyaw=11), run=dict(arm=(-6, 46), elbow=(82, 20), cyaw=18), sprint=dict(arm=(-4, 62), elbow=(90, 24), cyaw=20)), cy0=0,
+              aim={"gun.x": -.24, "gun.y": .55, "gun.z": .84, "neck.pitch": 20, "gaze.roll": 14, "gaze.pitch": 7, "aR.pout": 1.1, "aR.pdown": .45})
     return adopt("ranger", st, wear, thigh_r=.105, hair_sim=dict(k=260.0, k2=160.0, damp=60.0, grav=2.0, drag=.4, quad=.10, flut=.3, r=.10, lean="chest", limit=9), sim=dict(locks=dict(k=160.0, k2=120.0, damp=9.0, flut=.2, limit=14)))
 
 

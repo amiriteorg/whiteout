@@ -2032,7 +2032,7 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "8630f8f2777494b6239932dc6b1e5b07fec71a052ab1640ee998872bd7c81147",
+   "sha256": "19dc76cbdcec4191dbe9c9d0afee986d26b23fb0d7a2de57ed6e69d6ab57002e",
    "speeds": {
     "run": 9.0,
     "walk": 1.0
@@ -2314,7 +2314,7 @@
      0.748
     ]
    },
-   "sha256": "cb1e4f838cdc2f95671fa31c980bc215150b83ca57cab315d4fe339a67701bc2",
+   "sha256": "d50a59f496ad261b14a7a26f0e080149da50ac57887977f129f1ef05929ef952",
    "support_hand": [
     0,
     0.012,
@@ -3193,7 +3193,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/ranger.provenance.json",
-   "sha256": "045a0b9b0a9e853037fd484a3ce6f7c2b40a90914d357976e73f9f2c1d375eb6",
+   "sha256": "e0baa605bcde475aec2f0de409ed0ac5e0370170efe82940d6b68b32b503b10e",
    "shapes": [
     "blink",
     "talk"
