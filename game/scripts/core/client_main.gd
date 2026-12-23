@@ -10,6 +10,7 @@ const SEAT_FILE := "user://seat.json"
 const SEAT_AGE := 900.0  # seconds; the host decides whether the seat is still there
 const PROPS := {
 	"clue_satchel": "satchel",
+	"clue_kindling": "journal", "clue_ticket": "map_note", "clue_sketch": "map_note", "clue_wind": "tape",
 	"clue_cabin": "journal", "clue_refuge": "map_note", "clue_relay_a": "ledger", "clue_relay_b": "radio", "clue_storage": "ledger",
 	"clue_woods": "map_note", "clue_archive_a": "ledger", "clue_archive_b": "tape", "clue_ridge": "radio", "clue_pass": "map_note",
 }
@@ -38,6 +39,7 @@ var quality := Quality.new()
 var hud := Hud.new()
 var touch := TouchPad.new()
 var screens := Screens.new()
+var opening := Opening.new()
 var chatter := Chatter.new()
 var map := MapView.new()
 var round_map := MapView.Round.new(map)
@@ -115,8 +117,12 @@ func _ready() -> void:
 	veil.color = Color(Look.INK, 0.0)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [hud, round_map, touch, chatter, veil, screens]:
+	for c: Control in [hud, round_map, touch, chatter, opening, veil, screens]:
 		layer.add_child(c)
+	opening.finished.connect(func() -> void:
+		sky.change(options.get("sky", case_state.get("weather", "clear")))
+		_act("self", "skip", "")
+		_resume())
 	map.setup(world)
 	screens.map = map
 	map.waypoint.connect(func(at: Vector3) -> void:
@@ -204,6 +210,7 @@ func _case_path() -> String:
 
 
 func _title(message := "") -> void:
+	opening.cancel()
 	_started = false
 	hud.visible = false
 	touch.visible = false
@@ -217,8 +224,9 @@ func _start_host(who: String, look: int, bind: String) -> void:
 	_host = (load("res://scripts/server/server_main.gd") as GDScript).new()
 	var port := PORT if bind == "*" else 20000 + randi() % 20000
 	_host.options = {"port": str(port), "bind": bind, "case": _case_path()}
-	if bind == "*":
+	if bind == "*" or not options.has("solo"):
 		_host.options["lobby"] = ""
+	if bind == "*":
 		var code := RoomCode.make(RoomCode.local_address(), Crypto.new().generate_random_bytes(2).decode_u16(0))
 		if code == "":
 			_stop_host()
@@ -363,6 +371,11 @@ func _on_message(m: Dictionary) -> void:
 		"found":
 			if int(m.player) != me:
 				hud.toast(tr("%s found something") % _name_of(int(m.player)))
+		"chapter":
+			opening.chapters.append(m)
+		"opening":
+			_release_for_ui()
+			opening.begin(m)
 		"lobby":
 			_on_lobby(m)
 		"said":
@@ -467,6 +480,8 @@ func _say(to: int, text: String) -> void:
 
 
 func _on_welcome(m: Dictionary) -> void:
+	opening.cancel()
+	opening.chapters.clear()
 	me = int(m.id)
 	screens.me = me
 	hud._pending_tip.clear()
@@ -526,7 +541,9 @@ func _on_welcome(m: Dictionary) -> void:
 		_ways[int(w[0])] = Vector3(w[1], w[2], w[3])
 	map.forget()
 	screens.close()
-	if _company.open:
+	if _company.open and _host != null and not hosting:
+		_act("self", "begin", "")  # Play alone sets out straight away.
+	elif _company.open:
 		_on_lobby(_company)
 	else:
 		_arrive()
@@ -966,8 +983,6 @@ func _on_objective(m: Dictionary) -> void:
 		sound.ui("bell", -6.0)
 	if screens.current == "console" and m.relay:
 		screens.close()
-		hud.toast("The relay wakes. Far off, something answers.")
-		sound.ui("wake", -2.0)
 
 
 ## What somebody finds goes into their rucksack, and everybody sees it go. Without a model it is a folded paper.
@@ -1005,7 +1020,7 @@ func _on_fact(m: Dictionary) -> void:
 	if fresh and (int(m.finder) == me or not m.shared) and Time.get_ticks_msec() - _boot_ms > 0 and _recent_act("examine", "ask"):
 		_release_for_ui()
 		screens.read(m.title, m.text, m.category, "" if m.shared else m.id)
-		sound.ui("clue", -4.0)
+		sound.ui("echo" if m.category == "corroboration" else "clue", -4.0)
 	elif fresh and m.shared:
 		hud.toast(tr("%s showed you: %s") % [_name_of(int(m.finder)), m.title])
 		sound.ui("clue", -8.0)
@@ -1223,13 +1238,13 @@ func _process(delta: float) -> void:
 	rig.shake = Prefs.num("shake")
 	sound.music_volume = Prefs.num("music")
 	sound.ambience_volume = Prefs.num("ambience")
-	touch.visible = _started and input.touch_mode and input.enabled and not player.downed and not screens.is_open() and not chatter.writing
+	touch.visible = _started and input.touch_mode and not opening.visible and input.enabled and not player.downed and not screens.is_open() and not chatter.writing
 	hud.set_process_input(not chatter.writing and input.enabled)
 	hud.touch = input.touch_mode
 	map.touch = input.touch_mode
 	chatter.touch = input.touch_mode
-	hud.visible = _started and not screens.is_open()
-	chatter.visible = _started and (not screens.is_open() or screens.current == "dialogue")
+	hud.visible = _started and not opening.visible and not screens.is_open()
+	chatter.visible = _started and not opening.visible and (not screens.is_open() or screens.current == "dialogue")
 	screens.touch = input.touch_mode
 	_update_safe_area()
 
@@ -1240,8 +1255,12 @@ func _process(delta: float) -> void:
 		player.update_view(delta)
 		_aim_assist(delta)
 		_look_on(delta)
+		if opening.visible:
+			opening.frame(delta, self)
 		_update_avatars(delta)
-		_update_hud()
+		if not opening.visible:
+			_update_hud()
+			opening.tell_chapter(self)
 		if input.bot != null:
 			input.bot.at = player.motor.pos
 			input.bot.flying = player.motor.flying
@@ -1696,7 +1715,7 @@ func _nearest_spot() -> String:
 
 
 func _on_ui(action: StringName) -> void:
-	if not _started:
+	if not _started or opening.visible:
 		return
 	if screens.is_open():
 		if action in [&"menu", &"notebook", &"map"] and not screens.current in ["ending", "vote", "lobby"]:
@@ -1818,7 +1837,7 @@ func _release_for_ui() -> void:
 
 
 func _resume() -> void:
-	if not _started or net.state != NetClient.State.JOINED or screens.is_open() or chatter.writing:
+	if not _started or net.state != NetClient.State.JOINED or opening.visible or screens.is_open() or chatter.writing:
 		return
 	input.enabled = true
 	input.capture_mouse(true)
@@ -1899,6 +1918,12 @@ func _place_prop(key: String) -> void:
 		add_child(prop)
 		prop.position = _spot(key)
 		prop.rotation.y = world.spots[key][3]
+		if key in case_state.get("traces", {}):
+			var ray := PhysicsRayQueryParameters3D.create(prop.position + Vector3.UP, prop.position + Vector3.DOWN, Config.LAYER_WORLD)
+			var floor_ := get_world_3d().direct_space_state.intersect_ray(ray)
+			if not floor_.is_empty():
+				prop.basis = Basis(Quaternion(Vector3.UP, floor_.normal)) * prop.basis
+				prop.position += floor_.normal * 0.012
 		spot_nodes[key] = prop
 
 
