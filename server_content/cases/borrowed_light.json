@@ -860,20 +860,7 @@
           "text": "I heard somebody ask to be let in. Runa ran outside in her stockings before I could put the receiver down."
         }
       ]
-    },
-    "tor": {"spot": "npc_tor", "greeting": [
-        {"requires": [], "text": "It’s awake. Put your lamp out before you sit down here.", "first_up": true},
-        {"requires": ["solved"], "text": "So that’s how it was. I’ll go on keeping watch, but I won’t trust a colour again."},
-        {"requires": ["unsolved"], "text": "I’ve told you what I saw. I wish it had been enough."},
-        {"requires": ["group:fall"], "text": "You’ve heard my report. I stayed with her for a long time. Tell Runa she wasn’t alone."},
-        {"requires": ["relay_on"], "text": "Can you hear me on the radio at the relay now? I always bump the microphone."},
-        {"requires": ["seen:clue_bag"], "text": "I made that strap for her bag. She wore out two of them every winter."},
-        {"requires": [], "text": "I’m Tor, and I keep the night watch. I sent a report to the relay. Listen to it there, because I can’t say it twice."}
-      ], "topics": [
-        {"id": "animals", "requires": [], "label": "How do I make friends with an animal?", "text": "Walk up slowly, and stop if it gets scared. When it has got used to you, hold out your hand. Then it’ll stay with you, even in a fight."},
-        {"id": "lonely", "requires": [], "label": "Isn’t it lonely out here?", "text": "Sometimes. Then I put another log on the fire, so I have something to talk to."},
-        {"id": "drifter", "requires": [], "label": "What do I do if a Drifter comes?", "text": "Put your lamp out, or get under a roof. A fire is good too. That’s why I sit here."}
-      ]}
+    }
   },
   "guide": {
     "name": {
