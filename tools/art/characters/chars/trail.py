@@ -207,3 +207,35 @@ def run(rig, cl, skip=()):
                 Q = Gn
                 pp = pp + d * ln[i, j]
         c["rep"]["trail"] = float(np.abs(out).max())
+
+
+# ------------------------------------------------------------------ the sleeves
+def _twist(R, a):
+    """The part of the turns R (F,3,3) that goes round axis a, and how far the axis itself has swung (degrees)."""
+    q = xf.quat(R)
+    v = q[:, :3] @ a
+    w = q[:, 3]
+    ang = 2 * np.arctan2(v, w)
+    ang = (ang + np.pi) % (2 * np.pi) - np.pi
+    swing = np.degrees(np.arccos(np.clip((R @ a) @ a, -1, 1)))
+    return np.degrees(ang), swing
+
+
+def twists(rig, cl):
+    """upper_arm_twist takes the turn about its own length back out of the upper arm, so cloth at the shoulder swings but does not wring;
+    lower_arm_twist passes on what the hand turns. Run after every change to the arms."""
+    if not rig.d.get("twist"):
+        return
+    for c in cl.values():
+        F = len(c["t"])
+        for k in "lr":
+            a = rig.A[k] @ np.array([0, -1.0, 0])
+            for b, src, sg in (("upper_arm_twist_" + k, "upper_arm_" + k, -1.0), ("lower_arm_twist_" + k, "hand_" + k, 1.0)):
+                R = np.broadcast_to(c["rot"][src], (F, 3, 3))
+                t, sw = _twist(R, a)
+                t = np.clip(t, -130, 130) * xf.sm(172, 125, sw) * sg             # an arm straight overhead has no twist to speak of
+                m = xf.axis(a, t)
+                p = rig.parent[b]
+                c["rot"][b] = m
+                c["G"][b] = np.broadcast_to(c["G"][p], (F, 3, 3)) @ m
+                c["X"][b] = c["X"][p]

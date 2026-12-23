@@ -3,7 +3,7 @@ Places are in head heights from the chin: x to her left, y up, z forward."""
 import math
 import numpy as np
 from . import xf
-from .sculpt import dk, lt, mix, lin, rnd, nw, wmix, oval
+from .sculpt import Sculpt, dk, lt, mix, lin, rnd, nw, wmix, oval
 from .heads import Hair, HEAD
 
 X = lambda x, y, z: ("x", x, y, z)
@@ -110,6 +110,80 @@ def kira(S, skull, o, H, col=lin("#6F2E22"), wool=None, crown=None):
         K.lock(m([X(.055, .84, .400), X(.150, .765, .405), X(.262, .635, .315), X(.325, .44, .235), X(.352, .22, .215), X(.425, .06 if s > 0 else .10, .235)]), [.12, .20, .19, .17, .13, 0], .050, hi if s > 0 else c, side=-.35 * s)
         K.lock(m([X(.26, .78, .260), X(.345, .62, .165), X(.378, .42, .105), X(.392, .20, .100), X(.535, .06 if s > 0 else .02, .12)]), [.16, .22, .20, .15, 0], .060, dk(c, .10) if s > 0 else hi, side=.2 * s)
     K.lock([X(-.03, .83, .415), X(-.075, .755, .425), X(-.155, .675, .400), X(-.215, .60, .36)], [.07, .12, .09, 0], .030, hi, side=.3)
+
+
+def tips(o, H, y0, y1, amt, bones=("hair_1", "hair_2")):
+    """The hair belongs to the head; only what hangs free below y0 is lent to the hair bones."""
+    def f(p):
+        t = amt * float(xf.sm(o[1] + y0 * H, o[1] + y1 * H, p[1]))
+        return nw(("head", 1 - t), (bones[0], t * .5), (bones[1], t * .5))
+    return f
+
+
+def kira3(S, skull, o, H, free, col=lin("#74352A")):
+    """A bob in twelve wedges that all start under the hat and swing out at the jaw; a soft hat with a broad turn-up."""
+    from . import wander
+    K = Hair(S, skull, o, H, tips(o, H, .20, -.08, .55))
+    c, hi, lo = col, lt(col, .10), dk(col, .16)
+    pol = lambda a, r, y: X(math.sin(math.radians(a)) * r, y, math.cos(math.radians(a)) * r)
+    for a, y1, r1, wd, q, sd in ((180, .10, .57, .50, lo, 0), (146, .06, .63, .46, c, .4), (214, .09, .63, .46, c, -.4), (117, .10, .66, .36, hi, .3), (243, .07, .66, .36, hi, -.3)):
+        t = 12 * np.sign(180 - a)
+        K.lock([pol(a, .36, .74), pol(a, .455, .52), pol(a, .480, .32), pol(a - t * .5, .54, .17), pol(a - t, r1 + .04, y1)], [wd * .8, wd, wd, wd * .74, wd * .16], .070, q, side=sd, tip=False)
+    for s in (1, -1):
+        m = (lambda p: p) if s > 0 else mir
+        # the parting, then the piece in front of the ear
+        K.lock(m([X(.015, .875, .375), X(.130, .790, .400), X(.246, .660, .328), X(.312, .48, .250), X(.330, .34, .215)]), [.10, .22, .24, .16, .04], .045, hi if s > 0 else c, side=-.3 * s)
+        K.lock(m([X(.245, .76, .240), X(.322, .62, .150), X(.350, .44, .110), X(.356, .22, .130), X(.405, .06, .165)]), [.26, .30, .24, .15, .02], .046, c if s > 0 else hi, side=.3 * s)
+    for ch, sg in zip(free, (1, -1)):        # one strand on each side of the nape that will not lie down
+        J, nm = wander.chain_of(ch)
+        loose(S, J, wander.along(J, nm), hi if sg > 0 else c, [(0, .010 * sg, -.25, 1.05, .044, 0)], .010)
+    top = soft_hat(S, o, H, CREAM_)
+    yarn3(S, top + np.array([0, .020, -.004]), .050, CREAM_, {"crown_1": 1.0})
+
+
+CREAM_ = lin("#B4A793")
+
+
+def soft_hat(S, o, H, col, brim=.655, tall=.215, rx=.432, zf=.462, zb=.505, tilt=.20, ribs=14, w=None):
+    """The hat of the sheet: a turn-up in broad flat ribs parted by a thin dark line, over it a round crown cut along the same ribs."""
+    from . import soft
+    w = w or HEAD
+    T = lambda q: np.stack([q[:, 0], q[:, 1] + q[:, 2] * tilt, q[:, 2]], 1) * H + o
+    R = lambda y, k, cz=0.0: T(oval(y, rx * k, zf * k, zb * k, ribs, ph=.5, pw=2.1, cz=cz))
+    C_ = o + np.array([0, .75, 0]) * H
+
+    def lines(m, prof, wd):
+        """Thin dark lines down the edges between the planes. prof: [(y, k, cz)]"""
+        P_ = [R(*q) for q in prof]
+        for j in range(ribs):
+            q = [r[j] + xf.unit(r[j] - C_) * .0008 for r in P_]
+            for u, v in zip(q[:-1], q[1:]):
+                ax = xf.unit(np.cross(v - u, (u + v) / 2 - C_)) * wd
+                i0 = m.add_v([u - ax, u + ax, v + ax, v - ax], w)
+                ff = [i0, i0 + 1, i0 + 2, i0 + 3]
+                n = np.cross(2 * ax, v - u)
+                m.add_f(ff if n @ ((u + v) / 2 - C_) > 0 else ff[::-1], dk(col, .26), 0, .001)
+    m = Sculpt()
+    m.shell([R(brim + .03, .91), R(brim, .955), R(brim, 1.04), R(brim + tall * .5, 1.045), R(brim + tall, 1.0), R(brim + tall + .004, .90)], lambda i, j: dk(col, .40) if i == 0 else col, w)
+    m = soft.bevel(m, .0055, 48, .10)
+    lines(m, [(brim + .016, 1.0402), (brim + tall * .5, 1.0452), (brim + tall - .016, 1.0067)], .0021)
+    soft.grade(m, .88, 1.05)
+    S.add(m)
+    m = Sculpt()
+    y0 = brim + tall
+    prof = [(y0 - .02, .945), (y0 + .10, .92, -.02), (y0 + .22, .74, -.055), (y0 + .295, .44, -.085), (y0 + .325, .15, -.105)]
+    m.shell([R(*q) for q in prof], col, w, False, True)
+    lines(m, prof[:4], .0016)
+    S.add(soft.grade(m, .92, 1.06))
+    return T(np.array([[0, y0 + .325, -.12]]))[0]
+
+
+def yarn3(S, c, r, col, w):
+    """The bobble: an uneven cut stone, wider than it is tall."""
+    from . import soft
+    m = Sculpt()
+    m.shell([c + oval(y * r, r * k, r * k, r * k, 7, ph=p, pw=2) * [1.06, 1, 1] for y, k, p in ((-.80, .55, 0), (-.05, 1.05, .5), (.72, .62, 0))], col, w, True, True)
+    S.add(soft.grade(m, .90, 1.05))
 
 
 # ------------------------------------------------------------------ SILVA

@@ -1,9 +1,9 @@
 """What exists and how to build it."""
 import os
 import numpy as np
-from . import players, others, folk, newcomers, gear, arsenal, wildlife, clips, combat, feats, elder, wingsets, clearance, trail, export
+from . import heroes, players, others, folk, newcomers, gear, arsenal, wildlife, clips, combat, feats, elder, wingsets, clearance, trail, export
 
-PEOPLE = {f.__name__: f for f in (players.scout, players.tracker, players.courier, players.ranger, folk.mira, folk.ivar, folk.runa, folk.soren, folk.aksel, others.sentinel, others.warden, newcomers.orm, newcomers.edda, newcomers.tor)}
+PEOPLE = {f.__name__: f for f in (heroes.scout, players.tracker, players.courier, players.ranger, folk.mira, folk.ivar, folk.runa, folk.soren, folk.aksel, others.sentinel, others.warden, newcomers.orm, newcomers.edda, newcomers.tor)}
 WEAPONS = {"launcher": gear.launcher, "longbow_rifle": gear.longbow_rifle}
 ANIMALS = wildlife.ALL
 ARMS = dict(arsenal.STATIC, **arsenal.SKINNED)
@@ -26,7 +26,9 @@ def build(name, out, only=None):
         rig, S, st = PEOPLE[name]()
         S.finish(seed=seed)
         cl = clips.bake(rig, st, only)
+        trail.twists(rig, cl)
         clearance.clear(rig, S, cl)
+        trail.twists(rig, cl)
         clips.settle(rig, S, cl)
         trail.run(rig, cl)
         if "more" in st:                      # the hostiles bring clips and loose parts of their own

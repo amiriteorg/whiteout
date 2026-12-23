@@ -208,7 +208,7 @@ def chain_of(c):
     return [np.asarray(p, float) for p in c["joints"]] + [np.asarray(c["tip"], float)], [bone_name(c, i) for i in range(len(c["joints"]))]
 
 
-def streamer(S, c, wid, col, mark, out=(0, 0, -1), torn=.09, th=.010, rows=13, seed=3, motif=True, ripple=.020):
+def streamer(S, c, wid, col, mark, out=(0, 0, -1), torn=.09, th=.010, rows=13, seed=3, motif=True, ripple=.020, lift=.0035):
     """One end of the scarf: broad, rippled, woven with a pale pattern, its edge torn into points. wid: widths along it. out: the way it faces at rest, one
     vector or one per joint."""
     J, names = chain_of(c)
@@ -243,7 +243,7 @@ def streamer(S, c, wid, col, mark, out=(0, 0, -1), torn=.09, th=.010, rows=13, s
     v = .87
     P2 = [[(.05, v + .012), (.95, v + .012)], [(.05, v - .022), (.28, v - .070), (.5, v - .135), (.72, v - .070), (.95, v - .022)], [(.32, v - .020), (.5, v - .062), (.68, v - .020)],
           [(.5, v - .262), (.70, v - .212), (.5, v - .160), (.30, v - .212), (.5, v - .262)], [(.05, v - .290), (.95, v - .290)]]
-    embroider(S, f, P2, .0125, mark, wf, both=th, out=base[int(v * (rows - 1))])
+    embroider(S, f, P2, .0125, mark, wf, lift, both=th, out=base[int(v * (rows - 1))])
     return g
 
 

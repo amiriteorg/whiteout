@@ -201,9 +201,9 @@ def make(rig, st):
 
     # ---- idle: weight on one leg, breath travels hips > chest > shoulders > head
     I = st.get("idle", {})
-    a = dict({"h.x": -.085, "h.y": -.035, "h.roll": -4.5, "h.yaw": -7, "spine.roll": 3.5, "chest.roll": 3, "chest.yaw": 5,
-              "fL.x": .15, "fL.z": .10, "fL.yaw": 30, "fR.x": .015, "fR.z": -.02, "fR.yaw": 12, "lL.out": 10,
-              "aL.swing": 2, "aL.abd": 13, "aL.elbow": 24, "aR.swing": -6, "aR.abd": 9, "aR.elbow": 16, "head.roll": -2,
+    a = dict({"h.x": -.105, "h.y": -.030, "h.roll": -6.5, "h.yaw": -7, "spine.roll": 5, "chest.roll": 4.5, "chest.yaw": 6,
+              "fL.x": .13, "fL.z": .13, "fL.yaw": 28, "fR.x": .010, "fR.z": -.02, "fR.yaw": 12, "lL.out": 8,
+              "aL.swing": 3, "aL.abd": 10, "aL.elbow": 24, "aR.swing": -3, "aR.abd": 12, "aR.elbow": 17, "head.roll": -2,
               "head.yaw": 6, "chest.pitch": 0, "spine.pitch": 0, "aB.shup": 0, "neck.pitch": 2}, **I)
     ia = ex(a)
 
@@ -215,11 +215,11 @@ def make(rig, st):
     T = 4.0
     add("idle", keyed(T, [
         (0, a),
-        (.9, off(a, spine__pitch=-1.6, chest__pitch=-3.0, aB__shup=4.5, h__y=.008, aB__abd=2.5, head__pitch=1.5)),
-        (1.9, off(a, spine__pitch=.8, chest__pitch=1.0, aB__shup=0, h__y=-.010, h__x=.018, aB__abd=0, head__pitch=-1, head__yaw=-5,
-                  aL__elbow=4)),
-        (2.9, off(a, spine__pitch=-1.2, chest__pitch=-2.6, aB__shup=4, h__y=.004, h__x=.022, aB__abd=2, head__yaw=-9, head__roll=2,
-                  h__yaw=2, aR__swing=3)),
+        (.9, off(a, spine__pitch=-1.8, chest__pitch=-3.6, aB__shup=5.5, h__y=.008, aB__abd=2.5, head__pitch=1.5, head__yaw=5)),
+        (1.9, off(a, spine__pitch=.9, chest__pitch=1.4, aB__shup=-.5, h__y=-.010, h__x=.020, h__roll=.8, aB__abd=0, head__pitch=-1.5, head__yaw=-15, neck__yaw=-5,
+                  aL__elbow=4, aL__hflex=4)),
+        (2.9, off(a, spine__pitch=-1.4, chest__pitch=-3.2, aB__shup=5, h__y=.004, h__x=.026, h__roll=1.2, aB__abd=2, head__yaw=-20, neck__yaw=-7, head__roll=3,
+                  chest__yaw=-3, h__yaw=2, aR__swing=3)),
         (4.0, a)], B, True, 2.2))
     T = 5.0
     add("idle_look", keyed(T, [
@@ -236,12 +236,12 @@ def make(rig, st):
 
     # ---- gaits
     gb = {k: v for k, v in B.items()}
-    walk = dict(stance=((0, 20), (.16, 0), (.50, -2), (1, -48)), lift=(.10, .14, .02), fsw=-42, bob=.028, bobp=.10, sway=.035, hyaw=9,
-                cyaw=9, lean=4, clean=3, roll=4, arm=(2, 30), elbow=(30, 14), abd=9, track=.45, hcross=5)
+    walk = dict(stance=((0, 20), (.16, 0), (.50, -2), (1, -48)), lift=(.10, .14, .02), fsw=-42, bob=.030, bobp=.10, sway=.045, hyaw=11,
+                cyaw=11, lean=4, clean=3, roll=5.5, arm=(2, 30), elbow=(30, 14), abd=9, track=.45, hcross=5)
     walk.update(g.get("walk", {}))
     add("walk", gait(rig, st, 2.8, R(.60), .50, base=gb, **walk), "const")
-    run = dict(stance=((0, 7), (.14, 0), (.42, -5), (1, -58)), lift=(.34, .34, .06), fsw=-95, bob=-.055, sway=.022, hyaw=12, cyaw=14, lean=9,
-               clean=7, roll=5, arm=(4, 44), elbow=(78, 24), abd=12, track=.6, hcross=12, mid=-.03)
+    run = dict(stance=((0, 7), (.14, 0), (.42, -5), (1, -58)), lift=(.34, .34, .06), fsw=-95, bob=-.066, sway=.024, hyaw=14, cyaw=17, lean=9,
+               clean=7, roll=6.5, arm=(4, 44), elbow=(78, 24), abd=12, track=.6, hcross=12, mid=-.03)
     run.update(g.get("run", {}))
     add("run", gait(rig, st, 4.7, R(.533), .28, base=dict(gb, **{"h.y": -.055}), **run), "const")
     spr = dict(stance=((0, -6), (.2, -5), (.45, -14), (1, -64)), lift=(.46, .46, .06), fsw=-112, bob=-.060, sway=.012, hyaw=16, cyaw=18, lean=16,

@@ -2656,8 +2656,8 @@
    "vertices": 16474
   },
   "scout": {
-   "bones": 65,
-   "bytes": 3827920,
+   "bones": 69,
+   "bytes": 2970824,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -3030,9 +3030,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "cd3ed759f98a0bb97d67fc9b024a7767b90ccee5c153d286b4e05f3b544529cb",
-   "triangles": 14439,
-   "vertices": 33252
+   "sha256": "7983a485019c07f4a85c8fe56bb3cbdd551528bdd552149cf2563717eeaaaf30",
+   "triangles": 10528,
+   "vertices": 14608
   },
   "sentinel": {
    "bones": 41,

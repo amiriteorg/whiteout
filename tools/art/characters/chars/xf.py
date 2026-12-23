@@ -20,6 +20,13 @@ def ry(a): return _r(a, 2, 0)
 def rz(a): return _r(a, 0, 1)
 
 
+def axis(a, deg):
+    """Turns of deg (F,) about the unit axis a."""
+    t = np.asarray(deg, float) * D2R
+    K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+    return np.eye(3) + np.sin(t)[..., None, None] * K + (1 - np.cos(t))[..., None, None] * (K @ K)
+
+
 def ypr(yaw, pitch, roll):
     """yaw + turns left (+Z to +X), pitch + bends forward (+Y to +Z), roll + leans to the model's right (+Y to -X)."""
     return ry(yaw) @ rx(pitch) @ rz(roll)

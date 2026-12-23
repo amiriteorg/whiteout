@@ -1,0 +1,41 @@
+"""One of the four beside expedition-cast.jpg, at the size of the sheet: three quarters, front, back and side, then the head.
+python3 beside.py MODELS_DIR OUT.jpg NAME [clip]   (needs Godot in .toolchain and ImageMagick)"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import shutil
+HERE = os.path.dirname(os.path.abspath(__file__))
+M, JPG, WHO = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), sys.argv[3]
+CLIP = sys.argv[4] if len(sys.argv) > 4 else "idle"
+sys.argv = [sys.argv[0], M, ".", "none"]
+src = open(os.path.join(HERE, "shots.py")).read().split("P = tempfile.mkdtemp")[0]
+exec(compile(src, os.path.join(HERE, "shots.py"), "exec"))
+SHEET = os.path.join(ROOT, "docs/concept/expedition-cast.jpg")
+# crop of the sheet; metres per pixel of the sheet; row of the soles; head crop; height of the eyes
+REF = {"scout": ("390x590+20+150", .003311, 722, "150x150+62+212", 1.44), "tracker": ("400x590+410+150", .003311, 722, "150x150+440+155", 1.66),
+       "courier": ("525x590+815+150", .003311, 722, "170x170+880+155", 1.66), "ranger": ("410x590+1350+150", .003311, 722, "150x150+1375+160", 1.66)}
+crop, mpp, sole, hcrop, ey = REF[WHO]
+w, h, x, y = (int(v) for v in crop.replace("x", "+").split("+"))
+PX = 1000
+H = h * mpp
+cy = H / 2 - (y + h - sole) * mpp
+tmp = tempfile.mkdtemp(prefix="wo_up_")
+bg = dict(bg="#ede0da", ground_color="#ede0da")
+item = lambda yaw: [dict(model="%s/characters/%s.glb" % (M, WHO), yaw=yaw, clip=CLIP, time=0.0)]
+shots = [dict(out="%s/%s.png" % (tmp, n), size=(int(PX * .53), PX), items=item(yw), cam=dict(pos=[0, cy + .5, 9], target=[0, cy, 0], ortho=H), **bg) for n, yw in (("a", 24), ("b", 0), ("c", 180), ("d", 90))]
+hs = int(hcrop.split("x")[0]) * mpp
+shots += [dict(out="%s/%s.png" % (tmp, n), size=(PX, PX), ground=False, items=item(yw), cam=dict(pos=[0, ey + .1, 6], target=[0, ey, 0], ortho=hs), **bg) for n, yw in (("e", 28), ("f", 0), ("g", 90), ("h", 200))]
+stage(tmp)
+json.dump(dict(shots=shots, brush=BRUSH, sun_energy=.50, ambient=.50, sun=-32, sun_pitch=38), open(tmp + "/shots.json", "w"))
+r = subprocess.run([GODOT, "--path", tmp, "--rendering-method", "gl_compatibility", "--", tmp + "/shots.json"], capture_output=True, text=True)
+print("\n".join(l for l in (r.stdout + r.stderr).splitlines() if "ERROR" in l.upper())[:2000])
+top = ["(", "(", SHEET, "-crop", crop, "+repage", "-resize", "x%d" % PX, ")"] + ["%s/%s.png" % (tmp, n) for n in "abcd"] + ["+append", ")"]
+low = ["(", "(", SHEET, "-crop", hcrop, "+repage", "-resize", "x%d" % PX, ")"] + ["%s/%s.png" % (tmp, n) for n in "efgh"] + ["+append", ")"]
+for q in range(90, 30, -6):
+    subprocess.run(["magick"] + top + low + ["-resize", "2400x", "-append", "-quality", str(q), JPG], check=True)
+    if os.path.getsize(JPG) < 400e3:
+        break
+print("wrote", JPG, os.path.getsize(JPG))
+shutil.rmtree(tmp)
