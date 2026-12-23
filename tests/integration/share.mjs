@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -21,11 +21,21 @@ try {
   const [owner, code, address] = readFileSync(marker, "utf8").trim().split(" ");
   assert.equal(Number(owner), app.pid);
   const link = `http://${address}:8080/?room=${code}`;
-  launcher = spawn("tools/play_together.sh", [], options);
+  const clicked = process.argv.includes("--double-click");
+  if (clicked) {
+    // The exported app already hosts. Stand in for Launch Services so this test never opens
+    // another copy on the desktop. Everything after open runs with a clean macOS shell path.
+    mkdirSync(join(home, ".local/bin"), { recursive: true });
+    symlinkSync(process.execPath, join(home, ".local/bin/node"));
+    writeFileSync(join(home, "open"), '#!/bin/bash\n[ -d "$1" ] && touch "$HOME/opened"\n', { mode: 0o755 });
+    options.env.PATH = home + ":/usr/bin:/bin:/usr/sbin:/sbin";
+  }
+  launcher = spawn(clicked ? "./Play together.command" : "tools/play_together.sh", [], options);
   let log = "";
   for (const stream of [launcher.stdout, launcher.stderr]) stream.on("data", chunk => log += chunk);
   for (let i = 0; i < 8400 && !log.includes(link) && launcher.exitCode === null; i++) await sleep(100);
   assert.ok(log.includes(link), log);
+  if (clicked) assert.ok(existsSync(join(home, "opened")));
   assert.equal((await fetch(link)).status, 200);
   assert.equal(await (await fetch("http://127.0.0.1:8080/healthz")).text(), "WHITEOUT " + address);
   const closed = once(launcher, "exit");

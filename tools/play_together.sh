@@ -23,6 +23,9 @@ trap stop EXIT
 trap 'exit 0' INT TERM HUP
 
 [[ $# -le 1 ]] || fail "Usage: tools/play_together.sh [--room[=CODE]]"
+for tool in node brotli python3; do
+  command -v "$tool" >/dev/null || fail "Sharing needs $tool. Check that it is installed and on your PATH."
+done
 case "${1:-}" in
   "")
     marker="$HOME/Library/Application Support/Godot/app_userdata/WHITEOUT/lan-room"
@@ -65,7 +68,7 @@ node server/web.mjs --bind="$address" --origin="http://$address:8080" --guest=1 
 web_pid=$!
 wait_for_port "$web_pid" 8080
 link="http://$address:8080/?room=$code"
-curl --noproxy '*' -fsS --max-time 4 -o /dev/null "$link" || fail "The web server isn't answering."
+curl --noproxy '*' -fsS --max-time 4 -o /dev/null "$link" || fail "The web server isn't answering on Wi-Fi. Check Local Network access for $(command -v node)."
 printf '\nOpen this link on the same Wi-Fi:\n%s\n\n' "$link"
 if command -v qrencode >/dev/null; then
   qrencode -t ANSIUTF8 "$link" || true
