@@ -47,7 +47,8 @@ func _run() -> void:
 		quit(1)
 		return
 	room = Room.new()
-	room.case_path = ProjectSettings.globalize_path("res://").path_join("../server_content/cases/%s.json" % story)
+	room.case_path = ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json")
+	room.company.lobby = story != "silent_relay"
 	room.send.connect(_on_send)
 	root.add_child(room)
 	if room.case == null:
@@ -58,6 +59,14 @@ func _run() -> void:
 		seats.append(room.join("Bot %d" % i, "", (int(Args.parse().get("look", "0")) + i) % Kit.PEOPLE.size()).seat)
 		_seq[i] = 0
 		room.baseline(seats[i])
+	if room.company.lobby:
+		room.act(seats[0], 1, "self", "story", story)
+		for seat in seats:
+			check(got[seat.id].stories.selected == story, seat.name + " sees the selected story")
+			room.act(seat, 2, "self", "ready", "1")
+		room.act(seats[0], 3, "self", "begin", "")
+		for seat in seats:
+			room.act(seat, 4, "self", "skip", "")
 	while room.tick < 3:  # the room puts its animals down on its second tick
 		await physics_frame
 	var astray := room.animals.filter(func(a: Animal) -> bool:
@@ -173,7 +182,21 @@ func _lights() -> void:
 	await _do(bridge, "clue_relay_b", "examine")
 	_share_all()
 	check(got[store.id].obj.stage == "laundry", "one light is still missing")
+	await _do(bridge, "npc_mira", "talk")
+	await _do(bridge, "npc_mira", "ask", "knock")
+	await _do(wood, "npc_ivar", "talk")
+	await _do(wood, "npc_ivar", "ask", "windows")
 	await _do(store, "clue_refuge", "examine")
+	check(got[store.id].lock.digits == 3 and not notes[store.id].has("b07"), "the pulley is locked")
+	check(notes[bridge.id].b16.text.contains("An echo never echoes") and notes[wood.id].b12.text.contains("3, 5, 8"),
+		"one witness heard the knocks and one knows how to remove the echoes")
+	var heard: String = notes[wood.id].b12.text.get_slice("counted ", 1).trim_suffix(".")
+	var knocks := ""
+	var last := 0
+	for count in heard.split(", "):
+		last = int(count) - last
+		knocks += str(last)
+	await _do(store, "clue_refuge", "examine", knocks)
 	_share_all()
 	check(got[store.id].obj.stage == "accuse", "the party has both lamps")
 	var pair: Dictionary = got[store.id].conflicts.pairs[0]

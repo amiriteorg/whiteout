@@ -95,7 +95,7 @@
     },
     {
       "id": "laundry",
-      "objective": "What came home? Search the lodge for the laundry line and share what you find.",
+      "objective": "Ask Ivar in the wood and Mira at the relay about the porch knock. Open the pulley box at the lodge and share what came home.",
       "marker": "refuge",
       "weather": "night",
       "done": {
@@ -257,7 +257,7 @@
       "category": "motive",
       "spot": "clue_pass",
       "title": "A letter for Liv",
-      "text": "“Six winters since we buried you. Last night you called from the ice. One light over the rail and I can have you back. I’ve found a girl who makes the crossing. — Mum, Runa”\n\nOn the envelope: Night watch bearing 2.",
+      "text": "“Six winters since we buried you. Last night you called from the ice. One light over the rail and I can have you back. I’ve found a girl who makes the crossing. — Mum”\n\nOn the envelope: Night watch bearing 2.",
       "group": "exchange",
       "requires": [
         "team:issue"
@@ -277,7 +277,7 @@
       "category": "contradiction",
       "spot": "clue_refuge",
       "title": "The laundry pulley",
-      "text": "Lamp No. 2 hangs from the line under the eaves. Red glass, still warm. The crank is outside Runa’s window. Her statement is pinned above it. “I saw Edda come home. I knew her by the light.”",
+      "text": "Lamp No. 2 hangs from the line under the eaves. Red glass, still warm. Runa’s statement is pinned inside. “I saw Edda come home. I knew her by the light.” On the back, a child’s hand. “For Mum. From Liv.”",
       "group": "line",
       "requires": [
         "team:fall"
@@ -311,7 +311,7 @@
       "category": "contradiction",
       "spot": "",
       "title": "The west windows",
-      "text": "Ivar watched the red light pass six windows after the bell. “It never bobbed once. She used to skip the broken step.”"
+      "text": "“The red light passed six windows after the bell. It never bobbed once.”\n\nIvar heard Edda set the porch lock that morning. Three runs of knocks through the bell stone. He counted 3, 5, 8."
     },
     "b13": {
       "category": "keepsake",
@@ -330,6 +330,12 @@
       "spot": "clue_glass",
       "title": "Glassworker’s notebook",
       "text": "“If I hold the red glass up to the sun I can see the bones in my hand. If I hold it up to him I can see the sun.”"
+    },
+    "b16": {
+      "category": "signal",
+      "spot": "",
+      "title": "Mira’s rule for echoes",
+      "text": "The first count is clean. Each later count includes the real knocks from the previous round. An echo never echoes. The porch lock wants only the real knocks."
     }
   },
   "puzzle": {
@@ -375,6 +381,23 @@
       "opens": 2,
       "talent": {
         "label": "Read through the lid"
+      }
+    },
+    "b07": {
+      "title": "The pulley box",
+      "text": "Edda’s morning knock. Ask the guide in the wood what he heard. The relay keeper knows what to subtract.",
+      "needs": [
+        [
+          "b12"
+        ],
+        [
+          "b16"
+        ]
+      ],
+      "answer": "326",
+      "opens": 3,
+      "talent": {
+        "label": "Hear the tumblers"
       }
     }
   },
@@ -652,8 +675,8 @@
         {
           "id": "windows",
           "requires": [],
-          "label": "What passed the windows?",
-          "text": "Her red light, after the bell. Six windows. It never bobbed once. She used to skip the broken step.",
+          "label": "The windows and the porch knock?",
+          "text": "It never bobbed once. Edda used to skip the broken step. That morning I heard her set the lock through the stone. Three knocks, then five, then eight. Mind the echo.",
           "gives": "b12"
         },
         {
@@ -794,6 +817,15 @@
         }
       ],
       "topics": [
+        {
+          "id": "knock",
+          "requires": [
+            "team:fall"
+          ],
+          "gives": "b16",
+          "label": "How does the porch knock work?",
+          "text": "Edda tapped a new number into the lock every morning. The bell stone plays each knock back one round late. It once made a duet out of a man hammering a nail."
+        },
         {
           "id": "sky",
           "requires": [],
@@ -964,17 +996,17 @@
         "text": "They hung a sheet outside the lodge last night. Dry as a bone when it went up.",
         "help": [
           {
-            "text": "Follow the eaves back to the lodge."
+            "text": "One of you ask in the wood. One ask at the relay. The stone puts a little of yesterday into today."
           },
           {
-            "text": "A line like that needs a crank. Try the porch."
+            "text": "Write down the first count. Take that away from the second. Write down what’s left."
           },
           {
-            "text": "Search the lodge near the board. Show everybody what was on that line."
+            "text": "Take the second answer away from the last count. Now try the three answers on the lodge porch. Or break it open."
           }
         ],
         "nudge": {
-          "text": "Look on the lodge porch for the laundry pulley. Let everybody see what came home."
+          "text": "Two people remember the knock. Ask the guide in the wood and the keeper at the relay. The pulley is on the lodge porch."
         }
       },
       "accuse": {
