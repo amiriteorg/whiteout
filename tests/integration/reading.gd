@@ -3,7 +3,7 @@ extends "chaos.gd"
 ## Real case messages, native Godot text shaping. Raw phone and 4:3 tablet sizes,
 ## plus logical canvas sizes after the project's expand mode and touch scale.
 
-const SIZES := [Vector2i(1660, 764), Vector2i(1024, 768), Vector2i(1303, 600), Vector2i(1280, 960), Vector2i(1303, 600)]
+const SIZES := [Vector2i(1660, 764), Vector2i(1024, 768), Vector2i(1303, 600), Vector2i(1280, 960), Vector2i(1366, 1024)]
 var issues := {}
 var checked := 0
 var seen := {}
@@ -12,14 +12,26 @@ var ui_words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res:
 
 
 func _evening() -> String:
-	Prefs.choose("language", "da")
+	for language in ["da", "en"]:
+		await _read_in(language)
+		print("checked ", checked, " labels and buttons in ", language, " on ", seen.keys())
+		checked = 0
+		seen.clear()
+	if not issues.is_empty():
+		_fail("%d layout or language problems" % issues.size())
+	return "reading both stories in Danish and English"
+
+
+func _read_in(language: String) -> void:
+	danish = false
+	Prefs.choose("language", language)
 	for a in apps:
 		a.input.touch_mode = true
 		a.get_viewport().size = SIZES[a.me]
 		a.screens.close()
 		a._on_lobby(a._company)
-		await _act(a, "self", "lang", "da")
-	danish = true
+		await _act(a, "self", "lang", language)
+	danish = language == "da"
 	for story in ["borrowed_light", "silent_relay"]:
 		await _act(apps.front(), "self", "story", story)
 		await _inspect("lobby")
@@ -43,16 +55,16 @@ func _evening() -> String:
 					for a in apps:
 						a._on_ui(action)
 					await _inspect(action)
+					if action == &"notebook":
+						for a in apps:
+							a.screens._show_history("notebook")
+						await _inspect("history")
 					for a in apps:
 						_close(a)
 			await _finish_stage(stage.id, story == "borrowed_light")
 		await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.screens.current == "ending"), "last pages")
 		await _inspect("ending")
 		await _replay()
-	print("checked ", checked, " labels and buttons on ", seen.keys())
-	if not issues.is_empty():
-		_fail("%d layout or language problems" % issues.size())
-	return "reading both stories in Danish"
 
 
 func _message(m: Dictionary, a: App) -> void:
@@ -113,15 +125,17 @@ func _inspect(which: String, except: App = null) -> void:
 			_fail("expected %s, saw %s" % [which, ui.current])
 			return
 		seen[which] = true
+		if Vector2i(ui.size) != SIZES[a.me]:
+			_fail("unexpected canvas size " + str(ui.size))
 		var bounds := Rect2(Vector2.ZERO, ui.size).grow(1)
 		for node: Control in ui._root.find_children("*", "Control", true, false):
 			if not node.is_visible_in_tree() or not (node is Label or node is Button) or node.text == "":
 				continue
 			checked += 1
 			var words: String = node.tr(node.text) if node.can_auto_translate() else node.text
-			if which == "notebook" and Kit.SPELLS.values().any(func(spell: Dictionary) -> bool: return spell.name == words):
+			if danish and which == "notebook" and Kit.SPELLS.values().any(func(spell: Dictionary) -> bool: return spell.name == words):
 				_problem("English spell " + words)
-			if ui_words.get(words, words) != words:
+			if danish and ui_words.get(words, words) != words:
 				_problem("English control " + words)
 			var description := "%s %s %s" % [ui.size, which, words.left(55)]
 			var box := node.get_global_rect()
@@ -158,5 +172,5 @@ func _notice() -> void:
 	a._act("board", "board", "")
 	var req := a._req
 	await _until(func() -> bool: return a.replies.has(req), "early board reply")
-	if a.replies.get(req) != "too_early" or not a.hud._toasts.any(func(t: Array) -> bool: return t[0] == "Ikke endnu"):
-		_fail("early board notice was not Danish " + str(a.hud._toasts))
+	if a.replies.get(req) != "too_early" or not a.hud._toasts.any(func(t: Array) -> bool: return t[0] == ("Ikke endnu" if danish else "Not yet")):
+		_fail("wrong language for the early board notice " + str(a.hud._toasts))
