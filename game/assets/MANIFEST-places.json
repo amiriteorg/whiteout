@@ -1440,6 +1440,81 @@
    "source": null,
    "triangles": 388
   },
+  "serpent_asleep": {
+   "bytes": 295540,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/sleeper.py",
+   "id": "serpent_asleep",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -14.672,
+    1.056,
+    -25.867
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Head",
+    "Lids"
+   ],
+   "note": "same origin as serpents_sanctuary; Head turns at the neck (about head_lift_axis of serpents_sanctuary.layout.json, up to 18 degrees); hide Lids and its eyes are open",
+   "path": "game/assets/models/places/serpent_asleep.glb",
+   "sha256": "89d70c1a6c37b4f217a9cffef6a68f44bb13db7e2fcb067607f11fe9973591df",
+   "size": [
+    34.955,
+    15.176,
+    22.367
+   ],
+   "source": null,
+   "triangles": 3185
+  },
+  "serpents_sanctuary": {
+   "bytes": 1408816,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/sanctuary.py",
+   "id": "serpents_sanctuary",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -29.481,
+    -2.295,
+    -33.879
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Floor",
+    "Shell",
+    "Daylight",
+    "Shore",
+    "Crystals",
+    "Fall",
+    "Works",
+    "DoorLeft",
+    "DoorRight",
+    "Pool",
+    "Door",
+    "Stand1",
+    "Stand2",
+    "Stand3",
+    "Start",
+    "ShaftTop",
+    "ShaftFoot"
+   ],
+   "note": "a place of its own, seen only from inside; y = 0 is the pool, which holds a body; DoorLeft and DoorRight turn about Y at their hinges and open inwards; Pool wants the lake's material; layout beside it",
+   "path": "game/assets/models/places/serpents_sanctuary.glb",
+   "sha256": "b44715455beb02cd9dc2ad051d9dc746841e4dad2a603472f80fb851bf466ad8",
+   "size": [
+    54.858,
+    25.062,
+    66.074
+   ],
+   "source": null,
+   "triangles": 18791
+  },
   "signal_box": {
    "bytes": 118744,
    "collision": true,

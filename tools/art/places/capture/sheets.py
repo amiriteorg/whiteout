@@ -135,7 +135,25 @@ def rest():
     sheet("rest", sh, "3x", [860, 560])
 
 
-SHEETS = {"relics": relics, "hall": hall, "line": line, "drowned": drowned, "rest": rest}
+def sanctuary():
+    C = os.path.join(spec.ROOT, "game/assets/models/places/serpents_sanctuary.layout.json")
+    base = [P("serpents_sanctuary"), P("serpent_asleep")]
+    lamp = [[-5.1, 3.9, 22.2, 6, .8]]
+    two = [person((-5.9, 2.9, 22.6), 180), person((-9.5, .95, 11), 185, "scout")]
+    S = [(two, cam((-5.2, 4.75, 26), (1.6, 4, -8), 62), lamp), ([person((.5, 1.5, -11.6), 185)], cam((0, 3.4, -6), (0, 8, -19), 70), []), ([person((-9.9, 1.5, -4.1), 130)], cam((-12.5, 3, 6), (2, 3.2, -12), 64), []),
+         ([person((7.1, .6, 5.4), 220)], cam((14.5, 2.8, 8.5), (-6, 4.5, -8), 66), []), ([person((-1, 3.9, -17.6), 10)], cam((0, 5.6, -18.2), (2, 3.5, 14), 74), []), ([person((-13.2, 1.0, 5.4), 280)], cam((5, 1.7, 2), (-16, 7, -7), 62), []),
+         ([], cam((3, 1.7, -3), (14, 5, -13), 66), []), ([], cam((-3, 8, -9.5), (-4.5, 10, -18.5), 50), []),
+         ("awake", cam((-9.8, 9.4, -10.2), (-4.0, 10.4, -18), 58), [])]
+    sh = []
+    for who, c, l in S:
+        items = base + (who if who != "awake" else [])
+        if who == "awake":              # the head lifted at the neck, the lids gone
+            items = [P("serpents_sanctuary"), P("serpent_asleep", hide=["Lids"], turn={"Head": [-11, 0, -9]}), person((-3.4, 3.9, -17.0), 200)]
+        sh.append(dict(mood="clear", ground="none", far=False, cave=C, items=items, cam=c, lights=l))
+    sheet("sanctuary", sh, "3x", [1000, 600])
+
+
+SHEETS = {"relics": relics, "hall": hall, "line": line, "drowned": drowned, "rest": rest, "sanctuary": sanctuary}
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for w in sys.argv[1:] or SHEETS:
