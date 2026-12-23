@@ -114,7 +114,7 @@ func _clear_foes() -> void:
 func _opening() -> void:
 	room.tell(seat, "opening", {"until": room.tick + 60 * 60, "lines": room.case.data.opening, "name": room.case.data.guide.name.title})
 	dark.visible = false
-	await _wait(15.6)
+	await _wait(11.0)
 	client.opening.cancel()
 	client.opening.finished.emit()
 
@@ -147,10 +147,10 @@ func _flight() -> void:
 		s.motor.pos += Vector3.UP * [0.0, 1.6, -1.2, 2.6, 0.8][i]
 		moving[i] = [yaw, -0.07, 0, Vector2(0, -1)]
 	await _wait(0.6)
-	# Ahead of them and to one side, looking back, then letting them pass.
+	# Ahead of them, looking back, drifting slowly from one side to the other.
 	await _open(func(t: float) -> Array:
 		var on: Vector3 = client.player.view_position
-		return [on + way * (13.0 - t * 3.4) + side * (4.2 + t * 0.5) + Vector3.UP * (0.4 + t * 0.7), on + Vector3.UP * 0.6 + way * (t * 0.9 - 2.0), 52.0])
+		return [on + way * (10.0 - t * 0.4) + side * (6.0 - t * 1.9) + Vector3.UP * (-0.6 + t * 0.45), on + Vector3.UP * 0.9 - way * 2.0, 50.0])
 	await _wait(6.0)
 
 
