@@ -16,6 +16,9 @@ class B:
         self.rnd = random.Random(seed)
         self.inner = set()
         self.lamps = []
+        self.room = None          # a second B: what furnishes the room, drawn only from nearby
+        self.inner_glow = .92          # how much of the lamplight is baked in
+        self.lit = False          # real lamps hang in this room in the game (lamps.gd), so the pigments keep their own colour
 
     # ---- raw --------------------------------------------------------
     def quad(self, a, b, c, d, col, em=0.0):
@@ -401,8 +404,28 @@ class B:
     # ---- output -----------------------------------------------------
     def save(self, path, name, gen, dist=1.0, strength=.55, ground=0.0, rays=32, lamp_gain=1.0, floor=.0, nodes=None):
         m = self.m
+        self.lamplight(m, self.inner, lamp_gain, self.inner_glow, self.lit)
+        g = Glb(gen)
+        mat = g.material("vertex_paint")
+        p, n, c, t, _ = m.bake(dist=dist, strength=strength, ground=ground, rays=rays, floor=floor)
+        g.node(name, mesh=g.mesh(name, p, n, c, t, mat))
+        total = len(t)
+        if self.room is not None:
+            r = self.room
+            self.lamplight(r.m, range(len(r.m.f)), lamp_gain, .42, True)          # below a half: the game hangs a light on whatever glows more
+            p, n, c, t, _ = r.m.bake(dist=.5, strength=.5, ground=None, rays=rays, occ=m)
+            g.node(name + "Room", mesh=g.mesh(name + "Room", p, n, c, t, mat))
+            self.col += r.col
+            total += len(t)
+        add_box_colliders(g, name + "Walls_", self.col)
+        for k, v in (nodes or {}).items():
+            g.node(k, translation=[float(x) for x in v])
+        g.save(path)
+        return total
+
+    def lamplight(self, m, faces, lamp_gain, most, lit):
         warm = P.lin("#FFBF7C")
-        for i in self.inner:
+        for i in faces:
             idx, cs, es, sg = m.f[i]
             nc, ne = [], []
             for k, c, e in zip(idx, cs, es):
@@ -416,14 +439,6 @@ class B:
                     g += math.exp(-d * d * 1.4)
                 g = min(g, 1.0) * lamp_gain
                 g = .30 + .70 * g
-                nc.append(np.minimum(P.mix(c, P.mix(c, warm, .16) * warm * 1.55, g), 1))
-                ne.append(.92 * g)
+                nc.append(np.minimum(P.mix(c, P.mix(c, warm, .16) * warm * 1.55, g) if not lit else c * (1 + .22 * g), 1))
+                ne.append(max(most * g, e))
             m.f[i] = (idx, nc, ne, sg)
-        g = Glb(gen)
-        p, n, c, t, _ = m.bake(dist=dist, strength=strength, ground=ground, rays=rays, floor=floor)
-        root = g.node(name, mesh=g.mesh(name, p, n, c, t, g.material("vertex_paint")))
-        add_box_colliders(g, name + "Walls_", self.col)
-        for k, v in (nodes or {}).items():
-            g.node(k, translation=[float(x) for x in v])
-        g.save(path)
-        return len(t)

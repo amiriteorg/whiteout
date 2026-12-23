@@ -2,6 +2,7 @@
 ANCHORS hold gameplay spots in local space: (x, y, z, yaw)."""
 import math
 import numpy as np
+import rooms
 from wo import palette as P
 from wo.build import B, UP
 from wo.mesh import Mesh, rot, euler, ring
@@ -50,13 +51,24 @@ def corners(b, W, D, y, h, col=P.WOOD_PALE, s=.17):
             b.m.box((x * W / 2, y + h / 2, z * D / 2), (s, h, s), col)
 
 
-def floor(b, W, D, y, col=P.WOOD_PALE):
+def furnish(b, fn, *a):
+    """The things in a room: their own mesh, their own dice, so that nothing outside changes when a cup is moved."""
+    b.room, b.inner_glow, b.lit = B(b.rnd.randrange(1000)), .46, True
+    fn(b.room, *a)
+
+
+def turn_in(b, n):
+    """The last n faces look the other way: a ring seen from inside."""
+    b.m.f[-n:] = [(i[::-1], c[::-1], e[::-1], s) for i, c, e, s in b.m.f[-n:]]
+
+
+def floor(b, W, D, y, cols=(P.WOOD, P.WOOD_PALE)):
     n = int(D / .5)
 
     def f():
         for i in range(n):
             z0, z1 = -D / 2 + D * i / n, -D / 2 + D * (i + 1) / n
-            b.quad([-W / 2, y, z1], [W / 2, y, z1], [W / 2, y, z0], [-W / 2, y, z0], P.mix(P.WOOD, P.WOOD_PALE, b.rnd.random()))
+            b.quad([-W / 2, y, z1], [W / 2, y, z1], [W / 2, y, z0], [-W / 2, y, z0], P.mix(*cols, b.rnd.random()))
     b.inside(f)
     b.collide((0, y - .15, 0), (W, .30, D))
 
@@ -183,7 +195,7 @@ def cabin():
     base(b, W, D, y)
     # door on the left as you face it, big window on the right
     ops = {"f": [(1.05, 2.70, 0, 2.35), (3.9, 5.5, .85, 1.95)], "r": [(1.6, 2.9, .9, 1.95)], "l": [(2.6, 4.0, .9, 1.95)], "b": [(2.6, 3.9, .95, 1.9)]}
-    w = house_walls(b, W, D, y, h, t, ops, RED, "z", rise)
+    w = house_walls(b, W, D, y, h, t, ops, RED, "z", rise, inn=rooms.HONEY)
     corners(b, W, D, y, h)
     for k, o in ops.items():
         for q in o:
@@ -193,7 +205,7 @@ def cabin():
     b.window(w["b"], 2.75, 3.85, h + .62, h + 1.6, t, deep=t / 2 + .01, lit=.0)
     b.trim_door(w["f"], 1.05, 2.70, 2.35, t)
     plank_door(b, w["f"], 1.05, 2.70, 2.33, t, P.PLANK_DARK, open_deg=112)
-    floor(b, W - 2 * t, D - 2 * t, y)
+    floor(b, W - 2 * t, D - 2 * t, y, rooms.LONG_BOARDS)
     b.gable_roof((0, y + h, 0), W, D, rise, over=.55, snow=.36, ends=.55, icicles=16)
     b.chimney((2.1, y + h + .8, -1.3), .7, 3.0, P.lin("#8E5B52"))
     b.porch((0, y, D / 2), W + .5, 2.9, 2.35, posts=3, rail=("f", "l", "r"), gap=(-3.32, -.06), hi=.38, step_w=3.1, step_n=5, col=P.WOOD)
@@ -201,24 +213,20 @@ def cabin():
     def inn():
         # tie beams and ceiling boards under the ridge
         for z in (-1.7, 0, 1.7):
-            b.beam((-W / 2 + .1, y + h, z), (W / 2 - .1, y + h, z), .16, .18, P.WOOD)
+            b.beam((-W / 2 + .1, y + h, z), (W / 2 - .1, y + h, z), .16, .18, P.WOOD_PALE)
         for sx in (-1, 1):
-            q = [[sx * (W / 2 - .1), y + h + .08, D / 2 - .1], [sx * (W / 2 - .1), y + h + .08, -D / 2 + .1], [0, y + h + rise - .08, -D / 2 + .1], [0, y + h + rise - .08, D / 2 - .1]]
-            b.quad(*(q if sx < 0 else q[::-1]), P.WOOD)
+            x_, e = W / 2, D / 2 - t / 2          # tight to the walls, or daylight shows along the eaves
+            q = [[sx * x_, y + h - .02, e], [sx * x_, y + h - .02, -e], [0, y + h + rise - .06, -e], [0, y + h + rise - .06, e]]
+            b.quad(*(q if sx < 0 else q[::-1]), rooms.HONEY[1])
         b.table((-1.7, y, -1.65), (1.5, .78, .8))
         b.chair((-1.7, y, -.75), 180)
-        b.m.box((-2.0, y + .80, -1.8), (.28, .03, .36), P.EMBER, rot("y", 20))
-        b.m.tube([(-1.25, y + .78, -1.85), (-1.25, y + .90, -1.85)], [.05, .05], P.STEEL_LIGHT, 6)
         b.stove((2.65, y, .3), -90, 3.6)
         b.bunk((2.55, y, -1.65), 0)
-        b.shelf((-.1, y, -2.55), 1.2, 0)
-        b.m.box((0, y + .012, .5), (2.4, .02, 1.7), P.EMBER_DARK)
-        b.m.box((0, y + .018, .5), (2.1, .02, 1.4), P.IVORY_DARK)
+        b.shelf((1.42, y, -2.55), 1.05, 0)
         b.m.box((-2.95, y + .3, 1.2), (.4, .5, .9), P.WOOD_DARK)
-        # a coat on its hook
-        b.m.box((-3.05, y + 1.35, -.72), (.10, .95, .5), P.TEAL_DARK, None, (1, .6))
         b.hanging_lamp((-.6, y + h - .05, 0), .45)
     b.inside(inn)
+    furnish(b, rooms.cabin, y)
     return b
 
 
@@ -227,7 +235,7 @@ def storage_office():
     W, D, y, h, t, rise = 7.8, 5.4, .25, 2.7, .18, 2.3
     base(b, W, D, y)
     ops = {"f": [(3.6, 5.3, 0, 2.35), (1.2, 2.5, .9, 1.9)], "r": [(1.9, 3.3, .9, 1.9)], "l": [(2.0, 3.2, 1.0, 1.9)]}
-    w = house_walls(b, W, D, y, h, t, ops, SLATE, "x", rise)
+    w = house_walls(b, W, D, y, h, t, ops, SLATE, "x", rise, inn=rooms.PAINTED)
     corners(b, W, D, y, h)
     for k, o in ops.items():
         for q in o:
@@ -235,7 +243,7 @@ def storage_office():
                 b.window(w[k], *q, t)
     b.trim_door(w["f"], 3.6, 5.3, 2.35, t)
     plank_door(b, w["f"], 3.6, 5.3, 2.33, t, P.EMBER_DARK, open_deg=105)
-    floor(b, W - 2 * t, D - 2 * t, y)
+    floor(b, W - 2 * t, D - 2 * t, y, rooms.LONG_BOARDS)
     b.gable_roof((0, y + h, 0), D, W, rise, over=.5, snow=.34, along="x", ends=.5, icicles=14)
     b.chimney((-2.4, y + h + .8, -.8), .62, 2.4)
     b.m.box((.55, y + 2.75, D / 2 + .10), (2.3, .42, .08), P.WOOD_DARK)
@@ -248,17 +256,18 @@ def storage_office():
         b.chair((2.35, y, -2.05), 0)
         b.shelf((-2.6, y, -2.35), 2.0, 0, 4, 2.1)
         b.shelf((-.4, y, -2.35), 1.8, 0, 4, 2.1)
-        b.shelf((-3.5, y, -.3), 1.8, 90, 4, 2.1)
+        b.shelf((-3.5, y, -.3), 1.8, 90, 2, .95)
         for q, s in (((-2.7, 1.5), .8), ((-1.8, 1.8), .6), ((-2.75, 1.52), .55)):
             yy = y + (.8 if s == .55 else 0)
             b.box((q[0], yy + s / 2, q[1]), (s, s, s), P.mix(P.WOOD_PALE, P.WOOD, b.rnd.random()), rot("y", b.rnd.uniform(-12, 12)), solid=True, bevel=.03)
         b.stove((3.2, y, .9), -90, 1.75)
         for z in (-1.3, 1.3):
-            b.beam((-W / 2 + .1, y + h - .05, z), (W / 2 - .1, y + h - .05, z), .16, .18, P.WOOD)
-        q = [[-W / 2 + .1, y + h + .02, D / 2 - .1], [W / 2 - .1, y + h + .02, D / 2 - .1], [W / 2 - .1, y + h + .02, -D / 2 + .1], [-W / 2 + .1, y + h + .02, -D / 2 + .1]]
-        b.quad(*q[::-1], P.WOOD)
+            b.beam((-W / 2 + .1, y + h - .05, z), (W / 2 - .1, y + h - .05, z), .16, .18, P.WOOD_PALE)
+        q = [[-W / 2, y + h - .015, D / 2], [W / 2, y + h - .015, D / 2], [W / 2, y + h - .015, -D / 2], [-W / 2, y + h - .015, -D / 2]]
+        b.quad(*q[::-1], rooms.HONEY[1])
         b.hanging_lamp((.6, y + h, -.2), .45)
     b.inside(inn)
+    furnish(b, rooms.storage, y)
     return b
 
 
@@ -607,7 +616,7 @@ def relay_station():
     b = B(37)
     W, D, y, h, t = 13.4, 7.6, .20, 3.2, .34
     ops = {"f": [(5.85, 7.55, 0, 2.40), (1.4, 4.4, 1.0, 2.2), (9.0, 12.0, 1.0, 2.2)], "l": [(2.4, 4.6, 1.1, 2.2)], "r": [(2.4, 4.6, 1.1, 2.2)]}
-    w = house_walls(b, W, D, y, h, t, ops, CONC, None, None, bw=1.3, inn=(P.lin("#8D8A9A"), P.lin("#9B95A0")))
+    w = house_walls(b, W, D, y, h, t, ops, CONC, None, None, bw=1.3, inn=rooms.PLASTER)
     b.m.box((0, -.06, 0), (W + .5, .48, D + .5), P.STONE_DARK, None, (.99, .98))
     for k, o in ops.items():
         for q in o:
@@ -615,7 +624,7 @@ def relay_station():
                 b.window(w[k], *q, t, frame=P.EMBER_DARK, mx=2, my=0)
     b.trim_door(w["f"], 5.85, 7.55, 2.40, t, P.EMBER)
     plank_door(b, w["f"], 5.85, 7.55, 2.38, t, P.EMBER, open_deg=100)
-    floor(b, W - 2 * t, D - 2 * t, y)
+    floor(b, W - 2 * t, D - 2 * t, y, rooms.LONG_BOARDS)
     # buttress ribs
     for x in (-6.6, -2.6, 2.1, 6.6):
         b.m.box((x, y + h / 2, D / 2 + .16), (.42, h + .1, .42), P.lin("#8B8798"), None, (.9, .7))
@@ -656,8 +665,6 @@ def relay_station():
         console(5.95, -90, 2)
         b.table((-2.2, y, -2.75), (1.9, .78, .85))
         b.table((2.6, y, -2.75), (1.9, .78, .85))
-        b.chair((-1.6, y, -1.85), 175)
-        b.chair((2.4, y, -1.9), 190)
         for x in (-.2, .75):
             b.box((x, y + 1.05, -3.1), (.85, 2.1, .6), P.STEEL, solid=True)
             for k in range(2):
@@ -666,12 +673,13 @@ def relay_station():
                 b.m.tube([q + [0, 0, .05], q + [0, 0, .07]], [.09, .09], P.EMBER, 6, smooth=False)
         b.shelf((-4.4, y, -3.15), 1.5, 0, 4, 2.1)
         q = [[-W / 2 + .2, y + h - .06, D / 2 - .2], [W / 2 - .2, y + h - .06, D / 2 - .2], [W / 2 - .2, y + h - .06, -D / 2 + .2], [-W / 2 + .2, y + h - .06, -D / 2 + .2]]
-        b.quad(*q[::-1], P.lin("#8E8894"))
+        b.quad(*q[::-1], rooms.PLASTER[1])
         for x in (-3.4, 0, 3.4):
-            b.beam((x, y + h - .14, -D / 2 + .3), (x, y + h - .14, D / 2 - .3), .26, .26, P.WOOD_DARK)
+            b.beam((x, y + h - .14, -D / 2 + .3), (x, y + h - .14, D / 2 - .3), .26, .26, P.WOOD_PALE)
         b.hanging_lamp((-2.0, y + h - .02, -.8), .45)
         b.hanging_lamp((2.4, y + h - .02, -.8), .45)
     b.inside(inn)
+    furnish(b, rooms.relay, y)
     return b
 
 
@@ -812,7 +820,7 @@ def observatory():
             ops = [(L / 2 - .80, L / 2 + .80, 0, 2.35)]
         elif i in (2, 5, 9, 12):
             ops = [(L / 2 - .38, L / 2 + .38, 1.0, 2.2)]
-        w = b.wall(a, c, y, h, t, ops, ext, (P.lin("#8F8790"), P.lin("#A19690")), bw=1.25, stone=True)
+        w = b.wall(a, c, y, h, t, ops, ext, rooms.LIMED, bw=1.25, stone=True)
         ws.append(w)
         for o in ops:
             if o[2] > 0:
@@ -824,7 +832,7 @@ def observatory():
     plank_door(b, ws[0], ws[0][3] / 2 - .80, ws[0][3] / 2 + .80, 2.33, t, P.TEAL_DARK, open_deg=108)
     rg = lambda rr, yy: ring((0, yy, 0), rr, rr, N, phase=PI / N + PI / 2)
     b.m.loft([rg(R + .45, -.35), rg(R + .30, y)], [P.STONE_DARK, P.STONE_COOL], smooth=False, cap0=False)
-    b.inside(lambda: b.m.loft([rg(R - .3, y + .01), rg(R * .5, y + .012)], [P.WOOD, P.WOOD_PALE], smooth=False, cap0=False))
+    b.inside(lambda: b.m.loft([rg(R - .3, y + .01), rg(R * .5, y + .012)], list(rooms.BOARDS), smooth=False, cap0=False))
     b.collide((0, y - .15, 0), (R * 1.9, .30, R * 1.9))
     b.m.loft([rg(R + .15, y + h), rg(R + .50, y + h + .10), rg(R + .50, y + h + .30), rg(R + .1, y + h + .42)], [P.WOOD_DARK] * 4, smooth=False, cap0=False, cap1=False)
     b.m.loft([rg(R + .46, y + h + .30), rg(R + .30, y + h + .52), rg(R - .3, y + h + .50)], [P.SNOW] * 3, smooth=False, cap0=False, cap1=False)
@@ -834,15 +842,17 @@ def observatory():
     b.m.loft([rg(R + .30, Y0 + .12), rg(R * .60, Y0 + 1.16), rg(.4, Y0 + 1.62)], [P.SNOW_DEEP, P.SNOW, P.SNOW], smooth=False, cap0=False)
     b.collide((0, Y0 + .30, 0), (R * 1.9, .7, R * 1.9))
     b.collide((0, Y0 + 1.0, 0), (R * 1.1, .8, R * 1.1))
-    b.inside(lambda: b.quad(*[(sx_ * R * .8, Y0 - .04, sz_ * R * .8) for sx_, sz_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))], P.WOOD_DARK))
+    b.inside(lambda: b.m.loft([rg(R + .2, Y0 - .02), rg(R * .5, Y0 + .02)][::-1], [rooms.BOARDS[0], rooms.BOARDS[1]], smooth=False, cap1=False))
+    b.inside(lambda: b.m.loft([rg(R - .30, y + h - .12), rg(R - .30, y + h + .06), rg(R + .1, Y0)], [P.WOOD_PALE, P.WOOD_PALE, rooms.LIMED[0]], smooth=False, cap0=False, cap1=False))
+    turn_in(b, N * 2)
     old_dome(b)
     sa = 2 * PI * (slit + .5) / N
     d = np.array([math.sin(sa) * .75, .66, math.cos(sa) * .75])
-    b.m.tube([np.array([0, y + 2.0, 0]) + d * .4, np.array([0, y + 2.0, 0]) + d * 7.4], [.30, .40], P.BRASS, 8, smooth=False)
+    b.m.tube([np.array([0, y + 2.0, 0]) + d * .4, np.array([0, y + 2.0, 0]) + d * 7.4], [.30, .40], P.lin("#8C7A62"), 8, smooth=False)          # brass gone dull
     b.m.tube([np.array([0, y + 2.0, 0]) + d * 6.9, np.array([0, y + 2.0, 0]) + d * 7.5], [.47, .47], P.CHARCOAL, 8, smooth=False)
 
     def inn():
-        b.m.tube([(0, y, 0), (0, y + 2.2, 0)], [.42, .26], P.STONE_DARK, 7, smooth=False)
+        b.m.tube([(0, y, 0), (0, y + 2.2, 0)], [.42, .26], P.STONE_LIGHT, 7, smooth=False)
         b.collide((0, y + 1.2, 0), (.8, 2.4, .8))
         b.table((-2.35, y, -2.15), (1.6, .78, .8), yaw=48)
         b.table((2.55, y, -1.75), (1.6, .78, .8), yaw=-56)
@@ -856,6 +866,7 @@ def observatory():
         b.hanging_lamp((-1.6, y + h + .5, .8), .9)
         b.hanging_lamp((1.8, y + h + .5, .4), .9)
     b.inside(inn)
+    furnish(b, rooms.archive, y, R)
     return b
 
 
