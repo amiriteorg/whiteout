@@ -95,6 +95,7 @@ var trove := Trove.new()
 var jump_rings := JumpRings.new()
 var stalker := Stalker.new()
 var flames := Flames.new()
+var hearths := Hearths.new()
 var ritual := Ritual.new()
 var _stone_near := -1
 var _beside_it := false
@@ -133,7 +134,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		get_tree().quit(1)
 		return
-	for n: Node in [net, input, sky, fx, trail, sound, creatures, whale, vapour, magic, battle, procession, effigies, cavern, trove, stalker, flames, ritual, rig, player, quality]:
+	for n: Node in [net, input, sky, fx, trail, sound, creatures, whale, vapour, magic, battle, procession, effigies, cavern, trove, stalker, flames, hearths, ritual, rig, player, quality]:
 		add_child(n)
 	if world.root.has_node("backdrop"):
 		sky.adopt(world)
@@ -164,6 +165,7 @@ func _ready() -> void:
 	add_child(jump_rings)
 	stalker.setup(fx, sound)
 	flames.setup(world, fx, sound)
+	hearths.setup(world, sky)
 	ritual.setup(world, fx, sound, magic, creatures)
 	battle.setup(world, fx, sound, creatures)
 	battle.look_of = func(id: int) -> String: return roster[id][1] if roster.has(id) else "scout"
@@ -666,6 +668,7 @@ func _on_welcome(m: Dictionary) -> void:
 	creatures.reset(m.hostiles, m.fauna)
 	WorldBuilder.grow(world, int(m.get("wilds", 1)), DisplayServer.get_name() != "headless" or options.has("visual"))
 	magic.rebuild_air()
+	hearths.rebuild()
 	procession.rebuild(world.wilds.sites)
 	effigies.rebuild(world.effigies)
 	magic.reset()

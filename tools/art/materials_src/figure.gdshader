@@ -20,6 +20,7 @@ uniform float top = 0.14;                             // how much more the plane
 uniform float emission_strength = 1.0;
 uniform float drained : hint_range(0.0, 1.0) = 0.0;   // 1 = what is painted in blood is dark ice instead
 instance uniform float cracked : hint_range(0.0, 1.0) = 0.0;  // how far a Still One has come apart (Battle): 0 whole, 1 about to break
+instance uniform vec4 moonlit = vec4(0.0);  // the light an animal gives off after dark (Creatures.OWN_LIGHT): rgb, a = how much. Nobody else has any
 uniform sampler2D painted : hint_default_white, filter_linear_mipmap, repeat_disable;  // the heroes carry a picture, everybody else only vertex colours
 
 global uniform vec4 people_light;  // the sky's light as people take it (Atmosphere): rgb, a = how far warm colours keep it off
@@ -72,6 +73,7 @@ void vertex() {
 
 void fragment() {
 	float glow = 1.0 - COLOR.a;
+	float round_edge = 1.0 - abs(dot(normalize(NORMAL), VIEW));
 	vec3 plane = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	plane *= sign(dot(plane, VIEW));
 	NORMAL = normalize(mix(NORMAL, plane, facets));
@@ -98,6 +100,15 @@ void fragment() {
 	float even = dot(people_light.rgb, vec3(0.30, 0.45, 0.25));
 	vec3 fill = mix(mix(people_light.rgb, vec3(even), 0.34), even * vec3(1.02, 0.98, 1.30), warm);
 	EMISSION = c * glow * emission_strength + ALBEDO * fill + vec3(0.40, 0.78, 0.86) * inside * (0.38 + 0.30 * cracked);
+	if (moonlit.a > 0.0) {
+		// Round the outline, on what is pale or painted to shine, and a breath of it in the coat. The Still Ones have none of it.
+		float late = moonlit.a * smoothstep(0.35, 0.85, to_sun_dark.w);
+		float ring = 0.45 * tone(mix(round_edge, 1.0 - abs(dot(NORMAL, VIEW)), 0.35), 0.62, 0.10) + 0.25 * round_edge * round_edge;
+		float pale = smoothstep(0.30, 0.75, light);
+		float shed = late * (0.18 + 0.30 * pale);  // it takes the place of what falls on them, or white fur would only be whiter
+		ALBEDO *= 1.0 - shed;
+		EMISSION = EMISSION * (1.0 - shed) + moonlit.rgb * late * (ring + light * (0.15 + 0.35 * pale) + 0.03) + c * glow * late * 0.35;
+	}
 	FOG = air(CAMERA_POSITION_WORLD, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 

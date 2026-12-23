@@ -284,7 +284,7 @@ func _choose_lamps(delta: float, dark: float) -> void:
 		lamp.set_meta(&"steady", steady)
 		lamp.visible = steady > 0.001
 		var lively := (0.16 if lamp.get_meta(&"flicker") else 0.02) + fear * 0.3
-		lamp.light_energy = steady * (1.0 + lively * (sin(_clock * 11.0 + i * 1.7) * 0.6 + sin(_clock * 27.0 + i) * 0.4))
+		lamp.light_energy = steady * (1.25 if lamp.has_meta(&"flame") else 1.0) * (1.0 + lively * (sin(_clock * 11.0 + i * 1.7) * 0.6 + sin(_clock * 27.0 + i) * 0.4))
 
 
 ## How much a lamp matters now, 0 to 1.

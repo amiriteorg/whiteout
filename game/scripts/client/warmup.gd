@@ -11,7 +11,7 @@ const PAINT := "res://assets/materials/%s"
 const LIT := ["paint.tres", "character.tres", "snow_terrain.tres", "ice.tres"]
 const LIT_MANY := ["paint.tres", "spruce.tres", "birch.tres", "grass.tres", "stain.gdshader"]
 const PLAIN := ["glow.gdshader", "beacon.gdshader", "veil.gdshader", "ribbon.gdshader", "ghost.gdshader", "updraft.gdshader", "gaunt.tres", "shaft.gdshader", "smoke.gdshader", "streak.gdshader"]
-const PLAIN_MANY := ["moth.gdshader", "print.gdshader"]
+const PLAIN_MANY := ["moth.gdshader", "print.gdshader", "flame.gdshader", "hearth_air.gdshader"]
 const AT_ONCE := 4  # a frame, so that the connection is looked after in between
 
 static var _held: Array[Material] = []

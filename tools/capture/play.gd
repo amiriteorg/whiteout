@@ -148,6 +148,7 @@ func _run() -> void:
 	await _scene("wolves", 0.8, func() -> void: _near_animal("wolf", 9.0))
 	await _scene("reindeer", 0.8, func() -> void: _near_animal("reindeer", 12.0))
 	await _scene("fox", 0.8, func() -> void: _near_animal("fox", 6.0))
+	await _hearths()
 	await _vistas()
 	await _moods()
 	await _fights()
@@ -485,6 +486,36 @@ func _foe(kind: String, ahead: float, aside := 0.0) -> Hostile:
 	return null
 
 
+## A lantern by the lodge, one in the hamlet, one from across the ice, and the fire at a camp from a few steps away and from across the snow. --light=clear for the day,
+## --fear for the pursuer beside it.
+func _hearths() -> void:
+	var fire: Node3D = client.world.wilds_root.get_node("firepit")
+	var gate: Transform3D = client.world.root.get_node("pass_gate").transform
+	for one: Array in [["lodge", Vector3(-9.6, 15.2, 124.9), Vector3(4.5, 0.9, 4.5)], ["hamlet", Vector3(90.4, 9.2, 111.6), Vector3(-5.5, 1.0, 3.5)],
+			["far", Vector3(88.2, 3.0, -14.5), Vector3(-40, 1.5, 38)], ["gate", gate * Vector3(4.6, 11.5, 0), gate.basis * Vector3(4, 1, 9)], ["fire", fire.position + Vector3.UP * 0.5, fire.basis * Vector3(-2.2, 1.3, 4.8)], ["fire_far", fire.position + Vector3.UP * 1.5, fire.basis * Vector3(8, 5, 34)]]:
+		await _scene("hearth_" + one[0], 2.2, func() -> void:
+			client.sky.change(Args.parse().get("light", "night"), true)
+			_place(one[1] + one[2] * 1.6, 0.0)
+			var lens := Camera3D.new()
+			lens.fov = 45.0
+			client.add_child(lens)
+			lens.global_position = one[1] + one[2]
+			var ground := room._ground(lens.global_position + Vector3.UP * 20.0)
+			if ground != Vector3.INF:
+				lens.global_position.y = maxf(lens.global_position.y, ground.y + 1.4)
+			lens.look_at(one[1])
+			lens.make_current()
+			create_timer(1.6).timeout.connect(lens.make_current)  # the game takes the picture back when somebody is moved this far
+			create_timer(2.6).timeout.connect(lens.queue_free)
+			if Args.parse().has("fear"):
+				client.stalker.set_process(false)
+				client.set_process(false)
+				client.sky.fear = 1.0
+				client.sky.fear_at = one[1]
+			for layer in client.find_children("*", "CanvasLayer", true, false):
+				layer.visible = false)
+
+
 ## What a player sees from where players stand, with nothing drawn over it: the pictures to hold against docs/concept.
 ## [name, who, where they stand, what they look at]
 const VISTAS := [
@@ -547,10 +578,10 @@ func _vistas() -> void:
 			create_timer(1.6).timeout.connect(lens.queue_free)
 			for layer in client.find_children("*", "CanvasLayer", true, false):
 				layer.visible = false)
-	# Two of the animals close by, one walking and one running past, as the light in the valley shows them. --beasts=wolf,fox
+	# Two of the animals close by, one walking and one running past, as the light in the valley shows them. --beasts=wolf,fox --light=night
 	await _scene("vista_beasts", 0.62, func() -> void:
 		_become("Kira")
-		client.sky.change("clear", true)
+		client.sky.change(Args.parse().get("light", "clear"), true)
 		var sun: Vector3 = (client.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).global_basis.z
 		var front := Vector3(sun.x, 0, sun.z).normalized().rotated(Vector3.UP, -0.75)
 		var spot := room._ground(Vector3(98, 12, 106))

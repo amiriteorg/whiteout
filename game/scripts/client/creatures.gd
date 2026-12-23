@@ -35,6 +35,14 @@ const POSES := {
 }
 const CUT := [[0.0, "windup", 1.0], [0.35, "cut_a", 1.0]]  # a sentinel's blow: raised first, then the cut, which lands when the host says it does
 const SNOWED := [Hostile.State.STILL, Hostile.State.STALK, Hostile.State.SEARCH, Hostile.State.HUSHED, Hostile.State.WAKE, Hostile.State.DOWN]  # what it may be with its snow still on
+## The light each kind gives off after dark (`moonlit` in figure.gdshader, which fades it in). Still Ones, the First and the Gaunt are not in it.
+const MOON := Color(0.42, 0.62, 1.0, 0.9)
+const PEARL := Color(0.84, 0.82, 1.0, 0.9)
+const AURORA := Color(0.30, 0.78, 0.58, 0.65)
+const OWN_LIGHT := {
+	"reindeer": MOON, "reindeer_cow": MOON, "elk": MOON, "musk_ox": MOON, "fox": Color(0.98, 0.50, 0.22, 0.95), "wolf": Color(0.36, 0.76, 0.90, 0.9),
+	"hare": PEARL, "owl": PEARL, "snowy_owl": PEARL, "ptarmigan": PEARL, "stoat": PEARL, "snow_leopard": PEARL, "eagle": PEARL, "raven": Color(0.56, 0.52, 0.88, 0.8),
+}
 const STRIDE := 1.1  # metres between two prints of theirs
 const GAITS := {"sentinel": {"stalk": 6.4, "chase": 5.2}, "warden": {"stalk": 2.2, "chase": 2.6}}  # metres a second the clips were made for
 
@@ -88,6 +96,7 @@ func _add_animal(id: int, kind: String) -> void:
 	node.process_mode = Node.PROCESS_MODE_DISABLED
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = hide_of()
+		mesh.set_instance_shader_parameter(&"moonlit", OWN_LIGHT.get(kind, AURORA))
 	var anim: AnimationPlayer = node.find_children("*", "AnimationPlayer", true, false)[0]
 	for clip in anim.get_animation_list():
 		anim.get_animation(clip).loop_mode = Animation.LOOP_NONE if String(clip) in ONCE else Animation.LOOP_LINEAR

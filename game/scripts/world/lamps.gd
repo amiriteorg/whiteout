@@ -13,6 +13,13 @@ const ROOMS := {
 	"observatory": [4.4, 4.3, 4.4, [Vector3(-1.6, 2.7, 0.8), Vector3(1.8, 2.7, 0.4)]],
 }
 
+## Where something burns that is more than a lit pane (Hearths draws it): [its foot, what it is, its size]. A fourth: how far round it and how high
+## the stiff flame goes that the model was built with.
+const FLAMES := {
+	"firepit": [Vector3(0, 0.12, 0), "fire", 0.85], "lodge": [Vector3(-5.0, 0.12, 7.9), "fire", 1.0, Vector2(0.6, 1.3)],
+	"pass_gate": [Vector3(4.6, 11.25, 0), "fire", 1.5, Vector2(0.6, 1.7)], "lantern": [Vector3(0.38, 1.40, 0), "lantern", 1.0],
+}
+
 
 ## Whether `eye` is in one of the rooms, given as [where the model stands, the room].
 static func indoors(rooms: Array[Array], eye: Vector3) -> bool:
@@ -37,6 +44,7 @@ static func add(root: Node3D, model: String, node: Node3D, at: Transform3D, into
 		lamp.visible = false
 		root.add_child(lamp)
 		into.append(lamp)
+	var hearth: OmniLight3D = null
 	for spot: Array in _spots(model, node):
 		var lamp := OmniLight3D.new()
 		var way: Vector3 = (at.basis * spot[1]).normalized()
@@ -53,6 +61,14 @@ static func add(root: Node3D, model: String, node: Node3D, at: Transform3D, into
 		lamp.visible = false
 		root.add_child(lamp)
 		into.append(lamp)
+		if FLAMES.has(model):
+			var foot: Vector3 = at * FLAMES[model][0]
+			if hearth == null or lamp.position.distance_to(foot) < hearth.position.distance_to(foot):
+				hearth = lamp
+	if hearth != null:
+		var flame: Array = FLAMES[model]
+		hearth.set_meta(&"flame", [Transform3D(at.basis.scaled_local(Vector3.ONE * flame[2]), at * flame[0]), flame[1]])
+		hearth.set_meta(&"flicker", true)
 
 
 static var _known := {}
@@ -63,6 +79,8 @@ static func _spots(model: String, node: Node3D) -> Array:
 	if _known.has(model):
 		return _known[model]
 	var out := []
+	if model == "firepit":  # it was modelled cold
+		out.append([Vector3.UP * 0.35, Vector3.UP, 0.8, 1.0])
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		if mesh.mesh == null:
 			continue
