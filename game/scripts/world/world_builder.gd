@@ -1,7 +1,7 @@
 class_name WorldBuilder
 ## Builds the valley from the public layout file. Server and client run the same code; only `visual` differs.
 
-## Clefts between rock, wall and ground that held whoever ran into them. Each is filled with a post, see _plug().
+## Clefts between rock, wall and ground that held whoever ran into them. Each is filled with a post, see _plug(), and a boulder is drawn round it.
 const PINCHES: Array[Vector3] = [
 	Vector3(118.02, 3.23, 101.18), Vector3(-86.26, 4.6, 34.08), Vector3(174.4, 9.8, 161.7), Vector3(-164.6, 50.2, -191.8),
 	Vector3(-65.59, 29.3, -115.11), Vector3(74.78, 31.08, -110.66), Vector3(-83.6, 40.2, -143.85), Vector3(103.94, 2.08, -15.47),
@@ -13,7 +13,7 @@ const PINCHES: Array[Vector3] = [
 	Vector3(-127.75, 3.9, -82.22), Vector3(-65.59, 21.8, -110.08), Vector3(114.65, 5.21, -51.76), Vector3(-95.04, 10.03, -19.33),
 	Vector3(-95.85, 10.27, -18.39), Vector3(-148.85, 51.5, 190.1),
 	Vector3(-86.09, 3.5, -17.59), Vector3(-92.79, 6.38, 36.81), Vector3(-98.02, 7.78, 35.91), Vector3(16.4, 15.56, 140.9),
-	Vector3(140.33, 15.73, -94.37), Vector3(98.7, 37.49, -124.32),
+	Vector3(140.33, 15.73, -94.37), Vector3(98.7, 37.49, -124.32), Vector3(142.36, 7.03, -50.76),
 ]
 ## Decks and porches of bare planks (tools/art/structures.py), as boxes round what stands on them. Rooms are in Lamps.ROOMS.
 const BOARDS := {
@@ -50,6 +50,7 @@ class World:
 	var ground: Wilds.Ground  # the landscape beyond the rim
 	var loose: Array[Dictionary] = []  # what stands about unfastened: {model, at, scale, shape}
 	var trunks := {}  # model -> how thick and tall it is, for the same trees beyond the rim
+	var fold: Array[RID] = []  # the bodies of trees that fold away in front of the camera (foliage.gdshader), see CameraRig.past
 	var wilds: Wilds
 	var wilds_root: Node3D
 	var valley_lifts: Array[Array] = []
@@ -124,12 +125,18 @@ static func build(parent: Node, visual: bool) -> World:
 	world.bell_stones = Rite.build(world, visual)
 
 	var colliders := StaticBody3D.new()
-	colliders.name = "ScatterColliders"
+	colliders.name = "ScatterCollidersFirm"
 	colliders.collision_layer = Config.LAYER_WORLD
 	colliders.collision_mask = 0
 	world.root.add_child(colliders)
+	var trunks: StaticBody3D = colliders.duplicate()
+	trunks.name = "ScatterColliders"
+	world.root.add_child(trunks)
+	world.fold.append(trunks.get_rid())
 	for at in PINCHES:
 		_plug(colliders, at)
+	for e: Dictionary in world.effigies:
+		_pole(colliders, e)
 	var far := {}
 	for model: String in layout.scatter:
 		var entry: Dictionary = layout.scatter[model]
@@ -138,7 +145,7 @@ static func build(parent: Node, visual: bool) -> World:
 				world.loose.append(_loose(model, i, entry.collider))
 			continue
 		if entry.collider != null:
-			_scatter_colliders(colliders, entry)
+			_scatter_colliders(trunks if model.begins_with("spruce") or model.begins_with("birch") else colliders, entry)
 			if entry.collider.shape == "cylinder":
 				world.trunks[model] = entry.collider
 		if visual:
@@ -150,6 +157,7 @@ static func build(parent: Node, visual: bool) -> World:
 				one.free()
 	_far_nodes(world, world.root, far, TREE_NEAR)
 	if visual:
+		_scatter_visuals(world, world.root, "rock_b", wedged(), {}, CELL, TREE_NEAR)
 		for model: String in layout.get("lamps", {}):  # built into the scenery, but they still burn
 			var one: Node3D = (load(MODELS % model) as PackedScene).instantiate()
 			for i: Array in layout.lamps[model]:
@@ -250,6 +258,7 @@ static func grow(world: World, with_seed: int, visual: bool) -> void:
 		world.near_nodes = world.near_nodes.filter(func(n: Node) -> bool: return not world.wilds_root.is_ancestor_of(n))
 		world.far_nodes = world.far_nodes.filter(func(n: Node) -> bool: return not world.wilds_root.is_ancestor_of(n))
 		world.wilds_root.free()
+	world.fold.resize(1)  # the valley's own trees stay
 	world.wilds = Wilds.grow(with_seed, world.ground)
 	world.wilds_root = Node3D.new()
 	world.wilds_root.name = "Wilds"
@@ -262,6 +271,9 @@ static func grow(world: World, with_seed: int, visual: bool) -> void:
 		trunk.radius = float(size.r) * 1.1
 		trunk.height = float(size.h) * 1.1
 		_solid(world, bodies, world.wilds.trees[model], trunk, trunk.height * 0.5)
+	for body: StaticBody3D in bodies.values():
+		world.fold.append(body.get_rid())
+	bodies = {}
 	for model: String in ["rock_a", "rock_b"]:
 		var block := BoxShape3D.new()
 		block.size = Vector3(2.3, 1.5, 1.8) if model == "rock_a" else Vector3(1.4, 2.4, 1.3)
@@ -462,7 +474,7 @@ static func _item_transform(i: Array) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, i[3]).scaled(Vector3.ONE * float(i[4])), Vector3(i[0], i[1], i[2]))
 
 
-## A round post nobody sees, tall enough that nobody ends up on top of it, where two walls meet too tightly to walk out of again.
+## A round post, tall enough that nobody ends up on top of it, where two walls meet too tightly to walk out of again.
 static func _plug(body: StaticBody3D, at: Vector3) -> void:
 	var post := CapsuleShape3D.new()
 	post.radius = 0.55
@@ -471,6 +483,26 @@ static func _plug(body: StaticBody3D, at: Vector3) -> void:
 	node.name = "pinch"
 	node.shape = post
 	node.position = at + Vector3.UP * 0.9
+	body.add_child(node)
+
+
+## The boulders that stand where the posts are, as scatter items. Nobody should be stopped by something they can't see.
+static func wedged() -> Array:
+	var out := []
+	for i in PINCHES.size():
+		out.append([PINCHES[i].x, PINCHES[i].y - 0.3, PINCHES[i].z, i * 2.4, 0.8])  # as wide as its post
+	return out
+
+
+## The straw figures turn on their poles, so what is solid about one is round. The model has no collider of its own.
+static func _pole(body: StaticBody3D, e: Dictionary) -> void:
+	var pole := CylinderShape3D.new()
+	pole.radius = 0.2
+	pole.height = 1.7 if e.model == "effigy_a" else 1.0
+	var node := CollisionShape3D.new()
+	node.name = "effigy"
+	node.shape = pole
+	node.position = Vector3(e.pos[0], e.pos[1] + pole.height * 0.5, e.pos[2])
 	body.add_child(node)
 
 

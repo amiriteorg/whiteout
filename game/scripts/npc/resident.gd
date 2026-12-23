@@ -7,6 +7,7 @@ enum Act { WORK, STROLL, WATCH, TALK, FLINCH, STARE, SIT }
 
 const SPEED := 1.5
 const TETHER := 4.0
+const ROOM := 0.6  # from the middle of one person to the middle of the next
 
 var key := ""  # spot key, npc_*
 var post := Vector3.ZERO
@@ -67,6 +68,8 @@ func think(s: Senses) -> void:
 		_turn(goal - pos, 4.0)
 		return
 	var near := s.nearest_player(pos)
+	if not near.is_empty():
+		_make_room(s, near.pos)
 	for n in s.noise:
 		if n.distance_to(pos) < 45.0 and act != Act.FLINCH:
 			act = Act.FLINCH
@@ -128,6 +131,20 @@ func think(s: Senses) -> void:
 				act = Act.WATCH
 			elif timer <= 0.0:
 				_next(near)
+
+
+## Nobody stands inside anybody: a step back for whoever walks right into them, unless something is in the way.
+func _make_room(s: Senses, who: Vector3) -> void:
+	var away := Vector3(pos.x - who.x, 0.0, pos.z - who.z)
+	if away.length() >= ROOM or absf(pos.y - who.y) > 1.2:
+		return
+	away = away.normalized() if away.length() > 0.05 else Vector3(-sin(yaw), 0.0, -cos(yaw))
+	for turn: float in [0.0, 0.8, -0.8, 1.6, -1.6]:
+		var dir := away.rotated(Vector3.UP, turn)
+		var at := s.ground(pos + dir * SPEED * Senses.STEP, 1.0, 1.0)
+		if at != Vector3.INF and absf(at.y - pos.y) < 0.2 and not s.blocked(pos + Vector3.UP * 0.8, pos + Vector3.UP * 0.8 + dir * 0.45):
+			pos = at
+			return
 
 
 func _next(near: Dictionary) -> void:
