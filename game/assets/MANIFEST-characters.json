@@ -1245,7 +1245,7 @@
     "hind_foot_l": 0.0298
    },
    "bones": 28,
-   "bytes": 401248,
+   "bytes": 366880,
    "clips": {
     "graze": {
      "duration": 3.0,
@@ -1285,13 +1285,13 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "b5c0c7ba25988d40ac72aa0545903ffb2f140282bac0e337e07babcb87686794",
+   "sha256": "31e2d37e73b7486bcba574b594e1db3301fc483a4ced2d11a4b04044b521758c",
    "speeds": {
     "run": 7.5,
     "walk": 1.5
    },
-   "triangles": 1488,
-   "vertices": 4464
+   "triangles": 1290,
+   "vertices": 3870
   },
   "frost_staff": {
    "bones": 0,

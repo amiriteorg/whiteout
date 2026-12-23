@@ -9,7 +9,8 @@ from .form import Form, Coat, dress, ramp, blendc, relief  # noqa: F401
 Q = np.array
 
 
-section = lambda R, H, mid=0.0: [[(x * H, y * H, (r[0] - mid) * H) for x, y in r[1:]] for r in R]      # rows of (z, (x, y), ...) in shares -> rings for loft()
+# rows of (z, (x, y), ...) in shares -> rings for loft(); a point may have a third number: how far it lies in front of its row
+section = lambda R, H, mid=0.0: [[(q[0] * H, q[1] * H, (r[0] + (q[2] if len(q) > 2 else 0) - mid) * H) for q in r[1:]] for r in R]
 
 
 def part(form, *zones, drop=()):
@@ -53,8 +54,8 @@ def tuck(z0, z1, y, k=.80):
     return f
 
 
-def hide(S, form, tris, res, paint, dense=None, sole=.018, crisp=.35, relax=6, sink=None, light=.30, step=None, long_=False):
-    """The one continuous skin. The soles are pressed flat onto the ground and belong to the foot alone."""
+def hide(S, form, tris, res, paint, dense=None, sole=.018, crisp=.35, relax=6, sink=None, light=.30, step=None, long_=False, floor=.0):
+    """The one continuous skin; floor: what is no foot stays so high above the ground. The soles are pressed flat onto the ground and belong to the foot alone."""
     V, T = form.skin(tris, res, dense, relax, long_)
     H = form.scale
     feet = np.concatenate([[(m.n[2] - m.n[5], m.n[2] + m.n[5])] for m in form.p if m.leg and m.egg]) if any(m.leg and m.egg for m in form.p) else []
@@ -68,6 +69,7 @@ def hide(S, form, tris, res, paint, dense=None, sole=.018, crisp=.35, relax=6, s
     for i in np.nonzero(V[:, 1] == 0)[0]:
         e = min((m for m in form.p if m.leg and m.egg), key=lambda m: abs(m.n[2] - V[i, 2]))
         W[i] = {"%s_foot_%s" % (e.leg, "l" if V[i, 0] > 0 else "r"): 1.0}
+    V[(V[:, 1] > 0) & (V[:, 1] < floor * H), 1] = floor * H
     dress(S, form, V, T, paint, crisp, lambda _: W, light=light, step=step)
     return Net(V, T)
 
@@ -92,7 +94,7 @@ class Net:
         return Q(h[0]), Q(h[1])
 
 
-def loft(S, rings, paint, w, net=None, crisp=.6, front=True, rear=False):
+def loft(S, rings, paint, w, net=None, crisp=.6, front=True, rear=False, light=.39):
     """A symmetric piece from cross-sections, for what must be drawn exactly: muzzles, jaws. rings: from the nose backwards, each a list of (x, y, z) in metres
     down the left half, the first and the last on the middle. paint(P, N) as in dress. w: weights, or one per ring."""
     R = [Q(r, float) for r in rings]
@@ -123,7 +125,7 @@ def loft(S, rings, paint, w, net=None, crisp=.6, front=True, rear=False):
     N = np.zeros_like(V)
     for q in range(3):
         np.add.at(N, t[:, q], fn)
-    A, B = paint(V, xf.unit(N)) * relief(xf.unit(N), .15), paint(V[t].mean(1), fn) * relief(fn, .39)
+    A, B = paint(V, xf.unit(N)) * relief(xf.unit(N), light * .4), paint(V[t].mean(1), fn) * relief(fn, light)
     A, B = np.clip(A, 0, 1), np.clip(B, 0, 1)
     i0 = S.mark()
     for i in range(len(R)):
@@ -205,9 +207,9 @@ def eyes(S, net, at, n, half, high, slant, iris, rim, w=None, pupil=lin("#121015
         card([(x - .20 * half * s + gx, y + .34 * high + gy) for x, y in ring(half * catch, 4)], glint, .19)
 
 
-def ear(S, k, inner, outer, tip, back, col, inn, rim=None, belly=(.10, .16), deep=.35, w=None, bend=.5, edge=.24, full=.62):
+def ear(S, k, inner, outer, tip, back, col, inn, rim=None, belly=(.10, .16), deep=.35, w=None, bend=.5, edge=.24, full=.62, blunt=.0):
     """A cupped ear. inner, outer: where its front edge meets the skull; tip; back: how far its shell stands out behind (a vector), all for the left side.
-    belly: how far the two edges bow outwards. rim: colour of the edge. bend: height of the widest place."""
+    belly: how far the two edges bow outwards. rim: colour of the edge. bend: height of the widest place. blunt: width of the cut tip."""
     s = 1 if k == "l" else -1
     w = w or {"ear_" + k: 1.0}
     M = Q([s, 1.0, 1.0])
@@ -216,7 +218,7 @@ def ear(S, k, inner, outer, tip, back, col, inn, rim=None, belly=(.10, .16), dee
     sd = xf.unit(O - I)
     im, om = I + (T - I) * bend - sd * L * belly[0], O + (T - O) * bend + sd * L * belly[1]
     im2, om2 = I + (T - I) * (bend + .30) - sd * L * belly[0] * .55, O + (T - O) * (bend + .30) + sd * L * belly[1] * .62
-    front = [I, im, im2, T, om2, om, O]
+    front = [I, im, im2, T, om2, om, O] if not blunt else [I, im, im2, T - sd * L * blunt * .5, T + sd * L * blunt * .5 - (T - (I + O) / 2) * .02, om2, om, O]
     c = np.mean(front, 0) * .5 + (I + O) / 2 * .5
     hole = c + B * deep
     ins = [p + (hole - p) * edge + B * .04 for p in front]
@@ -238,11 +240,11 @@ def ear(S, k, inner, outer, tip, back, col, inn, rim=None, belly=(.10, .16), dee
             put((a, n + b, n + a), rim, fr)
         put((n + a, n + b, 2 * n), inn, fr)
     h, h2 = 2 * n + 1, 2 * n + 2
-    for a, b, q in ((0, 1, h), (1, 2, h2), (2, 3, h2), (3, 4, h2), (4, 5, h2), (5, 6, h), (6, 0, h)):
+    for a, b, q in ((a, (a + 1) % n, h if a in (0, n - 2, n - 1) else h2) for a in range(n)):
         m = (P[a] + P[b] + P[q]) / 3 - ctr
         put((a, b, q), col, m)
     put((1, h2, h), col, P[h] - ctr)
-    put((5, h, h2), col, P[h] - ctr)
+    put((n - 2, h, h2), col, P[h] - ctr)
 
 
 def toes(S, form, col, claw=None, n=4, high=.80, w=.84, gap=.12, reach=1.0, clawl=.10, pad=None, square=.62):
@@ -476,6 +478,19 @@ def brow(S, net, pts, col, under, drop=.010, w=None):
         _face(S, i0, V, [((0, 4, 5, 1), under)], Q([0, -1.0, .3]))
         _face(S, i0, V, [((1, 5, 2), dk(col, .2))], Q([s, 0, 0]))
         _face(S, i0, V, [((0, 3, 4), dk(col, .1))], Q([-s, 0, .2]))
+
+
+def mouth(S, net, pts, col, high=.006, w=None):
+    """The line between the lips. pts: (y, z) seen from the side, from the front backwards, metres."""
+    for s in (1, -1):
+        P = []
+        for i, (y, z) in enumerate(pts):
+            h = net.ray(Q([s * 9.0, y, z]), Q([-s, 0, 0]))
+            t = high * (.5 if 0 < i < len(pts) - 1 else .12)
+            P += [h[0] + h[1] * .0012 + Q([0, k * t, 0]) for k in (1, -1)]
+        i0 = S.add_v(P, w or {"head": 1.0})
+        for a in range(0, len(P) - 2, 2):
+            _face(S, i0, P, [((a, a + 1, a + 3, a + 2), col)], Q([s, 0, .3]))
 
 
 def nose(S, c, wide, high, deep, col, w=None, tilt=0.0, wet=None):

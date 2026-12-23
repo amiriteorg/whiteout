@@ -204,6 +204,15 @@ class Form:
             for v in bm.verts:
                 if v.is_boundary:
                     v.co.x = 0
+            for _ in range(20):                        # nor short pieces along the middle, which would fold
+                es = [e for e in bm.edges if e.is_boundary and e.calc_length() < .045 * self.scale]
+                if not es:
+                    break
+                a, b = min(es, key=lambda e: e.calc_length()).verts
+                m = (a.co + b.co) / 2
+                bmesh.ops.weld_verts(bm, targetmap={b: a})
+                a.co = m
+                bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-5)
             for _ in range(12):                        # no folds: a facet that looks away from the form is closed
                 bm.normal_update()
                 fs = [f for f in bm.faces if f.calc_area() > 0]
@@ -235,7 +244,13 @@ class Form:
             s, c = np.zeros(n), np.zeros(n)
             np.add.at(s, t.reshape(-1), np.repeat(e, 3))
             np.add.at(c, t.reshape(-1), 1)
-            V = V + self.grad(V) * (np.clip(s / c, 0, .5 * L0) * .7)[:, None]
+            s = np.clip(s / c, 0, .5 * L0)
+            for _ in range(3 if long_ else 0):         # evenly, or small facets among large ones become dents
+                a, b = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]).T
+                q, r = s.copy(), np.ones(n)
+                np.add.at(q, a, s[b]), np.add.at(q, b, s[a]), np.add.at(r, a, 1), np.add.at(r, b, 1)
+                s = q / r
+            V = V + self.grad(V) * (s * .7)[:, None]
             V[[v.index for v in bm.verts if v.is_boundary], 0] = 0
         bm.free()
         bpy.data.objects.remove(ob)
