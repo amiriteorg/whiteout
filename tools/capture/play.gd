@@ -253,6 +253,33 @@ func _vistas() -> void:
 			client.rig.snap()
 			for layer in client.find_children("*", "CanvasLayer", true, false):
 				layer.visible = false)
+	# The company itself, from the front, close enough to judge the modelling; and one of them from where the player looks.
+	for close: bool in [true, false]:
+		await _scene("vista_people" if close else "vista_villagers", 0.9, func() -> void:
+			_become("Kira")
+			client.sky.change("clear", true)
+			_place(Vector3(66, 1, 40), 0.0)
+			var row := ["scout", "tracker", "courier", "ranger"] if close else ["mira", "ivar", "soren", "runa"]
+			var sun: Vector3 = (client.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).global_basis.z
+			var front := Vector3(sun.x, 0, sun.z).normalized().rotated(Vector3.UP, -0.75)  # three quarters into the light
+			var spot := room._ground(Vector3(98, 12, 106))
+			_place(spot - front * 60.0 + Vector3.UP * 12.0, 0.0)
+			for k in row.size():
+				var other := Avatar.create(row[k], true)
+				client.add_child(other)
+				var side := front.cross(Vector3.UP)
+				other.position = room._ground(spot + side * (k - 1.5) * 1.02 + front * (0.25 if k in [1, 2] else 0.0) + Vector3.UP * 3.0)
+				other.rotation.y = atan2(front.x, front.z) + (1.5 - k) * 0.16
+				create_timer(1.6).timeout.connect(other.queue_free)
+			var lens := Camera3D.new()
+			lens.fov = 27.0
+			client.add_child(lens)
+			lens.global_position = spot + front * 5.6 + Vector3.UP * 1.25
+			lens.look_at(spot + Vector3.UP * 0.98)
+			lens.make_current()
+			create_timer(1.6).timeout.connect(lens.queue_free)
+			for layer in client.find_children("*", "CanvasLayer", true, false):
+				layer.visible = false)
 	# Walk on, then look back at what was left in the snow.
 	for hurt: bool in [false, true]:
 		await _scene("vista_trail_" + ("red" if hurt else "clean"), 0.5, func() -> void:

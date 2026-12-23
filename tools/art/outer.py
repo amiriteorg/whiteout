@@ -120,8 +120,8 @@ def build(path):
                 tri, nn = tri[::-1], -nn
             tp.append(tri)
             tn.append(np.repeat(nn[None], 3, 0))
-            g_ = P.mix(P.SPRUCE_DARK, P.SPRUCE_LIGHT, r.uniform(0, .5))
-            tcx = P.mix(g_, P.SNOW, .55) if k == 0 else g_
+            g_ = P.mix(P.lin("#4C5F80"), P.lin("#62749D"), r.uniform(0, .8))          # the blue slate of distant forest
+            tcx = P.mix(g_, P.SNOW_DEEP, .30) if k == 0 else g_
             tc.append(np.tile(np.append(tcx, 1.0), (3, 1)))
     pos = np.concatenate([pos, np.concatenate(tp)])
     nrm = np.concatenate([nrm, np.concatenate(tn)])

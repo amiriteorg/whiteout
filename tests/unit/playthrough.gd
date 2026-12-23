@@ -21,6 +21,7 @@ var _stands := {}  # spot -> a place on foot from which it can be touched
 var _seq := {}
 var _paths := {}
 var _stuck := {}
+var _careful := {}  # seat id -> tick until which it cuts no corners
 var _last := {}
 var _capsule := CapsuleShape3D.new()
 
@@ -163,7 +164,8 @@ func _walk(seat: Room.Seat, to: Vector3) -> void:
 	var path: PackedVector3Array = _paths.get(seat.id, PackedVector3Array())
 	if path.is_empty() or path[0].distance_to(pos) > 6.0:
 		path = nav.get_point_path(nav.get_closest_point(pos), nav.get_closest_point(to))
-	while path.size() > 1 and Vector2(path[0].x - pos.x, path[0].z - pos.z).length() < 0.7:
+	var cut := 0.2 if ticks < int(_careful.get(seat.id, 0)) else 0.7
+	while path.size() > 1 and Vector2(path[0].x - pos.x, path[0].z - pos.z).length() < cut:
 		path.remove_at(0)
 	_paths[seat.id] = path
 	if path.is_empty():
@@ -180,6 +182,7 @@ func _walk(seat: Room.Seat, to: Vector3) -> void:
 	if _stuck[seat.id] > 240:
 		_paths.erase(seat.id)
 		_stuck[seat.id] = 0
+		_careful[seat.id] = ticks + 600
 	_send(seat, Vector2(0, -1), yaw, 0.0, buttons)
 
 

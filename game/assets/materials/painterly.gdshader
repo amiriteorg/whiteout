@@ -15,6 +15,7 @@ uniform float emission_strength = 1.0;
 uniform float bounce = 0.35;          // sunlight thrown back up by the snow; keeps shaded walls readable
 uniform float drift_tone = 0.0;       // wind-laid tone streaks in open snow (terrain only)
 uniform float baked_sun : hint_range(0.0, 1.0) = 0.0;
+uniform float gain = 1.0;             // lightens the pigment itself: people must stand out from the world
 uniform float dab = 0.24;             // how plainly the brush shows
 uniform float dab_uv = 0.0;           // 1 = strokes stay on the skin (UV in metres), for what moves
 uniform float sway = 0.0;          // metres of lean per metre of height squared
@@ -78,7 +79,7 @@ void fragment() {
 		NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(s.lean, 0.0)).xyz);
 		glint = s.glint;
 	}
-	ALBEDO = c * (1.0 - glow) * form;
+	ALBEDO = c * (1.0 - glow) * form * gain;
 	ROUGHNESS = 1.0;
 	EMISSION = c * glow * emission_strength;
 	FOG = air(CAMERA_POSITION_WORLD, wpos);

@@ -25,20 +25,24 @@ def birch(seed, H, lean, fork):
     cols = [P.mix(P.BIRCH_MARK, P.BIRCH, .35)] + [P.BIRCH] * (N - 3) + [P.mix(P.BIRCH, P.TWIG, .5), P.TWIG]
     n = 6
     bases = m.tube(pts, rad, cols, n, cap0=False, cap1=False)
-    # bark scars: little dark darts proud of the bark
-    for k in range(15):
-        u = rnd.uniform(.03, .62) ** 1.0
+    # torn bark: broad dark patches that wrap half round the trunk, thickest near the ground
+    for k in range(7):
+        u = .02 + .60 * (k / 6) ** 1.15 + rnd.uniform(-.02, .02)
+        u = max(u, .03)
         i = min(int(u * (N - 1)), N - 2)
         f = u * (N - 1) - i
         c = np.array(pts[i]) * (1 - f) + np.array(pts[i + 1]) * f
-        r = (rad[i] * (1 - f) + rad[i + 1] * f) * 1.02
-        a = rnd.random() * 6.28
-        w = rnd.uniform(.5, 1.0)
-        h = rnd.uniform(.03, .10) * (1.4 - u)
-        q = [[math.cos(a - w) * r, 0, math.sin(a - w) * r], [math.cos(a) * r * 1.10, h, math.sin(a) * r * 1.10],
-             [math.cos(a + w) * r, .01, math.sin(a + w) * r], [math.cos(a) * r * 1.10, -h * .7, math.sin(a) * r * 1.10]]
-        b = m.add_v(np.array(q) + c)
-        m.add_f([b, b + 1, b + 2, b + 3], P.BIRCH_MARK, 0)
+        r = (rad[i] * (1 - f) + rad[i + 1] * f) * 1.05
+        a = k * 2.1 + rnd.uniform(-.5, .5)
+        w = rnd.uniform(.8, 1.4) * (1.15 - .5 * u)
+        h = H * rnd.uniform(.022, .044) * (1.35 - 1.2 * u) * (1.5 if k < 2 else 1)
+        up, dn = [.10, rnd.uniform(.5, 1.0), rnd.uniform(.7, 1.2), .15], [.12, rnd.uniform(.6, 1.2), rnd.uniform(.3, .9), .10]
+        an = [a - w, a - w * .30, a + w * .35, a + w]
+        lo_ = m.add_v([c + [math.cos(t) * r, -h * d, math.sin(t) * r] for t, d in zip(an, dn)])
+        hi_ = m.add_v([c + [math.cos(t) * r * .99, h * d, math.sin(t) * r * .99] for t, d in zip(an, up)])
+        col = P.mix(P.BIRCH_MARK, P.TWIG, rnd.uniform(0, .35))
+        for q in range(3):
+            m.add_f([lo_ + q, hi_ + q, hi_ + q + 1, lo_ + q + 1], col, 0)
 
     def branch(p, d, L, r, depth):
         d = d / np.linalg.norm(d)
@@ -396,8 +400,8 @@ KIT = {
     "birch_a": lambda: birch(4, 8.8, .9, 8),
     "birch_b": lambda: birch(9, 7.2, -.8, 7),
     "birch_c": lambda: birch(14, 5.2, 1.0, 6),
-    "spruce_a_lod": lambda: BO.conifer_lod(11.0, 2.75, 4, .15, (.9, .1), (-.7, 0), .8, 3, n=3), "spruce_b_lod": lambda: BO.conifer_lod(9.0, 2.75, 4, .14, (.2, .1), seed=5, n=3),
-    "spruce_c_lod": lambda: BO.conifer_lod(10.5, 1.75, 4, .12, snow=.6, seed=8, n=3),
+    "spruce_a_lod": lambda: BO.conifer_lod(11.0, 2.6, 6, .15, (.9, .1), (-.7, 0), .9, 3), "spruce_b_lod": lambda: BO.conifer_lod(9.0, 2.5, 6, .13, (.2, .1), snow=1.0, seed=5),
+    "spruce_c_lod": lambda: BO.conifer_lod(10.5, 1.8, 8, .12, snow=.8, seed=8, n=3),
     "birch_a_lod": lambda: birch_lod(8.8, .9, 4), "birch_b_lod": lambda: birch_lod(7.2, -.8, 9), "birch_c_lod": lambda: birch_lod(5.2, 1.0, 14),
     "rock_a": lambda: hull_rock(3, (1.55, 1.05, 1.2), 26),
     "rock_b": lambda: hull_rock(8, (.95, 1.6, .9), 24),
@@ -406,7 +410,7 @@ KIT = {
     "snowbank_b": lambda: snowbank(6, 3.4, 1.9, .6, -.15),
     "shrub_a": lambda: BO.willow(31, 0), "berry_a": BO.lingonberry, "grass_tuft": BO.grass,
     "pine_a": BO.pine, "pine_a_lod": BO.pine_lod, "trunk_a": BO.dead_trunk, "trunk_a_lod": BO.dead_trunk_lod, "sapling_a": BO.sapling,
-    "sapling_a_lod": lambda: BO.conifer_lod(2.3, .92, 2, .10, seed=4, n=3, wood=.05),
+    "sapling_a_lod": lambda: BO.conifer_lod(2.3, .95, 4, .10, seed=4, n=3, wood=.05),
     "rushes_a": BO.rushes, "heather_a": BO.heather, "branch_a": BO.fallen_branch, "moss_a": BO.frosted_moss, "reeds_a": BO.icy_reeds, "willow_a": BO.willow,
     "rushes_a_lod": lambda: BO.tuft_lod(P.GRASS, .10, 1.1, .1), "heather_a_lod": lambda: BO.tuft_lod(BO.HEATHER, .30, .26, .35), "branch_a_lod": lambda: BO.tuft_lod(BO.BARK, .45, .25, .2),
     "moss_a_lod": lambda: BO.tuft_lod(BO.MOSS, .40, .28, .35), "reeds_a_lod": lambda: BO.tuft_lod(BO.ICE, .10, .9, .2), "willow_a_lod": lambda: BO.tuft_lod(BO.TWIG_RED, .28, .9, .2),

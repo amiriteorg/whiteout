@@ -9,7 +9,8 @@ from mathutils.bvhtree import BVHTree
 
 from .clay import Clay
 from .hunter import Beast, geometry, moves
-from .kit import _face, fk, leaf, skin, smooth, xf
+from .kit import fk, skin, smooth, xf
+from .stride import clear_paws, land, travel
 
 H = 0.64
 FUR, WHITE, SHADE, SPOT, INK = map(lin, ("#E4D9CF", "#FFF4E4", "#B6ABA8", "#626472", "#24212B"))
@@ -17,9 +18,18 @@ SPEC = {"height": H, "budget": 6000, "notes": "Winter coat. Tail has three indep
 HEAD = {"head": 1.0}
 
 
-def patch(mesh, points, color, normal=(0, 0, 1), w=HEAD):
-    p = np.array(points)
-    _face(mesh, mesh.add_v(p, w), p, [(tuple(range(len(p))), color)], normal)
+def detail(mesh, rim, front, back, normal, color):
+    # Closed, tapered inlays. Winding follows the entire rim, including the
+    # concave corners of the eyelids. The back point sits inside the skull.
+    base = mesh.add_v([front, back, *rim], HEAD)
+    offsets = np.asarray(rim) - front
+    flip = np.cross(np.roll(offsets, 1, axis=0), offsets).sum(axis=0) @ normal < 0
+    for i in range(len(rim)):
+        a, b = base + 2 + (i - 1) % len(rim), base + 2 + i
+        if flip:
+            a, b = b, a
+        mesh.add_f([base, a, b], color[i] if isinstance(color, list) else color)
+        mesh.add_f([base + 1, b, a], color[0] if isinstance(color, list) else color)
 
 
 def ear(mesh, s, k):
@@ -34,7 +44,7 @@ def ear(mesh, s, k):
             [0.19, 0.196, -0.030],
             [0.203, 0.174, -0.032],
             [0.205, 0.147, -0.032],
-            [0.20,0.11,-0.032],
+            [0.20, 0.11, -0.032],
             [0.18, 0.053, -0.032],
         ]
     ) * [s, 1, 1]
@@ -43,6 +53,7 @@ def ear(mesh, s, k):
         core + (rim - core) * a + [0, 0, d]
         for a, d in ((0.42, -0.054), (0.89, -0.033), (1, 0), (0.89, 0.023), (0.55, 0.024), (0.22, 0.007))
     ]
+    rings = [core + (r - core) @ xf.ry(16 * s).T for r in rings]
     mesh.shell(rings, [SPOT, SPOT, lin("#4C4952"), FUR, lin("#BBA090")], w, True, True, capcol=SPOT)
 
 
@@ -56,9 +67,9 @@ def face(S):
     c.egg((0.127, -0.032, 0.088), (0.087, 0.061, 0.082), HEAD, 0.016, both=True)
     c.egg((0, -0.071, 0.098), (0.103, 0.091, 0.095), HEAD, 0.03)
     c.limb((0, 0.074, 0.144), (0, -0.027, 0.255), (0.061, 0.041), (0.048, 0.037), HEAD, 0.018)
-    c.egg((0.049, -0.057, 0.204), (0.058, 0.062, 0.073), HEAD, 0.012, both=True)
+    c.egg((0.047, -0.057, 0.204), (0.056, 0.060, 0.073), HEAD, 0.012, both=True)
     c.egg((0.088, 0.096, 0.122), (0.072, 0.033, 0.038), HEAD, 0.014, xf.ry(29), both=True)
-    c.egg((0.087, 0.055, 0.173), (0.050, 0.035, 0.031), HEAD, 0.008, xf.ry(30), both=True, cut=True)
+    c.egg((0.087, 0.055, 0.173), (0.045, 0.033, 0.028), HEAD, 0.008, xf.ry(30), both=True, cut=True)
 
     def paint(p, n):
         x, y, z = p
@@ -68,7 +79,8 @@ def face(S):
             return mix(FUR, lin("#AD8A79"), 0.19)
         return mix(FUR, SHADE, 0.18 if y > 0 else 0.03)
 
-    v, f = skin(head, c, 620, 0.0095, paint)
+    v, f = skin(head, c, 640, 0.009, paint)
+    remove_mirror_faces(head)
     surface = BVHTree.FromPolygons(v, f, all_triangles=True)
 
     def freckle(o, direction, width, height, angle=0):
@@ -81,22 +93,22 @@ def face(S):
             p, _, _, _ = surface.ray_cast(o + n * 0.45 + delta, -n)
             if p is None:
                 return
-            ring.append(np.array(p) + 0.0026 * n)
-        ctr = np.array(surface.ray_cast(o + n * 0.45, -n)[0]) + 0.004 * n
-        for i in range(6):
-            patch(head, [ctr, ring[i - 1], ring[i]], SPOT, n)
-            patch(head, [ctr-0.017*n, ring[i], ring[i-1]], SPOT, -n)
+            ring.append(np.array(p) + 0.003 * n)
+        ctr = np.array(surface.ray_cast(o + n * 0.45, -n)[0]) + (0.010 if n[2] < 0 else 0.0056) * n
+        detail(head, ring, ctr, ctr - 0.017 * n, n, SPOT)
 
     freckle(np.array([0, 0.146, 0.1]), (0, 0.8, 0.7), 0.044, 0.031)
+    freckle(np.array([0, 0.148, -0.10]), (0, 0.66, -0.81), 0.048, 0.038)
     for s, k in ((1, "l"), (-1, "r")):
         ear(head, s, k)
+        freckle(np.array([0.078 * s, 0.098, -0.15]), (s * 0.42, 0.4, -1), 0.034, 0.024, -0.7 * s)
 
         def q(x, y, z, sign=s):
             return np.array([x * sign, y, z])
 
         for x, y, z, a, b, tilt in (
             (0.070, 0.141, 0.098, 0.025, 0.007, -1.7),
-            (0.102, 0.122, 0.103, 0.021, 0.006, -2.0),
+            (0.109, 0.116, 0.103, 0.015, 0.006, -1.6),
             (0.063, 0.101, 0.147, 0.006, 0.016, -0.1),
             (0.033, 0.098, 0.166, 0.006, 0.016, 0.2),
             (0.13, 0.01, 0.133, 0.012, 0.018, 0.7),
@@ -105,27 +117,98 @@ def face(S):
         ):
             freckle(q(x, y, z), q(x * 5, y * 4, z * 6), a, b, tilt * s)
         # A low, arched upper lid over the gold iris. Taper both corners.
-        n = xf.unit(q(.56,.02,.83))
-        u = xf.unit(q(.83,0,-.56))
-        center = q(.086,.059,.165)
+        n = xf.unit(q(0.56, 0.02, 0.83))
+        u = xf.unit(q(0.83, 0, -0.56))
+        center = q(0.086, 0.059, 0.165)
+
         def lid(outline, color, lift, center=center, u=u, n=n):
-            rim = [center + u*x + [0,y,0] + n*lift for x,y in outline]
-            patch(head,rim,color,n)
-            for i,point in enumerate(rim):
-                patch(head,[center-n*.036,point,rim[i-1]],color,-n)
-        lid([(-.037,-.031),(-.036,.005),(-.03,.019),(-.013,.028),(.011,.029),(.034,.026),
-             (.053,.017),(.054,.012),(.039,.010),(.026,-.008),(.009,-.018),(-.017,-.021)],INK,0)
-        lid([(-.028,-.010),(-.025,.008),(-.013,.016),(.009,.017),(.029,.011),(.021,-.004),
-             (.009,-.012),(-.009,-.015)],lin("#FBE09B"),.0021)
-        def disc(x,y,r):
-            return [(x+np.cos(a)*r,y+np.sin(a)*r) for a in np.arange(10)*np.pi/5]
-        lid(disc(-.003,.005,.0125),INK,.0042)
-        lid(disc(-.010,.011,.0046),WHITE,.0063)
+            rim = [center + u * (1.055 * x) + [0, 1.115 * y - 0.048 * x, 0] + n * lift for x, y in outline]
+            c = np.mean(rim, axis=0)
+            detail(head, rim, c, c - n * (0.034 - lift * 2), n, color)
+
+        lid(
+            [
+                (-0.037, -0.031),
+                (-0.036, 0.005),
+                (-0.03, 0.019),
+                (-0.013, 0.028),
+                (0.011, 0.029),
+                (0.034, 0.026),
+                (0.053, 0.017),
+                (0.054, 0.012),
+                (0.039, 0.010),
+                (0.026, -0.008),
+                (0.009, -0.018),
+                (-0.017, -0.021),
+            ],
+            INK,
+            0,
+        )
+        lid(
+            [
+                (-0.028, -0.010),
+                (-0.025, 0.008),
+                (-0.013, 0.016),
+                (0.009, 0.017),
+                (0.029, 0.011),
+                (0.021, -0.004),
+                (0.009, -0.012),
+                (-0.009, -0.015),
+            ],
+            lin("#FBE09B"),
+            0.0021,
+        )
+
+        def disc(x, y, r):
+            return [(x + np.cos(a) * r, y + np.sin(a) * r) for a in np.arange(10) * np.pi / 5]
+
+        lid(disc(-0.003, 0.005, 0.014), INK, 0.0042)
+        lid(disc(-0.010, 0.011, 0.0049), WHITE, 0.0063)
         # Down-turned cheek tufts and a split line between the chin and pads.
-        leaf(head,q(.123,-.033,.143),q(.44,-.37,-1),.192,.076,q(1,.03,.41),WHITE,HEAD,.19,sink=.012,curl=.064)
-        leaf(head,q(.123,-.043,.114),q(.2,-.91,-.6),.122,.087,q(.61,.01,.75),FUR,HEAD,.18,sink=.011,curl=.024)
-        head.pole([q(0,-.088,.266),q(.026,-.101,.261),q(.063,-.112,.239),q(.081,-.107,.229),q(.102,-.087,.177)],
-                  [.005,.0045,.004,.003,.0015],INK,5,HEAD,up=(0,1,0))
+        # Two swept planes taper into each ruff. The upper fold extends
+        # back past the zygoma, while the lower tuft frames the chin.
+        for points, ridge, inner, color in (
+            (
+                [
+                    (0.062, -0.058, 0.201),
+                    (0.130, -0.017, 0.182),
+                    (0.209, -0.024, 0.116),
+                    (0.222, -0.059, 0.017),
+                    (0.208, -0.126, -0.053),
+                    (0.145, -0.097, 0.087),
+                ],
+                (0.183, -0.047, 0.156),
+                (0.121, -0.046, 0.058),
+                WHITE,
+            ),
+            (
+                [
+                    (0.074, -0.068, 0.173),
+                    (0.136, -0.041, 0.16),
+                    (0.177, -0.075, 0.114),
+                    (0.167, -0.139, 0.019),
+                    (0.111, -0.103, 0.10),
+                ],
+                (0.151, -0.088, 0.141),
+                (0.099, -0.064, 0.047),
+                mix(FUR, WHITE, 0.45),
+            ),
+        ):
+            detail(head, [q(*p) for p in points], q(*ridge), q(*inner), q(0.74, 0, 0.68), color)
+        head.pole(
+            [
+                q(0, -0.088, 0.266),
+                q(0.026, -0.101, 0.261),
+                q(0.063, -0.112, 0.239),
+                q(0.081, -0.107, 0.229),
+                q(0.102, -0.087, 0.177),
+            ],
+            [0.005, 0.0045, 0.004, 0.003, 0.0015],
+            INK,
+            5,
+            HEAD,
+            up=(0, 1, 0),
+        )
     head.pole(
         [(0, -0.116, 0.115), (0, -0.13, 0.182), (0, -0.126, 0.223), (0, -0.113, 0.247)],
         [(0.082, 0.043), (0.071, 0.045), (0.058, 0.04), (0.033, 0.017)],
@@ -144,12 +227,34 @@ def face(S):
         (0, -0.069, 0.278),
         (-0.038, -0.049, 0.276),
     ]
-    nose = np.array(nose) * [.94,1,1]+ [0, 0, 0.009]
-    for i in range(7):
-        patch(head, [nose[i-1],nose[i],(0,-.042,.24)],INK,(0,0,-1))
-        patch(head, [nose[i - 1], nose[i], (0, -0.036, 0.31)], lin("#A37263") if i in (1, 2, 3) else INK)
+    nose = np.array(nose) * [0.91, 0.94, 1] + [0, 0, 0.009]
+    detail(
+        head,
+        nose,
+        np.array([0, -0.036, 0.31]),
+        (0, -0.042, 0.24),
+        (0, 0, 1),
+        [lin("#BB8076") if i in (1, 2, 3) else INK for i in range(7)],
+    )
     head.pole([(0, -0.057, 0.287), (0, -0.073, 0.272), (0, -0.09, 0.26)], [0.006, 0.004, 0.005], INK, 5, HEAD)
-    S.merge(head, np.diag([1.055, 1.055, 1.09]), (0, 1.11, 0.575))
+    # Keep the round cranium and the width between the eyes. Draw in
+    # the jaw under the cheekbones, shorten the bridge and taper the pads.
+    for p in head.v:
+        x, y, z = p
+        pad = xf.sm(0.132, 0.24, z)
+        low = 1 - xf.sm(-0.086, 0.053, y)
+        p[0] *= 1 - 0.075 * low - 0.08 * pad
+        p[1] += 0.019 * low + 0.006 * pad
+        p[2] -= 0.025 * pad
+    S.merge(head, np.diag([1.06, 1.06, 1.08]), (0, 1.11, 0.575))
+
+
+def remove_mirror_faces(S):
+    # At the mirror plane the decimator can leave two coincident triangles
+    # with opposing normals. Neither is an exterior face of the solid.
+    faces = [tuple(sorted(tuple(S.v[i]) for i in f[0])) for f in S.f]
+    counts = Counter(faces)
+    S.f = [f for f, key in zip(S.f, faces, strict=True) if counts[key] == 1]
 
 
 def coat(S):
@@ -160,14 +265,14 @@ def coat(S):
     c.egg((0, 0.776, -0.165), (0.216, 0.229, 0.424), spine, 0.067)
     c.egg((0, 0.775, -0.491), (0.255, 0.21, 0.273), hips, 0.05)
     c.limb((0, 0.931, -0.49), (0, 0.93, 0.204), (0.118, 0.063), (0.14, 0.07), (hips, spine), 0.038)
-    c.egg((0, 0.786, 0.303), (0.211, 0.258, 0.168), chest, 0.05)
-    c.limb((0, 0.886, 0.225), (0, 1.086, 0.558), (0.255, 0.234), (0.19, 0.168), (chest, neck), 0.052)
+    c.egg((0, 0.786, 0.303), (0.178, 0.277, 0.179), chest, 0.05)
+    c.limb((0, 0.886, 0.225), (0, 1.086, 0.558), (0.234, 0.225), (0.19, 0.168), (chest, neck), 0.052)
     c.egg((0, 1.065, 0.488), (0.192, 0.181, 0.22), {"neck": 0.65, "head": 0.35}, 0.035)
     for end, row, anchor in (
         (
             "front",
             [
-                (0.299, 0.78, 0.141, 0.174),
+                (0.299, 0.78, 0.148, 0.172),
                 (0.246, 0.532, 0.113, 0.137),
                 (0.295, 0.266, 0.103, 0.095),
                 (0.316, 0.103, 0.093, 0.083),
@@ -225,8 +330,10 @@ def coat(S):
         x, y, z = p
         if z < -0.87:
             return mix(FUR, SHADE, 0.18 if n[1] > 0.2 else 0.46)
-        if z > 0.36 and y < 0.96 and abs(x) < (y - 0.52) * 0.5:
-            return mix(FUR, WHITE, 0.76)
+        if z > 0.32 and abs(x) < 0.205 and 0.48 < y < 1.005:
+            return mix(FUR, lin("#BC9D7C"), 0.30)
+        if abs(x) < 0.13 and y < 0.50 and z < 0:
+            return mix(FUR, lin("#846B54"), 0.76)
         if y < 0.14 or n[1] < -0.5 and -0.4 < z < 0.44:
             return WHITE
         return mix(FUR, SHADE, max(0, n[1]) * 0.37)
@@ -238,26 +345,38 @@ def coat(S):
             p[2] = min(p[2], (0.313 if p[2] > 0 else -0.576) + 0.185)
             side = "l" if p[0] > 0 else "r"
             S.w[i] = {("hind" if p[2] < 0 else "front") + "_foot_" + side: 1.0}
+    remove_mirror_faces(S)
+    # Give the breast a ridge and two cream chevrons, inlaid in the same
+    # skin so the pattern follows the forelegs as the shoulders roll.
+    for p in S.v:
+        if p[2] > 0.32:
+            p[2] += 0.028 * max(0, 1 - abs(p[0]) / 0.16) * max(0, 1 - abs(p[1] - 0.68) / 0.25)
+    for low, high, shade in [(0.536, 0.775, 0.47), (0.626, 0.748, 1.0)]:
+        x, y, z = np.array(S.v).T
+        level = y - 0.92 * abs(x)
+        distances = np.maximum.reduce([low - level, level - high, abs(x) - 0.163, 0.358 - z])
+        inlay(S, distances, 0, mix(FUR, WHITE, shade))
     spots(S)
+
     for z, bone in ((0.313, "front"), (-0.576, "hind")):
         for s, k in ((1, "l"), (-1, "r")):
             w = {bone + "_foot_" + k: 1.0}
             for i in (-1.5, -0.5, 0.5, 1.5):
-                x = 0.1725 * s + i * 0.064
+                x = 0.1725 * s + i * 0.067
                 reach = z + 0.185 - (0.026 if abs(i) > 1 else 0)
                 S.pole(
                     [(x, 0.067, z + 0.058), (x, 0.055, reach - 0.047), (x, 0.036, reach - 0.018), (x, 0.021, reach)],
-                    [(0.04, 0.035), (0.042, 0.051), (0.037, 0.035), (0.026, 0.02)],
+                    [(0.034, 0.035), (0.039, 0.048), (0.037, 0.035), (0.026, 0.02)],
                     WHITE,
                     7,
                     w,
                     up=(0, 1, 0),
                 )
                 S.pole(
-                    [(x, 0.06, reach - 0.02), (x, 0.031, reach - 0.002), (x, 0.008, reach - 0.002)],
-                    [0.011, 0.009, 0.006],
-                    SPOT,
-                    5,
+                    [(x, 0.054, reach - 0.029), (x, 0.035, reach + 0.005), (x, 0.010, reach + 0.004)],
+                    [0.009, 0.010, 0.007],
+                    mix(SPOT, INK, 0.48),
+                    4,
                     w,
                     up=(1, 0, 0),
                 )
@@ -280,45 +399,44 @@ def spots(S):
             (1.10, 0.36, 0.039),
             (0.99, 0.361, 0.036),
             (1.023, 0.211, 0.05),
-            (0.906, 0.032, 0.048),
-            (0.852, 0.193, 0.047),
+            (0.917, 0.033, 0.061),
+            (0.858, 0.182, 0.055),
             (0.709, 0.229, 0.065),
             (0.725, -0.014, 0.039),
-            (0.862, -0.115, 0.056),
-            (0.781, -0.246, 0.05),
-            (0.852, -0.422, 0.062),
-            (0.765, -0.62, 0.054),
-            (0.89, -0.586, 0.05),
+            (0.853, -0.124, 0.059),
+            (0.804, -0.28, 0.059),
+            (0.813, -0.498, 0.063),
+            (0.905, -0.635, 0.047),
             (0.68, -0.168, 0.021),
-            (0.627, -0.512, 0.062),
-            (0.56, -0.647, 0.044),
-            (0.494, -0.46, 0.041),
-            (0.41, -0.534, 0.029),
-            (0.297, -0.65, 0.04),
+            (0.670, -0.381, 0.067),
+            (0.591, -0.553, 0.052),
+            (0.518, -0.416, 0.043),
+            (0.427, -0.586, 0.038),
             (0.509, 0.331, 0.042),
-            (0.391, 0.203, 0.044),
-            (0.28, 0.311, 0.037),
-            (0.586, -0.846, 0.066),
-            (0.395, -0.926, 0.071),
-            (0.255, -1.055, 0.052),
-            (0.208, -1.247, 0.118),
+            (0.385, 0.177, 0.048),
+            (0.29, 0.33, 0.046),
+            (0.625, -0.828, 0.074),
+            (0.404, -0.906, 0.067),
+            (0.259, -1.041, 0.051),
+            (0.204, -1.232, 0.132),
         ):
             add((s, y, z), (-s, 0, 0), r)
         for x, y, r in (
-            (0.241, 0.931, 0.039),
-            (0.264, 0.739, 0.04),
-            (0.292, 0.838, 0.029),
-            (0.174, 0.503, 0.055),
+            (0.199, 0.939, 0.044),
+            (0.217, 0.726, 0.050),
+            (0.293, 0.858, 0.033),
+            (0.186, 0.492, 0.058),
             (0.223, 0.362, 0.039),
             (0.134, 0.209, 0.037),
         ):
             add((s * x, y, 1), (0, 0, -1), r)
-        for z in (0.205, -0.255, -0.515):
-            add((s * 0.128, 1.5, z), (0, -1, 0), 0.064)
-    for z in (0.29, -0.038, -0.431, -1.24):
+        for z in (0.126, -0.278, -0.574):
+            add((s * 0.107, 1.5, z), (0, -1, 0), 0.064)
+    for z in (0.435, -0.092, -1.24):
         add((0, 1.45, z), (0, -1, 0), 0.078)
-    for y in (0.762, 0.563, 0.325):
-        add((0, y, -2), (0, 0, 1), 0.072)
+    add((0, 0.222, -2), (0, 0, 1), 0.123)
+    for y in (0.783, 0.586, 0.366):
+        add((0, y, -2), (0, 0, 1), 0.09)
     # Split each affected facet once per boundary. Paint whole interior facets.
     for center, r in sites:
         # Split an edge that crosses the entire spot. Both ends can be outside
@@ -348,39 +466,47 @@ def spots(S):
                         break
                 else:
                     S.f.append(f)
-        cuts = {}
         distances = list(np.linalg.norm(np.array(S.v) - center, axis=1))
         if min(distances) > r * 0.85:
             center = S.v[np.argmin(distances)]
             distances = list(np.linalg.norm(np.array(S.v) - center, axis=1))
-        faces, S.f = S.f, []
-        for face in faces:
-            tri, cols, _, _ = face
-            if min(distances[i] for i in tri) >= r:
-                S.f.append(face)
-                continue
-            inside = [distances[i] < r for i in tri]
-            if all(inside):
-                S.add_f(tri, SPOT)
-                continue
-            unique = inside.count(True) == 1
-            index = inside.index(unique)
-            i, j, k = [tri[(index + d) % 3] for d in range(3)]
-            for v in (j, k):
-                key = tuple(sorted((i, v)))
-                if key not in cuts:
-                    delta = S.v[v] - S.v[i]
+        inlay(S, distances, r, SPOT, center)
+
+
+def inlay(S, distances, r, color, center=None):
+    """Split each crossed edge once. Use exact sphere intersections for spots."""
+    cuts = {}
+    faces, S.f = S.f, []
+    for face in faces:
+        tri, cols, _, _ = face
+        if min(distances[i] for i in tri) >= r:
+            S.f.append(face)
+            continue
+        inside = [distances[i] < r for i in tri]
+        if all(inside):
+            S.add_f(tri, color)
+            continue
+        unique = inside.count(True) == 1
+        index = inside.index(unique)
+        i, j, k = [tri[(index + d) % 3] for d in range(3)]
+        for v in (j, k):
+            key = tuple(sorted((i, v)))
+            if key not in cuts:
+                delta = S.v[v] - S.v[i]
+                if center is None:
+                    t = (r - distances[i]) / (distances[v] - distances[i])
+                else:
                     q = S.v[i] - center
                     b = q @ delta
                     t = (-b + (1 if unique else -1) * np.sqrt(max(0, b * b - (delta @ delta) * (q @ q - r * r)))) / (
                         delta @ delta
                     )
-                    t = np.clip(t, 0.012, 0.988)
-                    cuts[key] = S.add_v([S.v[i] + t * delta], wmix(S.w[i], S.w[v], t))
-            a, b = (cuts[tuple(sorted((i, v)))] for v in (j, k))
-            S.add_f((i, a, b), SPOT if unique else cols[0])
-            S.add_f((a, j, k), cols[0] if unique else SPOT)
-            S.add_f((a, k, b), cols[0] if unique else SPOT)
+                t = np.clip(t, 0.012, 0.988)
+                cuts[key] = S.add_v([S.v[i] + t * delta], wmix(S.w[i], S.w[v], t))
+        a, b = (cuts[tuple(sorted((i, v)))] for v in (j, k))
+        S.add_f((i, a, b), color if unique else cols[0])
+        S.add_f((a, j, k), cols[0] if unique else color)
+        S.add_f((a, k, b), cols[0] if unique else color)
 
 
 def tail_balance(sk, S, name, clip):
@@ -388,17 +514,16 @@ def tail_balance(sk, S, name, clip):
     # elevation that clears the ground, including the brush at full flexion.
     t = clip["t"] / clip["t"][-1]
     rot = clip["rot"]
-    wave = lambda offset: np.sin(2 * np.pi * (t - offset))
+
+    def wave(offset):
+        return np.sin(2 * np.pi * (t - offset))
+
     if name in ("idle", "look"):
         rot["tail_2"] = rot["tail_2"] @ xf.ry(5 * wave(0))
         rot["tail_3"] = rot["tail_3"] @ xf.ry(11 * wave(0.16))
-    if name == "run":
-        rot["tail_1"] = xf.rx(32 + 11 * wave(0.12))
-        rot["tail_2"] = xf.rx(6 + 8 * wave(0.25))
-        rot["tail_3"] = xf.rx(-6 + 7 * wave(0.38))
     if name == "jump":
         rot["tail_1"] = xf.rx(xf.pchip([0, 0.18, 0.38, 0.62, 0.85, 1], [4, 32, 41, 12, 24, 4], t))
-    target = {"idle": 0.012, "look": 0.012, "walk": 0.04, "run": 0.06, "jump": 0.025}[name]
+    target = {"idle": 0.012, "look": 0.012, "walk": 0.04, "trot": 0.06, "run": 0.06, "jump": 0.025}[name]
     tail = [i for i, w in enumerate(S.w) if all(b.startswith("tail_") for b in w)]
     pts = np.array([S.v[i] for i in tail])
     R, X = fk(sk, clip)
@@ -433,34 +558,21 @@ def build():
     sk = Beast(g)
     S = Sculpt()
     coat(S)
+    # A lighter shoulder and a tucked flank without narrowing the paws.
+    for p in S.v:
+        _, y, z = p
+        p[0] *= 1 - 0.115 * xf.sm(0.26, 0.8, y) * xf.sm(-0.45, 0.16, z)
+        p[1] += 0.044 * xf.sm(-0.5, -0.17, z) * (1 - xf.sm(-0.17, 0.23, z)) * (1 - xf.sm(0.48, 0.84, y))
     face(S)
     S.v = [p * H for p in S.v]
-    # At the mirror plane the decimator can leave two coincident triangles
-    # with opposing normals. Neither is an exterior face of the solid.
-    faces = [tuple(sorted(tuple(S.v[i]) for i in f[0])) for f in S.f]
-    counts = Counter(faces)
-    S.f = [f for f, key in zip(S.f, faces, strict=True) if counts[key] == 1]
     clips, _, _ = moves(sk, H, 1.05, 7.5, 21, 22, head=3, duty=(0.53, 0.53), gallop=(0.093, 0.093), want=("jump",))
+    speeds = {"walk": 1.05, "trot": 2.85, "run": 7.5}
+    for name, frames in (("walk", 46), ("trot", 30), ("run", 26)):
+        clips[name] = travel(sk, H, speeds[name], frames, name, head=3)
+        clear_paws(sk, S, clips[name])
     for name, clip in clips.items():
         tail_balance(sk, S, name, clip)
     # The broad heel lands before the toe. Let the body rise the last few
     # millimetres at contact, keeping the root stationary for gameplay.
-    jump = clips["jump"]
-    # Resolve the rotation of the heel through the landing at 60 Hz. Between
-    # the original keys a bent limb extends slightly as its joints interpolate.
-    times = np.linspace(0, jump["t"][-1], round(jump["t"][-1] * 60) + 1)
-    i = np.clip(np.searchsorted(jump["t"], times) - 1, 0, len(jump["t"]) - 2)
-    u = (times - jump["t"][i]) / (jump["t"][i + 1] - jump["t"][i])
-    jump["rot"] = {k: xf.blend(r[i], r[i + 1], u) for k, r in jump["rot"].items()}
-    jump["pos"] = {k: mix(p[i], p[i + 1], u[:, None]) for k, p in jump["pos"].items()}
-    jump["t"] = times
-    rotations, positions = fk(sk, jump)
-    minimum = np.zeros(len(jump["t"]))
-    for end in ("front", "hind"):
-        for side in "lr":
-            bone = end + "_foot_" + side
-            sole = np.array([p for p, w in zip(S.v, S.w) if w.get(bone, 0) > 0.99])
-            y = (sole - sk.J[bone]) @ rotations[bone][:, 1, :].T + positions[bone][:, 1]
-            minimum = np.minimum(minimum, y.min(0))
-    jump["pos"]["hips"][:, 1] -= minimum
-    return sk, S, clips, {"walk": 1.05, "run": 7.5}
+    land(sk, S, clips["jump"])
+    return sk, S, clips, speeds
