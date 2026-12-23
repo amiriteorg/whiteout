@@ -466,10 +466,13 @@ func update(delta: float, hands: Callable, flying: bool) -> void:
 			v.node.queue_free()
 			v.storm.queue_free()
 			_veils.erase(v)
-	for id: int in _threads:
+	for id: int in _threads.keys():
 		var t: Dictionary = _threads[id]
 		t.age += delta
 		var hand: Vector3 = hands.call(id)
+		if hand == Vector3.ZERO:  # they left for good with the thread in their hand
+			thread(id, "")
+			continue
 		var at: Vector3 = world.seals[t.seal].pos + Vector3.UP * 1.7
 		for i in t.nodes.size():
 			var m: ShaderMaterial = t.nodes[i].material_override

@@ -41,6 +41,7 @@ func _run() -> void:
 	await _feet()
 	await _double()
 	await _ghost()
+	await _thread()
 	await _arrow()
 	await _mount()
 	print("%s %d failures" % ["PASS" if failures == 0 else "FAIL", failures])
@@ -130,6 +131,20 @@ func _ghost() -> void:
 	await process_frame
 	var bodies: Array = magic._ghosts[0].node.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.visible and m.skin != null)
 	check(bodies.size() == 1, "a memory is drawn once, not over its own shadow figure (%d bodies)" % bodies.size())
+
+
+## Whoever leaves for good while they hold a thread takes it with them.
+func _thread() -> void:
+	world.seals["door"] = {"pos": Vector3(0, 2, -9), "open": 0.0}
+	magic.thread(2, "door")
+	var here := {2: Vector3(1, 1, 0)}
+	var hands := func(id: int) -> Vector3: return here.get(id, Vector3.ZERO)
+	magic.update(1.0 / 60.0, hands, false)
+	var held := magic.threading(2)
+	here.clear()
+	magic.update(1.0 / 60.0, hands, false)
+	await process_frame
+	check(held == "door" and magic.threading(2) == "", "a thread goes when its hand is gone")
 
 
 func _arrow() -> void:
