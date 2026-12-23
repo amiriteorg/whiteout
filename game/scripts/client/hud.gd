@@ -6,6 +6,8 @@ signal ui_action(action: StringName)
 signal watch  # while down: look at the next of the others
 
 const PORTRAIT := 23.0
+const HINT_FOR := 8.0  # seconds, and then again after
+const HINT_EVERY := 26.0
 const NOTICE := 370.0  # how wide words in the middle may run, clear of the objective on one side and the buttons on the other
 const PINGS := {&"danger": ["warning", "Danger"], &"look": ["sight", "Look here"], &"gather": ["flag", "Gather here"]}
 
@@ -26,6 +28,7 @@ var yaw := 0.0
 var eye := Vector3.ZERO
 var downed_for := -1.0
 var watching := ""
+var watchable := 0  # how many there are to choose between
 var hold := 0.0
 var objective := ""
 var goal := ""
@@ -95,6 +98,8 @@ static var _guide: ConfigFile
 var _help_near := false
 var _riding := false
 var _pending_tip := {}
+var _hint := ""
+var _hint_age := 0.0
 
 
 static func tips_on() -> bool:
@@ -314,6 +319,7 @@ func _process(delta: float) -> void:
 			clue_marks.erase(c)
 	_spread = maxf(_spread - delta * 5.0, 0.0)
 	_objective_age += delta
+	_hint_age += delta
 	_flame_left = maxf(_flame_left - delta, 0.0)
 	_banner_age += delta
 	relics_seen = maxf(relics_seen - delta, 0.0)
@@ -376,7 +382,10 @@ func _draw() -> void:
 		draw_arc(c, 22, -PI * 0.5, -PI * 0.5 + TAU * _progress, 48, Look.GLACIER, 4.0, true)
 	_words()
 	var hint := tip()
-	if hint != "":
+	if hint != _hint:
+		_hint = hint
+		_hint_age = 0.0
+	if hint != "" and fmod(_hint_age, HINT_EVERY) < HINT_FOR:  # it stands in front of whoever they are playing
 		caption_box = _pill(_base() - Vector2(0, maxf(76.0, _lift() + 27.0)), tr(hint), Look.IVORY, Look.AMBER)  # never at the same time as a spoken line
 	if connection != "":
 		_pill(Vector2(middle.x, middle.y - 90), tr(connection), Look.IVORY, Look.AMBER)
@@ -741,7 +750,7 @@ func _down(middle: Vector2) -> void:
 		words = tr("%s is %d m away. Without help the cold takes you in %d, and a flame goes out.") % [near.name, int(eye.distance_to(near.at)), ceili(downed_for)]
 	_centred(middle + Vector2(0, -12), words, Look.sans, 17, Look.IVORY)
 	if not near.is_empty():
-		_centred(middle + Vector2(0, 16), (tr("Watching %s. ") % watching if watching != "" else "") + tr("Tap to look at someone else" if touch else "Fire to look at someone else"), Look.sans, 14, Color(Look.IVORY, 0.85))
+		_centred(middle + Vector2(0, 16), (tr("Watching %s. ") % watching if watching != "" else "") + (tr("Tap to look at someone else" if touch else "Fire to look at someone else") if watchable > 1 else ""), Look.sans, 14, Color(Look.IVORY, 0.85))
 
 
 ## All seven in a row, the burning ones first. One that has just changed swells and settles.

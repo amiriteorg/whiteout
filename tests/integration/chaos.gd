@@ -154,7 +154,9 @@ func _act(a: App, target: String, verb: String, arg := "") -> void:
 	var req := a._req
 	await _until(func() -> bool: return a.replies.has(req), "answer to " + verb)
 	if a.replies.get(req, "missing") != "":
-		_fail("seat %d %s %s refused %s" % [a.me, verb, target, a.replies.get(req)])
+		var s := room.seats[a.me]
+		var there := room.residents.filter(func(r: Resident) -> bool: return r.key == target).map(func(r: Resident) -> Array: return [r.pos, r.act, r.goal])
+		_fail("seat %d %s %s refused %s: stands at %s, %s" % [a.me, verb, target, a.replies.get(req), s.motor.pos, there])
 	else:
 		actions[verb] = true
 

@@ -54,7 +54,7 @@ static func parse_server(text: String) -> Dictionary:
 
 
 static func _join(d: Dictionary) -> Dictionary:
-	if not _text(d.get("room"), 1, 12) or not _text(d.get("name"), 1, 64) or not _text(d.get("build"), 1, 32):
+	if not _text(d.get("room"), 1, 12) or not _text(d.get("name"), 0, 64) or not _text(d.get("build"), 1, 32):
 		return {}
 	var token: Variant = d.get("token", "")
 	if not token is String or token.length() > 64:
@@ -65,7 +65,7 @@ static func _join(d: Dictionary) -> Dictionary:
 	var lang: Variant = d.get("lang", "en")
 	if not lang in ["en", "da"]:
 		lang = "en"
-	return {"t": "join", "lang": lang, "room": d.room.to_upper(), "name": clean_name(d.name), "build": d.build, "token": token, "look": int(look)}
+	return {"t": "join", "lang": lang, "room": d.room.to_upper(), "name": clean_name(d.name) if d.name.strip_edges() != "" else "", "build": d.build, "token": token, "look": int(look)}
 
 
 static func _input(d: Dictionary) -> Dictionary:

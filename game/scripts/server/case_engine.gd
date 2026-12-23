@@ -18,6 +18,7 @@ var facts := {}  # fact id -> {"holders": {player: true}, "shared": bool, "finde
 var consoles := {"channel": 1, "bearing": 1}
 var waiting_cue := ""
 var wrong := 0
+var accused: Array[String] = []
 var ballot_left := 0.0
 var proposal := {}
 var _proposals := 0  # the same accusation put again is a new question
@@ -388,6 +389,8 @@ func _resolve(p: Dictionary) -> void:
 		_mark("solved")
 		return
 	wrong += 1
+	if not data.suspects[p.suspect] in accused:
+		accused.append(data.suspects[p.suspect])
 	if wrong > int(r.max_wrong):
 		outcome = "unsolved"
 		public.emit("vote", {"open": false, "result": "unsolved", "title": "No answer", "text": r.unsolved})
@@ -422,11 +425,13 @@ func _grant(player: int, id: String) -> void:
 	if first:
 		facts[id] = {"holders": {}, "shared": false, "finder": player}
 	facts[id].holders[player] = true
+	var alone: bool = party_size == 1 and not facts[id].shared
+	if alone:
+		facts[id].shared = true  # before they read it: there is nobody to show it to
 	_send_fact(player, id)
 	for token: String in data.facts[id].get("gives", []):
 		_mark(token)
-	if party_size == 1 and not facts[id].shared:
-		facts[id].shared = true
+	if alone:
 		_announce(id)
 	elif first:
 		public.emit("found", {"player": player})  # that something was found, never what

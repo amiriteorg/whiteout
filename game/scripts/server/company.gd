@@ -177,6 +177,8 @@ func _dress(seat: Room.Seat, arg: String) -> String:
 		if s != null and s != seat and s.look == arg.to_int():
 			return "taken"
 	seat.look = arg.to_int()
+	if not seat.named:
+		seat.name = Kit.PEOPLE[seat.look].name
 	room.redress(seat)
 	tell_lobby()
 	return ""

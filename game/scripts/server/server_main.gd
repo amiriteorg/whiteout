@@ -74,10 +74,31 @@ func _ready() -> void:
 			_announcement = "%d %s %s" % [OS.get_process_id(), code, RoomCode.address(code)]
 			file.store_line(_announcement)
 			file.close()
-	print("READY ", JSON.stringify({"port": port, "room": code, "build": Config.BUILD}))
+	print("READY ", JSON.stringify({"port": port, "room": code, "build": Config.build()}))
+
+
+## The host is closing the game: say so, instead of leaving everybody to knock on a shut door.
+func farewell() -> void:
+	for client: Client in _clients:
+		if client.ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			client.ws.poll()
+			while client.ws.get_available_packet_count() > 0:  # anything left unread would turn the goodbye into a reset
+				client.ws.get_packet()
+			_reject(client, "host_left", 4006)
+			client.ws.poll()
+
+
+## A phone that slept may have taken the door with it. Whoever is inside keeps their connection.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and _listener.is_listening():
+		var port := _listener.get_local_port()
+		_listener.stop()
+		if _listener.listen(port, options.get("bind", "127.0.0.1")) != OK:
+			push_warning("could not open port %d again" % port)
 
 
 func _exit_tree() -> void:
+	farewell()
 	if _announcement != "" and FileAccess.file_exists(LAN_ROOM) and FileAccess.get_file_as_string(LAN_ROOM).strip_edges() == _announcement:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(LAN_ROOM))
 
@@ -155,6 +176,7 @@ func _receive(client: Client, packet: PackedByteArray, now: float) -> void:
 		else:
 			_reject(client, "bad_join", 4001)
 		return
+	client.seat.previous = ""  # they have the new token: the one before it is worth nothing now
 	match msg.t:
 		"in":
 			room.commands(client.seat, msg.c, msg.rt)
@@ -173,7 +195,7 @@ func _receive(client: Client, packet: PackedByteArray, now: float) -> void:
 
 
 func _join(client: Client, msg: Dictionary) -> void:
-	if msg.build != Config.BUILD:
+	if msg.build != Config.build():
 		_reject(client, "version", 4000)
 		return
 	if msg.room != code:

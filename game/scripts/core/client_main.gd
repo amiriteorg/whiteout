@@ -17,9 +17,10 @@ const PROPS := {
 	"clue_cabin": "journal", "clue_refuge": "map_note", "clue_relay_a": "ledger", "clue_relay_b": "radio", "clue_storage": "ledger",
 	"clue_woods": "map_note", "clue_archive_a": "ledger", "clue_archive_b": "tape", "clue_ridge": "radio", "clue_pass": "map_note",
 }
+const PATIENCE := 20.0  # seconds without a host before the way out is offered
 const ERRORS := {
 	"bad_room": "There is no room with that code.", "room_full": "That party is full.",
-	"version": "This game and the host are different versions.", "replaced": "You joined from another window.",
+	"version": "This game and the host are different versions. Update both, then try again.", "replaced": "You joined from another window.", "host_left": "The host has ended the game.",
 	"unreachable": "Can't reach the host. Use the same Wi-Fi. On iPhone or iPad, allow Local Network access.",
 }
 
@@ -95,6 +96,7 @@ var _residents := {}  # name -> {track, act}
 var _beacon: Beacon
 var _orm_met := false
 var _orm_lifts := 0.0
+var _lost_for := -1.0  # seconds without the host; below 0 while there is one
 var _orm_heard := -100000.0  # the last tick anybody told us where he stands
 var _was_mounted := 0
 var _songs := 20.0
@@ -135,6 +137,7 @@ func _ready() -> void:
 		layer.add_child(c)
 	opening.finished.connect(func() -> void:
 		sky.change(options.get("sky", case_state.get("weather", "clear")))
+		hud.remind()  # it was read out while nobody could walk yet
 		_act("self", "skip", "")
 		_resume())
 	map.setup(world)
@@ -396,6 +399,13 @@ func _exit_tree() -> void:
 func _leave() -> void:
 	_forget_seat()
 	net.leave()
+	_clear_room()
+	sky.change("clear", true)
+	_title()
+
+
+## Nothing of the room they were in stands behind the title, or in the next one.
+func _clear_room() -> void:
 	for id: int in avatars.keys():
 		avatars[id].queue_free()
 	avatars.clear()
@@ -409,8 +419,8 @@ func _leave() -> void:
 	screens.catalogue.clear()
 	chatter.close()
 	_company = {}
-	sky.change("clear", true)
-	_title()
+	roster.clear()
+	case_state = {}
 
 
 ## What was said in one room is nobody's business in the next.
@@ -422,10 +432,16 @@ func _forget_words() -> void:
 
 func _on_status(state: NetClient.State, detail: String) -> void:
 	var retrying := state == NetClient.State.RETRYING
-	screens.reconnecting(retrying and net.token != "" and (screens.is_open() or not _started) and screens.current != "title")
+	screens.reconnecting(retrying and net.token != "" and (screens.is_open() or not _started) and not screens.current in ["title", "gone"])
 	if retrying and net.token != "" and screens.current == "title":
 		screens.set_status("Can't find the last game yet. Still trying. You can join another.")
 	hud.connection = "Connection lost. Rejoining…" if retrying and _started else ""
+	if not retrying:
+		_lost_for = -1.0
+		if screens.current == "gone":
+			screens.close()
+	elif _lost_for < 0.0:
+		_lost_for = 0.0
 	match state:
 		NetClient.State.JOINED:
 			_remember_seat()
@@ -439,7 +455,7 @@ func _on_status(state: NetClient.State, detail: String) -> void:
 		NetClient.State.FAILED:
 			net.token = ""
 			_forget_seat()
-			_forget_words()
+			_clear_room()
 			_title(ERRORS.get(detail, "The connection was lost."))
 
 
@@ -635,6 +651,7 @@ func _on_welcome(m: Dictionary) -> void:
 	for b: Array in m.get("blooms", []):
 		magic.bloom(int(b[0]), Vector3(b[1], b[2], b[3]), b[4], false)
 	_residents.clear()
+	_orm_heard = -100000.0
 	_was_mounted = 0
 	player.begin(int(m.seq))
 	screens.clear_evidence()
@@ -910,7 +927,7 @@ func _on_event(e: Array) -> void:
 			var at := Vector3(e[2], e[3], e[4])
 			stalker.comes(at, int(e[1]))
 			if int(e[1]) == me:
-				hud.toast(tr("It has found you. Run, or get to the others"), 6.0)
+				hud.toast("It has found you. Run, or get to the others" if roster.size() > 1 else "It has found you. Run", 6.0)
 				rig.kick(0.4)
 				_buzz(80)
 			else:
@@ -1378,6 +1395,12 @@ func _process(delta: float) -> void:
 	if _frames == 3 and OS.has_feature("web"):
 		JavaScriptBridge.eval("window.whiteoutReady&&window.whiteoutReady()", true)
 	_notice_wait = maxf(_notice_wait - delta, 0.0)
+	if _lost_for >= 0.0:
+		_lost_for += delta
+	if _lost_for > PATIENCE and _host == null and not screens.current in ["title", "gone"]:
+		screens.reconnecting(false)
+		_release_for_ui()
+		screens.gone(func() -> void: _lost_for = 0.0)
 	input.mouse_speed = 0.0024 * Prefs.num("sensitivity")
 	input.touch_speed = 0.0052 * Prefs.num("sensitivity")
 	input.invert_y = Prefs.on("invert_y")
@@ -1514,8 +1537,12 @@ func _look_on(delta: float) -> void:
 	rig.follow(delta, player.view_position, input, player.motor)
 
 
+func _to_watch() -> Array:
+	return tracks.keys().filter(func(id: int) -> bool: return avatars.has(id) and states.has(id) and int(states[id][9]) & 16 == 0)
+
+
 func _watch_next() -> void:
-	var up := tracks.keys().filter(func(id: int) -> bool: return avatars.has(id) and states.has(id) and int(states[id][9]) & 16 == 0)
+	var up := _to_watch()
 	_watching = up[(up.find(_watching) + 1) % up.size()] if not up.is_empty() else -1
 
 
@@ -1764,6 +1791,8 @@ func _update_hud() -> void:
 		touch.set(key, hud.get(key))
 	hud.sight_wait = maxf(hud.sight_wait - get_process_delta_time(), 0.0)
 	hud.watching = _name_of(_watching) if _watching >= 0 else ""
+	if player.downed:
+		hud.watchable = _to_watch().size()
 	if player.downed and not input.touch_mode and input.firing() and not _clicked:
 		_watch_next()
 	_clicked = input.firing()

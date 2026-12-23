@@ -22,7 +22,7 @@ const CATEGORY := {"orm": "A page of Orm’s", "signal": "Signals", "keepsake": 
 const READING := ["read", "notebook", "console", "lock", "board", "menu", "map", "history"]  # a tap outside closes these
 const PUT_AWAY := ["read", "notebook", "console", "lock", "board", "map", "history", "dialogue", "find"]  # by somebody who falls
 
-const UNASKED := ["read", "dialogue", "find", "vote", "ending"]  # these can open under a thumb that is still busy
+const UNASKED := ["read", "dialogue", "find", "vote", "ending", "gone"]  # these can open under a thumb that is still busy
 const FRAMED := ["title", "lobby", "menu", "ending"]  # these keep clear of the notch as a whole
 
 var inset := Vector4.ZERO:
@@ -56,6 +56,7 @@ var _choice := {"suspect": "", "motive": "", "evidence": {}}
 var _answered := ""  # the proposal this player has already voted on
 var _question := []  # what `vote` was last asked with, while it waits for an answer
 var _talk: Dictionary = {}
+var _more_of := ""  # whose whole list of questions they have asked to see
 var _cards: HBoxContainer
 var _stories: VBoxContainer
 var catalogue := {}
@@ -100,6 +101,23 @@ func reconnecting(on: bool) -> void:
 	_offline.grow_vertical = GROW_DIRECTION_BOTH
 	_offline.z_index = 1
 	add_child(_offline)
+
+
+## Nobody has answered for a while. The game keeps knocking; whoever has had enough can go.
+func gone(wait: Callable) -> void:
+	_open("gone", 0.5)
+	var sheet := Look.sheet()
+	var col := Look.column(14)
+	sheet.add_child(col)
+	col.add_child(Look.heading("The host doesn't answer", 25))
+	col.add_child(Look.paragraph("They may have closed the game or gone out of reach. This device is still trying, and your place is kept for a minute and a half.", Look.sans, 18, Look.IVORY, 520))
+	var buttons := Look.row()
+	buttons.add_child(Look.button("Keep waiting", func() -> void:
+		wait.call()
+		close(), true))
+	buttons.add_child(Look.button("Back to title", leave.emit))
+	col.add_child(buttons)
+	_centre(sheet)
 
 
 func is_open() -> bool:
@@ -450,7 +468,7 @@ func set_status(text: String) -> void:
 
 
 func _clean() -> String:
-	return _name.strip_edges() if _name.strip_edges() != "" else Kit.PEOPLE[_look_index].name
+	return _name.strip_edges()  # without one the host calls them by the hero they get, which may not be the one they asked for
 
 
 # --- the lobby ----------------------------------------------------------------------------------------------------
@@ -661,7 +679,8 @@ func _fill_cards() -> void:
 		var yes := int(p[3]) == 1 or host_here
 		state.add_child(Look.icon(&"check" if yes else &"minus", 13, Color("9fd6a4") if yes else Color(Look.IVORY, 0.6)))
 		state.add_child(Look.label("Host" if host_here else ("Ready" if yes else "Not ready"), Look.sans, 14, Color("b9e3bc") if yes else Color(Look.IVORY, 0.85)))
-		details.add_child(state)
+		if not _alone:
+			details.add_child(state)
 		if p == mine and company.people.size() < Kit.PEOPLE.size():
 			card.gui_input.connect(func(e: InputEvent) -> void:
 				if e is InputEventMouseButton and e.pressed:
@@ -872,6 +891,8 @@ func _carried() -> Control:
 
 func dialogue(d: Dictionary) -> void:
 	var again := current == "dialogue"
+	if not again:
+		_more_of = ""
 	_talk = d
 	_remember(d.name, d.text)
 	var root := _open("dialogue")
@@ -922,11 +943,22 @@ func dialogue(d: Dictionary) -> void:
 			maxf(_tall() - 104.0 - head.get_combined_minimum_size().y - words.get_combined_minimum_size().y, 132.0))
 	options.minimum_size_changed.connect(fit)
 	words.minimum_size_changed.connect(fit)
-	for t: Array in d.topics:
+	var topics: Array = d.topics.duplicate()
+	var asked := func(t: Array) -> bool: return t[2]
+	topics = topics.filter(func(t: Array) -> bool: return not t[2]) + topics.filter(asked)
+	# On a phone a long list stands in front of the one who is talking.
+	var few: bool = topics.size() > 5 and _tall() < 640.0 and _more_of != d.npc
+	if topics.size() > 5 and not few:
+		_more_of = d.npc
+	for t: Array in topics.slice(0, 4 if few else topics.size()):
 		var b := _answer(t[1], func() -> void: act.emit("npc_" + d.npc, "ask", t[0]), &"check" if t[2] else &"chat")
 		if t[2]:
 			b.modulate.a = 0.7
 		options.add_child(b)
+	if few:
+		options.add_child(_answer(tr("%d more") % (topics.size() - 4), func() -> void:
+			_more_of = d.npc
+			dialogue(d), &"chat"))
 	options.add_child(_answer("Leave", close, &"back"))
 	fit.call()
 	(options.get_child(0) as Button).grab_focus()
@@ -1143,7 +1175,7 @@ func console(which: String, value: int) -> void:
 		b.custom_minimum_size = Vector2(maxf(56, Look.finger), 60)
 		dial.add_child(b)
 	col.add_child(dial)
-	col.add_child(Look.paragraph("Both consoles have to be right at the same time. Someone in the valley will know the numbers.", Look.sans, 17, Look.IVORY, 540))
+	col.add_child(Look.paragraph("Both consoles have to be right at the same time. The numbers are somewhere in the valley, and what you have found is in the book.", Look.sans, 17, Look.IVORY, 540))
 	_centre(sheet)
 	(dial.get_child(value - 1) as Button).grab_focus()
 
@@ -1255,7 +1287,7 @@ func board(b: Dictionary) -> void:
 	var foot := Look.row()
 	var missing := Look.label("", Look.sans, 16, Color("ffc3b3"))
 	missing.size_flags_vertical = SIZE_SHRINK_CENTER
-	foot.add_child(Look.button("Put it to the others", func() -> void:
+	foot.add_child(Look.button("Put a name to it" if _alone else "Put it to the others", func() -> void:
 		if _choice.suspect == "" or _choice.motive == "" or _choice.evidence.is_empty():
 			missing.text = "Choose who, why, and at least one piece of evidence."
 			return
@@ -1404,7 +1436,10 @@ func ending(e: Dictionary, mine: int) -> void:
 	if e.has("after"):
 		left.add_child(Look.paragraph(e.after, Look.sans, 17, Color(Look.IVORY, 0.92), 490))
 	var lost: bool = e.outcome == "lost"
-	left.add_child(Look.label("What put the seven out" if lost else "What happened", Look.serif, 25, Look.AMBER))
+	left.add_child(Look.label("What put the seven out" if lost else ("What happened" if e.get("solved", true) else "What you missed"), Look.serif, 25, Look.AMBER))
+	if e.has("accused"):
+		var named: Array = e.accused.map(func(who: String) -> String: return who.get_slice(",", 0))
+		left.add_child(Look.paragraph(tr("You put it on %s, and it didn't hold.") % (named[0] if named.size() == 1 else tr("%s and %s") % [", ".join(named.slice(0, -1)), named.back()]), Look.sans_bold, 16, Look.IVORY, 490))
 	var account := night(e.get("night", []))
 	if account != "":
 		left.add_child(Look.paragraph(account, Look.sans_bold, 16, Look.IVORY, 490))

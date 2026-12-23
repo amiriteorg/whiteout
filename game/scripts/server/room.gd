@@ -10,6 +10,8 @@ const NEUTRAL_AFTER := 15  # ticks without a command before the server steps the
 const DOWNED_TICKS := 14 * Config.TICK_RATE
 const REVIVE_TICKS := 150
 const INTERACT_RANGE := 3.0
+const LOBBY_HOLD := 60 * Config.TICK_RATE  # a phone that falls asleep before the start finds its place and its hero again for a minute
+const UNHEARD := 40  # ticks; a client that got its welcome answers within a round trip
 const ONLY_AT := {"winch": "lift", "board": "board", "propose": "board"}  # what can only be done at one place
 const SIGHT_COOLDOWN := 9 * Config.TICK_RATE
 const SIGHT_RANGE := 60.0
@@ -47,6 +49,9 @@ class Seat:
 	var token := ""
 	var connected := false
 	var held_until := 0  # tick at which a dropped seat is released
+	var previous := ""  # the token before this one, until something is heard from whoever got the new one
+	var attached := 0
+	var named := true  # otherwise they go by their hero's name
 	var body: CharacterBody3D
 	var motor := PlayerMotor.MotorState.new()
 	var weapon := Weapon.WeaponState.new()
@@ -142,6 +147,7 @@ var _sky_rng := RandomNumberGenerator.new()
 var tonight := 0  # the seed this game grew from; clients need it to grow the same wilds
 var valley_seed := 0  # 0: a new one every game. Tests set it.
 var residents: Array[Resident] = []
+var _places := {}  # token -> where somebody who fell out of the lobby was standing
 var blooms: Array[Dictionary] = []  # {id, pos, yaw, until, body}
 var veils: Array[Dictionary] = []  # {pos, until}
 var opened := {}  # seal -> true
@@ -271,16 +277,25 @@ func _populate() -> void:
 func join(player_name: String, token: String, look := 0, lang := "en") -> Dictionary:
 	if token != "":
 		for seat in seats:
-			if seat != null and _same_token(seat.token, token):
-				seat.name = player_name
+			if seat != null and (_same_token(seat.token, token) or _unheard(seat, token)):
+				seat.named = player_name != ""
+				if seat.named:
+					seat.name = player_name
 				seat.lang = lang
 				_attach(seat)
 				return {"seat": seat, "resumed": true}
-	for i in seats.size():
+	var order := range(seats.size())
+	for old: String in _places.keys():
+		if tick > _places[old].until:
+			_places.erase(old)
+		elif token != "" and _same_token(old, token):
+			look = _places[old].look
+			order.push_front(_places[old].id)
+			_places.erase(old)
+	for i: int in order:
 		if seats[i] == null:
 			var seat := Seat.new()
 			seat.id = i
-			seat.name = player_name
 			seat.lang = lang
 			var taken := seats.filter(func(s: Seat) -> bool: return s != null).map(func(s: Seat) -> int: return s.look)
 			seat.look = look
@@ -288,6 +303,8 @@ func join(player_name: String, token: String, look := 0, lang := "en") -> Dictio
 			seat.look %= people
 			while seat.look in taken and taken.size() < people:
 				seat.look = (seat.look + 1) % people
+			seat.named = player_name != ""
+			seat.name = player_name if seat.named else String(Kit.PEOPLE[seat.look].name)
 			seat.body = PlayerMotor.make_body()
 			add_child(seat.body)
 			seats[i] = seat
@@ -310,6 +327,8 @@ func drop(seat: Seat, left := false) -> void:
 	seat.held_until = tick + (0 if left else hold_ticks)
 	events.append(["leave", seat.id, int(left)])
 	seat.ready = false
+	if company.lobby and not left:
+		_places[seat.token] = {"id": seat.id, "look": seat.look, "until": tick + LOBBY_HOLD}
 	if company.lobby:
 		company.tell_lobby()
 	case.party_changed(player_count(), seat.id, true)
@@ -1218,6 +1237,9 @@ func _close(fields: Dictionary) -> void:
 		party.append({"id": s.id, "name": s.name, "character": Kit.of(s.look, "model"), "stats": s.stats, "goal": s.personal.text,
 			"done": done, "title": s.personal.title if done else ""})
 	fields["party"] = party
+	fields["solved"] = case.outcome == "solved"
+	if not fields.solved and not case.accused.is_empty():
+		fields["accused"] = case.accused.duplicate()
 	fields["night"] = case.night(fields)
 	_last_page = fields
 	_broadcast_as("end", fields)
@@ -1464,7 +1486,10 @@ func _spawn(seat: Seat) -> void:
 		seat.yaw = 0.0
 		seat.motor.facing = PI
 	elif seat.checkpoint == "refuge":
-		seat.yaw = at.basis.get_euler().y
+		# The first thing anybody sees is the lodge, the lake and the way to go, not the wood behind the house.
+		var out: Vector3 = world.landmarks.lake - where
+		seat.yaw = atan2(-out.x, -out.z)
+		seat.motor.facing = seat.yaw + PI
 	seat.motor.who = seat.look
 	seat.motor.charms = Kit.charms(seat.relics)
 	seat.motor.air_jumps = Kit.of(seat.look, "air_jumps")
@@ -1481,6 +1506,8 @@ func _spawn(seat: Seat) -> void:
 func _attach(seat: Seat) -> void:
 	seat.watching_until = 0
 	seat.connected = true
+	seat.previous = seat.token
+	seat.attached = tick
 	seat.token = Crypto.new().generate_random_bytes(16).hex_encode()
 	seat.queue.clear()
 	seat.idle_ticks = 0
@@ -1683,6 +1710,11 @@ static func _r(v: float) -> float:
 
 
 ## Compares every byte so timing says nothing about how much of a guess was right.
+## The welcome that carried the new token never arrived: the one before still opens the door, once nobody answers behind it.
+func _unheard(seat: Seat, token: String) -> bool:
+	return seat.previous != "" and _same_token(seat.previous, token) and (not seat.connected or tick - seat.attached > UNHEARD)
+
+
 static func _same_token(a: String, b: String) -> bool:
 	var x := a.to_utf8_buffer()
 	var y := b.to_utf8_buffer()
