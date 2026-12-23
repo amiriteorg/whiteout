@@ -83,7 +83,7 @@ def read(path):
     return out, (raw[v.get("byteOffset", 0):][:v["byteLength"]], im["mimeType"])
 
 
-PLAIN = {"height", "stand", "scale", "arms_at", "toes_out", "toes_left", "hair_front", "jaw", "slim", "coat_leg", "smooth", "hand_in", "hand_s", "cape_arm", "cape_side", "thumb_grown", "fingers"}          # angles, shares and what is not measured on the mesh
+PLAIN = {"height", "stand", "scale", "arms_at", "toes_out", "toes_left", "hair_front", "jaw", "slim", "coat_leg", "smooth", "hand_in", "hand_s", "cape_arm", "cape_side", "thumb_grown", "fingers", "shirt"}          # angles, shares and what is not measured on the mesh
 
 
 def measures(folder):
@@ -316,6 +316,37 @@ def lined_anew(P, F, uv, piece, cz, th, belt):
     return P[left], at[F], np.concatenate([uv[~inner], np.repeat(t[:, None], 3, 1)]), np.concatenate([piece[~inner], piece[face]]), (at[new[use]], at[use])
 
 
+def wiped(P, F, uv, piece, pic, near=.045):
+    """The picture of the cloth under a braid still has the braid's shadow and scraps of its colour. Such facets take the plain colour of the nearest clean one like them."""
+    import bpy
+    import tempfile
+    f = os.path.join(tempfile.mkdtemp(), "a.jpg" if "jpeg" in pic[1] else "a.png")
+    open(f, "wb").write(pic[0])
+    im = bpy.data.images.load(f)
+    w, h = im.size
+    px = np.empty(w * h * 4, np.float32)
+    im.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    bpy.data.images.remove(im)
+    B = np.array([(a, b, 1 - a - b) for a in np.linspace(.08, .84, 5) for b in np.linspace(.08, .92 - a, 4)])
+    T = np.einsum("kj,njc->nkc", B, uv)
+    C = px[np.clip(((1 - T[..., 1]) * h).astype(int), 0, h - 1), np.clip((T[..., 0] * w).astype(int), 0, w - 1), :3]
+    mean, off = np.median(C, 1), np.abs(C - np.median(C, 1)[:, None]).max((1, 2))
+    mid = P[F].mean(1)
+    n = xf.unit(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]))
+    tree = BVHTree.FromPolygons(P.tolist(), F[piece == "braid"].tolist())
+    d = np.array([min(tree.find_nearest(Vector(p))[3] for p in np.vstack([m, P[f_]])) if q in CLOTH + ("body", "cape", "scarf_front") else 9.0 for m, f_, q in zip(mid, F, piece)])
+    uv = uv.copy()
+    for i in np.nonzero(d < near)[0]:
+        ok = np.nonzero((piece == piece[i]) & (d >= near) & (off < .10) & (n @ n[i] > .5) & (np.abs(mid[:, 1] - mid[i, 1]) < .16))[0]
+        ok = ok[np.argsort(np.linalg.norm(mid[ok] - mid[i], axis=1))[:10]]
+        if len(ok):
+            j = ok[np.argmin(np.abs(mean[ok] - (mean[i] if piece[i] == "body" else np.median(mean[ok], 0))).max(1))]          # the body has a belt and a coat front to choose from
+            if max(np.abs(mean[j] - mean[i]).max(), off[i]) > .07:
+                uv[i] = uv[j].mean(0)
+    return uv
+
+
 def grown(M, F, side, on, a, b, tip):
     """The corners of the thumb a-b on each hand: from its tip along the surface, as far up as one gets without coming to the fingertips."""
     d, out = xf.unit(b - a), np.zeros(len(M), bool)
@@ -414,6 +445,9 @@ def adopt(name, st, wear=None, sim=None, **more):
     ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])
     F, uv, piece = F[ok], uv[ok], piece[ok]
     P, F, uv, piece = part(P, F, uv, piece, ["hair", "braid", "beard"], ["cape", "body", "scarf_front", "scarf_back"])
+    if "braid" in piece:                             # a long one lies on the coat as well
+        P, F, uv, piece = part(P, F, uv, piece, ["braid"], ["coat_r", "coat_l", "coat_back"])
+        uv = wiped(P, F, uv, piece, pic)
     twin = None
     if "lining" in js:
         P, F, uv, piece, twin = lined_anew(P, F, uv, piece, js["trunk"][2] - z0, js["lining"], js["belt"])
@@ -628,12 +662,14 @@ def adopt(name, st, wear=None, sim=None, **more):
         B[:, 1] += np.where(on, np.clip((B[:, 2] - ball) / (toe - ball), 0, 1.2) ** 1.4 * d["toe_y"] * lie, 0)
 
     gone = unseen(P, F, W[:, ix["head"]] > .9)
+    if js.get("shirt"):                              # the chest under a cape and a wound scarf: those three hardly move against each other
+        gone |= unseen(P, F, W[:, [ix[b] for b in ("chest", "neck", "spine", "shoulder_l", "shoulder_r")]].sum(1) > js["shirt"]) & (piece == "body")
     if "hollow" in js:                               # what the coat always covers behind and at the sides, close under the belt: there the seat came through
         tree = BVHTree.FromPolygons(P.tolist(), F[np.isin(piece, CLOTH)].tolist())
-        for i in np.nonzero((piece == "body") & np.all((P[F][..., 1] < belt - .005) & (P[F][..., 1] > belt - js["hollow"]), 1))[0]:
+        for i in np.nonzero((piece == "body") & np.all((P[F][..., 1] < belt + .003) & (P[F][..., 1] > belt - js["hollow"]), 1) & np.any(P[F][..., 1] < belt - .008, 1))[0]:
             q = P[F[i]].mean(0)
             r = xf.unit((q - [0, 0, cz]) * [1, 0, 1])
-            gone[i] = r[2] < .35 and tree.ray_cast(Vector(q), Vector(r), .30)[0] is not None
+            gone[i] = (r[2] < .35 or np.all(P[F[i]][:, 1] > belt - js.get("hollow_front", 0))) and tree.ray_cast(Vector(q), Vector(r), .30)[0] is not None
     if gone.any():
         F, uv, piece = F[~gone], uv[~gone], piece[~gone]
     S = Figure()
@@ -745,3 +781,18 @@ def courier():
               free=dict(walk=dict(arm=(2, 26), elbow=(24, 12), abd=24, cyaw=13), run=dict(arm=(-4, 40), elbow=(74, 20), abd=28, cyaw=20), sprint=dict(arm=(-4, 54), elbow=(82, 22), abd=27, cyaw=22)),
               aim={"gun.x": -.30, "gun.z": .90, "gun.y": .20})
     return adopt("courier", st, wear, pack=pk, grip=.085, thigh_r=.112, shin_r=.115, scarf_sim=dict(k=26.0, k2=60.0, damp=5.0, grav=9.8, drag=.8, flut=.15))
+
+
+# ================================================================== SILVA
+def ranger():
+    """1.80 m, long and quiet in a coat to the shins. The braid lies over her right shoulder and stays there; the scarf hangs down the left. The rifle has the catch under the capelet."""
+    LEATH, POU, STEEL = sh("#5B463B"), sh("#75594A"), sh("#A9A6A4")
+
+    def wear(S, rig, cast, k):
+        p = rig.J["back_socket"]
+        soft.catch(S, p, p[2] + .034, STEEL, {"chest": 1.0}, pad=LEATH)
+        soft.belt_bag(S, cast, 62, 1.005, (.100, .126, .042), POU, lt(POU, .22), {"hips": .84, "coat_l_1": .16}, 4, -.008)
+    st = dict(shield=.12, port=dict(x=-.22, y=-.38, z=.46, yaw=52, pitch=34, roll=-10, fast=dict(x=-.25, y=-.29, pitch=20, yaw=46)), glider=1, tempo=1.12, stance={"h.y": -.006, "aB.abd": 9, "fB.x": .03}, idle={"h.x": -.050, "h.roll": -4, "spine.roll": 3, "chest.pitch": -2, "aR.ik": 0, "aL.swing": 4, "head.yaw": 4, "fL.z": .07, "fL.x": .05},
+              gait=dict(walk=dict(arm=(0, 24), roll=3, bob=.022, clean=1, lean=3), run=dict(arm=(4, 38), lean=6, clean=6), sprint=dict(lean=12)),
+              free=dict(walk=dict(arm=(0, 28), cyaw=11), run=dict(arm=(-6, 46), elbow=(82, 20), cyaw=18), sprint=dict(arm=(-4, 62), elbow=(90, 24), cyaw=20)), cy0=0)
+    return adopt("ranger", st, wear, thigh_r=.105, hair_sim=dict(k=260.0, k2=160.0, damp=60.0, grav=2.0, drag=.4, quad=.10, flut=.3, r=.10, lean="chest", limit=9), sim=dict(locks=dict(k=160.0, k2=120.0, damp=9.0, flut=.2, limit=14)))
