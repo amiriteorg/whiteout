@@ -19,6 +19,7 @@ var token := ""
 var rtt := 0.0
 var bytes_in := 0
 var bytes_out := 0
+var unreadable := 0
 var lag := 0.0  # seconds of artificial one-way delay, for testing
 var _ws: WebSocketPeer
 var _retry_in := 0.0
@@ -113,6 +114,7 @@ func _deliver(now: float) -> void:
 	while not _in.is_empty() and _in[0][0] <= now:
 		var msg := Protocol.parse_server(_in.pop_front()[1])
 		if msg.is_empty():
+			unreadable += 1
 			continue
 		match msg.t:
 			"welcome":

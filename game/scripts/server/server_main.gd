@@ -41,7 +41,8 @@ func _ready() -> void:
 	o.merge(options, true)
 	code = String(o.get("room", _make_code())).to_upper()
 	perf_log = o.get("perf-log", "")
-	room = Room.new()
+	if room == null:
+		room = Room.new()
 	room.name = "Room"
 	room.case_path = o.get("case", ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json"))
 	room.hold_ticks = int(float(o.get("hold", "90")) * Config.TICK_RATE)

@@ -194,7 +194,7 @@ func _ready() -> void:
 		_start_host(options.get("name", "Ranger"), int(options.get("look", "0")), "*")
 		if hosting:
 			print("hosting room ", _host.code)
-	elif not options.has("join") and not options.has("bot") and _resume_seat():
+	elif (screens.web or not options.has("join") and not options.has("bot")) and _resume_seat():
 		pass
 	elif options.has("join") or (screens.web and options.has("bot")):
 		_join(options.get("name", "Ranger"), int(options.get("look", "0")), String(options.get("room", "")).to_upper(),
@@ -299,6 +299,9 @@ func _resume_seat() -> bool:
 	if not seat is Dictionary or not seat.has_all(["room", "name", "look", "token", "url", "at"]) \
 			or Time.get_unix_time_from_system() - float(seat.at) > SEAT_AGE:
 		_forget_seat()
+		return false
+	# A web invite can name a different room in the same tab. Only reuse the token on the same invite.
+	if screens.web and options.has("room") and str(options.room).to_upper() != seat.room:
 		return false
 	net.token = str(seat.token)
 	_join(str(seat.name), int(seat.look), str(seat.room), str(seat.url))
@@ -629,8 +632,11 @@ func _on_event(e: Array) -> void:
 			if avatars.has(id):
 				avatars[id].queue_free()
 				avatars.erase(id)
-				tracks.erase(id)
-				states.erase(id)
+			tracks.erase(id)
+			states.erase(id)
+			roster.erase(id)
+			_muted.erase(id)
+			_ways.erase(id)
 		"fx":
 			if int(e[1]) != me and avatars.has(int(e[1])):
 				_show_fx(avatars[int(e[1])], int(e[2]), avatars[int(e[1])].position, false)
