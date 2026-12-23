@@ -15,11 +15,17 @@ for f in glob.glob(os.path.join(sys.argv[1], ".*.json")):
     p = os.path.join(ROOT, "game", "assets", "models", info["file"])
     e = dict(id=name, kind=info["kind"], file="models/" + info["file"], generator="tools/art/characters/build.py", creator="WHITEOUT character_art (procedural, no external sources)", licence="project-owned original work",
              sha256=hashlib.sha256(open(p, "rb").read()).hexdigest(), bytes=os.path.getsize(p), triangles=info["triangles"], vertices=info["vertices"], materials=info["materials"], bones=info["bones"])
+    adopted = os.path.join(HERE, "adopted", name + ".provenance.json")
+    if os.path.exists(adopted):
+        e["creator"] = "WHITEOUT character_art, on a base mesh generated with Tripo Studio"
+        e["licence"] = "generated for the project on the owner's Tripo Pro account; see provenance"
+        e["provenance"] = os.path.relpath(adopted, ROOT)
     for k in ("clips", "speeds", "support_hand", "ankle", "nodes", "faces"):
         if k in info:
             e[k] = info[k]
     files[name] = e
-json.dump({"version": 1, "external_sources": [], "notes": {
+external = sorted(e["provenance"] for e in files.values() if "provenance" in e)
+json.dump({"version": 1, "external_sources": external, "notes": {
     "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
     "phase": "in every human gait the left foot lands at 0.0 and the right foot at 0.5 of the clip",
     "speed": "m/s the clip was made for; play at speed/speed to keep feet planted",

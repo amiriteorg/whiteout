@@ -1,0 +1,151 @@
+{
+ "asset": "Warden (boss enemy), pilot",
+ "date": "2026-12-23",
+ "service": "Tripo Studio through its MCP server (personal account)",
+ "credits": {
+  "cap": 150,
+  "spent_by_reference_price_list": 75,
+  "actual_charge": "not reported by any tool",
+  "balance": "not reported by any tool",
+  "price_source": "credit-rules.md of the tripo-studio-mcp skill, release 0.1.16"
+ },
+ "input_images": [],
+ "input_images_note": "No image was sent to the service. The server has no text-to-image tool, so there is no separate concept image; the HD text model served as the concept. docs/concept sheets were looked at, not uploaded.",
+ "steps": [
+  {
+   "n": 1,
+   "tool": "tripo_text_to_model",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a0ea-0ba2-7642-b9fc-e456c251ff29",
+   "model_id": "01a2a0ea-e018-7a68-83c2-722addc5581e",
+   "settings": {
+    "face_limit": 500000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": true
+   },
+   "prompt_text": "Stylized low-poly game boss creature, full body, faceted flat planes, soft hand-painted polymodel look, muted wintry colours. A gaunt, very tall and thin undead winter guardian standing upright, facing forward, symmetrical A-pose: both very long thin arms held straight out and down at 45 degrees, well away from the body, empty open hands, two separate legs standing apart with a clear gap between them. Small head: the bleached skull of a stag with dark empty eye sockets, under a torn pointed cloth hood. A wide branching rack of broken pale antlers rises from the skull, with a few thin strips of dark red cloth caught on the tines. The chest is an open rib cage of pale carved bone, hollow inside, with one large glowing pale blue ice crystal shard where the heart would be. Layered ragged funeral cloth in near-black navy blue hangs in long pointed overlapping strips from the shoulders, back and waist like feathers, open at the front, split over each leg, stiff with white frost at the edges and dark crimson at the torn hems. Long wooden-looking frost-blackened forearms ending in big claw hands with five long separate fingers. Thin dark legs wrapped in cloth strips. No weapon, nothing held. Clean simple shapes, large readable facets, elegant sinister silhouette, single character, no base.",
+   "negative_prompt": "weapon, staff, spear, sword, lantern, base, pedestal, ground, human face, skin, muscles, realistic anatomy, nudity, photorealistic, noisy surface detail, crossed arms, arms touching body, closed robe, long skirt hiding legs, wings, extra limbs, text",
+   "reference_credits": 40,
+   "output": "01_hd_text/",
+   "triangles": 497680
+  },
+  {
+   "n": 2,
+   "tool": "Blender 5.2.1, scripts/correct_pose.py (own work)",
+   "input": "01_hd_text/warden_hd_decoded.glb",
+   "output": "02_corrected/warden_corrected.glb",
+   "reference_credits": 0,
+   "changes": [
+    "arms turned from a T to an A pose and forearms lengthened",
+    "legs brought side by side and apart",
+    "nose of the skull pulled forward",
+    "antlers widened",
+    "ice shard lowered",
+    "turned to face glTF +Z"
+   ]
+  },
+  {
+   "n": 3,
+   "tool": "tripo_import_model",
+   "task_id": "01a2a0f0-815a-7d59-8d4a-58ba1f0afb3d",
+   "model_id": "01a2a0f0-c6c4-7ef2-abec-3a983040cd41",
+   "input_model": "02_corrected/warden_corrected.glb",
+   "settings": {
+    "use_original_uv": true
+   },
+   "reference_credits": 0
+  },
+  {
+   "n": 4,
+   "tool": "tripo_smart_low_poly_model",
+   "model_version": "P-v4.0-20261209",
+   "task_id": "01a2a0f2-3b3a-78ae-95ea-2ffc8cf98201",
+   "model_id": "01a2a0f2-cdcb-7e15-8b6c-0c091e6c941b",
+   "settings": {
+    "quad": false,
+    "face_limit": 12000,
+    "do_bake": true
+   },
+   "reference_credits": 35,
+   "output": "03_lowpoly/",
+   "triangles": 14872
+  },
+  {
+   "n": 5,
+   "tool": "Blender 5.2.1, scripts/to_vertex_colour.py (own work)",
+   "input": "03_lowpoly/warden_low_decoded.glb",
+   "output": "04_vertex_colour_trial/warden_vc.glb",
+   "reference_credits": 0,
+   "triangles": 12500
+  }
+ ],
+ "exports": [
+  {
+   "tool": "tripo_export_model",
+   "task_id": "01a2a0ec-78cd-71f0-8f7f-a08e94ad2908",
+   "of_step": 1
+  },
+  {
+   "tool": "tripo_export_model",
+   "task_id": "01a2a0f4-c1ac-7bef-977d-c0cfd5bfdc83",
+   "of_step": 4
+  }
+ ],
+ "decoder": "gltf-transform dequantize (EXT_meshopt_compression and KHR_mesh_quantization removed)",
+ "licence": {
+  "status": "NOT CONFIRMED. The agreement could not be opened directly (HTTP 403 to an automated request on 2026-12-23). What follows comes from web-search summaries of the vendor's pages, not from reading the clauses.",
+  "found": [
+   "Terms of User Agreement, version dated 2026-11-13: rights the user lawfully holds in user assets stay with the user; free outputs are public by default under a public licence in section 5.2.1.",
+   "Pricing documentation: free plan, commercial use with attribution and IP with Tripo; paid plans, full commercial use and ownership when the model is set to private.",
+   "Commercial-use help page: free-plan outputs belong to Tripo and commercial use needs a paid plan; paid users may use, modify, distribute and commercially exploit their models."
+  ],
+  "conflict": "The vendor's pages disagree with each other about the free plan.",
+  "plan": "Not reported by any tool. Inferred paid: the P2.0 low-poly version, which the tool schema limits to 'Starter+ paid subscribers only', was accepted.",
+  "to_confirm_by_the_account_holder": [
+   "plan name",
+   "whether these models are set to private",
+   "the text of section 5.2 in force on 2026-12-23"
+  ],
+  "pages": [
+   "https://www.tripo3d.ai/terms",
+   "https://www.tripo3d.ai/product-doc/studio/getting-started/pricing-credits",
+   "https://www.tripo3d.ai/help/privacy-policy/how-to-use-tripo-models-commercially",
+   "https://www.tripo3d.ai/pricing"
+  ]
+ },
+ "files_sha256": {
+  "01_hd_text/studio_preview.png": "f02db9b7e6fb760bfcc919f434721250832df0c2d0909c43da7692a9a4aeaee6",
+  "01_hd_text/studio_preview.webp": "3bfc3e8a4912b3c5c2f996526d432d4554d6bf6408b5f3eb6a67687849c3ee1c",
+  "01_hd_text/warden_hd_decoded.glb": "6703c1b06cf59883ab99b2b7ab58eae0f9484eb29c04d2ae22cb1fd6fd10ff3b",
+  "01_hd_text/warden_hd_meshopt.glb": "2198fab3bedb8049a0f2a715abd1cd1c7b184ba4aed2b813bd8bcb208db40168",
+  "02_corrected/warden_corrected.glb": "9d12dab6bb983d264e4863022bbb36a59b4b64ebeb53fb5ff70266d836f55b39",
+  "03_lowpoly/warden_low_decoded.glb": "f17331546fbcff35b5728f88fd7951296deb8eb390ca8a25ff5c24917e048e6d",
+  "03_lowpoly/warden_low_meshopt.glb": "1a89aa2281dfefbd7fc71909d733c7311c2301641a89b23b9f9dcf4c04c5890e",
+  "04_vertex_colour_trial/warden_vc.glb": "3652d6b6f91c974371125a9090d5cb95de873362db1ab0c961d8840b0fea6664",
+  "renders/hd_as_generated_sheet.png": "6bd96c027f617b7d12455ce61744e42f3dee7c5631d085dd27c903059ad9dbc2",
+  "renders/hd_corrected_sheet.png": "5c632bf0d3addf068d6e0819afc57f49ec2229cb654e720a80348755e94a4e0b",
+  "renders/lowpoly_wire_sheet.png": "3574e5b752c3fbf852bd590c5a7f7c27303d11181fa9dafa103f21bd2a7606f0",
+  "renders/textured_back.png": "2615efe5883ec8b5ad6076795c155db1a1eb24a9d50048bfb58a472266f5c6f5",
+  "renders/textured_front.png": "0ec770c6438909b755c8f723ec18ad1348786054350a828f15345a4ded6886f1",
+  "renders/textured_head.png": "95ea03c20fa2df2a5dfd33807a175fd1d298c09efba6e32ab3a60f27b481cfe6",
+  "renders/textured_head_side.png": "cde78ff2a382b202a1c4cffea034cfe283e76142ce4a4393a81a5bed0d2eb46a",
+  "renders/textured_left.png": "8cf313199b709236b991c68757b9903e38327dbb2da121c5cf7eba39fae231f7",
+  "renders/textured_sheet.png": "dbc03028af9a5aec86a7b86a01b990996faa6fbb14900cbe3117302dac455fe8",
+  "renders/textured_threequarter.png": "35e9314ba405b486a2085aabc23800ca1b168dd8bd4a44ce5c83162466618826",
+  "renders/vertexcolour_back.png": "5bc8f12e1707376e581b6439e06bdc787dcc67b42b73cdbd4bbfcbdd85ea1617",
+  "renders/vertexcolour_front.png": "2910ceb44124d3b54313fec1d154897ca3482b55aeb70c45a81f05a158197a9a",
+  "renders/vertexcolour_head.png": "618b28059af14a69eb7fa7d64f85042c9808812d524ccb7b4d9814a2bb895780",
+  "renders/vertexcolour_head_side.png": "303ca49e813a5ef5d598c871a331a7bc0b17950ecc84ffaab3ff79b07305e258",
+  "renders/vertexcolour_left.png": "2478595decbce2d9b0f480382ee8de0f36f578a946151fc3f01da4d19b4a5b38",
+  "renders/vertexcolour_sheet.png": "bbe29efb4a2fc6e7a7586dfff9f60d5d6365afdee276bcd42bbafb5f734f0296",
+  "renders/vertexcolour_threequarter.png": "ec3ebaf8404009450489a2d9193be0ffed2a51ba14a4330dcfea4d181924fbb9",
+  "scripts/correct_pose.py": "179b1b123d274731405b96073d088d71c00b511eec64e85d6702e818c26931a6",
+  "scripts/render.py": "9a603e205be8ae91da037e9a86f4717121e00afe09f5736aeb2607964dfde4f0",
+  "scripts/to_vertex_colour.py": "997b7b862d7600b09f2719ebda8b612241b82ffef9da627a2fe1fb5cf5683982"
+ },
+ "licence_statement": "The owner states the account is a Tripo Pro (paid) account, 2026-12-23. The service's terms text itself was not read: its site refused automated requests.",
+ "in_the_game": "tools/art/characters/chars/macabre.py takes the mesh in, cuts it to the game's skeleton, hangs the shreds and gives it our own clips and colours."
+}
