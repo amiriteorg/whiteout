@@ -28,7 +28,8 @@ for english, danish in words.items():
     if marks(english) != marks(danish): fail("placeholders differ: " + english)
 # What the interface says through the calls that translate.
 calls = re.compile(r'(?:\btr|label|paragraph|button|heading|_small|_tab|_row|_slider|_switch|_choice|_say|_answer|_field|_head|toast|_title|set_status|_toggle)\((?:list, )?"((?:[^"\\]|\\.)*)"')
-used = set()
+categories = re.search(r"const CATEGORY := (\{.*?\})", open(root + "/game/scripts/client/screens.gd").read(), re.S)
+used = set(json.loads(categories.group(1)).values())
 for path in glob.glob(root + "/game/scripts/client/*.gd") + [root + "/game/scripts/core/client_main.gd"]:
     used |= {m for m in calls.findall(open(path).read()) if re.search("[A-Za-z]{2}", m)}
 for line in sorted(used - set(words) - {"WHITEOUT"}): fail("interface: " + line)

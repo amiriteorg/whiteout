@@ -1085,7 +1085,7 @@ func board(b: Dictionary) -> void:
 	var sheet := Look.sheet(Vector2(34, 24))
 	var col := Look.column(12)
 	sheet.add_child(col)
-	col.add_child(_head(b.get("question", "Who killed Aksel?")))
+	col.add_child(_head(b.question) if b.has("question") else _head("Who killed Aksel?"))
 	var across := Look.row(36)
 	col.add_child(across)
 	var left := Look.column(8)
