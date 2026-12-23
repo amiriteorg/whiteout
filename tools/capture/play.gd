@@ -294,6 +294,34 @@ func _vistas() -> void:
 			create_timer(1.6).timeout.connect(lens.queue_free)
 			for layer in client.find_children("*", "CanvasLayer", true, false):
 				layer.visible = false)
+	# Two of the animals close by, one walking and one running past, as the light in the valley shows them. --beasts=wolf,fox
+	await _scene("vista_beasts", 0.62, func() -> void:
+		_become("Kira")
+		client.sky.change("clear", true)
+		var sun: Vector3 = (client.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).global_basis.z
+		var front := Vector3(sun.x, 0, sun.z).normalized().rotated(Vector3.UP, -0.75)
+		var spot := room._ground(Vector3(98, 12, 106))
+		_place(spot - front * 60.0 + Vector3.UP * 12.0, 0.0)
+		var names := String(Args.parse().get("beasts", "wolf,fox")).split(",")
+		var across := front.cross(Vector3.UP)
+		for k in names.size():
+			client.creatures._add_animal(9000 + k, names[k])
+			var a: Dictionary = client.creatures.animals[9000 + k]
+			client.creatures.animals.erase(9000 + k)
+			a.node.visible = true
+			a.node.position = room._ground(spot + across * (k - (names.size() - 1) * 0.5) * 1.9 + front * (0.6 if k % 2 else 0.0) + Vector3.UP * 3.0)
+			a.node.rotation.y = atan2(front.x, front.z) + [0.95, -0.75, 0.6, -0.5][k % 4]
+			client.creatures._play(a, "walk" if k % 2 == 0 else "run", 1.0)
+			create_timer(1.6).timeout.connect(a.node.queue_free)
+		var lens := Camera3D.new()
+		lens.fov = 25.0
+		client.add_child(lens)
+		lens.global_position = spot + front * 6.0 + Vector3.UP * 0.95
+		lens.look_at(spot + Vector3.UP * 0.45)
+		lens.make_current()
+		create_timer(1.6).timeout.connect(lens.queue_free)
+		for layer in client.find_children("*", "CanvasLayer", true, false):
+			layer.visible = false)
 	# How the four move: one row a person, a frame every STEP ticks. Start Godot with --fixed-fps 60, or the photographs steal time from the stride.
 	for gait: Array in [["walk", 2.8, 5], ["run", 4.7, 4], ["sprint", 6.5, 4]]:
 		if _wants("stride_" + gait[0]):

@@ -14,7 +14,7 @@ Snow snow_at(vec3 at, float far, vec3 view, float open) {
 	vec4 wide = texture(snow_detail, q * vec2(0.021, 0.034) + 0.37);
 	float ridge = wide.b * 0.55 + fine.b * 0.45;
 	s.tone = mix(vec3(1.0), vec3(0.86, 0.88, 0.97), smoothstep(0.50, 0.62, ridge) * open * smoothstep(110.0, 14.0, far) * 0.42);
-	vec2 slope = ((fine.xy - 0.5) * 0.34 * smoothstep(38.0, 5.0, far) + (wide.xy - 0.5) * 1.5 * smoothstep(190.0, 40.0, far)) * open;
+	vec2 slope = ((fine.xy - 0.5) * 0.18 * smoothstep(38.0, 5.0, far) + (wide.xy - 0.5) * 1.5 * smoothstep(190.0, 40.0, far)) * open;
 	s.lean = vec3(slope.x * 0.8 - slope.y * 0.6, 0.0, slope.x * 0.6 + slope.y * 0.8);
 	vec2 grid = at.xz * 26.0;
 	vec2 cell = floor(grid);
