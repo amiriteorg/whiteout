@@ -13,6 +13,7 @@ uniform float grain = 0.15;                           // pigment, laid along the
 uniform float rim = 0.40;
 uniform float emission_strength = 1.0;
 uniform float drained : hint_range(0.0, 1.0) = 0.0;   // 1 = what is painted in blood is dark ice instead
+instance uniform float cracked : hint_range(0.0, 1.0) = 0.0;  // how far a Still One has come apart (Battle): 0 whole, 1 about to break
 uniform sampler2D painted : hint_default_white, filter_linear_mipmap, repeat_disable;  // the heroes carry a picture, everybody else only vertex colours
 
 global uniform vec4 people_light;  // the sky's light as people take it (Atmosphere): rgb, a = how far warm colours keep it off
@@ -22,6 +23,36 @@ varying float blood;
 
 vec3 to_screen(vec3 c) {
 	return mix(1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308))));
+}
+
+vec2 h22(vec2 p) {
+	vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.xx + q.yz) * q.zy);
+}
+
+// Lines between the cells of a broken plate, straight between their corners. `p` in cells. x: how far from the nearest line, y: which it is.
+vec2 breaks(vec2 p) {
+	vec2 home = floor(p);
+	vec2 near = vec2(8.0);
+	float first = 8.0;
+	float second = 8.0;
+	float who = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 c = home + vec2(float(x), float(y));
+			vec2 h = h22(c);
+			float d = distance(p, c + 0.1 + 0.8 * h);
+			if (d < first) {
+				second = first;
+				first = d;
+				who = h.x + h.y;
+			} else if (d < second) {
+				second = d;
+			}
+		}
+	}
+	return vec2(second - first, who * 0.5);
 }
 
 void vertex() {
@@ -48,11 +79,19 @@ void fragment() {
 	float light = max(c.r, max(c.g, c.b));
 	ALBEDO = c * (1.0 - glow) * mix(lift, 1.14, light * light);  // skin and fur are what the eye goes to: the lightest things in the picture, short of white
 	ROUGHNESS = 1.0;
+	float inside = 0.0;
+	if (cracked > 0.0) {
+		vec2 b = breaks(UV * vec2(5.5, 4.5));
+		float wide = mix(0.025, 0.075, cracked) * smoothstep(0.98 - 0.85 * cracked, 1.12 - 0.85 * cracked, b.y);
+		float soft = fwidth(b.x) + 0.004;
+		inside = smoothstep(wide + soft, wide - soft * 0.2, b.x) * step(0.001, wide);
+		ALBEDO = mix(ALBEDO * mix(1.0, 0.45, smoothstep(wide * 3.2 + soft, wide, b.x) * step(0.001, wide)), vec3(0.02), inside);
+	}
 	// The valley's light is blue, and blue on skin is grey. The warmer a colour is by itself, the warmer the light it is filled with.
 	float warm = smoothstep(0.08, 0.42, (c.r - c.b) / max(c.r, 0.02)) * people_light.a;
 	float even = dot(people_light.rgb, vec3(0.30, 0.45, 0.25));
 	vec3 fill = mix(mix(people_light.rgb, vec3(even), 0.60), even * vec3(1.13, 1.07, 1.24), warm);
-	EMISSION = c * glow * emission_strength + ALBEDO * fill;
+	EMISSION = c * glow * emission_strength + ALBEDO * fill + vec3(0.40, 0.78, 0.86) * inside * (0.38 + 0.30 * cracked);
 	FOG = air(CAMERA_POSITION_WORLD, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 

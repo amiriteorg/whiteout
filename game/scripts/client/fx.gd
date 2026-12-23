@@ -5,16 +5,33 @@ extends Node3D
 
 const PRINTS := 420
 const FLAKES := 1500
+const TRACERS := 14
+const TRAILS := 16
+const FLASHES := 6
+const LIT_FROM := 0.55  # below this much detail a shot lights nothing up
+const NIGHT := Color(0.36, 0.46, 0.70)  # what is white by day
 
 var flakes: MultiMeshInstance3D
 var snow_material: ShaderMaterial
 var detail := 1.0
+var night := 0.0  # how dark it is where the camera stands, 0 to 1
 var _puffs: Array[CPUParticles3D] = []
 var _next_puff := 0
 var _clods: Array[CPUParticles3D] = []
 var _next_clod := 0
-var _tracers: Array[Array] = []  # [node, life]
+var _tracers: Array[Tracer] = []
 var _next_tracer := 0
+var _trails: Array[Trail] = []
+var _next_trail := 0
+var _flashes: Array[Flash] = []
+var _next_flash := 0
+var _sparks: Array[CPUParticles3D] = []
+var _next_spark := 0
+var _lamp := OmniLight3D.new()  # the one light of every shot and every spark
+var _lamp_left := 0.0
+var _lamp_life := 1.0
+var _lamp_power := 0.0
+var _lamp_held := 0.0  # what a charging staff asks of it, until something goes off
 var _prints: MultiMesh
 var _next_print := 0
 var _red: PackedByteArray  # which prints have blood in them
@@ -30,11 +47,44 @@ var _drift := Vector3.ZERO
 var _shelter: Array = []
 
 
+## Something quick on its way. The streak runs from `gone` metres back by `length`, and what is left of it fades for `linger` seconds.
+class Tracer:
+	var node: MeshInstance3D
+	var paint: ShaderMaterial
+	var from := Vector3.ZERO
+	var way := Vector3.FORWARD
+	var far := 0.0
+	var gone := 0.0
+	var speed := 0.0
+	var length := 0.0
+	var width := 0.0
+	var linger := 0.0
+	var left := -1.0
+
+
+## A ribbon behind something that flies, lent to whoever flies it. It fades once it is given back.
+class Trail:
+	var node: MeshInstance3D
+	var paint: ShaderMaterial
+	var lent := false
+	var strength := 1.0
+	var left := 0.0
+
+
+class Flash:
+	var node: MeshInstance3D
+	var paint: ShaderMaterial
+	var left := -1.0
+	var life := 1.0
+	var size := 1.0
+
+
 func _ready() -> void:
 	_build_snow()
 	_build_puffs()
 	_build_clods()
 	_build_tracers()
+	_build_sparks()
 	_build_prints()
 	_build_blades()
 
@@ -112,7 +162,7 @@ func _build_puffs() -> void:
 	grow.max_value = 2.0
 	grow.add_point(Vector2(0, 0.5))
 	grow.add_point(Vector2(1, 1.6))
-	for i in 18:
+	for i in 28:
 		var p := CPUParticles3D.new()
 		p.mesh = mesh
 		p.one_shot = true
@@ -140,7 +190,27 @@ func puff(at: Vector3, count: int, speed: float, size: float, colour := Color(0.
 	p.scale_amount_min = size * 0.6
 	p.scale_amount_max = size * 1.3
 	p.color = colour
+	p.gravity = Vector3(0, -3.0, 0)
 	p.emission_sphere_radius = spread
+	p.restart()
+
+
+## Dust, smoke or powder thrown one way. `wide`: degrees to either side; `fall`: how it sinks, or rises below 0. The night colours it.
+func burst(at: Vector3, way: Vector3, count: int, speed: float, size: float, colour: Color, wide := 28.0, fall := 2.0, life := 0.6) -> void:
+	var p := _puffs[_next_puff]
+	_next_puff = (_next_puff + 1) % _puffs.size()
+	p.position = at
+	p.amount = maxi(int(count * detail), 3)
+	p.lifetime = life
+	p.initial_velocity_min = speed * 0.15
+	p.initial_velocity_max = speed
+	p.direction = way
+	p.spread = wide
+	p.scale_amount_min = size * 0.5
+	p.scale_amount_max = size * 1.3
+	p.color = Color(colour * Color.WHITE.lerp(NIGHT, night * 0.8), colour.a)
+	p.gravity = Vector3(0, -fall, 0)
+	p.emission_sphere_radius = size * 0.4
 	p.restart()
 
 
@@ -205,25 +275,231 @@ func spray(at: Vector3, way: Vector3, heavy: float, night: float) -> void:
 	puff(at - way * 0.05, int(6 * heavy), 0.9 + 0.5 * heavy, 0.22 + 0.16 * heavy, Color(0.86, 0.89, 1.0, 0.6).lerp(Color(0.36, 0.46, 0.70, 0.5), night), 0.5, 0.12 * heavy, 0.6)
 
 
+func _streak(shape: int) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/materials/streak.gdshader")
+	m.set_shader_parameter("shape", shape)
+	return m
+
+
+func _unlit(paint: Material) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = _quad
+	node.material_override = paint
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visible = false
+	add_child(node)
+	return node
+
+
 func _build_tracers() -> void:
-	for i in 14:
-		var node := MeshInstance3D.new()
-		node.mesh = _quad
-		node.material_override = _glow(Color(1.0, 0.78, 0.55), 1, 2.0)
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.visible = false
-		add_child(node)
-		_tracers.append([node, 0.0, 1.0])
+	for i in TRACERS:
+		var t := Tracer.new()
+		t.paint = _streak(0)
+		t.node = _unlit(t.paint)
+		_tracers.append(t)
+	for i in TRAILS:
+		var t := Trail.new()
+		t.paint = _streak(0)
+		t.node = _unlit(t.paint)
+		_trails.append(t)
+	for i in FLASHES:
+		var f := Flash.new()
+		f.paint = _streak(1)
+		f.node = _unlit(f.paint)
+		_flashes.append(f)
+	_lamp.omni_range = 7.0
+	_lamp.omni_attenuation = 1.2
+	_lamp.light_specular = 0.0
+	_lamp.visible = false
+	add_child(_lamp)
 
 
+## What a shot leaves in the air: a pellet is a short dash that crosses the distance, a rifle ball draws the whole line and lets it fade.
 func tracer(from: Vector3, to: Vector3, heavy: bool) -> void:
-	var entry := _tracers[_next_tracer]
-	_next_tracer = (_next_tracer + 1) % _tracers.size()
-	var node: MeshInstance3D = entry[0]
-	entry[1] = 0.16 if heavy else 0.08
-	entry[2] = entry[1]
-	node.visible = true
-	_ribbon(node, from, to, 0.16 if heavy else 0.07)
+	if heavy:
+		_send(from, to, 520.0, 400.0, 0.085, 0.30, Color(1.0, 0.80, 0.52))
+	else:
+		_send(from, to, 210.0, 4.2, 0.055, 0.05, Color(1.0, 0.86, 0.62))
+
+
+func _send(from: Vector3, to: Vector3, speed: float, length: float, width: float, linger: float, colour: Color) -> void:
+	var t := _tracers[_next_tracer]
+	_next_tracer = (_next_tracer + 1) % TRACERS
+	t.from = from
+	t.far = from.distance_to(to)
+	t.way = from.direction_to(to)
+	t.gone = minf(1.2, t.far)
+	t.speed = minf(speed, maxf(t.far, 1.0) / 0.034)  # two frames at the least, or nobody sees it go
+	t.length = length
+	t.width = width
+	t.linger = linger
+	t.left = linger
+	t.paint.set_shader_parameter("colour", colour)
+	t.paint.set_shader_parameter("tail", 0.7 if length > 100.0 else 0.0)
+	_draw_tracer(t)
+
+
+func _draw_tracer(t: Tracer) -> void:
+	var age := clampf(t.left / t.linger, 0.0, 1.0)
+	t.node.visible = true
+	t.paint.set_shader_parameter("strength", 1.5 * age * age)
+	_ribbon(t.node, t.from + t.way * maxf(t.gone - t.length, 0.0), t.from + t.way * minf(t.gone, t.far), t.width * lerpf(1.6, 1.0, age) * (maxf(1.0, t.gone * 0.11) if t.length < 5.0 else 1.0))  # a dash far off would be thinner than a pixel
+
+
+func _step_tracer(t: Tracer, delta: float) -> void:
+	if t.left < 0.0:
+		return
+	if t.left == 0.0:
+		t.left = -1.0
+		t.node.visible = false
+		return
+	t.gone += t.speed * delta
+	if t.gone >= t.far:
+		t.left = maxf(t.left - delta, 0.0)
+	_draw_tracer(t)
+
+
+## A ribbon for something that flies: whoever takes it lays it with `_ribbon` and hands it back with `let_go`.
+func lend(colour: Color, strength := 1.0) -> Trail:
+	for i in TRAILS:
+		_next_trail = (_next_trail + 1) % TRAILS
+		if not _trails[_next_trail].lent:
+			break
+	var t := _trails[_next_trail]
+	t.lent = true
+	t.strength = strength
+	t.left = 0.0
+	t.paint.set_shader_parameter("colour", colour)
+	t.paint.set_shader_parameter("strength", strength)
+	return t
+
+
+func let_go(t: Trail) -> void:
+	if t.lent:
+		t.lent = false
+		t.left = 0.28
+
+
+## A star of light for a few frames, and with `power` the one lamp there is for such things: it falls on the snow and on whoever stands there.
+func flash(at: Vector3, colour: Color, size: float, seconds: float, power := 0.0) -> void:
+	var f := _flashes[_next_flash]
+	_next_flash = (_next_flash + 1) % FLASHES
+	f.life = seconds
+	f.left = seconds
+	f.size = size
+	f.node.position = at
+	f.node.scale = Vector3.ONE * size
+	f.node.visible = true
+	f.paint.set_shader_parameter("colour", colour)
+	f.paint.set_shader_parameter("turn", randf())
+	f.paint.set_shader_parameter("strength", 1.6)
+	if power > 0.0 and detail > LIT_FROM:
+		_lamp.light_color = colour
+		_lamp.position = at + Vector3.UP * 0.15
+		_lamp_power = power * lerpf(0.55, 1.0, night)
+		_lamp_life = seconds
+		_lamp_left = seconds
+		_lamp.light_energy = _lamp_power
+		_lamp.visible = true
+
+
+## The same lamp, held low for this frame by whatever is gathering light.
+func smoulder(at: Vector3, colour: Color, power: float) -> void:
+	if detail > LIT_FROM and _lamp_left <= 0.0:
+		_lamp.light_color = colour
+		_lamp.position = at
+		_lamp.light_energy = power * lerpf(0.4, 1.0, night)
+		_lamp.visible = true
+		_lamp_held = 0.05
+
+
+func _step_flashes(delta: float) -> void:
+	for f in _flashes:
+		if f.left < 0.0:
+			continue
+		if f.left == 0.0:  # drawn at least once, however long the frame was
+			f.left = -1.0
+			f.node.visible = false
+			continue
+		f.left = maxf(f.left - delta, 0.0)
+		var age := 1.0 - f.left / f.life
+		f.node.scale = Vector3.ONE * f.size * lerpf(1.0, 0.65, age)
+		f.paint.set_shader_parameter("strength", 1.6 * (1.0 - age * age))
+	if _lamp_left > 0.0:
+		_lamp_left = maxf(_lamp_left - delta, 0.0)
+		_lamp.light_energy = _lamp_power * _lamp_left / _lamp_life
+	elif _lamp_held > 0.0:
+		_lamp_held -= delta
+	elif _lamp.visible:
+		_lamp.visible = false
+
+
+## What each weapon does at its mouth. `power`: how far it was drawn or charged.
+func muzzle(id: int, at: Vector3, way: Vector3, power: float) -> void:
+	match id:
+		0:  # it shoots wind: a cold cough
+			flash(at + way * 0.35, Color(0.72, 0.90, 1.0), 0.5, 0.05, 0.9)
+			burst(at, way, 7, 5.0, 0.13, Color(0.93, 0.96, 1.0, 0.8), 16.0, 0.0, 0.32)
+		1:
+			flash(at + way * 0.2, Color(1.0, 0.72, 0.36), 0.62, 0.07, 2.6)
+			_send(at - way * 0.05, at + way * 1.3, 60.0, 9.0, 0.30, 0.05, Color(1.0, 0.70, 0.34))
+			burst(at + way * 0.15, way + Vector3.UP * 0.15, 9, 2.6, 0.24, Color(0.72, 0.70, 0.76, 0.5), 20.0, -0.5, 1.3)
+		2:  # frost shaken off the string
+			burst(at, way, int(4 + 5 * power), 2.4, 0.055, Color(0.96, 0.98, 1.0, 0.9), 40.0, 1.5, 0.45)
+		3:
+			flash(at + way * 0.05, Color(1.0, 0.93, 0.82), 0.3, 0.04)
+			burst(at, way, 8, 3.4, 0.11, Color(0.90, 0.87, 0.86, 0.7), 26.0, 0.3, 0.5)
+		4:
+			flash(at, Color(0.50, 0.90, 1.0), 0.24 + 0.30 * power, 0.08, 0.6 + 1.6 * power)
+			burst(at, way, int(6 + 10 * power), 3.0 + 3.0 * power, 0.10, Color(0.75, 0.94, 1.0, 0.9), 30.0, 1.0, 0.6)
+
+
+## Hot needles that point the way they fly.
+func _build_sparks() -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
+		for v: Vector3 in [Vector3.UP, side * 0.09, side * -0.09, Vector3.DOWN * 0.7, side * -0.09, side * 0.09]:
+			tool.set_color(Color.WHITE)
+			tool.add_vertex(v)
+	var mesh := tool.commit()
+	mesh.surface_set_material(0, _clods[0].mesh.surface_get_material(0))
+	var cool := Gradient.new()
+	cool.set_color(0, Color(1.0, 1.0, 0.92))
+	cool.set_color(1, Color(0.95, 0.42, 0.14))
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0, 1.0))
+	shrink.add_point(Vector2(1, 0.0))
+	for i in 5:
+		var p := CPUParticles3D.new()
+		p.mesh = mesh
+		p.one_shot = true
+		p.emitting = false
+		p.explosiveness = 1.0
+		p.particle_flag_align_y = true
+		p.color_ramp = cool
+		p.scale_amount_curve = shrink
+		p.gravity = Vector3(0, -11.0, 0)
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(p)
+		_sparks.append(p)
+
+
+func sparks(at: Vector3, way: Vector3, count: int, speed: float, size := 0.11, colour := Color.WHITE) -> void:
+	var p := _sparks[_next_spark]
+	_next_spark = (_next_spark + 1) % _sparks.size()
+	p.position = at
+	p.amount = maxi(int(count * detail), 3)
+	p.lifetime = 0.42
+	p.direction = way
+	p.spread = 48.0
+	p.initial_velocity_min = speed * 0.3
+	p.initial_velocity_max = speed
+	p.scale_amount_min = size * 0.4
+	p.scale_amount_max = size
+	p.color = colour
+	p.restart()
 
 
 ## Lays a quad between two points, turned to face the camera.
@@ -288,6 +564,9 @@ func sample(at: Vector3) -> void:
 	spray(at, Vector3.ZERO, 0.1, 0.0)
 	slash(at, 0.0, 0)
 	tracer(at, at + Vector3.UP * 0.1, false)
+	burst(at, Vector3.UP, 3, 0.1, 0.02, Color.WHITE)
+	sparks(at, Vector3.UP, 3, 0.1, 0.01)
+	flash(at, Color(1.0, 0.8, 0.5), 0.05, 0.05, 0.05)
 	lance(-1, at, Vector3.RIGHT * 0.01)
 	_lances[-1][2] = 0.1
 
@@ -332,8 +611,12 @@ func clear() -> void:
 	for i in PRINTS:
 		_smooth(i)
 	for t in _tracers:
-		t[1] = 0.0
-		t[0].visible = false
+		t.left = -1.0
+		t.node.visible = false
+	for t in _trails:
+		t.lent = false
+		t.left = 0.0
+		t.node.visible = false
 	for l: Array in _lances.values():
 		l[0].queue_free()
 	_lances.clear()
@@ -401,10 +684,13 @@ func beacon(at: Vector3, colour: Color, follow: Node3D = null, life := 8.0) -> v
 
 func update(delta: float) -> void:
 	for t in _tracers:
-		if t[1] > 0.0:
-			t[1] -= delta
-			t[0].visible = t[1] > 0.0
-			(t[0].material_override as ShaderMaterial).set_shader_parameter("strength", 2.4 * maxf(t[1] / t[2], 0.0))
+		_step_tracer(t, delta)
+	for t in _trails:
+		if t.left > 0.0:
+			t.left -= delta
+			t.node.visible = t.left > 0.0
+			t.paint.set_shader_parameter("strength", t.strength * maxf(t.left / 0.28, 0.0))
+	_step_flashes(delta)
 	for id: int in _lances.keys():
 		var l: Array = _lances[id]
 		l[0].global_position += l[1] * delta
