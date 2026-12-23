@@ -37,6 +37,8 @@ const KEEP_OUT := 4.0
 const RISING := 0.6  # seconds to get up from being down
 ## Seconds from the start of `plunge_land` until the edge meets the ground, so it starts that long before the ground is there.
 const DIVE_STRIKES := 0.1
+## Everybody flies on wings of their own (docs/concept/wings.jpg); who isn't here has the birch and cloth ones. They all fly the same.
+const WINGS := {"scout": "wings_moth", "tracker": "wings_crystal", "courier": "wings", "ranger": "wings_owl", "freya": "wings_aurora"}
 const RIME := ["rime_hood", "rime_l", "rime_r"]  # what lies on a Still One until it wakes
 const REACH_BACK := 0.17  # seconds until the hand is over the shoulder and lets go
 ## How the hips go before the arm in each of Weapon.BLOWS: turned away first, then into it (radians, to the left), and how far they sink as it lands (metres).
@@ -360,8 +362,9 @@ func _attach_gear() -> void:
 	hip.over = Vector3(0, 0.05, -0.14)
 	hip.shape = _shape_of("hip", ["hips", "spine", "upper_leg_r", "skirt_r_1", "skirt_br_1", "skirt_fr_1", "coat_r_1"], side.origin, side.basis)
 	hip.snapped.connect(_on_snapped)
-	if ResourceLoader.exists(RIG % "wings"):
-		wings = (load(RIG % "wings") as PackedScene).instantiate()
+	var own: String = WINGS.get(character, "wings")
+	if ResourceLoader.exists(RIG % own):
+		wings = (load(RIG % own) as PackedScene).instantiate()
 		back.add_child(wings)
 		wings.visible = false
 		for mesh: MeshInstance3D in wings.find_children("*", "MeshInstance3D", true, false):

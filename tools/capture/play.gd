@@ -778,6 +778,15 @@ func _fights() -> void:
 		_look_at(body.global_position, 3.5, 0.4)
 		await _wait(0.4)
 		client.input.press(Config.B_SPELL_B))
+	for who: String in ["Kira", "Eli", "Boden", "Silva", "Freya"]:
+		await _scene("wings_" + who.to_lower(), 1.1, func() -> void:
+			await stand.call(who)
+			_put("lake", Vector3(40, 34, 60), 0.5)
+			seat.motor.who = seat.look
+			seat.motor.flying = true
+			seat.motor.vel = Vector3(-6, 0, -12)
+			client.input.pitch = 0.22
+			_hold(Vector2(0, -1), 0))
 	await _scene("glide_turn", 1.1, func() -> void:
 		await stand.call("Silva")
 		_put("lake", Vector3(40, 34, 60), 0.5)
