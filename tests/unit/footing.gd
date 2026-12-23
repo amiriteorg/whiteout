@@ -27,7 +27,7 @@ func _run() -> void:
 		await physics_frame
 		var wild := 0
 		for h in room.hostiles:
-			if not h is Drifter:
+			if not h is Drifter and not h.parked:  # those wait nowhere until they are sent
 				_check(room, h.kind, h.global_position, Hostile.girth(h.kind), h.spec.height * 0.5)
 		for a in room.animals:
 			if a.kind == "eagle" or a is Spirit and a.kind not in ["elk", "owl"]:
