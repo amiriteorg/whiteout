@@ -97,6 +97,10 @@ func _process(delta: float) -> void:
 				_heard = now
 				_in.append([now + lag, packet.get_string_from_utf8()])
 			if state == State.JOINED and now > _ping_at:
+				# After a suspended tab or a long draw we missed our own pings.
+				# Give the still-open socket time to answer the first one back.
+				if now - _ping_at >= SILENCE - 1.0:
+					_heard = now
 				_ping_at = now + 1.0
 				_queue(Protocol.encode("ping", {"n": Time.get_ticks_msec()}))
 		WebSocketPeer.STATE_CLOSED:
