@@ -104,7 +104,21 @@ def line():
     sheet("line-pieces", air, "3x", [860, 560])
 
 
-SHEETS = {"relics": relics, "hall": hall, "line": line}
+def drowned():
+    A, B, C, T_ = "drowned_house_a", "drowned_house_b", "drowned_house_c", "drowned_spire"
+    street = [P(A, (-7.0, 0, -3), 62), P(C, (7.2, 0, -6), -58), P(B, (-7.5, 0, -14), 74), P(T_, (2.5, 0, -24), 20), P(A, (8.5, 0, -17), -75), P("street_lamp", (-2.6, 0, 1.0), 30), P("street_lamp", (3.0, 0, -7.5), 200), P("street_lamp", (-2.4, 0, -15), 80), person((.6, 0, 2.2), 175), person((1.9, 0, .8), 200, "ranger")]
+    sh = [dict(mood=m, ground="ice", items=street, cam=c) for m, c in (("clear", cam((-.6, 1.7, 9), (.3, 2.6, -8), 58)), ("night", cam((1.8, 1.7, 8), (-.6, 2.7, -8), 58)))]
+    sh += [dict(mood="dusk", ground="ice", items=street, cam=cam((13, 2.2, 6), (0, 2.8, -10), 55))]
+    sh += [dict(mood="clear", ground="ice", items=[P(A), person((3.8, 0, 5.2), 215)], cam=cam((-6.5, 1.7, 9.5), (-.6, 2.0, 0), 50)),
+           dict(mood="dusk", ground="ice", items=[P(B), person((.1, .3, 4.3), 180)], cam=cam((6.2, 1.8, 8.2), (0, 1.9, 0), 52)),
+           dict(mood="night", ground="ice", items=[P(B), person((-.75, .52, -.9), 200)], cam=cam((.5, 2.25, 1.8), (-1.6, 1.3, -1.2), 78)),
+           dict(mood="clear", ground="ice", items=[P(C), person((-3.4, 0, 5.4), 150)], cam=cam((5.8, 1.7, 9.6), (0, 2.5, 0), 52)),
+           dict(mood="dusk", ground="ice", items=[P(T_), person((3.4, 0, 4.6), 215)], cam=cam((-7, 1.7, 14), (0, 5.4, 0), 56)),
+           dict(mood="night", ground="ice", items=[P("street_lamp"), person((-1.1, 0, .5), 110)], cam=cam((1.6, 1.6, 3.6), (-.2, 1.4, 0), 50))]
+    sheet("drowned", sh, "3x", [860, 560])
+
+
+SHEETS = {"relics": relics, "hall": hall, "line": line, "drowned": drowned}
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for w in sys.argv[1:] or SHEETS:

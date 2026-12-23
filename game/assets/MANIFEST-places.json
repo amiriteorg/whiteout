@@ -259,6 +259,144 @@
    "source": null,
    "triangles": 888
   },
+  "drowned_house_a": {
+   "bytes": 77172,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/drowned.py",
+   "id": "drowned_house_a",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -5.144,
+    -0.535,
+    -4.18
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "note": "stands in the ice up to its upper windows; not to be entered; y = 0 is the ice",
+   "path": "game/assets/models/places/drowned_house_a.glb",
+   "sha256": "a966df32f39d043beeebaa5b3c39bd6e9ad8d4d83b2d95a44aa4dd1493331730",
+   "size": [
+    8.537,
+    7.062,
+    8.561
+   ],
+   "source": null,
+   "triangles": 1176
+  },
+  "drowned_house_b": {
+   "bytes": 80732,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/drowned.py",
+   "id": "drowned_house_b",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -4.509,
+    -0.772,
+    -4.041
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Fire"
+   ],
+   "note": "the drift in front leads through the dormer into the attic, 0.52 m above the ice; y = 0 is the ice",
+   "path": "game/assets/models/places/drowned_house_b.glb",
+   "sha256": "ba06f4a9e4696ee5550f53b5100faae43958c824216851b3b581e6ebe980d626",
+   "size": [
+    8.936,
+    7.151,
+    10.004
+   ],
+   "source": null,
+   "triangles": 1195
+  },
+  "drowned_house_c": {
+   "bytes": 79108,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/drowned.py",
+   "id": "drowned_house_c",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.238,
+    -0.501,
+    -4.007
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "note": "stepped gable to +Z; not to be entered, but the snow in its broken roof can be stood on; y = 0 is the ice",
+   "path": "game/assets/models/places/drowned_house_c.glb",
+   "sha256": "3d0a9c387468fbdd7ee8dd4a392bd638162a75295579e23eac6444d509880a97",
+   "size": [
+    6.442,
+    6.714,
+    8.475
+   ],
+   "source": null,
+   "triangles": 1195
+  },
+  "drowned_spire": {
+   "bytes": 91200,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/drowned.py",
+   "id": "drowned_spire",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.043,
+    -0.586,
+    -2.955
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Bell"
+   ],
+   "note": "the bell hangs at Bell and is part of the tower; y = 0 is the ice",
+   "path": "game/assets/models/places/drowned_spire.glb",
+   "sha256": "d6d486f1891b36f59cf6608563e8c771bc5ea5effa8fcf4f02a16b7f2db0d4ff",
+   "size": [
+    6.088,
+    13.987,
+    5.78
+   ],
+   "source": null,
+   "triangles": 1353
+  },
+  "drowned_spire_lod": {
+   "bytes": 14776,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/drowned.py",
+   "id": "drowned_spire_lod",
+   "kind": "far model",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -2.7,
+    -0.556,
+    -2.67
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/places/drowned_spire_lod.glb",
+   "sha256": "429dd94faef33d938eeb28e9ef6120fe9558dffd15cb9ea7926dce1df30f626e",
+   "size": [
+    5.305,
+    13.956,
+    5.424
+   ],
+   "source": null,
+   "triangles": 212
+  },
   "ember_heart": {
    "bytes": 56924,
    "collision": false,
@@ -1235,6 +1373,35 @@
    ],
    "source": null,
    "triangles": 407
+  },
+  "street_lamp": {
+   "bytes": 19884,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/drowned.py",
+   "id": "street_lamp",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.715,
+    -0.208,
+    -0.691
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Flame"
+   ],
+   "note": "leans; the light is at Flame; y = 0 is the ice",
+   "path": "game/assets/models/places/street_lamp.glb",
+   "sha256": "6296d96a44954d0bec067f04e25f184fdc65c23e319280678effe0c49a2b4567",
+   "size": [
+    1.579,
+    3.007,
+    1.233
+   ],
+   "source": null,
+   "triangles": 291
   },
   "telescope": {
    "bytes": 56900,
