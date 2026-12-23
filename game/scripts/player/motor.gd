@@ -819,6 +819,15 @@ static func _move(body: CharacterBody3D, s: MotorState, leaving: bool) -> void:
 				held_up = _rest_on_edge(body, s.vel)
 
 	var normal := _guard(body, start)
+	# A stone leaning over rising snow pins the capsule down instead of up.
+	# When all slides failed, ease sideways out of that contact only into a clear spot.
+	if body.get_slide_collision_count() == body.max_slides and body.global_position.distance_to(start) < 0.001:
+		var hit := body.get_last_slide_collision()
+		if hit.get_depth() > 0.002 and hit.get_normal().y < 0.0:
+			var away := hit.get_normal().slide(Vector3.UP).normalized()
+			var clear := start + away * minf(hit.get_depth(), 0.03) + Vector3.UP * 0.02
+			if not body.test_move(Transform3D(Basis.IDENTITY, clear), Vector3.ZERO, null, body.safe_margin, true):
+				body.global_position = clear
 	if normal != Vector3.ZERO:
 		held_up = normal.y >= cos(FLOOR_ANGLE)
 		if not held_up and body.velocity.dot(normal) < 0.0:
