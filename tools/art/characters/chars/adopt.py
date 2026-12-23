@@ -18,7 +18,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from soften import rounded
-from . import xf, form, others, soft, wander
+from . import xf, folk, form, others, soft, wander
 from .form import sh
 from .parts import *
 from .players import dims
@@ -83,7 +83,7 @@ def read(path):
     return out, (raw[v.get("byteOffset", 0):][:v["byteLength"]], im["mimeType"])
 
 
-PLAIN = {"height", "stand", "scale", "arms_at", "toes_out", "toes_left", "hair_front", "jaw", "slim", "coat_leg", "smooth", "hand_in", "hand_s", "cape_arm", "cape_side", "thumb_grown", "fingers", "shirt"}          # angles, shares and what is not measured on the mesh
+PLAIN = {"height", "stand", "scale", "arms_at", "toes_out", "toes_left", "hair_front", "jaw", "slim", "coat_leg", "smooth", "hand_in", "hand_s", "cape_arm", "cape_side", "thumb_grown", "fingers", "shirt", "picture", "clean"}          # angles, shares and what is not measured on the mesh
 
 
 def measures(folder):
@@ -459,7 +459,7 @@ def adopt(name, st, wear=None, sim=None, **more):
     P, F, uv, piece = part(P, F, uv, piece, ["hair", "braid", "beard"], ["cape", "body", "scarf_front", "scarf_back"])
     if "braid" in piece:                             # a long one lies on the coat as well
         P, F, uv, piece = part(P, F, uv, piece, ["braid"], ["coat_r", "coat_l", "coat_back"])
-        uv = wiped(P, F, uv, piece, pic)
+        uv = uv if js.get("clean") else wiped(P, F, uv, piece, pic)          # clean: whoever made the picture has painted that place already
     twin = None
     if "lining" in js:
         P, F, uv, piece, twin = lined_anew(P, F, uv, piece, js["trunk"][2] - z0, js["lining"], js["belt"], js.get("under_robe", 0))
@@ -687,7 +687,7 @@ def adopt(name, st, wear=None, sim=None, **more):
         F, uv, piece = F[~gone], uv[~gone], piece[~gone]
     S = Figure()
     names = rig.names
-    S.adopt(B, [nw(*[(names[j], W[i, j]) for j in np.nonzero(W[i])[0]]) for i in range(nV)], F, uv, white_spot(pic, uv.reshape(-1, 2), np.arange(len(F) * 3).reshape(-1, 3)))
+    S.adopt(B, [nw(*[(names[j], W[i, j]) for j in np.nonzero(W[i])[0]]) for i in range(nV)], F, uv, white_spot(pic, uv.reshape(-1, 2), np.arange(len(F) * 3).reshape(-1, 3), js.get("picture", 2048)))
     S.rest = dict(piece=piece, joints=J)
     if wear:
         c = Sculpt()
@@ -860,3 +860,27 @@ def ivar():
         soft.belt_bag(S, cast, 158, .885, (.176, .158, .062), SAT, lt(SAT, .22), {"hips": .80, "coat_b_1": .20}, -2, -.008)
     st = dict(tempo=1.10, heavy=.4, leg_r=.03, stance={"aB.abd": 13, "fB.x": .05, "chest.pitch": 3, "neck.pitch": 2, "head.pitch": -4}, idle={"aL.abd": 15, "h.x": -.03, "chest.pitch": 3, "aR.ik": 0, "head.pitch": -5})
     return adopt("ivar", st, wear, thigh_r=.112, shin_r=.095, sit_coat={"coat.fwd": 34, "coat.back": 50}, dead_coat={"coat.side": 14, "coat.fwd": -6, "coat.back": -13, "coat.back2": -8})
+
+
+# ================================================================== MIRA
+def mira():
+    """1.76 m, upright and a little turned away. The plait lies in the middle of the fur and the coat's back, so the quiver hangs to the right of it. The sheet
+    leaves off what they carry; they have it from us: satchel and quiver on one strap that comes out from under the fur, and a pouch."""
+    LEATH, SAT, POU = sh("#5B463B"), sh("#7A5C46"), sh("#6B5145")
+
+    def wear(S, rig, cast, k):
+        m = Sculpt()
+        strap(m, cast, [(-50, 1.010), (-34, 1.040), (-14, 1.085), (6, 1.130), (16, 1.158), (24, 1.185), (31, 1.212), (36, 1.240), (39, 1.265), (42, 1.290)], .030, .008, LEATH, .012, edge=lt(LEATH, .12))
+        for i in range(-4, 0):          # its upper end goes in under the fur
+            m.v[i] = np.asarray(m.v[i], float) + [-.004, .045, -.022]
+        strap(m, cast, [(-50, 1.010), (-70, 1.012), (-95, 1.020), (-120, 1.032), (-140, 1.043)], .030, .008, LEATH, .007, edge=lt(LEATH, .12))          # and on round the hip to the quiver
+        S.add(m)
+        soft.belt_bag(S, cast, -52, .925, (.120, .146, .050), SAT, lt(SAT, .22), {"hips": .84, "coat_r_1": .16}, 4, -.006)
+        soft.belt_bag(S, cast, 56, .945, (.090, .112, .042), POU, lt(POU, .22), {"hips": .84, "coat_l_1": .16}, -3, -.006)
+        q, M = Sculpt(), xf.rx(-8) @ xf.rz(-24)
+        folk.quiver(q, None)
+        S.add(q, M, np.array([-.122, 1.110, -.172]) - M @ [0, 1.225, -.2025], {"chest": .6, "spine": .4})
+    st = dict(tempo=1.08, stance={"aB.abd": 11, "fB.x": .03, "chest.pitch": -2}, idle={"h.x": -.045, "h.roll": -3, "spine.roll": 2, "chest.roll": 1, "fL.x": .06, "fL.z": .06, "chest.pitch": -3, "head.pitch": -1},
+              gait=dict(pace=.9))          # legs shorter than Eli's: at his length of step the planted foot slid when running aslant
+    return adopt("mira", st, wear, thigh_r=.112, shin_r=.095, sit_coat={"coat.fwd": 72, "coat.back": 58}, dead_coat={"coat.side": 14, "coat.fwd": -4, "coat.back": -15, "coat.back2": -8},
+                 hair_sim=dict(k=160.0, k2=100.0, damp=40.0, grav=3.0, drag=.6, quad=.10, flut=.3, r=.12, lean="chest", limit=12))

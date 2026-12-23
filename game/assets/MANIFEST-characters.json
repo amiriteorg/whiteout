@@ -4,6 +4,7 @@
   "tools/art/characters/adopted/edda.provenance.json",
   "tools/art/characters/adopted/freya.provenance.json",
   "tools/art/characters/adopted/ivar.provenance.json",
+  "tools/art/characters/adopted/mira.provenance.json",
   "tools/art/characters/adopted/orm.provenance.json",
   "tools/art/characters/adopted/ranger.provenance.json",
   "tools/art/characters/adopted/scout.provenance.json",
@@ -2336,8 +2337,8 @@
    "vertices": 1853
   },
   "mira": {
-   "bones": 42,
-   "bytes": 2017240,
+   "bones": 63,
+   "bytes": 1966844,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -2416,7 +2417,7 @@
      "loop": false
     },
     "run": {
-     "duration": 0.6,
+     "duration": 0.5333333333333333,
      "loop": true,
      "speed": 4.7
     },
@@ -2429,7 +2430,7 @@
      "loop": true
     },
     "sprint": {
-     "duration": 0.5333333333333333,
+     "duration": 0.4666666666666667,
      "loop": true,
      "speed": 6.5
     },
@@ -2472,7 +2473,7 @@
      "loop": false
     },
     "walk": {
-     "duration": 0.6666666666666666,
+     "duration": 0.6,
      "loop": true,
      "speed": 2.8
     },
@@ -2486,16 +2487,21 @@
      "loop": false
     }
    },
-   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "creator": "WHITEOUT character_art, on a base mesh generated with Tripo Studio",
    "file": "models/characters/mira.glb",
    "generator": "tools/art/characters/build.py",
    "id": "mira",
    "kind": "person",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
-   "sha256": "9b78066301bc45b3801c9301941bb6e48f9ec421d25734eb92f231b42a5bfbab",
-   "triangles": 9524,
-   "vertices": 22623
+   "provenance": "tools/art/characters/adopted/mira.provenance.json",
+   "sha256": "8b2c7173a803da8e3a2f26e2cd264a0edf84b70b88e2f42f02fc6eaefbcb6e23",
+   "shapes": [
+    "blink",
+    "talk"
+   ],
+   "triangles": 14363,
+   "vertices": 13073
   },
   "orm": {
    "bones": 63,
