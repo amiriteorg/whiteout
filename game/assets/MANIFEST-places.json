@@ -1,6 +1,64 @@
 {
  "build": "tools/art/places/build.sh",
  "files": {
+  "bell": {
+   "bytes": 23708,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/rest.py",
+   "id": "bell",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -0.64,
+    -1.24,
+    -0.515
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Clapper"
+   ],
+   "note": "origin at the pins: swing it about X; Clapper lags on its own pivot",
+   "path": "game/assets/models/places/bell.glb",
+   "sha256": "c5e04931cdbca1e000a453f0c4877681e004f5ddd42184a6d7867517190da895",
+   "size": [
+    1.28,
+    1.429,
+    1.009
+   ],
+   "source": null,
+   "triangles": 333
+  },
+  "bell_frame": {
+   "bytes": 44068,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/rest.py",
+   "id": "bell_frame",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -2.206,
+    -0.18,
+    -1.449
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Bell"
+   ],
+   "note": "hang bell at Bell",
+   "path": "game/assets/models/places/bell_frame.glb",
+   "sha256": "faa1f1107ae85e408a11e2f58050082af646f54ab60529e8a151bbaa8046a512",
+   "size": [
+    4.438,
+    4.262,
+    3.246
+   ],
+   "source": null,
+   "triangles": 695
+  },
   "bell_stone": {
    "bytes": 45612,
    "collision": true,
@@ -200,6 +258,63 @@
    "source": null,
    "triangles": 670
   },
+  "chapel": {
+   "bytes": 219976,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/rest.py",
+   "id": "chapel",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -4.917,
+    -0.3,
+    -4.87
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Door",
+    "Bell",
+    "Fire"
+   ],
+   "note": "door in +Z, floor 0.16 m up; Bell hangs before the coloured window and swings about X; the light is at Fire",
+   "path": "game/assets/models/places/chapel.glb",
+   "sha256": "ab40b101c3392ca3e9c4845aede12aaff224fa61893bfa857f9482c981850307",
+   "size": [
+    9.583,
+    10.35,
+    10.309
+   ],
+   "source": null,
+   "triangles": 3493
+  },
+  "chapel_lod": {
+   "bytes": 44732,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/rest.py",
+   "id": "chapel_lod",
+   "kind": "far model",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -4.859,
+    -0.3,
+    -4.76
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/places/chapel_lod.glb",
+   "sha256": "ae10eb0064d872a81c9719f9767d30e492e9e81183388467972f1eec80e1102d",
+   "size": [
+    9.55,
+    10.35,
+    10.214
+   ],
+   "source": null,
+   "triangles": 736
+  },
   "compass": {
    "bytes": 56664,
    "collision": false,
@@ -258,6 +373,35 @@
    ],
    "source": null,
    "triangles": 888
+  },
+  "dock": {
+   "bytes": 67088,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/rest.py",
+   "id": "dock",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -2.651,
+    -0.404,
+    -6.553
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Lantern"
+   ],
+   "note": "runs out along +Z, deck 0.62 m up, a drift to walk up at the land end; y = 0 is the ice",
+   "path": "game/assets/models/places/dock.glb",
+   "sha256": "88656abc76414fd5bd69bb5aec5de32f4c6a9edc0b13fc5bd4bf8a7efbb04d16",
+   "size": [
+    5.316,
+    4.154,
+    12.075
+   ],
+   "source": null,
+   "triangles": 988
   },
   "drowned_house_a": {
    "bytes": 77172,
@@ -450,6 +594,37 @@
    ],
    "source": null,
    "triangles": 428
+  },
+  "fishing_hut": {
+   "bytes": 78672,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/rest.py",
+   "id": "fishing_hut",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -2.506,
+    -0.12,
+    -1.725
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Door",
+    "Fire",
+    "Hole"
+   ],
+   "note": "on runners; door in +Z, floor 0.30 m up; Hole is the water in the floor, which can be stood over",
+   "path": "game/assets/models/places/fishing_hut.glb",
+   "sha256": "f1d150874f41353ffd470c7d5b28d900567f2c39d18d0c388bb7a3588bd67efe",
+   "size": [
+    5.631,
+    4.27,
+    3.79
+   ],
+   "source": null,
+   "triangles": 1200
   },
   "flask": {
    "bytes": 28872,
@@ -1347,6 +1522,114 @@
    ],
    "source": null,
    "triangles": 472
+  },
+  "stable": {
+   "bytes": 134124,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/rest.py",
+   "id": "stable",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -4.757,
+    -0.12,
+    -3.791
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [
+    "Lantern"
+   ],
+   "note": "open to +Z; the lean-to is on +X; the light is at Lantern",
+   "path": "game/assets/models/places/stable.glb",
+   "sha256": "8eb2496a1f1b0e0e350eb131cd5fd3505a52e8e44fd5815d28fefd888cfd126c",
+   "size": [
+    10.815,
+    5.434,
+    7.617
+   ],
+   "source": null,
+   "triangles": 2051
+  },
+  "stable_lod": {
+   "bytes": 34112,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/rest.py",
+   "id": "stable_lod",
+   "kind": "far model",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -4.776,
+    -0.12,
+    -3.812
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/places/stable_lod.glb",
+   "sha256": "542bad4d1dadd671e284ec3dcf2b79944ad6433fed6e5a189022603946bfeb33",
+   "size": [
+    10.646,
+    5.434,
+    7.633
+   ],
+   "source": null,
+   "triangles": 590
+  },
+  "stone_bridge": {
+   "bytes": 139080,
+   "collision": true,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/rest.py",
+   "id": "stone_bridge",
+   "kind": "place",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.523,
+    -2.816,
+    -9.83
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "note": "runs along z, spans 14 m; both ends at y = 0 at z = +-9.6, 1.98 m at the crown, its feet reach 2.6 m down",
+   "path": "game/assets/models/places/stone_bridge.glb",
+   "sha256": "40945302684e562ba98959bcb8819710d56e8769b2cf4b7d15e837513be37e76",
+   "size": [
+    6.979,
+    5.79,
+    19.66
+   ],
+   "source": null,
+   "triangles": 1949
+  },
+  "stone_bridge_lod": {
+   "bytes": 37224,
+   "collision": false,
+   "creator": "WHITEOUT place_art, procedural geometry written for this project",
+   "generator": "tools/art/places/rest.py",
+   "id": "stone_bridge_lod",
+   "kind": "far model",
+   "licence": "Original work, owned by the project",
+   "low": [
+    -3.575,
+    -2.728,
+    -9.83
+   ],
+   "material_override": "res://assets/materials/paint.tres",
+   "materials": 1,
+   "nodes": [],
+   "path": "game/assets/models/places/stone_bridge_lod.glb",
+   "sha256": "3e309193362740892afd164f213a070e414ca734f5dda47efae19a349b6f2f11",
+   "size": [
+    6.976,
+    5.701,
+    19.66
+   ],
+   "source": null,
+   "triangles": 556
   },
   "stone_eye": {
    "bytes": 24564,

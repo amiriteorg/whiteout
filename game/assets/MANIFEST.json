@@ -1207,8 +1207,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "ad754a977ed3d11128f7604ed00aaaca5250de46b4d793adf6b95bea0fa59bfa",
-   "bytes": 4864
+   "sha256": "1fe96e7876397a9c9fa40f79c9a03bf09017b35e1c7d484c2358d4151c6341d4",
+   "bytes": 4978
   },
   {
    "id": "ice_gdshader",
@@ -1217,8 +1217,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "4cb561e08923dcea5ce9fc68df904749f97d4f02baf219c5f3ec2c623bf74eb8",
-   "bytes": 4545
+   "sha256": "5bd806ac377444f47e399741c5dcb65902d6ef260c71a72f4395caf0f7eb4227",
+   "bytes": 6683
   },
   {
    "id": "backdrop_gdshader",
@@ -1267,8 +1267,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "8d475f89575cf1c81d29f59096c20157c943d11dd8c41b798b6ad653158cd11b",
-   "bytes": 301
+   "sha256": "aee7de75dacb72abc77bba593a150f3fbe352d7c06052d4b9bda71f39ef89a4b",
+   "bytes": 179
   },
   {
    "id": "spruce_tres",

@@ -118,7 +118,24 @@ def drowned():
     sheet("drowned", sh, "3x", [860, 560])
 
 
-SHEETS = {"relics": relics, "hall": hall, "line": line, "drowned": drowned}
+def rest():
+    B = [P("bell_frame"), P("bell", (0, 2.96, 0))]
+    sh = [dict(mood="clear", items=[P("chapel"), person((2.4, 0, 7.2), 205)], cam=cam((10.5, 1.8, 14), (0, 4.6, 0), 50)),
+          dict(mood="night", items=[P("chapel"), person((-1.4, 0, 8.0), 170)], cam=cam((-10.5, 1.8, 13.5), (0, 4.6, 0), 50)),
+          dict(mood="dusk", items=[P("chapel"), person((0, .16, .6), 180)], cam=cam((.15, 1.85, 4.0), (0, 2.3, -3), 70)),
+          dict(mood="clear", ground="ice", items=[P("fishing_hut"), person((-.4, .3, 1.75), 20)], cam=cam((4.9, 1.7, 5.4), (.5, 1.7, 0), 52)),
+          dict(mood="night", ground="ice", items=[P("fishing_hut")], cam=cam((-.75, 1.95, 2.1), (.35, 1.1, -.8), 72)),
+          dict(mood="dusk", items=[P("stable"), person((.7, 0, 3.2), 190)], cam=cam((5.5, 2.0, 9), (.8, 2.0, 0), 54)),
+          dict(mood="night", items=[P("stable"), person((.6, 0, .9), 180)], cam=cam((1.4, 1.75, 4.6), (-.3, 1.7, -1.5), 66)),
+          dict(mood="dusk", ground="ice", items=[P("dock"), person((-.2, .62, 2.6), 10)], cam=cam((4.2, 1.7, -7.5), (-.3, 1.5, .4), 52)),
+          dict(mood="clear", ground="none", items=[P("stone_bridge"), person((.2, 1.95, 1.0), 200)], cam=cam((15, .4, 9), (0, .2, 0), 50)),
+          dict(mood="dusk", ground="none", items=[P("stone_bridge"), person((0, 1.75, 3), 180)], cam=cam((.2, 2.0, 11.5), (0, 2.0, 0), 56)),
+          dict(mood="clear", items=B + [person((1.6, 0, 1.4), 220)], cam=cam((3.8, 1.7, 5.4), (0, 2.0, 0), 52)),
+          dict(mood="clear", items=[P("bell", (0, 1.4, 0))], cam=cam((1.0, .9, 2.0), (0, .78, 0), 48))]
+    sheet("rest", sh, "3x", [860, 560])
+
+
+SHEETS = {"relics": relics, "hall": hall, "line": line, "drowned": drowned, "rest": rest}
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for w in sys.argv[1:] or SHEETS:

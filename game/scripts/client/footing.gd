@@ -15,7 +15,7 @@ static var eye := Vector3.INF
 static var wind := Vector3.ZERO
 static var reach := 30.0
 
-const LOOSE := {"scarf": [0.55, 0.32, 0.9], "hair": [2.4, 0.5, 0.3], "coat_l": [3.0, 0.55, 0.4], "coat_r": [3.0, 0.55, 0.4], "coat_b": [2.6, 0.5, 0.4],
+const LOOSE := {"scarf": [0.55, 0.32, 0.9], "hair": [5.0, 0.55, 0.3], "coat_l": [3.0, 0.55, 0.4], "coat_r": [3.0, 0.55, 0.4], "coat_b": [2.6, 0.5, 0.4],
 	"tail": [1.6, 0.4, 0.5], "mane": [2.6, 0.5, 0.4], "ribbon_l": [0.35, 0.25, 0.1], "ribbon_r": [0.35, 0.25, 0.1]}  # stiffness, drag, gravity
 
 var loose: SpringBoneSimulator3D

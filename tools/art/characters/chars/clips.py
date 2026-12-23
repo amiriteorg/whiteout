@@ -717,7 +717,7 @@ def bake(rig, st, only=None):
         if only and name not in only:
             continue
         rots, hips, rep, G, X = evaluate(rig, P, FPS, loop, None, autodrop=drop)
-        out[name] = dict(t=t, rot=rots, hips=hips, loop=loop, rep=rep, X=X, G=G)
+        out[name] = dict(t=t, rot=rots, hips=hips, loop=loop, rep=rep, X=X, G=G, wind=np.stack([P.g("wind." + a) for a in "xyz"], -1), calm=float(P.g("cloth.calm", rig.d.get("calm", 0)).max()))
     return out
 
 

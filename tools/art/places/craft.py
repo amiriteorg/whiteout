@@ -586,8 +586,9 @@ class Shape(Mesh):
         for j in range(n):
             self.face([q[j], q[(j + 1) % n], o], self.tone(MOSS, .16), n=M[:, 2])
 
-    def banner(self, c, w, h, yaw=0, col=RUST, mark="tree", tone=.0):
-        """Hanging cloth with the pale mark on it, torn at the foot. c: middle of its upper edge."""
+    def banner(self, c, w, h, yaw=0, col=RUST, mark="tree", tone=.0, both=True):
+        """Hanging cloth with the pale mark on it, torn at the foot. c: middle of its upper edge. both=False: it hangs against a wall."""
+        two = self.two if both else self.face
         R = rot("y", yaw)
         c = np.asarray(c, float)
         r = self.r
@@ -597,14 +598,14 @@ class Shape(Mesh):
         G = [[put(x * w, -h * y, wav[i] + (.04 * h if x == 0 else 0) * (i > 0) * .5) for x in xs] for i, y in enumerate(ys)]
         for i in range(2):
             for j in range(2):
-                self.two([G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]], self.tone(col, .09) * (1 - .12 * i))
+                two([G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]], self.tone(col, .09) * (1 - .12 * i))
         t = [(-.5, .86), (-.34, .80), (-.16, .98), (0, .86), (.12, 1.0), (.33, .82), (.5, .92)]
         T = [put(x * w, -h * y, .03) for x, y in t]
         for f in ((G[2][0], T[0], T[1]), (G[2][0], T[1], T[2], T[3], G[2][1]), (G[2][1], T[3], T[4], T[5], G[2][2]), (G[2][2], T[5], T[6])):
-            self.two(f, self.tone(col, .08) * .82)
+            two(f, self.tone(col, .08) * .82)
         if not self.lod:
             s = min(w * .36, h * .20)
-            for k in (1, -1):
+            for k in (1, -1) if both else (1,):
                 self.strokes([[(x * s, y * s) for x, y in l] for l in MARKS[mark]], s * .13, mix(P.IVORY, col, .12), R @ (E if k > 0 else rot("y", 180)), put(0, -h * .40, .05 + .022 * h if k > 0 else .0), lift=.004)
 
     def pennant(self, c, L, h, yaw=0, col=RUST):

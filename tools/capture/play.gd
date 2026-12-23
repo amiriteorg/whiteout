@@ -225,6 +225,10 @@ func _foe(kind: String, ahead: float, aside := 0.0) -> Hostile:
 const VISTAS := [
 	["shelter", "Kira", Vector3(-1.6, 14, 122), Vector3(18, 20, -60)],
 	["shore", "Silva", Vector3(58, 1, 52), Vector3(-54, 34, -140)],
+	["ice", "Kira", Vector3(30, 0.3, 30), Vector3(-54, 26, -140)],
+	["ice_night", "Silva", Vector3(30, 0.3, 30), Vector3(-10, 34, -140), "night"],
+	["shore_night", "Kira", Vector3(40, 1, 62), Vector3(94, 8, -10), "night"],
+	["village", "Silva", Vector3(98, 4, 112), Vector3(134, 8, 80), "dusk"],
 	["trestle", "Silva", Vector3(-134, 22, -34), Vector3(-97, 26, -88)],
 	["forest", "Eli", Vector3(-112, 9, 78), Vector3(-116, 10, 30)],
 	["cliffs", "Boden", Vector3(34, 1, -78), Vector3(40, 24, -122)],
@@ -239,13 +243,59 @@ func _vistas() -> void:
 	for v: Array in VISTAS:
 		await _scene("vista_" + v[0], 0.9, func() -> void:
 			_become(v[1])
-			client.sky.change("clear", true)
+			client.sky.change(v[4] if v.size() > 4 else "clear", true)
+			seat.lamp = 1 if v.size() > 4 else 0
 			_place(v[2], 0.0)
 			var to: Vector3 = v[3] - seat.motor.pos
 			client.input.yaw = atan2(-to.x, -to.z)
 			seat.motor.facing = client.input.yaw + PI
 			client.input.pitch = clampf(atan2(to.y - 1.7, Vector2(to.x, to.z).length()), -0.3, 0.25)
 			client.rig.snap()
+			for layer in client.find_children("*", "CanvasLayer", true, false):
+				layer.visible = false)
+	# The company itself, from the front, close enough to judge the modelling; and one of them from where the player looks.
+	for close: bool in [true, false]:
+		await _scene("vista_people" if close else "vista_villagers", 0.9, func() -> void:
+			_become("Kira")
+			client.sky.change("clear", true)
+			_place(Vector3(66, 1, 40), 0.0)
+			var row := ["scout", "tracker", "courier", "ranger"] if close else ["mira", "ivar", "soren", "runa"]
+			var sun: Vector3 = (client.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).global_basis.z
+			var front := Vector3(sun.x, 0, sun.z).normalized().rotated(Vector3.UP, -0.75)  # three quarters into the light
+			var spot := room._ground(Vector3(98, 12, 106))
+			_place(spot - front * 60.0 + Vector3.UP * 12.0, 0.0)
+			for k in row.size():
+				var other := Avatar.create(row[k], true)
+				client.add_child(other)
+				var side := front.cross(Vector3.UP)
+				other.position = room._ground(spot + side * (k - 1.5) * 1.02 + front * (0.25 if k in [1, 2] else 0.0) + Vector3.UP * 3.0)
+				other.rotation.y = atan2(front.x, front.z) + (1.5 - k) * 0.16
+				create_timer(1.6).timeout.connect(other.queue_free)
+			var lens := Camera3D.new()
+			lens.fov = 27.0
+			client.add_child(lens)
+			lens.global_position = spot + front * 5.6 + Vector3.UP * 1.25
+			lens.look_at(spot + Vector3.UP * 0.98)
+			lens.make_current()
+			create_timer(1.6).timeout.connect(lens.queue_free)
+			for layer in client.find_children("*", "CanvasLayer", true, false):
+				layer.visible = false)
+	# Walk on, then look back at what was left in the snow.
+	for hurt: bool in [false, true]:
+		await _scene("vista_trail_" + ("red" if hurt else "clean"), 0.5, func() -> void:
+			_become("Silva")
+			client.sky.change("dusk" if hurt else "clear", true)
+			seat.lamp = 1 if hurt else 0
+			_place(Vector3(100, 4, 104), 0.0)
+			client.input.yaw = -0.6
+			for k in 9:
+				seat.hp = 22 if hurt else 100
+				seat.hurt_at = room.tick
+				_hold(Vector2(0, -1), 0)
+				await _wait(0.35)
+			client.input.release_all()
+			client.input.yaw += PI
+			client.input.pitch = -0.30
 			for layer in client.find_children("*", "CanvasLayer", true, false):
 				layer.visible = false)
 	for layer in client.find_children("*", "CanvasLayer", true, false):

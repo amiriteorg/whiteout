@@ -32,6 +32,9 @@ for n, lo, hi, size, more in (("watchtower", 2000, 3000, [None, (13.8, 16.0), No
 for n, lo, hi, size, more in (("drowned_house_a", 800, 1200, None, []), ("drowned_house_b", 800, 1200, None, ["Fire"]), ("drowned_house_c", 800, 1200, None, []), ("drowned_spire", 1000, 1600, [None, (12.5, 14.5), None], ["Bell"]),
                               ("street_lamp", 180, 300, [None, (2.6, 3.2), None], ["Flame"])):
     SPEC[n] = ("drowned", lo, hi, size, more)
+for n, lo, hi, size, more in (("chapel", 2400, 3500, [None, (8.5, 10.6), None], ["Door", "Bell", "Fire"]), ("fishing_hut", 800, 1200, None, ["Door", "Fire", "Hole"]), ("stable", 1500, 2200, None, ["Lantern"]), ("dock", 650, 1000, None, ["Lantern"]),
+                              ("stone_bridge", 1300, 2000, [None, None, (18.0, 21.0)], []), ("bell_frame", 500, 800, None, ["Bell"]), ("bell", 250, 400, [None, (1.2, 1.6), None], ["Clapper"])):
+    SPEC[n] = ("rest", lo, hi, size, more)
 
 SOLID = [n for n, s in SPEC.items() if s[0] != "relics"]        # has a collision mesh
 LODS = [n for n in SOLID if SPEC[n][2] > 1500]        # has a far model of about a quarter

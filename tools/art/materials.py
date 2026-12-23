@@ -18,7 +18,7 @@ MATERIALS = {
     # name: (shader, uniforms)
     "paint": ("painterly", {}),
     "snow_terrain": ("painterly", {"ramp_lo": 0.20, "ramp_hi": 0.37, "baked_sun": 1.0, "bounce": 0.10, "drift_tone": 0.55, "dab": 0.12}),
-    "character": ("painterly", {"ramp_lo": -0.10, "ramp_hi": 0.35, "rim": 0.55, "dab": 0.0}),
+    "character": ("figure", {}),  # needs the rounded normals of soften.py
     "spruce": ("painterly", {"sway": 0.0012, "sway_speed": 0.9}),
     "birch": ("painterly", {"sway": 0.0020, "sway_speed": 1.0}),
     "grass": ("painterly", {"bounce": 0.3, "sway": 0.16, "sway_speed": 1.7, "flutter": 0.03, "ramp_lo": -0.6, "ramp_hi": 0.2}),

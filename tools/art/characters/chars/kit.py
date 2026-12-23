@@ -8,23 +8,23 @@ from .parts import RINGS
 
 # painted a step darker than they should read: the sun and the lilac ambient lift them
 CREAM, CREAM_D = lin("#BCAB92"), lin("#A29179")
-RUSTC, RUSTC_D = lin("#8F4335"), lin("#703229")
-SCARF, SCARF_D = lin("#9C4837"), lin("#79352B")
-TEALC, TEALC_D = lin("#3A5359"), lin("#2A3F46")
-GOLD, GOLD_D = lin("#9C7134"), lin("#75542A")
-SLATEC, SLATEC_D = lin("#41424E"), lin("#2F303B")
-NIGHT, NIGHT_D = lin("#2C3248"), lin("#1F2436")
-PLUMC, PLUMC_D = lin("#532539"), lin("#3A1A2A")
+RUSTC, RUSTC_D = lin("#8A4C3D"), lin("#6B382D")
+SCARF, SCARF_D = lin("#924E3C"), lin("#723B2F")
+TEALC, TEALC_D = lin("#40565A"), lin("#2A3F46")
+GOLD, GOLD_D = lin("#95723E"), lin("#705630")
+SLATEC, SLATEC_D = lin("#4A4B50"), lin("#313237")
+NIGHT, NIGHT_D = lin("#343842"), lin("#262931")
+PLUMC, PLUMC_D = lin("#4F2937"), lin("#381D28")
 BARK, BARK_D = lin("#54423A"), lin("#3D302C")
 OLIVE, OLIVE_D = lin("#625A3E"), lin("#48432F")
 ROLL, ROLL_D = lin("#968E80"), lin("#766F65")
 STRAP, STRAP_D = lin("#4A3630"), lin("#352724")
-HIDE, HIDE_D = lin("#6A4B38"), lin("#4B352B")
-BOOTC, BOOTC_D = lin("#553E33"), lin("#33261F")
+HIDE, HIDE_D = lin("#624A3A"), lin("#47362D")
+BOOTC, BOOTC_D = lin("#504036"), lin("#312822")
 IRON, IRON_D = lin("#8D8E94"), lin("#64666F")
 MITT, MITT_D = lin("#3D312F"), lin("#2C2324")
 PAPER = lin("#C9B48D")
-SILVER, SILVER_D = lin("#AEAEB6"), lin("#8C8B95")
+SILVER, SILVER_D = lin("#9C9A9C"), lin("#7E7C80")
 
 BACK = {"chest": .78, "spine": .22}
 
