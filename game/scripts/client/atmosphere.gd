@@ -59,6 +59,8 @@ const CHANGE_TIME := 14.0
 ## Beams of sun over the valley: where each lands, how wide, how long.
 const SHAFTS := [[Vector3(-28, -4, -46), 70.0, 300.0], [Vector3(14, -6, -10), 44.0, 280.0], [Vector3(-74, 0, -4), 90.0, 270.0], [Vector3(66, -6, -46), 56.0, 330.0], [Vector3(116, 0, 44), 80.0, 300.0]]
 const TO_SUN := Vector3(-0.80661, 0.40674, -0.42888)
+const ROOM_AIR := Color(0.42, 0.44, 0.68)
+const ROOM_ENERGY := 0.62
 const SQUALL_SPEED := 17.0  # metres a second; Room uses the same number
 const SQUALL_START := -700.0
 const SQUALL_DEEP := 420.0
@@ -74,6 +76,8 @@ var _drifted := Vector2.ZERO
 var _squall_way := Vector2.RIGHT
 var _squall_age := -1.0  # seconds since it came over the mountains, or -1
 var inside := 0.0  # how deep in a squall the camera is, 0 to 1
+var roof := 0.0  # how far into a room the camera is, 0 to 1: there the lamps burn by day and the sky's light stays outside
+var _roofed := false
 var under := false  # in a cave: its own air, and no weather
 var _posing := false
 var _near: Array[float] = []
@@ -84,6 +88,7 @@ var _ice: ShaderMaterial
 var _far := ShaderMaterial.new()
 var _shafts := ShaderMaterial.new()
 var _lamps: Array[OmniLight3D] = []
+var _rooms: Array[Array] = []
 var _burning: Array[OmniLight3D] = []
 var _lamp_wait := 0.0
 var lamps_lit := 7
@@ -137,6 +142,7 @@ func _ready() -> void:
 ## Gives the distant mountains a material that follows the mood.
 func adopt(world: WorldBuilder.World) -> void:
 	_lamps = world.lamps
+	_rooms = world.rooms
 	for mesh: MeshInstance3D in world.root.get_node("backdrop").find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = _far
 
@@ -202,8 +208,10 @@ func update(delta: float) -> void:
 		for key: String in now:
 			now[key] = lerp(_from[key], MOODS[mood][key], k)
 		_apply()
+	var was := roof
+	roof = move_toward(roof, 1.0 if _roofed else 0.0, delta * 1.6)
 	var near := _nearness()
-	if near != _near:
+	if near != _near or roof != was:
 		_near = near
 		_apply()
 	var gust := 0.75 + 0.35 * sin(_clock * 0.31) + 0.25 * sin(_clock * 0.83 + 1.0)
@@ -238,14 +246,21 @@ func _choose_lamps(delta: float, dark: float) -> void:
 	if _lamp_wait <= 0.0:
 		_lamp_wait = 0.3
 		var eye := camera.global_position
+		_roofed = Lamps.indoors(_rooms, eye)
 		var order := _lamps.duplicate()
 		order.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool: return a.position.distance_squared_to(eye) < b.position.distance_squared_to(eye))
 		_burning.clear()
+		if _roofed:
+			_burning.assign(order.filter(func(l: OmniLight3D) -> bool: return l.has_meta(&"room") and l.position.distance_to(eye) < 16.0))
 		if dark > 0.05:
-			_burning.assign(order.slice(0, lamps_lit))
+			for lamp: OmniLight3D in order:
+				if _burning.size() >= lamps_lit:
+					break
+				if not lamp in _burning and not lamp.has_meta(&"room"):
+					_burning.append(lamp)
 	for i in _lamps.size():
 		var lamp := _lamps[i]
-		var goal := dark * 0.75 if lamp in _burning else 0.0
+		var goal := (roof * 2.6 if lamp.has_meta(&"room") else maxf(dark - roof * 0.5, 0.0) * 0.75) if lamp in _burning else 0.0
 		if goal == 0.0 and not lamp.visible:
 			continue
 		var steady: float = move_toward(lamp.get_meta(&"steady", 0.0), goal, delta * 0.9)
@@ -259,7 +274,7 @@ func _choose_lamps(delta: float, dark: float) -> void:
 func darkness() -> float:
 	if under:
 		return 0.2
-	return clampf(maxf(now.night, inside * 0.35), 0.0, 1.0)
+	return clampf(maxf(maxf(now.night, inside * 0.35), roof), 0.0, 1.0)
 
 
 ## A wall of snow comes over the mountains and crosses the valley. `age`: how long ago it set out.
@@ -295,8 +310,8 @@ func _apply() -> void:
 	var seen := _here()
 	for key: String in SKY_KEYS:
 		_sky.set_shader_parameter(key, seen[key])
-	_env.ambient_light_color = seen.ambient
-	_env.ambient_light_energy = seen.ambient_energy
+	_env.ambient_light_color = (seen.ambient as Color).lerp(ROOM_AIR, roof * 0.7)
+	_env.ambient_light_energy = lerpf(seen.ambient_energy, ROOM_ENERGY, roof * 0.7)
 	_env.fog_light_color = seen.fog
 	_env.fog_depth_begin = seen.fog_begin
 	_env.fog_depth_end = seen.fog_end

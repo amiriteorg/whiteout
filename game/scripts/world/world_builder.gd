@@ -35,6 +35,7 @@ class World:
 	var near_nodes: Array[MultiMeshInstance3D] = []
 	var far_nodes: Array[MeshInstance3D] = []
 	var grass_nodes: Array[MultiMeshInstance3D] = []
+	var rooms: Array[Array] = []  # see Lamps.indoors
 	var lamps: Array[OmniLight3D] = []  # what glows, once it is dark enough to matter
 	var bell_stones: Array[Node3D] = []  # round the First, on the lake
 
@@ -84,6 +85,8 @@ static func build(parent: Node, visual: bool) -> World:
 		var node := _place(world.root, item.model, at, visual)
 		if visual:
 			Lamps.add(world.root, item.model, node, at, world.lamps)
+			if Lamps.ROOMS.has(item.model):
+				world.rooms.append([at, Lamps.ROOMS[item.model]])
 
 	world.bell_stones = Rite.build(world, visual)
 

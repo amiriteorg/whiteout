@@ -4,10 +4,39 @@ class_name Lamps
 
 const MERGE := 3.4  # glowing faces closer than this share a light
 const COLOUR := Color(1.0, 0.75, 0.12)
+const ROOM_COLOUR := Color(1.0, 0.62, 0.3)
+## Rooms with a ceiling (tools/art/structures.py): [half its width, half its depth, height of the ceiling, the lamps hung from it].
+## In them it is lamplight at any time of day.
+const ROOMS := {
+	"cabin": [3.3, 2.9, 3.4, [Vector3(-0.6, 2.3, 0)]], "storage_office": [4.0, 2.8, 3.4, [Vector3(0.6, 2.3, -0.2)]],
+	"relay_station": [6.6, 3.7, 3.8, [Vector3(-2.0, 2.6, -0.8), Vector3(2.4, 2.6, -0.8)]],
+	"observatory": [4.4, 4.3, 4.4, [Vector3(-1.6, 2.7, 0.8), Vector3(1.8, 2.7, 0.4)]],
+}
+
+
+## Whether `eye` is in one of the rooms, given as [where the model stands, the room].
+static func indoors(rooms: Array[Array], eye: Vector3) -> bool:
+	for r: Array in rooms:
+		var here: Vector3 = (r[0] as Transform3D).affine_inverse() * eye
+		if absf(here.x) < r[1][0] and absf(here.z) < r[1][1] and here.y > -0.5 and here.y < r[1][2]:
+			return true
+	return false
 
 
 ## Adds the lights for one placed model. `at`: where it stands.
 static func add(root: Node3D, model: String, node: Node3D, at: Transform3D, into: Array[OmniLight3D]) -> void:
+	for hung: Vector3 in ROOMS[model][3] if ROOMS.has(model) else []:
+		var lamp := OmniLight3D.new()
+		lamp.position = at * hung
+		lamp.light_color = ROOM_COLOUR
+		lamp.omni_range = 9.0
+		lamp.omni_attenuation = 1.1
+		lamp.light_specular = 0.0
+		lamp.set_meta(&"flicker", false)
+		lamp.set_meta(&"room", true)
+		lamp.visible = false
+		root.add_child(lamp)
+		into.append(lamp)
 	for spot: Array in _spots(model, node):
 		var lamp := OmniLight3D.new()
 		var way: Vector3 = (at.basis * spot[1]).normalized()
