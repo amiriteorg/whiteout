@@ -76,7 +76,7 @@ func setup(of: WorldBuilder.World) -> void:
 	zoom.grow_horizontal = GROW_DIRECTION_BEGIN
 	add_child(zoom)
 	_fit()
-	for b: Array in [[&"plus", func() -> void: _zoom_at(1.4, size * 0.5)], [&"minus", func() -> void: _zoom_at(1.0 / 1.4, size * 0.5)], [&"aim", func() -> void: _look_at_me()]]:
+	for b: Array in [[&"plus", func() -> void: _zoom_at(1.4, _centre())], [&"minus", func() -> void: _zoom_at(1.0 / 1.4, _centre())], [&"aim", func() -> void: _look_at_me()]]:
 		var button := Look.button("", b[1])
 		button.custom_minimum_size = Vector2(62, 62)
 		Look.dress(button, false, Vector2(4, 4))
@@ -267,8 +267,11 @@ func _look_at_me() -> void:
 	_zoom = maxf(_zoom, 2.2)
 
 
-func _zoom_at(by: float, _at: Vector2) -> void:
+## Closer or further, with the same ground staying under `at`.
+func _zoom_at(by: float, at: Vector2) -> void:
+	var off := (at - _centre()) / _span()
 	_zoom = clampf(_zoom * by, 0.9, 7.0)
+	_middle += off - (at - _centre()) / _span()
 
 
 func _process(_delta: float) -> void:
@@ -300,11 +303,15 @@ func _gui_input(event: InputEvent) -> void:
 			for other: int in _fingers:
 				if other != i:
 					var before: float = _fingers[i].distance_to(_fingers[other])
-					_zoom_at(event.position.distance_to(_fingers[other]) / maxf(before, 1.0), size * 0.5)
+					_zoom_at(event.position.distance_to(_fingers[other]) / maxf(before, 1.0), (event.position + _fingers[other]) * 0.5)
 					break
 		_fingers[i] = event.position
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		_zoom_at(1.12 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.12, event.position)
+	elif event is InputEventMagnifyGesture:  # a trackpad: pinch, and two fingers to move
+		_zoom_at(event.factor, event.position)
+	elif event is InputEventPanGesture:
+		_middle += event.delta * 30.0 / _span()
 
 
 ## Puts the waypoint on the ground under the finger; tapping the waypoint takes it up again.
