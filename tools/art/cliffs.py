@@ -4,6 +4,7 @@ import math
 import random
 import numpy as np
 import placement as PL
+from botany import spike
 from wo import light, palette as P, world as W
 from wo.glb import Glb
 from wo.mesh import Mesh
@@ -104,6 +105,31 @@ def column(m, c, u, w, d, y0, y1, stone, rnd, v=None):
             m.add_f(f_ if order > 0 else f_[::-1], cc if order > 0 else cc[::-1], sg)
     f_ = [q[2] + i for i in range(6)]
     m.add_f(f_ if order > 0 else f_[::-1], P.SNOW, sg)
+    hang(m.ice, lip, mid, v, h)
+
+
+ICE, ICE_ROOT = P.lin("#A9DCE6"), P.lin("#E4EEF6")
+
+
+def hang(m, lip, mid, v, h):
+    """Icicles under the lip, where the sun has had the snow running: in groups, one long one with its shorter neighbours, and bare stone between."""
+    if h < 7:
+        return
+    rnd = random.Random(int(abs(mid[0]) * 131 + abs(mid[2]) * 977))          # its own dice, so that no stone moves for them
+    for i in (1, 2, 3):
+        a, b = lip[i], lip[i + 1]
+        wide = np.linalg.norm(b - a)
+        if wide < 1.2 or rnd.random() < .82:
+            continue
+        n = rnd.randint(3, 5)
+        at, span, long = rnd.uniform(.25, .75), min(.42, 2.6 / wide), min(7.0, .30 * h) * rnd.uniform(.65, 1.15)
+        for k in range(n):
+            g = (k + rnd.uniform(-.25, .25)) / (n - 1) * 2 - 1
+            s = np.clip(at + g * span, .04, .96)
+            L = long * (1 - .72 * abs(g) ** .8) * rnd.uniform(.75, 1.15)
+            o = a * (1 - s) + b * s - np.array([v[0], 0, v[1]]) * .20 + [0, .16, 0]
+            r = .10 + .075 * L
+            spike(m, o, o + [rnd.uniform(-.03, .03) * L, -L, rnd.uniform(-.03, .03) * L], r, ICE_ROOT, ICE, 3)
 
 
 def keep_off(p, r):
@@ -232,10 +258,11 @@ def gorge():
 
 
 def build(path):
-    parts = {}
+    parts, ice = {}, Mesh()
     for c, u, w, d, y0, y1, stone, *v in columns() + flanks() + gorge():
         k = int((math.atan2(c[1], c[0]) + math.pi) / (2 * math.pi) * CHUNKS) % CHUNKS
         m, r = parts.setdefault(k, (Mesh(), random.Random(900 + k)))
+        m.ice = ice
         column(m, c, u, w, d, y0, y1, stone, r, *v)
     g = Glb(GEN)
     mat = g.material("vertex_paint")
@@ -244,6 +271,10 @@ def build(path):
         p, nn, c, t, _ = parts[k][0].bake(dist=5.0, strength=.55, rays=24)
         g.node("Cliffs%d-col" % k, mesh=g.mesh("Cliffs%d" % k, p, nn, c, t, mat))
         n += len(t)
+    p, nn, c, t, _ = ice.bake(ao=False)
+    g.node("CliffIcicles", mesh=g.mesh("CliffIcicles", p, nn, c, t, mat))          # one mesh for them all, and nothing to walk into
+    n += len(t)
+    print("icicles", len(t))
     g.save(path)
     print("columns", sum(len(q[0].f) for q in parts.values()) // 21)
     return n
