@@ -433,7 +433,7 @@ func _memory_and_secret() -> void:
 # --- people -------------------------------------------------------------------------------------------------------
 
 func _residents() -> void:
-	check(room.residents.size() == 4, "four people live here")
+	check(room.residents.size() == 5, "five people live here")
 	var r: Resident = room.residents[0]
 	_put(seat, r.post + Vector3(40, 0, 0))
 	_put(other, r.post + Vector3(42, 0, 0))

@@ -240,9 +240,10 @@ def bake_vertices(V, N, tree, dist, rays, sun_dist=700.0, bias=.12, spread=2.2):
     return ao, sv
 
 
-def scraps(V, F, rock, area, up, least=16.0, tall=2.4, slab=60.0, lean=.55):
+def scraps(V, F, rock, area, up, wild, least=16.0, tall=2.4, slab=60.0, lean=.55):
     """Rock too small to be a rock: a facet or two that happen to be steep, alone in the snow. They are painted as snow.
-    So is a patch of up to `slab` square metres that lies back rather than stands: it looks like a lid somebody dropped on the hill."""
+    So is a patch of up to `slab` square metres that lies back rather than stands: it looks like a lid somebody dropped on the hill.
+    wild: the facets of the wide land, which are larger, and so is what counts as small there."""
     boss = {}
 
     def top(i):
@@ -264,12 +265,13 @@ def scraps(V, F, rock, area, up, least=16.0, tall=2.4, slab=60.0, lean=.55):
     out = np.zeros(len(F), bool)
     for i in ids:
         k = top(int(F[i][0]))
-        out[i] = size[k] < least or high[k] - low[k] < tall or (size[k] < slab and flat[k] / size[k] > lean)
+        m = 3.0 if wild[i] else 1.0
+        out[i] = size[k] < least * m or high[k] - low[k] < tall or (size[k] < slab * m and flat[k] / size[k] > (.42 if wild[i] else lean))
     print("terrain scraps of rock painted as snow", int(out.sum()))
     return out
 
 
-def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0, lee=None, frozen=None):
+def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0, lee=None, frozen=None, wild=None):
     """frozen: faces whose steep parts are glacier ice rather than stone. Expand to corners: smooth snow, flat rock planes. Returns per-corner pos, nrm, rgba."""
     fn = face_normals(V, F)
     ln = np.linalg.norm(fn, axis=1, keepdims=True)
@@ -277,7 +279,7 @@ def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0, lee=No
     c = V[F].mean(1)
     lim = rock_lim + .05 * value(c[:, 0] / rock_scale, c[:, 2] / rock_scale, 6.0, 90)
     rock = fu[:, 1] < lim
-    rock &= ~scraps(V, F, rock, ln[:, 0] / 2, fu[:, 1])
+    rock &= ~scraps(V, F, rock, ln[:, 0] / 2, fu[:, 1], np.zeros(len(F), bool) if wild is None else wild)
     vn = np.zeros_like(V)
     w = np.where(rock[:, None], .15, 1.0) * fn
     for k in range(3):
@@ -384,7 +386,8 @@ def build_terrain(path, wide_path):
     ao, sv = bake_vertices(V, vn, tree, 14.0, 24)
     q = V[F].mean(1)
     lee = (W.in_lee(q[:, 0], q[:, 2]) > .5) & (W.edge(q[:, 0], q[:, 2]) < 0)
-    pos, nrm, col, rock = paint(V, F, ao, sv, wide_land.snow(V, snow_colour(V)), strength=.42, lee=lee, frozen=wide.glacier(q[:, 0], q[:, 2])[0] > .02)
+    pos, nrm, col, rock = paint(V, F, ao, sv, wide_land.snow(V, snow_colour(V)), strength=.42, lee=lee, 
+                               frozen=(wide.glacier(q[:, 0], q[:, 2])[0] > .02) | ((wide.pressure(q[:, 0], q[:, 2]) > .3) & (wide.rim(q[:, 0], q[:, 2]) > -5)), wild=fresh)
     c = V[F].mean(1)
     wide_land.tiles(wide_path, pos, nrm, col, c, fresh)
     ti = np.clip(((c[:, 0] + W.EXTENT) / (2 * W.EXTENT) * TILES).astype(int), 0, TILES - 1)

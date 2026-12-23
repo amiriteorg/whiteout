@@ -53,7 +53,7 @@ _CTRL = np.array([
 STEEPLE_Y = 11.0          # the long lake lies this high; its ice is a sheet of its own (ice_wide.glb)
 CANYON = np.array([(252, -120, 20.5), (260, -146, 23), (274, -182, 25), (288, -216, 27.5), (303, -250, 30), (318, -290, 32)], float)
 CIRQUE = (319.0, -291.0, 25.0)          # where it ends: a round hall under the frozen fall
-FALL = [(338.4, -307.0, 32), (333.0, -312.5, 32), (326.0, -316.0, 32), (318.0, -317.0, 32), (310.0, -315.4, 32)]          # the headwall, travelled so that the ground drops on the left
+FALL = [(CIRQUE[0] + 27.4 * math.cos(math.radians(a)), CIRQUE[1] + 27.4 * math.sin(math.radians(a)), 32) for a in range(-28, -160, -12)]          # the headwall, travelled so that the ground drops on the left
 GLACIER = np.array([(58, -340, 0), (110, -356, 0), (190, -392, 0), (240, -424, 0)], float)
 CAVE = (60.0, -338.0, 1.30)          # its mouth in the snout: x, z, yaw of the way out
 MESA = (316.0, 28.0)
@@ -180,7 +180,7 @@ def lakes(x, z):
 
 
 # level ground: x, z, h, radius, soft edge
-PADS = [(300, 262, 24.0, 18, 9), (318, 27, 47.0, 24, 9), (-292, 238, 59.0, 13, 9), (-22, 300, 20.0, 12, 8), (-22, 315, 20.0, 9, 8), (-268, -168, 20.6, 6, 9), (262, -142, 22.8, 6, 7), (-240, 84, 19.6, 6, 9)]
+PADS = [(300, 262, 24.0, 18, 9), (318, 27, 47.0, 24, 9), (-292, 238, 59.0, 13, 9), (-22, 300, 20.0, 12, 8), (-22, 315, 20.0, 9, 8), (-268, -168, 20.6, 6, 9), (262, -142, 22.8, 6, 7), (-240, 84, 19.6, 6, 9), (-268, 164, 38.3, 6, 9)]
 # Lost people wake here: x, z, height, and what they see first. The ground is made level for them.
 STARTS = [
     (222, 216, 13.4, "farm"), (224, 92, 10.6, "hamlet"), (284, -58, 22.4, "lake"), (268, -178, 24.6, "canyon"), (-58, -236, 13.6, "wreck"),

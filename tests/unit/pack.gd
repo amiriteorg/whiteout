@@ -43,7 +43,7 @@ func _run() -> void:
 	if party > 1:
 		_done()
 		return
-	open = room._ground(Vector3(8, 20, -240), 60.0)  # level snow
+	open = room._ground(Vector3(92, 60, 268), 60.0)  # level snow (at 8, -240 the valley has a frozen fjord now, and on ice they fight as they do on the lake)
 	await _shot_from_afar()
 	await _at_a_wall()
 	await _watched()

@@ -456,7 +456,7 @@ def far_fall(path, ground):
     """The river that cut the canyon, stopped in mid-air at its head."""
     cliff = falls.Cliff({"line": D.FALL}, ground)
     p = Part(627)
-    falls.curtain(p, cliff, 3.0, cliff.cum[-1] - 3.0, ((.0, .22), (.42, .60), (.82, 1.0)), 2.3, 3.2)
+    falls.curtain(p, cliff, 3.0, cliff.cum[-1] - 3.0, ((.0, .20), (.31, .44), (.58, .72), (.84, 1.0)), 2.9, 3.2)
     return write(path, [("FarFall", p, (0, 0, 0))], GEN, dist=2.2, strength=.5, rays=20, ground=None)
 
 

@@ -16,7 +16,7 @@ GROVES = [(-74, 264, 36, 52, 0), (38, 258, 32, 42, 0), (-26, 346, 52, 58, 0), (-
 # single trees in the empty country: something for the eye to measure by
 LONE = [(-306, -240, 1.3), (-196, -214, 1.1), (-256, -262, 1.0), (270, 96, 1.2), (206, 236, 1.2), (120, 330, 1.1), (-250, 296, 1.0), (292, -120, 1.1), (-190, -330, 1.2), (330, 160, 1.0)]
 # camps where somebody was before you: x, z, yaw
-CAMPS = [(-268, -168, 2.2), (262, -142, .6), (-240, 84, -1.0)]
+CAMPS = [(-268, -168, 2.2), (262, -142, .6), (-240, 84, -1.0), (-268, 164, 2.54)]          # the last one is Tor's: he keeps the night watch there, with the railway bridge in sight
 FARM = D.PLACES["farm"]
 
 

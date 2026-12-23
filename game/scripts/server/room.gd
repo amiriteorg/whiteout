@@ -996,6 +996,11 @@ func _populate_spirits(n: int) -> void:
 			far._leg = (i * far.path.size()) / 2
 			far.pos = far.path[far._leg]
 			animals.append(far)
+	for kind: String in world.far_wildlife:
+		for area: Array in world.far_wildlife[kind]:
+			for k in 1 if Spirit.KINDS.has(kind) else {"reindeer": 5, "wolf": 3, "raven": 3, "hare": 2, "musk_ox": 4, "ptarmigan": 5}.get(kind, 1):
+				animals.append(Spirit.new(n + _born, kind, area, luck) if Spirit.KINDS.has(kind) else Animal.new(n + _born, kind, area, luck))
+				_born += 1
 
 
 func deal_secrets() -> void:

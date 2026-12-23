@@ -129,7 +129,8 @@ def build(models, path):
     out = {"version": 2, "bounds": wide.BOUND, "core": W.BOUND, "spawns": [[R3(x), R3(ground(x, z)), R3(z), R3(math.pi)] for x, z in PL.SPAWNS],
            "starts": starts, "landmarks": lm, "spots": sp, "enemies": en,
            "updrafts": [[R3(x), R3(ground(x, z)), R3(z), r, h] for x, z, r, h in PL.UPDRAFTS + wide_place.LIFTS],
-           "wildlife": {k: [[R3(x), R3(ground(x, z)), R3(z), r] for x, z, r in PL.WILDLIFE.get(k, []) + wide_place.HOMES.get(k, [])] for k in [*PL.WILDLIFE, *(q for q in wide_place.HOMES if q not in PL.WILDLIFE)]},
+           "wildlife": {k: [[R3(x), R3(ground(x, z)), R3(z), r] for x, z, r in v] for k, v in PL.WILDLIFE.items()},
+           "far_wildlife": {k: [[R3(x), R3(ground(x, z)), R3(z), r] for x, z, r in v] for k, v in wide_place.HOMES.items()},
            "chests": [[R3(x), R3(z)] for x, z in wide_place.CHESTS],
            "routes": {n: [[R3(p[0]), R3(ground(p[0], p[1])), R3(p[1])] for p in W.route(n, 4.0)] for n in W.ROUTES},
            "far_routes": {n: [[R3(p[0]), R3(ground(p[0], p[1])), R3(p[1])] for p in wide.route(n, 4.0)] for n in wide.ROUTES},
@@ -156,7 +157,7 @@ def far_page(ground, x, z, y):
 def dump(o):
     """Compact JSON with one placement per line-group, stable for diffs."""
     s = json.dumps(o, separators=(",", ":"))
-    for k in ("starts", "landmarks", "spots", "enemies", "updrafts", "wildlife", "chests", "routes", "far_routes", "revision", "seals", "guardian", "nest", "perches", "memories", "secrets", "far_secrets", "manta_path", "manta_far_path", "walker_path", "serpent_path", "moth_trails", "wildlife_new", "static", "lamps", "lead", "props", "scatter", "wide"):
+    for k in ("starts", "landmarks", "spots", "enemies", "updrafts", "wildlife", "far_wildlife", "chests", "routes", "far_routes", "revision", "seals", "guardian", "nest", "perches", "memories", "secrets", "far_secrets", "manta_path", "manta_far_path", "walker_path", "serpent_path", "moth_trails", "wildlife_new", "static", "lamps", "lead", "props", "scatter", "wide"):
         s = s.replace('"%s":' % k, '\n"%s":' % k, 1)
     for k in o["scatter"]:
         s = s.replace('"%s":{"collider"' % k, '\n"%s":{"collider"' % k, 1)

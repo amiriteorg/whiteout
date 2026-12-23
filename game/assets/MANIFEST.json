@@ -24,7 +24,7 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "c494422b49b11ae9000a09abeacc287db41a82b47750b55e12634b4ce50a4e0f",
+   "sha256": "50347091e57b22d4cd44dcc312fd1747e04486ea7651ed249bab43455af5ec27",
    "bytes": 827304,
    "triangles": 24499,
    "materials": 1,
@@ -50,9 +50,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "337339f40e17d38bfe6d16444cf7427a4055a0d852bee200d81ec4a7dc9e60b8",
-   "bytes": 1004624,
-   "triangles": 22382,
+   "sha256": "8c7a465adf343f6811b96321d8fb330ea2e9c9dcdba7536e4de9ec1bede2f62d",
+   "bytes": 998412,
+   "triangles": 22378,
    "materials": 1,
    "material_override": "res://assets/materials/snow_terrain.tres"
   },
@@ -167,9 +167,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "34124075723d59df58a4011ef85de571338139ebc75536d3c0daf5f4cd298542",
-   "bytes": 355420,
-   "triangles": 1636,
+   "sha256": "3695db320a2a591ca40083c4f865ada98ef25d2f0bc27e225607d5564533a879",
+   "bytes": 568284,
+   "triangles": 2410,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
   },
@@ -1624,8 +1624,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "f09d70fc75c2c917a45db32541e0810aed867d4ba2bb32b7133a0aef9bb5a3f0",
-   "bytes": 298767
+   "sha256": "7614aef41f28787a6dda62cc5399c448b1778c67ba994a1ff0d0b5de46b98ec5",
+   "bytes": 299058
   }
  ]
 }

@@ -61,6 +61,9 @@ const VIEWS := {
 	"farm": [Vector3(262, 25, 226), Vector3(302, 26, 264)],
 	"oldwood": [Vector3(20, 24, 262), Vector3(-22, 32, 300)],
 	"stones": [Vector3(-262, 60, 212), Vector3(-292, 62, 238)],
+	"tor": [Vector3(-272.5, 40.6, 170.5), Vector3(-256, 37.6, 146)],
+	"tor_air": [Vector3(-282, 50, 182), Vector3(-258, 36, 148)],
+	"fjord_end": [Vector3(-20, 6, -345), Vector3(-30, 5, -400)],
 	"steeple": [Vector3(-258, 14, 2), Vector3(-302, 20, -26)],
 }
 

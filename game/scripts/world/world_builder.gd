@@ -29,6 +29,8 @@ const CELL := 40.0  # scatter is batched per cell so what is behind the camera o
 const RANGES := {"grass": 42.0, "shrub": 70.0, "berry": 70.0, "rock": 190.0, "snowbank": 150.0,
 	"tent": 190.0, "firepit": 120.0, "crate": 130.0, "barrel": 130.0, "woodpile": 150.0, "fence": 170.0, "lantern": 170.0, "banner": 190.0, "scarf_branch": 190.0}  # metres; trees switch to LODs instead
 const TREE_NEAR := 62.0
+const FAINT := 330.0  # metres from which these are a few dots: only somebody in the wide land is ever that far from them
+const SLIGHT := ["cabin", "storage_office", "hamlet_house_a", "hamlet_house_b", "pier", "boat", "floes", "shore", "wayside", "stones", "arch", "sanctuary", "eyrie", "pass_gate", "perch", "bones"]
 
 
 const LOOSE := ["barrel", "crate"]
@@ -44,6 +46,7 @@ class World:
 	var spots := {}
 	var enemies: Array = []
 	var wildlife := {}
+	var far_wildlife := {}  # and in the wide land
 	var seals := {}  # key -> {pos, yaw, node}
 	var perches: Array = []
 	var memories := {}
@@ -97,6 +100,7 @@ static func build(parent: Node, visual: bool) -> World:
 	world.spots = layout.spots
 	world.enemies = layout.enemies
 	world.wildlife = layout.wildlife
+	world.far_wildlife = layout.get("far_wildlife", {})
 	world.perches = layout.get("perches", [])
 	world.memories = layout.get("memories", {})
 	world.secrets = layout.get("secrets", [])
@@ -126,6 +130,10 @@ static func build(parent: Node, visual: bool) -> World:
 		var basis := Basis(Vector3.UP, item.yaw).scaled(Vector3.ONE * float(item.scale))
 		var at := Transform3D(basis, Vector3(item.pos[0], item.pos[1], item.pos[2]))
 		var node := _place(world.root, item.model, at, visual)
+		if visual and item.model in SLIGHT:
+			for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+				if mesh.visibility_range_end == 0.0:
+					mesh.visibility_range_end = FAINT
 		if visual:
 			Lamps.add(world.root, item.model, node, at, world.lamps)
 			if Lamps.ROOMS.has(item.model):

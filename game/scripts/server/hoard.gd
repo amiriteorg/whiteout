@@ -62,7 +62,7 @@ func _place() -> void:
 		spots.append(Vector2(s.pos.x, s.pos.z) + Vector2(sin(side), cos(side)) * 7.0)
 	var wide := room.world.chests.duplicate()
 	for i in mini(FAR_OFF, wide.size()):
-		var a: Array = wide.pop_at(room.rng.randi() % wide.size())
+		var a: Array = wide.pop_at(hash([room.tonight, i]) % wide.size())
 		spots.append(Vector2(a[0], a[1]))
 	for at in spots:
 		var ground := room.level_ground(at.x, at.y, 2.8)

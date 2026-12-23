@@ -81,6 +81,7 @@ def spots():
     out["clue_woods"] = (-116.8, 50.5, .6, None)
     out["clue_ridge"] = (92, -139.5, 1.2, None)
     out["npc_ivar"] = (-104.5, 67.5, -1.2, None)
+    out["npc_tor"] = (-266.3, 163.2, -.60, None)          # by his fire in the wide land (wide_place.CAMPS), looking at the bridge
     out["npc_mira"] = out["npc_mira"]
     return out
 

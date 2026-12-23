@@ -151,7 +151,7 @@ def main():
     L = json.load(open(os.path.join(ROOT, M.LAYOUT)))
     G = {}
     print("1. files, node names, budgets")
-    budget = {"effigy_a": 900, "effigy_b": 600, "falls": 8000, "ice_arch": 5000, "viaduct": 3600, "floes": 2200, "shore": 3500, "wayside": 16000, "cliffs": 11000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 26000, "wide": 24000, "ice_wide": 2500, "crags": 11000, "far_fall": 1800, "wreck": 1900, "steeple": 1900, "bones": 3400, "old_tree": 3300, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, **{k: v + 2500 for k, v in FURNISHED.items()}, "pier": 1500, "boat": 1500,
+    budget = {"effigy_a": 900, "effigy_b": 600, "falls": 8000, "ice_arch": 5000, "viaduct": 3600, "floes": 2200, "shore": 3500, "wayside": 16000, "cliffs": 11000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 26000, "wide": 24000, "ice_wide": 2500, "crags": 11000, "far_fall": 2500, "wreck": 1900, "steeple": 1900, "bones": 3400, "old_tree": 3300, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, **{k: v + 2500 for k, v in FURNISHED.items()}, "pier": 1500, "boat": 1500,
               **{k: 450 for k in M.TREES}, **{k: 1320 for k in M.NEAR}, **{k + "_lod": 90 for k in M.TREES}, **{k: 450 for k in M.VERGES}, **{k + "_lod": 24 for k in M.VERGES}, **{k: 200 for k in ("rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "fence", "crate", "lantern")},
               "grass_tuft": 24}
     missing = [k for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS + M.ANCIENT + M.EFFIGIES if not os.path.exists(os.path.join(models, k + ".glb"))]
@@ -225,15 +225,15 @@ def main():
             "archive": (72, -144, 44), "pass": (162, -158, 30)}
     bad = [k for k, (x, z, y) in want.items() if k not in L["landmarks"] or math.hypot(L["landmarks"][k][0] - x, L["landmarks"][k][2] - z) > 1 or (y is not None and abs(L["landmarks"][k][1] - y) > .6)]
     ok(not bad, "nine landmarks at contract positions and heights %s" % (bad or ""))
-    need = "body board clue_cabin clue_woods clue_relay_a clue_relay_b clue_archive_a clue_archive_b clue_storage clue_refuge clue_ridge clue_pass npc_mira npc_ivar npc_runa npc_soren console_a console_b lift extract".split()
+    need = "body board clue_cabin clue_woods clue_relay_a clue_relay_b clue_archive_a clue_archive_b clue_storage clue_refuge clue_ridge clue_pass npc_mira npc_ivar npc_runa npc_soren npc_tor console_a console_b lift extract".split()
     miss = [k for k in need if k not in L["spots"]]
     ok(not miss, "all %d spots present %s" % (len(need), miss or ""))
     ok(len(L["enemies"]) == 26 and len(L["updrafts"]) == 30, "14 enemies and 9 updrafts in the old valley, 12 and 21 in the wide land (got %d, %d)" % (len(L["enemies"]), len(L["updrafts"])))
     old = lambda k, n, r: all(max(abs(q[0]), abs(q[2])) < r for q in L[k][:n])
     ok(old("enemies", 14, 200) and old("updrafts", 9, 200), "the old valley's enemies and updrafts still come first, so the cases' numbers hold")
-    ok(set(L["wildlife"]) == {"reindeer", "fox", "hare", "raven", "wolf", "elk", "lynx", "musk_ox", "ptarmigan"} and all(max(abs(q[0]), abs(q[2])) > 200 for k in ("elk", "lynx", "musk_ox", "ptarmigan") for q in L["wildlife"][k]),
-       "five wildlife kinds, and four more in the wide land")
-    bad = [(k, i) for k, v in L["wildlife"].items() for i, (x, y, z, r) in enumerate(v) if abs(surf(x, z)[0] - y) > .05 or surf(x, z)[1] > 46]
+    ok(set(L["wildlife"]) == {"reindeer", "fox", "hare", "raven", "wolf"}, "five wildlife kinds")
+    ok(set(L["far_wildlife"]) == {*L["wildlife"], "elk", "lynx", "musk_ox", "ptarmigan"} and all(max(abs(q[0]), abs(q[2])) > 200 for v in L["far_wildlife"].values() for q in v), "and nine in the wide land")
+    bad = [(k, i) for g in ("wildlife", "far_wildlife") for k, v in L[g].items() for i, (x, y, z, r) in enumerate(v) if abs(surf(x, z)[0] - y) > .05 or surf(x, z)[1] > 46]
     ok(not bad, "every home of theirs has ground under it %s" % (bad or ""))
     n = {k: len(v["items"]) for k, v in L["scatter"].items()}
     trees = sum(n.get(k, 0) for k in M.TREES)
