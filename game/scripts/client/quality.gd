@@ -5,19 +5,36 @@ extends Node
 
 const STEPS := [1.0, 0.88, 0.77, 0.67, 0.58, 0.5]
 const WINDOW := 2.5
+const EASE := 1.2  # seconds in which distances and shadows walk to a new level, so nothing vanishes in one frame
+const NUDGE := 0.125  # of a level at a time
+const CLIMB := 20.0  # seconds of good frames before a step up...
+const CLIMB_MOST := 160.0  # ...and at most this, after steps up that didn't last
+const REST := 60.0  # before trying fewer pixels again when they bought nothing, twice as long each time
+const REST_MOST := 960.0
 
 var level := 0
+var shown := 0.0  # what the distances stand at now, on the way to `level`
 var target_ms := 17.5
 var report := {}
 var fixed := false
+var loading := false:  # frames behind the dark say nothing about the game's
+	set(on):
+		loading = on
+		_frames.clear()
+		_clock = 0.0
 var _frames := PackedFloat32Array()
 var _long := PackedFloat32Array()
 var _last := 0
 var _clock := 0.0
 var _good := 0.0
+var _climb := CLIMB
+var _climbed := INF  # seconds since the last step up
+var _eased := 0.0
 var _before := 0.0  # frame time when the last drop in resolution was made, until it has proved its worth
+var _from := 0  # the level it was made from
 var _steps_tried := 0
 var _patience := 0.0
+var _rest := REST
 var _long_clock := 0.0
 var _base := 1.0
 var _apply: Callable
@@ -28,10 +45,12 @@ func setup(apply: Callable) -> void:
 	_measure()
 	get_window().size_changed.connect(func() -> void:
 		_measure()
-		set_level(level))
+		_sharpen())
 	if OS.has_feature("web_ios") or OS.has_feature("web_android") or OS.has_feature("mobile"):
 		level = 1
+	shown = level
 	set_level(level)
+	_apply.call(shown)
 
 
 ## A phone's native resolution is more than this art needs: aim for at most 820 lines of 3D in a browser
@@ -46,53 +65,86 @@ func _measure() -> void:
 
 func set_level(to: int) -> void:
 	level = clampi(to, 0, STEPS.size() - 1)
+	_sharpen()
+
+
+## Only the 3D picture: words and buttons are drawn on top of it at the screen's own resolution.
+func _sharpen() -> void:
 	get_viewport().scaling_3d_scale = _base * STEPS[level]
-	_apply.call(level)
+
+
+## The next small step of everything else on its way to `level`.
+func _ease(delta: float) -> void:
+	if shown == level:
+		return
+	_eased += delta
+	if _eased < EASE * NUDGE:
+		return
+	_eased = 0.0
+	shown = move_toward(shown, level, NUDGE * maxf(1.0, ceilf(absf(shown - level))))
+	_apply.call(shown)
 
 
 func _process(delta: float) -> void:
+	_ease(delta)
 	var now := Time.get_ticks_usec()
 	if _last > 0:
 		var ms := (now - _last) / 1000.0
-		if ms < 500.0:  # a hidden tab is not a slow frame
+		if ms < 500.0 and not loading:  # a hidden tab is not a slow frame
 			_frames.append(ms)
 			_long.append(ms)
 	_last = now
 	_clock += delta
 	_long_clock += delta
 	if _clock > WINDOW and _frames.size() > 20:
-		# The average, not a percentile: a phone hands out its 60 frames a second at uneven moments, and that is not slowness.
-		var mean := 0.0
-		for ms in _frames:
-			mean += ms / _frames.size()
-		_patience = maxf(_patience - _clock, 0.0)
-		if not fixed:
-			if _before > 0.0 and mean > _before * 0.92:
-				# Fewer pixels bought no time, so pixels are not what it waits for: take the sharpness back and leave it be.
-				_steps_tried += 1
-				if _steps_tried >= 2:
-					set_level(maxi(level - 2, 0))
-					_before = 0.0
-					_steps_tried = 0
-					_patience = 60.0
-				else:
-					set_level(level + 1)
-			elif mean > target_ms * 1.25 and level < STEPS.size() - 1 and _patience <= 0.0:
-				_before = mean
-				_steps_tried = 0
-				set_level(level + 1)
-				_good = 0.0
-			elif mean < target_ms * 1.03:
-				_before = 0.0
-				_good += _clock
-				if _good > 20.0 and level > 0:  # climb back slowly so it doesn't flap
-					set_level(level - 1)
-					_good = 0.0
-			else:
-				_before = 0.0
-				_good = 0.0
+		judge(_mean(), _clock)
 		_frames.clear()
 		_clock = 0.0
+
+
+## The average, not a percentile: a phone hands out its 60 frames a second at uneven moments, and that is not slowness.
+func _mean() -> float:
+	var mean := 0.0
+	for ms in _frames:
+		mean += ms / _frames.size()
+	return mean
+
+
+## What `secs` of frames of `mean` ms each say about the level.
+func judge(mean: float, secs: float) -> void:
+	_patience = maxf(_patience - secs, 0.0)
+	_climbed += secs
+	if fixed:
+		return
+	if _before > 0.0 and mean > _before * 0.92:
+		# Fewer pixels bought no time, so pixels are not what it waits for: take the sharpness back and leave it be.
+		_steps_tried += 1
+		if _steps_tried >= 2:
+			set_level(_from)
+			_before = 0.0
+			_steps_tried = 0
+			_patience = _rest
+			_rest = minf(_rest * 2.0, REST_MOST)  # a phone saving its battery draws 30 a second whatever is left out
+		else:
+			set_level(level + 1)
+	elif mean > target_ms * 1.25 and level < STEPS.size() - 1 and _patience <= 0.0:
+		# A step up that is taken back at once was one too many: wait longer before the next, or it goes up and down all evening.
+		_climb = minf(_climb * 2.0, CLIMB_MOST) if _climbed < CLIMB else CLIMB
+		_before = mean
+		_from = level
+		_steps_tried = 0
+		_good = 0.0
+		set_level(level + 1)
+	elif mean < target_ms * 1.03:
+		_before = 0.0
+		_good += secs
+		if _good > _climb and level > 0:  # climb back slowly so it doesn't flap
+			_good = 0.0
+			_climbed = 0.0
+			set_level(level - 1)
+	else:
+		_before = 0.0
+		_good = 0.0
 
 
 ## Statistics since the previous call.

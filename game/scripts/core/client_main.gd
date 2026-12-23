@@ -231,6 +231,7 @@ func _unveil() -> void:
 	if DisplayServer.get_name() == "headless" or screens.current != "title":
 		return
 	_unveiling = true
+	quality.loading = true
 	veil.color = SKY
 	var hidden: Array[Array] = []
 	for thing: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
@@ -251,6 +252,7 @@ func _unveil() -> void:
 		await RenderingServer.frame_post_draw
 	if _unveiling:
 		_unveiling = false
+		quality.loading = false
 		create_tween().tween_property(veil, "color:a", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
 
 
@@ -703,10 +705,12 @@ func _arrive() -> void:
 		return
 	_unveiling = false
 	veil.color = Look.INK
+	quality.loading = true
 	await get_tree().process_frame
 	await Warmup.run(rig.camera, fx, hosting or _host == null)
 	await map.paint(sky, not screens.web and quality.level < 4)
 	await get_tree().create_timer(0.15).timeout
+	quality.loading = false
 	create_tween().tween_property(veil, "color:a", 0.0, 1.1).set_trans(Tween.TRANS_SINE)
 
 
@@ -2329,13 +2333,15 @@ func _on_giant_step(at: Vector3) -> void:
 		rig.kick(0.3 * near)
 
 
-func _on_quality(level: int) -> void:
-	fx.detail = [1.0, 0.8, 0.6, 0.5, 0.4, 0.3][level]
-	Footing.reach = [34.0, 26.0, 18.0, 12.0, 8.0, 5.0][level]
-	WorldBuilder.set_detail(world, [1.0, 0.85, 0.72, 0.62, 0.55, 0.5][level])
-	get_viewport().mesh_lod_threshold = [2.0, 3.0, 4.0, 5.0, 6.0, 8.0][level]
-	sky.lamps_lit = [7, 6, 5, 4, 3, 2][level]
-	sky.sun.directional_shadow_max_distance = [90.0, 60.0, 45.0, 36.0, 28.0, 22.0][level]
+## `level` moves from one whole step to the next in small ones.
+func _on_quality(level: float) -> void:
+	var at := func(steps: Array) -> float: return lerpf(steps[floori(level)], steps[ceili(level)], fposmod(level, 1.0))
+	fx.detail = at.call([1.0, 0.8, 0.6, 0.5, 0.4, 0.3])
+	Footing.reach = at.call([34.0, 26.0, 18.0, 12.0, 8.0, 5.0])
+	WorldBuilder.set_detail(world, at.call([1.0, 0.85, 0.72, 0.62, 0.55, 0.5]))
+	get_viewport().mesh_lod_threshold = at.call([2.0, 3.0, 4.0, 5.0, 6.0, 8.0])
+	sky.lamps_lit = roundi(at.call([7, 6, 5, 4, 3, 2]))
+	sky.sun.directional_shadow_max_distance = at.call([90.0, 60.0, 45.0, 36.0, 28.0, 22.0])
 
 
 func _report(delta: float) -> void:
