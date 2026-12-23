@@ -76,9 +76,10 @@ void fragment() {
 	float s = smoothstep(0.0, 0.022, n + ragged * 0.030 + (1.0 - COLOR.a) * 0.62 + drift - 0.80);
 	vec2 bent = wpos.xz + (texture(snow_detail, wpos.xz * 0.021).aa - 0.5) * vec2(7.0, -7.0);
 	vec2 plate = plates(bent * 0.115);
-	float wide = 0.005 + 0.060 * smoothstep(0.47, 0.72, texture(snow_detail, wpos.xz * 0.009 + 0.4).a);
+	float worn = smoothstep(0.40, 0.56, texture(snow_detail, wpos.xz * 0.013 + 0.17).a);  // where a crack has frozen shut again
+	float wide = 0.004 + 0.052 * worn * smoothstep(0.47, 0.72, texture(snow_detail, wpos.xz * 0.009 + 0.4).a);
 	float aa = clamp(far * 0.0011, 0.004, 0.10);
-	float crack = smoothstep(wide + aa, wide * 0.4, plate.x + ragged * 0.018) * mix(0.95, 0.40, smoothstep(20.0, 140.0, far));
+	float crack = smoothstep(wide + aa, wide * 0.4, plate.x + ragged * 0.018) * mix(0.92, 0.34, smoothstep(14.0, 110.0, far)) * mix(0.30, 1.0, worn);
 	vec2 hair = plates(bent * 0.41 + 5.3);                                     // hairlines inside the plates, here and there
 	crack = max(crack, smoothstep(0.010 + aa * 2.0, 0.0, hair.x + ragged * 0.02) * smoothstep(0.50, 0.60, texture(snow_detail, wpos.xz * 0.017 + 0.7).b) * smoothstep(42.0, 14.0, far) * 0.55);
 	Snow laid = snow_at(wpos, far, VIEW, s);
@@ -90,12 +91,13 @@ void fragment() {
 	vec2 slide = down.xz / max(-down.y, 0.6);
 	float close = smoothstep(75.0, 10.0, far);
 	vec3 tint = min(COLOR.rgb * vec3(1.05, 1.04, 1.12) + vec3(0.08, 0.05, 0.06), vec3(1.0));
-	vec3 ice = pigment(mix(deep_water, tint * vec3(0.72, 1.06, 1.08), 0.40 + 0.34 * plate.y * close + 0.18 * (1.0 - close)), b, 0.30);
+	vec3 ice = pigment(mix(deep_water, tint * vec3(0.72, 1.06, 1.08), 0.20 + 0.34 * plate.y * close + 0.30 * (1.0 - close)), b, 0.30);
+	ice += emerald * (exp(-plate.x * 8.0) * 0.20 * worn + 0.05 * plate.y) * close;  // light runs along the broken edges
 	vec2 below = plates((bent + slide * 0.42) * 0.115);                       // the same crack, seen half a metre down
 	float sheet = smoothstep(0.24, 0.20, below.x) * (0.30 + 0.30 * step(below.x, 0.13) + 0.40 * step(below.x, 0.055));
 	float facet = step(0.45, fract(below.y * 13.0));
 	float glow = sheet * close * (0.30 + 0.70 * facet) * (1.0 - s);
-	ice = mix(ice, emerald, glow * mix(0.52, 0.72, to_sun_dark.w));
+	ice = mix(ice, emerald, glow * mix(0.40, 0.66, to_sun_dark.w));
 	vec4 lower = texture(snow_detail, wpos.zx * 0.021 + slide.yx * 0.016 + 0.4);
 	ice = mix(ice, ice * vec3(0.62, 0.76, 0.84), smoothstep(0.42, 0.60, lower.a) * close * 0.7);
 	vec2 b_at = wpos.xz * 5.0 + slide * 0.6;
@@ -117,10 +119,11 @@ void fragment() {
 	float edge = 1.0 - clamp(dot(flat_up, v), 0.0, 1.0);
 	float f = mirror * mix(0.10, 1.0, smoothstep(0.35, 0.97, edge)) * (1.0 - s) * (1.0 - crack) * (1.0 - glow * 0.45);
 	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-v, lie), 0.0)).xyz;
-	float g = pow(clamp(dot(normalize(vec3(r.x, r.y * 0.3, r.z)), normalize(vec3(to_sun.x, to_sun.y * 0.3, to_sun.z))), 0.0, 1.0), 60.0);
+	float g = clamp(dot(normalize(vec3(r.x, r.y * 0.22, r.z)), normalize(vec3(to_sun.x, to_sun.y * 0.22, to_sun.z))), 0.0, 1.0);
+	g = pow(g, 420.0) * smoothstep(0.30, 0.62, b.r + lower.b * 0.4) * 1.5 + pow(g, 40.0) * 0.45;  // a broken path of sun over the ice
 
 	vec3 white = pigment(snow, b, 0.12) * laid.tone;
-	ALBEDO = mix(mix(ice, vec3(1.0, 1.06, 1.10), crack), white, s) * (1.0 - f);
+	ALBEDO = mix(mix(ice, mix(vec3(0.62, 0.95, 0.96), vec3(1.0, 1.05, 1.08), smoothstep(0.35, 0.85, crack)), crack), white, s) * (1.0 - f);
 	EMISSION = shown * mix(vec3(0.62, 0.98, 1.04), vec3(1.04), smoothstep(0.75, 0.98, edge)) * f + sun_tint * (g * streak * (1.0 - s) * 0.5) + emerald * glow * (0.20 + 0.16 * to_sun_dark.w);
 	ROUGHNESS = 1.0;
 	FOG = air(CAMERA_POSITION_WORLD, wpos);

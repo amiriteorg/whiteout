@@ -122,8 +122,9 @@ void sky() {
 	m = max(m * (1.0 - solid), solid);
 	// A pale disc in a coral haze.
 	float core = max(sd, 0.0);
-	c += vec3(1.0, 0.50, 0.36) * (pow(core, 700.0) * 0.20 + pow(core, 60.0) * 0.13) * glow * (1.0 - night);
-	c = mix(c, sun_col, smoothstep(0.99975, 0.99981, sd) * (1.0 - night) * min(glow, 1.0) * (1.0 - 0.6 * m));
+	vec3 haze = vec3(1.0, 0.70, 0.40) * (pow(core, 1600.0) * 0.55 + pow(core, 260.0) * 0.26) + vec3(1.0, 0.52, 0.36) * pow(core, 40.0) * 0.12;
+	c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - min(haze * glow * (1.0 - night), vec3(1.0)));  // laid over like light, so it never burns out to pink
+	c = mix(c, mix(sun_col, vec3(1.0, 0.99, 0.94), 0.75), smoothstep(0.99962, 0.99972, sd) * (1.0 - night) * min(glow, 1.0) * (1.0 - 0.6 * m));
 	if (night > 0.01 && sd > 0.98) {
 		// The moon: larger than life, cold, with its seas.
 		vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), s));
