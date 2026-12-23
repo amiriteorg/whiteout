@@ -477,7 +477,8 @@ func _places(middle: Vector2) -> void:
 	for m in mates:
 		var at := _see(m.at)
 		var far: float = eye.distance_to(m.at)
-		if at == Vector2.INF or far < 5.0:
+		# Near the camera plane a projection can be millions of pixels away, beyond polygon precision.
+		if far < 5.0 or not Rect2(Vector2.ZERO, size).grow(size.x).has_point(at):
 			continue
 		var a := clampf((far - 5.0) / 8.0, 0.0, 0.95)
 		var colour := Color(Look.BLOOD.lightened(0.2) if m.down else Look.GLACIER, a)
