@@ -13,8 +13,7 @@ const WILDLIFE := "res://assets/models/wildlife/%s.glb"
 const CREATURE := "res://assets/models/creatures/%s.glb"
 const IK_RANGE := 26.0
 ## Where the hips of a rider go on those without a bone `seat`: the bone they move with, and how far from it.
-const SADDLES := {"spirit_wolf": ["spine", Vector3(0, 0.30, -0.04)], "lynx": ["spine", Vector3(0, 0.30, -0.02)], "bear": ["spine", Vector3(0, 0.74, 0.02)], "manta": ["body", Vector3(0, 1.2, 0.2)],
-	"guardian": ["chest", Vector3(0, 1.62, -0.42)], "reindeer": ["spine", Vector3(0, 0.40, 0.05)], "musk_ox": ["spine", Vector3(0, 0.74, 0.02)]}
+const SADDLES := {"reindeer": ["spine", Vector3(0, 0.40, 0.05)], "musk_ox": ["spine", Vector3(0, 0.74, 0.02)], "manta": ["seat", Vector3(0, 0.35, 0)]}  # those without a seat of their own, or with one a little too deep
 const CLIPS := {
 	Animal.State.IDLE: "idle", Animal.State.GRAZE: "graze", Animal.State.WALK: "walk", Animal.State.RUN: "run", Animal.State.LOOK: "look",
 	Animal.State.FLY: "fly", Animal.State.SOAR: "soar", Animal.State.PERCH: "perch", Animal.State.HOWL: "howl", Animal.State.BOW: "bow",
@@ -24,7 +23,7 @@ const CLIPS := {
 	Animal.State.DIVE: "dive", Animal.State.HIDDEN: "idle", Animal.State.RIDDEN: "idle", Animal.State.BITE: "bite", Animal.State.LIMP: "walk",
 }
 const FALLBACK := {"graze": "sniff", "howl": "idle", "look": "bend", "bend": "idle", "sniff": "idle", "walk": "hop", "hop": "idle", "vanish": "fade", "fade": "idle",
-	"growl": "idle", "block": "stand", "stamp": "idle", "prowl": "stalk", "stalk": "walk", "crouch": "idle", "perch": "idle", "dive": "soar", "glide": "fly", "soar": "fly", "leap": "jump",
+	"growl": "idle", "block": "stand", "stamp": "idle", "prowl": "stalk", "stalk": "walk", "crouch": "lie", "lie": "idle", "perch": "idle", "dive": "soar", "glide": "fly", "soar": "fly", "leap": "jump",
 	"jump": "run", "bow": "graze", "bite": "strike", "strike": "growl", "rise": "stand", "slam": "block", "rubble": "stand"}
 const ONCE := ["look", "jump", "land", "bow", "rear", "ruffle", "takeoff", "turn", "beckon", "vanish", "leap", "open", "fade", "bend", "rise", "block", "slam",
 	"settle", "breach", "howl", "stamp", "hop", "bite"]
@@ -47,7 +46,8 @@ const OWN_LIGHT := {
 	"hare": PEARL, "owl": PEARL, "snowy_owl": PEARL, "ptarmigan": PEARL, "stoat": PEARL, "snow_leopard": PEARL, "eagle": PEARL, "raven": Color(0.56, 0.52, 0.88, 0.8),
 }
 const STRIDE := 1.1  # metres between two prints of theirs
-const GAITS := {"sentinel": {"stalk": 6.4, "chase": 5.2}, "warden": {"stalk": 2.2, "chase": 2.6}}  # metres a second the clips were made for
+const SMALL := 0.78  # a frostling is a Still One that never got big
+const GAITS := {"frostling": {"stalk": 6.4 * SMALL, "chase": 5.2 * SMALL}, "sentinel": {"stalk": 6.4, "chase": 5.2}, "warden": {"stalk": 2.2, "chase": 2.6}}  # metres a second the clips were made for
 
 signal frosted(at: Vector3)
 signal stepped(at: Vector3, facing: float, side: float)  # a Still One's foot, whether anybody is looking or not
@@ -59,6 +59,7 @@ var _heeds_at := Vector3.ZERO
 var hostiles := {}  # id -> {kind, track, avatar, state, hp}
 var animals := {}  # id -> {kind, track, node, anim, clip}
 static var _hide: ShaderMaterial
+static var _coats := {}  # picture -> hide with that picture on it
 
 
 ## What beasts and Still Ones are painted with. A material of their own, so that the blood on them can be switched off (see `drain`).
@@ -68,8 +69,22 @@ static func hide_of() -> ShaderMaterial:
 	return _hide
 
 
+## The hide, with the model's own picture on it where it has one (as Avatar.paint does for people).
+static func coat(mesh: MeshInstance3D) -> ShaderMaterial:
+	var own := mesh.mesh.surface_get_material(0) as BaseMaterial3D
+	if own == null or own.albedo_texture == null:
+		return hide_of()
+	if not _coats.has(own.albedo_texture):
+		var m: ShaderMaterial = hide_of().duplicate()
+		m.set_shader_parameter("painted", own.albedo_texture)
+		m.set_shader_parameter("grain", 0.0)
+		_coats[own.albedo_texture] = m
+	return _coats[own.albedo_texture]
+
+
 static func drain(on: bool) -> void:
-	hide_of().set_shader_parameter("drained", float(on))
+	for m: ShaderMaterial in [hide_of()] + _coats.values():
+		m.set_shader_parameter("drained", float(on))
 
 
 func reset(hostile_list: Array, fauna: Array) -> void:
@@ -80,7 +95,9 @@ func reset(hostile_list: Array, fauna: Array) -> void:
 	hostiles.clear()
 	animals.clear()
 	for h: Array in hostile_list:
-		var avatar: Avatar = Titan.rise(h[1]) if h[1] in ["first", "drifter"] else Avatar.create(h[1], false)
+		var avatar: Avatar = Titan.rise(h[1]) if h[1] in ["first", "drifter"] else Avatar.create("sentinel" if h[1] == "frostling" else h[1], false)
+		if h[1] == "frostling":
+			avatar.scale = Vector3.ONE * SMALL
 		avatar.visible = false
 		avatar.wear(hide_of())
 		add_child(avatar)
@@ -91,8 +108,6 @@ func reset(hostile_list: Array, fauna: Array) -> void:
 
 func _add_animal(id: int, kind: String) -> void:
 	var path := CREATURE % kind if ResourceLoader.exists(CREATURE % kind) else WILDLIFE % kind
-	if kind == "bear" and not ResourceLoader.exists(path):
-		path = CREATURE % "musk_ox"  # until its own is there
 	if not ResourceLoader.exists(path):
 		return
 	var node: Node3D = (load(path) as PackedScene).instantiate()
@@ -100,11 +115,11 @@ func _add_animal(id: int, kind: String) -> void:
 	node.visible = false
 	node.process_mode = Node.PROCESS_MODE_DISABLED
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = hide_of()
+		mesh.material_override = coat(mesh)
 		mesh.set_instance_shader_parameter(&"moonlit", OWN_LIGHT.get(kind, AURORA))
 	var anim: AnimationPlayer = node.find_children("*", "AnimationPlayer", true, false)[0]
 	for clip in anim.get_animation_list():
-		anim.get_animation(clip).loop_mode = Animation.LOOP_NONE if String(clip) in ONCE else Animation.LOOP_LINEAR
+		anim.get_animation(clip).loop_mode = Animation.LOOP_NONE if String(clip) in ONCE or kind == "bear" and String(clip) in ["stand", "strike"] else Animation.LOOP_LINEAR
 	if SADDLES.has(kind):
 		node.set_meta(&"saddle", SADDLES[kind])
 	# Individuals differ a little in size so a herd doesn't look stamped.
@@ -251,7 +266,7 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 		return
 	var steps: Array = POSES.get(state, [])
 	if state in [Hostile.State.WINDUP, Hostile.State.STRIKE]:
-		steps = CUT if h.kind == "sentinel" else ([[0.0, "windup", 1.0]] if state == Hostile.State.WINDUP else [[0.0, "strike", 1.0]])
+		steps = CUT if h.kind in ["sentinel", "frostling"] else ([[0.0, "windup", 1.0]] if state == Hostile.State.WINDUP else [[0.0, "strike", 1.0]])
 	elif state == Hostile.State.DODGE:
 		var right: bool = now[3].dot(Vector3(-cos(now[1]), 0, sin(now[1]))) > 0.0
 		steps = [[0.0, "sidestep_r" if right else "sidestep_l", 1.0]]

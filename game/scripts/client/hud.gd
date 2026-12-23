@@ -10,7 +10,8 @@ const HINT_FOR := 8.0  # seconds, and then again after
 const HINT_EVERY := 26.0
 const NOTICE := 370.0  # how wide words in the middle may run, clear of the objective on one side and the buttons on the other
 ## What did the harm, in words.
-const HARM := {"sentinel": "Still One", "warden": "Warden", "drifter": "Drifter", "first": "The First", "lance": "Ice lance", "ring": "Frost ring", "water": "Freezing water",
+const DANGER := {"frostling": 1, "sentinel": 2, "drifter": 2, "warden": 3, "first": 5}  # shown beside the name
+const HARM := {"frostling": "Frostling", "sentinel": "Still One", "warden": "Warden", "drifter": "Drifter", "first": "The First", "lance": "Ice lance", "ring": "Frost ring", "water": "Freezing water",
 	"gaunt": "The Gaunt", "blind": "The blind one", "stone": "Wrong stone", "serpent": "The serpent"}
 const FLAMES := "Seven flames burn at the lodge. They are lives, and you share them. When the last one goes out, you all lose"
 const PINGS := {&"danger": ["warning", "Danger"], &"look": ["sight", "Look here"], &"gather": ["flag", "Gather here"]}
@@ -51,6 +52,7 @@ var pings: Array[Dictionary] = []  # {"at", "kind", "name", "left"}
 var clue_marks: Array[Array] = []  # [where, seconds left]
 var air: Array[Vector3] = []  # where the wind goes up
 var connection := ""
+var lost := false  # nobody knows where the others are; whoever isn't near isn't shown
 var mates: Array[Dictionary] = []  # {"id", "name", "at", "hp" 0..1, "down", "face", "talking"}
 var touch := false
 var pad := false  # a controller is in use
@@ -272,6 +274,7 @@ func set_objective(text: String) -> void:
 
 ## Marks and words of a room that has been left.
 func forget() -> void:
+	lost = false
 	for shown: Array in [pings, waypoints, clue_marks, _toasts, _blows, threats, foes, _losses, _dealt]:
 		shown.clear()
 	struck.clear()
@@ -481,6 +484,11 @@ func _draw() -> void:
 		_pill(Vector2(middle.x, middle.y - 90), tr(connection), Look.IVORY, Look.AMBER)
 
 
+## Whether somebody's whereabouts are known.
+func found(mate: Dictionary) -> bool:
+	return not lost or eye.distance_to(mate.at) < 45.0
+
+
 # --- top of the view ----------------------------------------------------------------------------------------------
 
 func _strip() -> void:
@@ -491,7 +499,7 @@ func _strip() -> void:
 				marks.append({"at": Compass.bearing(eye, a), "kind": &"air", "colour": Color(Look.IVORY, 0.9), "icon": &"rising"})
 	for c in clue_marks:
 		marks.append({"at": Compass.bearing(eye, c[0]), "kind": &"clue", "colour": Color(Look.IVORY, minf(c[1], 1.0)), "icon": &"sight"})
-	for m in mates:
+	for m in mates.filter(found):
 		marks.append({"at": Compass.bearing(eye, m.at), "kind": &"mate", "colour": Look.BLOOD if m.down else Look.GLACIER})
 	for w in waypoints:
 		marks.append({"at": Compass.bearing(eye, w.at), "kind": &"ping", "colour": Look.IVORY if w.mine else Look.GLACIER, "icon": &"flag"})
@@ -618,12 +626,15 @@ func _lift() -> float:
 func _blows_dealt() -> void:
 	for f in foes:
 		var at := _see(f[0])
-		if at == Vector2.INF or eye.distance_to(f[0]) > 90.0:
+		if at == Vector2.INF or eye.distance_to(f[0]) > 90.0 or not get_rect().grow(60.0).has_point(at):
 			continue
 		var a := clampf(f[3], 0.0, 1.0)
 		draw_rect(Rect2(at - Vector2(47, 5), Vector2(94, 10)), Color(Look.INK, 0.7 * a))
 		draw_rect(Rect2(at - Vector2(45, 3), Vector2(90 * clampf(f[1], 0.0, 1.0), 6)), Color(Look.BLOOD.lightened(0.12), a))
 		_centred(at + Vector2(0, 21), tr(f[2]), Look.sans_bold, 14, Color(Look.IVORY, a))  # the numbers rise above it
+		for i: int in f[4]:
+			var mark := at + Vector2(-42.0 + i * 11.0, -12.0)  # over the bar, where its body can't hide them
+			draw_colored_polygon(PackedVector2Array([mark + Vector2(0, -4), mark + Vector2(4, 0), mark + Vector2(0, 4), mark + Vector2(-4, 0)]), Color(Look.AMBER, a))
 	for d in _dealt:
 		var at := _see(d[0])
 		if at == Vector2.INF:
@@ -793,7 +804,7 @@ func _places(middle: Vector2) -> void:
 	if not _toasts.is_empty():
 		var y := 110 + inset.y
 		occupied.append(Rect2(middle.x - 210, y, 420, maxf(_heard.end.y - y, _toasts.size() * 44)))
-	for m in mates:
+	for m in mates.filter(found):
 		var at := _see(m.at)
 		if not bounds.has_point(at):
 			continue
@@ -827,6 +838,17 @@ func _pin(where: Vector3, icon: StringName, name_: String, colour: Color, a: flo
 	if at == Vector2.INF:
 		return
 	at = at.clamp(Vector2(60 + inset.x, 120), Vector2(size.x - 60 - inset.z, size.y - 130))
+	if touch:  # not under a thumb: above the buttons on one side and above the stick on the other
+		var left := Vector2(240, 275)
+		var right := Vector2(385, 375)
+		if Prefs.on("left_handed"):
+			var other := left
+			left = right
+			right = other
+		if at.x < inset.x + left.x:
+			at.y = minf(at.y, size.y - inset.w - left.y)
+		elif at.x > size.x - inset.z - right.x:
+			at.y = minf(at.y, size.y - inset.w - right.y)
 	draw_circle(at, 15.0, Color(Look.INK, 0.6 * a))
 	draw_arc(at, 15.0, 0, TAU, 32, Color(colour, a), 2.0, true)
 	Icons.draw(self, icon, at, 8.0, Color(colour, a))

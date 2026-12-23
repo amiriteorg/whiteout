@@ -11,7 +11,7 @@ class_name Beasts
 ## up        how much higher than on foot its rider sees and shoots from
 ## follows   its fastest at somebody's heel
 ## fights    beside its friend: "worry" is in, a bite and out; "pounce" one leap and a long rest; "swat" stands and strikes
-## protects  any of: reach+damage+poise+push+slow (a blow all round, for `most` of them), marks (metres), hides, shields, wind (seconds); `rest` before the next.
+## protects  `takes` seconds of its own time, and any of: reach+damage+poise+push+slow (a blow all round, for `most` of them), marks (metres), hides, shields, wind (seconds); `rest` before the next.
 ##           The rider calls for it. On its own it does it when something awake comes within `within`.
 ## shares    the part of a blow that still reaches its rider
 const TABLE := {
@@ -28,7 +28,7 @@ const TABLE := {
 	"bear": {"needs": 0.6, "won": [13.0, 3.2, 0.016], "likes": ["Boden"], "mount": 4, "up": 1.0, "follows": 9.5,
 		"ride": {"walk": 2.6, "run": 6.4, "gallop": 10.0, "gather": 6.0, "stop": 10.0, "turn": 1.9, "jump": 5.0},
 		"fights": "swat", "health": 200, "bite": {"damage": 18, "poise": 45.0, "every": 3.6}, "rams": 30, "shares": 0.6,
-		"protects": {"reach": 4.5, "damage": 22, "poise": 1.3, "push": 8.0, "shields": 4.0, "rest": 18.0, "within": 4.0}},
+		"protects": {"reach": 4.5, "damage": 22, "poise": 1.3, "push": 8.0, "shields": 4.0, "rest": 18.0, "within": 4.0, "takes": 2.6}},
 	"lynx": {"needs": 0.6, "won": [36.0, 1.2, 0.03], "likes": ["Eli", "Kira"], "mount": 5, "up": 0.65, "follows": 12.0, "quiet": 0.5,
 		"ride": {"walk": 3.0, "run": 7.6, "gallop": 11.5, "gather": 18.0, "stop": 24.0, "turn": 4.4, "jump": 10.4, "climb": 62.0},
 		"fights": "pounce", "health": 80, "bite": {"damage": 34, "every": 10.0},

@@ -41,6 +41,9 @@ func _run() -> void:
 	room = client._host.room
 	seat = room.seats[0]
 	await _wait(1.0)
+	if Args.parse().has("danish"):
+		Prefs.choose("language", "da")
+		room.company.act(seat, "lang", "da")
 	if "five" in only:
 		await _five()
 		quit()
@@ -626,6 +629,16 @@ func _vistas() -> void:
 		await _hunter()
 	if _wants("blind"):
 		await _blind()
+	if _wants("giants"):
+		await _giants()
+	if _wants("tame"):
+		await _tame()
+	# Marks to the lower right and lower left, where the thumbs are.
+	await _scene("pings", 0.4, func() -> void:
+		_place(room._ground(room.world.landmarks["lake"] + Vector3(34, 8, 26)), 0.6)
+		for side: float in [-1.0, 1.0]:
+			var to := Vector3(side * 5.0, 0, -4.0).rotated(Vector3.UP, 0.6)
+			client.hud.pings.append({"who": -1, "at": seat.motor.pos + to, "kind": &"danger" if side > 0 else &"look", "name": "Freya", "left": 9.0}))
 	if _wants("freya"):
 		await _freya()
 	if _wants("heads"):
@@ -809,6 +822,22 @@ func _fights() -> void:
 			seat.motor.vel = Vector3(-6, 0, -12)
 			client.input.pitch = 0.22
 			_hold(Vector2(0, -1), 0))
+	await _scene("lost", 1.0, func() -> void:
+		_put("lake", Vector3(-58, 40, 18), 2.0)
+		client._set_lost(1)
+		client._on_event(["mark", 1, "gather", 14.0, 6.0, 60.0]))
+	await _scene("wave_of", 1.6, func() -> void:
+		await stand.call("Kira")
+		var out := 0
+		for h in room.hostiles:
+			if h.kind == "frostling" and out < 4:
+				var ahead := Vector3.FORWARD.rotated(Vector3.UP, seat.yaw)
+				h.set_out(room._ground(seat.motor.pos + ahead * (7.0 + out * 1.5) + ahead.cross(Vector3.UP) * (out * 2.4 - 3.0) + Vector3.UP * 4.0), seat.id, seat.motor.pos)
+				out += 1
+		_foe("warden", 15.0, 2.0)
+		await _wait(0.9)
+		room.arms.strike(room.hostiles.filter(func(h: Hostile) -> bool: return h.kind == "frostling")[1], seat.id, 14, false, Vector3.ZERO, 0.0, seat.motor.pos)
+		room.arms.strike(room.hostiles.filter(func(h: Hostile) -> bool: return h.kind == "warden")[0], seat.id, 24, false, Vector3.ZERO, 0.0, seat.motor.pos))
 	await _scene("harm", 0.45, func() -> void:
 		_near_enemy("sentinel", 5.0)
 		room.hostiles[0].wake()
@@ -1423,6 +1452,63 @@ func _hunter() -> void:
 	_toward(at, 0.0)
 	await _wait(1.6)
 	await _keep("ring_outside", 0.8)
+
+
+## The creatures one can befriend, each by itself on the snow by the cabin.
+func _tame() -> void:
+	_become("Kira")
+	client.sky.change("clear", true)
+	for h in room.hostiles:
+		h.global_position += Vector3(0, 0, 900)
+	for kind: String in ["spirit_wolf", "lynx", "elk", "bear"]:
+		_clear_spirits()
+		_put("cabin", Vector3(16, 0, 20), 0.5)
+		await _wait(0.4)
+		if not Spirit.KINDS.has(kind):
+			print(kind, " has no manners yet")
+			continue
+		var one := _spirit(kind, 5.0, PI * 0.72)
+		one.awake = true
+		one.state = {"spirit_wolf": Spirit.State.HOWL, "lynx": Spirit.State.CROUCH}.get(kind, Spirit.State.IDLE)  # two of them keep out of sight otherwise
+		one.timer = 99.0
+		for k in 60:
+			one.pos = one.home + Vector3.FORWARD.rotated(Vector3.UP, client.input.yaw - 0.7) * 1.2
+			one.yaw = client.input.yaw + PI * 0.72
+			await process_frame
+		client.input.pitch = -0.02
+		await _keep("tame_" + kind, 0.2)
+
+
+## The stone guardian risen on the open snow, walked round, and the manta overhead.
+func _giants() -> void:
+	_become("Kira")
+	client.sky.change("clear", true)
+	for h in room.hostiles:
+		h.global_position += Vector3(0, 0, 900)
+	_place(room._ground(room.world.landmarks["lake"] + Vector3(34, 8, 26)), 0.6)
+	await _wait(0.5)
+	var stone := _spirit("guardian", 9.0, PI)
+	await _keep("giants_rubble", 1.0)
+	stone.awake = true
+	stone.angry = 600.0
+	stone.post = stone.pos
+	stone.state = Spirit.State.RISE
+	stone.timer = Spirit.RISE_TIME
+	await _keep("giants_rises", 1.6)
+	await _keep("giants_stands", 3.0)
+	client.input.pitch = 0.12
+	await _keep("giants_above", 0.6)
+	for a in room.animals:
+		if a.kind == "manta":
+			for i in 3:
+				var side: float = [1.1, 2.4, -0.6][i]
+				for k in 40:
+					seat.motor.pos = a.pos + Vector3(sin(a.yaw + side), -0.25, cos(a.yaw + side)) * 24.0
+					seat.motor.vel = Vector3.ZERO
+					_toward(a.pos, 0.1)
+					await process_frame
+				await _shot("giants_manta_%d" % i)
+			return
 
 
 ## The blind one: standing among the trees, creeping, with its head before theirs, and coming at a sound.

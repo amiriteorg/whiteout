@@ -38,6 +38,7 @@ func _run() -> void:
 	var bears := room.animals.filter(func(a: Animal) -> bool: return a.kind == "bear")
 	check(bears.size() == 1 and room.senses.vacant(bears[0].pos, bears[0]) and bears[0].pos.distance_to(room._ground(bears[0].pos + Vector3.UP * 3.0, 6.0)) < 0.5, "a bear lives in the valley, on its own four feet")
 	room.caller.state = Caller.AWAY
+	room.pace._next = 1 << 40
 	_clear()
 	_table()
 	await _trust()

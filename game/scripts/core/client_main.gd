@@ -101,6 +101,7 @@ var _stone_near := -1
 var _beside_it := false
 var _was_doing := false
 var _drifter_met := false
+var _fought := false  # had a hand in the fight that is on
 var _sign_near := -1
 var _steed_near := {}
 var kinship := Kinship.new()
@@ -700,6 +701,7 @@ func _on_welcome(m: Dictionary) -> void:
 	stalker.me = me
 	stalker.reset(m.get("snare", {}))
 	flames.show_lit(int(m.get("flames", Flames.ALL)), true)
+	hud.lost = int(m.get("lost", 0)) == 1
 	ritual.reset(m.get("first", {}))
 	if ritual.body() != null:
 		ritual.body().stepped.connect(_on_giant_step)
@@ -907,7 +909,7 @@ func _on_event(e: Array) -> void:
 					sound.play("gasp", at, 8.0, 0.6)
 					return
 				battle.fall_apart({"warden": "shards_warden", "first": "shards_first"}.get(h.kind, "shards_still"), h.avatar.global_transform, away.limit_length(6.0))
-				battle.shatter(at, away.limit_length(6.0), h.kind != "sentinel")
+				battle.shatter(at, away.limit_length(6.0), not h.kind in ["sentinel", "frostling"])
 				sound.play("shatter", at, 4.0, 0.7)
 				sound.play("down", at, 0.0)
 			if int(e[2]) == me:
@@ -919,6 +921,7 @@ func _on_event(e: Array) -> void:
 				var blade := int(e[7]) if e.size() > 7 else -1
 				if e.size() > 8 and int(e[8]) == me:
 					hud.dealt(int(e[1]), at, int(e[2]), int(e[6]) == 1)
+					_fought = true
 				battle.wounded(at, blade, _where(blade) if blade >= 0 else Vector3.ZERO, int(e[2]), int(e[6]) == 1)
 				h.avatar.shot("hit")
 				if blade >= 0:
@@ -1032,6 +1035,29 @@ func _on_event(e: Array) -> void:
 			else:
 				hud.toast(tr("Something has found %s") % _name_of(int(e[1])), 6.0)
 				hud.pings.append({"who": int(e[1]), "at": _where(int(e[1])), "kind": &"danger", "name": _name_of(int(e[1])), "left": 9.0})
+		"lost":
+			_set_lost(int(e[1]))
+			if e.size() > 2 and int(e[2]):
+				hud.toast("You have all found each other. The night can begin", 6.0)
+				sound.ui("bell", -4.0)
+				_buzz(60)
+		"met":
+			if me in [int(e[1]), int(e[2])]:
+				hud.toast(tr("You found %s") % _name_of(int(e[2]) if int(e[1]) == me else int(e[1])), 4.0)
+				sound.ui("clue", -8.0, 1.2)
+				_buzz(30)
+		"pack":
+			var where := Vector3(e[1], e[2], e[3])
+			if where.distance_to(player.view_position) < 70.0:
+				hud.toast("They are coming for you. Stay close together" if roster.size() > 1 else "They are coming for you", 5.0)
+				hud.pings.append({"who": -1, "at": where + Vector3.UP, "kind": &"danger", "name": tr("Enemies"), "left": 8.0})
+				sound.play("howl", where, 14.0, 0.7)
+				_buzz(40)
+		"pack_over":
+			if int(e[1]) and _fought:
+				hud.toast("That was the last of them", 4.0)
+				sound.ui("clue", -8.0, 0.8)
+			_fought = false
 		"stirs":
 			if stalker.stirs(Vector3(e[1], e[2], e[3]), player.view_position):
 				hud.toast("Something blind is near. Stand still. It hunts by sound", 7.0)
@@ -1221,6 +1247,22 @@ func _go_under() -> void:
 		hud.marker = world.landmarks[case_state.marker] + Vector3.UP * 5.0
 
 
+const LOST := "Find the others. They’re out here somewhere"
+
+
+## Scattered over the valley (1), still so after a long time and therefore shown on the compass (2), or together (0).
+func _set_lost(how: int) -> void:
+	hud.lost = how == 1
+	if how == 1:
+		hud.toast("Hold the eye and choose Gather here to show the others where you are" if input.touch_mode else "Point with Gather here to show the others where you are", 9.0)
+	elif how == 2:
+		hud.toast("The compass now shows where the others are", 6.0)
+	if case_state.has("text"):
+		_on_objective(case_state)
+	if how == 2:
+		hud.set_objective(tr(LOST))
+
+
 func _on_objective(m: Dictionary) -> void:
 	var before: String = case_state.get("stage", "")
 	if before != "" and (m.relay and not case_state.get("relay", false) or m.stage == "pass" and before != "pass"):
@@ -1232,8 +1274,8 @@ func _on_objective(m: Dictionary) -> void:
 		if not spot_nodes.has(key) and PROPS.has(key):
 			_place_prop(key)
 	open_spots = m.open
-	hud.set_objective(m.text)
-	hud.marker = world.landmarks[m.marker] + Vector3.UP * 5.0 if m.marker != "" and world.landmarks.has(m.marker) and not sky.under else Vector3.INF
+	hud.set_objective(tr(LOST) if hud.lost else m.text)
+	hud.marker = world.landmarks[m.marker] + Vector3.UP * 5.0 if m.marker != "" and not hud.lost and world.landmarks.has(m.marker) and not sky.under else Vector3.INF
 	magic.light_trail(m.marker)
 	map.goal = world.landmarks[m.marker] if world.landmarks.has(m.marker) else Vector3.INF
 	map.objective = m.text
@@ -1402,8 +1444,8 @@ func _on_mark(who: int, kind: StringName, at: Vector3) -> void:
 	for p in hud.pings.duplicate():
 		if p.who == who:
 			hud.pings.erase(p)
-	hud.pings.append({"who": who, "at": at, "kind": kind, "name": _name_of(who), "left": 9.0})
-	fx.beacon(at, Color(0.85, 0.3, 0.3) if kind == &"danger" else Color(Look.GLACIER))
+	hud.pings.append({"who": who, "at": at, "kind": kind, "name": _name_of(who), "left": 30.0 if hud.lost else 9.0})
+	fx.beacon(at, Color(0.85, 0.3, 0.3) if kind == &"danger" else Color(Look.GLACIER), null, 30.0 if hud.lost else 8.0)
 	sound.ui("clue" if kind != &"danger" else "notice", -10.0, 1.5 if kind == &"look" else 1.0)
 
 
@@ -2109,7 +2151,7 @@ func _update_hud() -> void:
 	for id: int in hud.struck:  # those they are fighting: whose life it is and how much is left
 		var foe: Variant = creatures.hostiles.get(id)
 		if foe != null and foe.avatar.visible and foe.state != Hostile.State.DOWN:
-			hud.foes.append([foe.avatar.position + Vector3.UP * (float(Hostile.SPECS[foe.kind].height) + 0.45), float(foe.hp) / 100.0, Hud.HARM.get(foe.kind, ""), hud.struck[id]])
+			hud.foes.append([foe.avatar.position + Vector3.UP * (float(Hostile.SPECS[foe.kind].height) + 0.45), float(foe.hp) / 100.0, Hud.HARM.get(foe.kind, ""), hud.struck[id], Hud.DANGER.get(foe.kind, 0)])
 	for h: Dictionary in creatures.hostiles.values():
 		var at: Vector3 = h.avatar.position + Vector3.UP * 1.3
 		var far: bool = h.state in [Hostile.State.THROW, Hostile.State.FAN]
@@ -2134,7 +2176,7 @@ func _update_hud() -> void:
 			"hp": float(states[id][10]) / float(Kit.of(Kit.by_model(avatars[id].character), "hp"))})
 		if down and avatars[id].position.distance_to(player.motor.pos) < 2.8:
 			_friend_down = id
-	map.mates = hud.mates
+	map.mates = hud.mates.filter(hud.found)
 	touch.in_party = not hud.mates.is_empty()
 	var near := _nearest_spot()
 	_seal_near = _nearest_seal()

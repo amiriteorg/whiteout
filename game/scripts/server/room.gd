@@ -164,6 +164,8 @@ var hoard := Hoard.new(self)
 var skipping := Skipping.new(self)
 var caller := Caller.new(self)
 var blind := Blind.new(self)
+var pace := Pace.new(self)
+var lost := Lost.new(self)
 var seven := Seven.new(self)
 var first := First.new(self)
 var wounds := Wounds.new(self)
@@ -238,6 +240,11 @@ func _populate() -> void:
 		var h := Hostile.create(100 + i, "warden" if i % 4 == 3 else "sentinel", Vector3(e[0], e[1], e[2]), e[3])
 		add_child(h)
 		hostiles.append(h)
+	for i in Pace.SMALL:
+		var small := Hostile.create(Pace.FROST + i, "frostling", world.landmarks.lake + Vector3.UP * 300.0, 0.0)
+		add_child(small)
+		small.park(small.position)
+		hostiles.append(small)
 	first.reset()
 	for i in DRIFTERS:
 		var d := Drifter.gather(90 + i, i)
@@ -363,7 +370,7 @@ func welcome(seat: Seat, resumed := false) -> String:
 		"story": case.data.id, "wilds": tonight, "resumed": resumed,
 		"wind": spells.wind_events(), "skipping": skipping.state(),
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
-		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "first": first.welcome(), "bleeding": wounds.open.keys(), "friends": friends.pairs(), "relics": seat.relics,
+		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "lost": (2 if lost.shown else 1) if lost.on else 0, "first": first.welcome(), "bleeding": wounds.open.keys(), "friends": friends.pairs(), "relics": seat.relics,
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
 			func(h: Hostile) -> Array: return [h.id, h.kind]),
@@ -463,6 +470,8 @@ func _physics_process(_delta: float) -> void:
 	skipping.step()
 	caller.step()
 	blind.step()
+	pace.step()
+	lost.step()
 	seven.step()
 	first.step()
 	wounds.step()
@@ -655,6 +664,8 @@ func _step_hostiles() -> void:
 	for h in hostiles:
 		h.views = views
 		h.active = h is Drifter
+		if h.parked:
+			continue
 		var at := h.global_position
 		for s in eyes:
 			if s.motor.pos.distance_to(at) < ENEMY_WAKE_RANGE:
@@ -910,6 +921,8 @@ func _populate_spirits(n: int) -> void:
 	skipping = Skipping.new(self)
 	caller.reset()
 	blind.reset()
+	pace.reset()
+	lost.reset()
 	seven.reset()
 	wounds.reset()
 	friends.reset()
@@ -1239,7 +1252,7 @@ func _send_wave(to: Vector3, many: int, most := 6) -> void:
 	var free: Array[Hostile] = []
 	var fallen: Array[Hostile] = []
 	for h in hostiles:
-		if h is Listener or h is Drifter or h.figure:
+		if h is Listener or h is Drifter or h.figure or h.kind == "frostling":
 			continue
 		if h.state == Hostile.State.DOWN:
 			if not h.observed and h.timer < Hostile.DOWN_TIME - 6.0:
@@ -1655,6 +1668,8 @@ func _snapshot() -> void:
 		if wildlife:
 			fauna.append([])
 	for h in hostiles:
+		if h.parked:
+			continue
 		if h is Drifter and h.state in [Hostile.State.STILL, Hostile.State.DOWN] and h.timer < Drifter.GONE - 1.0:
 			continue
 		var p := h.global_position
@@ -1774,6 +1789,7 @@ func begin() -> void:
 				s.watching_until = tick + 36 * Config.TICK_RATE
 				tell(s, "opening", {"until": s.watching_until, "lines": case.data.opening, "name": case.data.guide.name.title})
 			events.append(["respawn", s.id])
+	lost.scatter()
 
 
 ## Somebody chose to be another of the travellers.

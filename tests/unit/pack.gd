@@ -35,6 +35,7 @@ func _run() -> void:
 	await _ticks(30)
 	room.animals.clear()
 	room.caller._until = 1 << 40
+	room.pace._next = 1 << 40
 	var party := int(Args.parse().get("party", 1))
 	for i in range(1, party):
 		others.append(room.join("P%d" % i, "", i % 5).seat)

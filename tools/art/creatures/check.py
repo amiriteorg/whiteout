@@ -23,16 +23,16 @@ TWO = ["%s_%s" % (s, k) for s in ("upper_leg", "lower_leg", "foot") for k in "lr
 n_ = lambda f, a, b=None: [f % i for i in range(a, (b or a) + 1)] if b else [f % i for i in range(1, a + 1)]
 #            budget, loops, one-shots, speeds from the contract, fixed lengths, legs, other bones, (what is measured, metres, tolerance)
 C = {
-    "elk": (5000, "idle graze walk run", "look jump land bow rear", {"walk": 2.0, "run": 14.0}, {}, "quad", ["seat", "neck", "head"] + n_("mane_%d", 3), ("withers", 2.6)),
+    "elk": (8000, "idle graze walk run", "look jump land bow rear", {"walk": 2.0, "run": 14.0}, {}, "quad", ["seat", "neck", "head"] + n_("mane_%d", 3), ("withers", 2.6)),
     "owl": (5000, "perch fly soar dive", "look ruffle takeoff land", {}, {}, "two", ["seat", "neck", "head"], ("height", 2.2)),
     "manta": (3000, "glide", "turn", {}, {"glide": 6.0}, None, ["head"] + n_("ribbon_l_%d", 5) + n_("ribbon_r_%d", 5), ("span", 14.0)),
     "ribbon_fox": (2500, "idle walk run", "look beckon jump vanish", {"walk": 1.5, "run": 8.5}, {}, "quad", ["neck", "head"] + n_("ribbon_l_%d", 5) + n_("ribbon_r_%d", 5), ("height", .7)),
-    "lynx": (3000, "idle crouch prowl run", "look leap", {"prowl": 1.8, "run": 11.0}, {}, "quad", ["neck", "head"] + n_("tuft_l_%d", 2) + n_("tuft_r_%d", 2), ("withers", 1.1)),
+    "lynx": (7000, "idle crouch prowl run", "look leap", {"prowl": 1.8, "run": 11.0}, {}, "quad", ["seat", "neck", "head", "jaw"] + n_("tuft_l_%d", 2) + n_("tuft_r_%d", 2), ("withers", 1.1)),
     "wisp": (600, "drift", "open fade", {}, {}, None, [], ("height", .6)),
     "branchwalker": (6000, "stand walk", "look bend", {"walk": 1.6}, {}, "two", ["neck", "head"] + ["arm_%s_%d" % (k, i) for k in "lr" for i in (1, 2, 3)], ("height", 17.0)),
     "guardian": (5000, "rubble stand walk", "rise block slam settle", {"walk": 1.8}, {"rise": 3.0}, "two", ["neck", "head"], ("height", 4.5)),
     "serpent": (5000, "swim", "breach", {}, {"breach": 7.0}, None, ["head"] + n_("spine_%02d", 16), ("length", 46.0)),
-    "spirit_wolf": (2500, "idle walk run growl", "howl fade", {"walk": 1.8, "run": 9.5}, {}, "quad", ["neck", "head"], ("withers", 1.3)),
+    "spirit_wolf": (7000, "idle walk run growl", "howl fade", {"walk": 1.8, "run": 9.5}, {}, "quad", ["seat", "neck", "head", "jaw", "mane"] + n_("wisp_%d", 2), ("withers", 1.3)),
     "moth": (60, "", "", {}, {}, None, [], ("span", .16)),
     "musk_ox": (2500, "idle graze walk run", "look stamp", {"walk": 1.2, "run": 6.0}, {}, "quad", ["neck", "head"], ("withers", 1.4)),
     "cloud_whale": (6000, "swim", "", {}, {"swim": 12.0}, None, ["body", "neck", "head"] + n_("spine_%d", 5) + ["%s_%s_%d" % (a, k, i) for a, m in (("fin", 3), ("fluke", 2)) for k in "lr" for i in range(1, m + 1)], ("length", 90.0)),
@@ -40,6 +40,7 @@ C = {
     "snow_leopard": (4000, "idle walk trot run stalk growl", "look jump", {"walk": 1.05, "trot": 2.85, "run": 7.5, "stalk": .7}, {}, "quad", ["neck", "head", "jaw"] + n_("tail_%d", 3), ("withers", .64)),
     "stoat": (2000, "idle walk run sniff", "look stand jump", {"walk": .55, "run": 3.6}, {}, "quad", ["neck", "head", "jaw"] + n_("tail_%d", 3), ("withers", .17)),
     "snowy_owl": (3500, "perch fly soar dive", "look ruffle takeoff land", {}, {}, "two", ["neck", "head", "jaw"], ("height", .62)),
+    "bear": (7000, "idle walk run growl lie", "look stand strike", {"walk": 1.4, "run": 6.5}, {"strike": .9}, "quad", ["seat", "neck", "head", "jaw"], ("withers", 1.5)),
 }
 PLAIN = ("musk_ox", "ptarmigan", "snow_leopard", "stoat", "snowy_owl")          # ordinary animals: nothing on them glows
 CT = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}

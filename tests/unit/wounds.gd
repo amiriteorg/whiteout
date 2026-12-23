@@ -31,6 +31,7 @@ func _run() -> void:
 	room.send.connect(func(s: Room.Seat, text: String) -> void: told.append([s.id, JSON.parse_string(text)]))
 	await _ticks(60)
 	room.caller._until = room.tick + 1000000
+	room.pace._next = room.tick + 1000000
 	for h in room.hostiles:
 		h.global_position = Vector3(-260, 60, -260)
 		h.home = h.global_position

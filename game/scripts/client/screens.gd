@@ -492,7 +492,7 @@ func _story_cards() -> void:
 	for card: Dictionary in catalogue.get("cards", []):
 		var chosen: bool = card.id == catalogue.selected
 		var button := Look.button("", func() -> void: act.emit("self", "story", card.id), chosen)
-		button.custom_minimum_size = Vector2(322, 92)
+		button.custom_minimum_size = Vector2(322, 104)
 		button.disabled = int(company.lead) != me
 		var edge := Look.AMBER if chosen else Color(Look.IVORY, 0.4)
 		var jacket := Look.box(Color(Look.INK, Look.solid(0.9)), 6, Vector2.ZERO, edge, 2 if chosen else 1)

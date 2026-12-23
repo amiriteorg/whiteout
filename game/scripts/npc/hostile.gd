@@ -4,6 +4,7 @@ extends CharacterBody3D
 ##
 ## A sentinel stands like a statue. Once it has noticed someone it moves only while no player can see it, silently and fast.
 ## Enough damage (or the relay tone in the finale) wakes it, and then being watched no longer holds it.
+## A frostling is small and weak. It hides from nobody, comes straight on in a group, and one good hit throws it off its feet.
 ## A warden never hides: it walks slowly, throws ice lances, strikes rings of frost out of the ground and wakes the others.
 ##
 ## Fairness: nothing hits without a wind-up of at least 0.6 s, a wind-up commits near its end so stepping aside works, and at most
@@ -13,6 +14,7 @@ enum State { STILL, STALK, AWAKE, WINDUP, STRIKE, RECOVER, THROW, DOWN, SEARCH, 
 
 const SPECS := {
 	"sentinel": {"hp": 110, "wake_at": 70, "stalk": 6.4, "chase": 5.2, "reach": 2.1, "damage": 28, "sight": 26.0, "height": 1.9, "poise": 60.0},
+	"frostling": {"hp": 45, "wake_at": 45, "stalk": 6.0, "chase": 6.0, "reach": 1.7, "damage": 11, "sight": 40.0, "height": 1.55, "poise": 18.0},  # see Pace
 	"warden": {"hp": 220, "wake_at": 220, "stalk": 2.2, "chase": 2.6, "reach": 2.6, "damage": 36, "sight": 48.0, "height": 2.3, "poise": 130.0},
 	"first": {"hp": 1500, "wake_at": 0, "stalk": 2.1, "chase": 2.1, "reach": 4.6, "damage": 38, "sight": 0.0, "height": 5.0, "girth": 1.0, "poise": 420.0},  # see Listener
 	"drifter": {"hp": 70, "wake_at": 0, "stalk": 7.0, "chase": 7.0, "reach": 1.5, "damage": 14, "sight": 0.0, "height": 2.4, "girth": 0.55, "poise": 30.0},  # see Drifter
@@ -481,6 +483,56 @@ func wake() -> void:
 	elif state in [State.STILL, State.STALK, State.SEARCH]:
 		_enter(State.AWAKE)
 	awake = true
+
+
+## Out there and nowhere: a small one waiting to be sent.
+var parked := false
+
+
+func park(at: Vector3) -> void:
+	parked = true
+	active = false
+	awake = false
+	target_id = -1
+	last_known = Vector3.INF
+	hp = full
+	history.clear()
+	_enter(State.STILL)
+	collision_layer = 0
+	global_position = at
+
+
+## Rises from the snow at this place, on its way to somebody.
+func set_out(at: Vector3, whom: int, seen: Vector3) -> void:
+	parked = false
+	figure = false
+	global_position = at
+	velocity = Vector3.ZERO
+	home = at
+	hp = full
+	yaw = atan2(seen.x - at.x, seen.z - at.z)
+	home_yaw = yaw
+	history.clear()
+	_called = false
+	_poise = 0.0
+	_path_at = -1000
+	target_id = whom
+	last_known = seen
+	_seen_at = 0
+	_grudge = _now + GRUDGE
+	awake = true
+	collision_layer = Config.LAYER_NPCS
+	_enter(State.WAKE, WAKE_TIME)
+
+
+## Has had enough, and walks back to where it belongs when nobody is looking.
+func give_up() -> void:
+	awake = false
+	_called = false
+	target_id = -1
+	last_known = Vector3.INF
+	_grudge = 0
+	_enter(State.STILL)
 
 
 ## Something living stands in the way: round it, not against it.

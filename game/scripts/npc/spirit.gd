@@ -14,7 +14,7 @@ const KINDS := {
 	"guardian": {"walk": 1.8, "run": 1.8, "fear": 0.0, "calm": 9.0, "herd": 0.0, "size": 2.0, "view": 200.0},
 	"serpent": {"walk": 6.0, "run": 6.0, "fear": 0.0, "calm": 1.0, "herd": 0.0, "size": 4.0, "view": 450.0},
 	"spirit_wolf": {"walk": 1.8, "run": 9.5, "fear": 0.0, "calm": 4.0, "herd": 0.0, "size": 0.7, "view": 140.0},
-	"bear": {"walk": 1.3, "run": 6.4, "fear": 2.0, "calm": 11.0, "herd": 0.0, "size": 1.5, "growls": 7.0, "view": 200.0},
+	"bear": {"walk": 1.4, "run": 6.5, "fear": 2.0, "calm": 11.0, "herd": 0.0, "size": 1.5, "growls": 7.0, "view": 200.0},
 }
 const RISE_TIME := 3.0
 const BREACH_TIME := 7.0

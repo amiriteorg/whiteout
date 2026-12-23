@@ -16,6 +16,8 @@ const REST := 40.0
 const LIMPS := 7.0  # of those, on its feet
 const POUNCE_FROM := 7.0
 const POUNCE_SPEED := 12.0
+const SWING := 1.0  # a heavy blow, and when in it the paw comes down
+const LANDS := 0.5
 const DRAWN := 4 * Config.TICK_RATE  # how long a bitten enemy turns on it
 const WISER := 4 * Config.TICK_RATE  # and for how long after that it won't
 const RAM_SPEED := 5.0
@@ -41,7 +43,7 @@ class Bond:
 	var growl := 0.0
 	var calm := 0.0  # seconds its friend has stood about
 	var perch := Vector3.INF
-	var prey: Hostile  # in the middle of a pounce
+	var prey: Hostile  # whom it is in the middle of leaping or striking at
 	var drawn: Hostile  # the enemy that has turned on it
 	var drawn_from := -1
 	var drawn_until := 0
@@ -208,7 +210,10 @@ func think(a: Animal) -> void:
 	if b.busy > 0.0:
 		b.busy = maxf(b.busy - STEP, 0.0)
 		if b.prey != null:
-			_spring(b)
+			if b.how.fights == "swat":
+				_land(b)
+			else:
+				_spring(b)
 		return
 	if b.seat.below:
 		_still(b)  # it waits by the door
@@ -389,7 +394,7 @@ func _foe(b: Bond) -> Hostile:
 	return best
 
 
-## In, a blow, and a wolf is out again. Now and then what it struck turns round to it.
+## In, a blow, and a wolf is out again.
 func _worry(b: Bond, foe: Hostile) -> void:
 	var a := b.animal
 	var to := _flat(foe.global_position - a.pos)
@@ -407,21 +412,38 @@ func _worry(b: Bond, foe: Hostile) -> void:
 	if b.rest > 0.0:
 		a.state = Animal.State.GROWL
 		return
+	b.rest = b.how.bite.every
+	if b.how.fights == "swat":
+		a.state = Animal.State.SLAM if a.kind == "guardian" else Animal.State.BITE
+		b.prey = foe
+		b.busy = SWING
+		return
 	a.state = Animal.State.BITE
 	b.busy = 0.4
-	b.rest = b.how.bite.every
-	if b.how.fights == "worry":
-		b.back_off = 0.7
-	else:
-		b.busy = 1.0
-		a.state = Animal.State.SLAM
+	b.back_off = 0.7
 	b.side = -b.side
-	room.arms.strike(foe, -1, b.how.bite.damage, false, to.normalized() * (1.0 if b.how.fights == "worry" else 4.0), b.how.bite.poise, foe.global_position + Vector3.UP * 0.8)
+	room.arms.strike(foe, -1, b.how.bite.damage, false, to.normalized(), b.how.bite.poise, foe.global_position + Vector3.UP * 0.8)
+	_draws(b, foe)
+
+
+## What a heavy one lifts its paw for lands when the paw comes down, if it is still there.
+func _land(b: Bond) -> void:
+	if b.busy > SWING - LANDS:
+		return
+	var foe: Hostile = b.prey if is_instance_valid(b.prey) else null
+	b.prey = null
+	if foe != null and foe.state != Hostile.State.DOWN and _at(b.animal, foe, 2.0 + 0.6 * b.animal.spec.size):
+		room.arms.strike(foe, -1, b.how.bite.damage, false, _flat(foe.global_position - b.animal.pos).normalized() * 4.0, b.how.bite.poise, foe.global_position + Vector3.UP * 0.8)
+		_draws(b, foe)
+
+
+## Now and then the one it struck turns round to it.
+func _draws(b: Bond, foe: Hostile) -> void:
 	if foe.state == Hostile.State.AWAKE and foe.target_id >= 0 and foe.target_id < Spells.DECOY and b.drawn == null and room.tick >= _wise.get(foe.id, 0):
 		b.drawn = foe
 		b.drawn_from = foe.target_id
 		b.drawn_until = room.tick + DRAWN
-		foe.target_id = Spells.DECOY + a.id
+		foe.target_id = Spells.DECOY + b.animal.id
 
 
 ## A cat: down on its belly, one leap with all of it behind, and then a long breath.
@@ -525,7 +547,7 @@ func _recover(b: Bond) -> void:
 		a._travel(room.senses, a.spec.walk * 1.5, false)
 		a.state = Animal.State.LIMP
 	else:
-		a.state = Animal.State.IDLE
+		a.state = Animal.State.CROUCH  # lies up
 	if b.hurt == 0.0:
 		b.hp = b.how.get("health", 1.0)
 		room.events.append(["mended", b.seat.id, a.id])
@@ -569,7 +591,7 @@ func _steps_in(b: Bond, foe: Hostile) -> bool:
 	_protect(b.animal, b.seat)
 	if p.has("reach"):
 		b.animal.state = Animal.State.SLAM if b.how.get("fights", "") == "swat" else (Animal.State.HOWL if b.animal.kind == "spirit_wolf" else Animal.State.STAMP)
-		b.busy = 0.8
+		b.busy = p.get("takes", 0.8)
 		return true
 	return false
 

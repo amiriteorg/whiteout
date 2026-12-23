@@ -1,0 +1,62 @@
+{
+ "asset": "Winter Wolf Spirit (creature)",
+ "date": "2026-12-23",
+ "service": "Tripo Studio through its MCP server (the project owner's paid Pro account)",
+ "input_images": {
+  "files": [
+   "00_input/body_sheet.jpg"
+  ],
+  "origin": "turnaround sheet supplied by the project owner (docs/concept/tripo/sheet-spirit_wolf.jpg), cut into four views and enlarged on our side (scripts/cut_views.py); those four views were sent"
+ },
+ "prompt": "none: images only",
+ "credits": {
+  "cap": 50,
+  "spent_by_reference_price_list": 50,
+  "actual_charge": "not reported by any tool",
+  "price_source": "credit-rules.md of the tripo-studio-mcp skill"
+ },
+ "steps": [
+  {
+   "n": 1,
+   "tool": "tripo_multiview_to_model",
+   "what": "whole creature",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a4ce-48a1-7959-b63c-0f142e5ef424",
+   "model_id": "01a2a4cf-9791-76a6-a49d-b7297ff24c2e",
+   "export_task_id": "01a2a4d0-0db0-7c76-b7ee-796c87f77396",
+   "idempotency_key": "creature-spirit-wolf-hd-1",
+   "inputs": [
+    "00_input/body_front.png",
+    "00_input/body_left.png",
+    "00_input/body_back.png",
+    "00_input/body_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 400000
+   },
+   "reference_credits": 50,
+   "output": "01_hd/",
+   "triangles": 399396
+  },
+  {
+   "n": 2,
+   "tool": "own work: numpy, scipy, numba and xatlas (whiteout-tripo-pilot/spirit_wolf/lib: low.py, unwrap.py, pack.py), then tools/art/creatures/beasts/spirit_wolf.py on adopted.py",
+   "reference_credits": 0,
+   "output": "02_low/ and tools/art/creatures/adopted/spirit_wolf.npz",
+   "triangles": 6886,
+   "texture": "one colour picture, 1024 x 1024",
+   "by_hand": [
+    "the painted mouth cut open along its line, closed with two dark planes",
+    "soles levelled",
+    "the ice of the mane lifted to the sheet's colour in the picture and made to glow (vertex alpha)",
+    "skeleton, weights, seat and clips are ours"
+   ]
+  }
+ ],
+ "where": "working files outside the repository: whiteout-tripo-pilot/spirit_wolf"
+}
