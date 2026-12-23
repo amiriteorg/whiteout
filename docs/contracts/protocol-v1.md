@@ -26,6 +26,22 @@ Buttons: 1 jump, 2 slide, 4 aim, 8 fire, 16 walk, 32 sprint, 64 reload.
 | `pong` | `n`, `k` |
 | `err` | `code`: `bad_room`, `room_full`, `version`, `bad_join`, `bad_msg`, `replaced`, `rate` |
 
+Movement replay in `s.me` uses zero-based indices. Bit 5 of the flags at index 7 means
+releasing Jump can still shorten this ground jump. Optional index 23 is the remaining
+slide buffer in ticks. Missing bits and fields default to zero. The public player flags
+in `s.p` are unchanged.
+
+Team abilities use the existing Jump, Slide and spell inputs. The server checks both seats on
+each command. Optional `s.me[24]` is the movement aid for replay (0 or absent for none, 1 for
+a braced jump, 2 for a wing slipstream). A jump consumes the boost. Optional `s.team` is a
+hint for the recipient only (`brace`, `jump`, `follow`, `wake`, `veil`, `air`). Clients send neither field.
+
+When different players overlap White Veil and Updraft, the room broadcasts
+`["snowcloak", x, y, z, radius, height, seconds]` in `ev.e`. The column hides anyone inside
+for the overlap of the two spells. Hunters lose them for four more seconds on exit.
+Optional `welcome.wind` lists active `air`, `snowcloak` and `veil` events with remaining durations
+so reconnecting clients restore the same lift and effects. Missing means an empty list.
+
 Added since, for what hunts the party and for the chests. Who is told is part of the contract:
 | Message | Goes to | Fields |
 |---|---|---|

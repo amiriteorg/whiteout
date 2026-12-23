@@ -35,6 +35,7 @@ func _init() -> void:
 func begin(at_seq: int) -> void:
 	_seq = maxi(_seq, at_seq)
 	_pending.clear()
+	_agreed = []
 	_outbox.clear()
 	_verdict = []
 	ready_to_play = false  # the first snapshot places us
@@ -74,6 +75,7 @@ func reconcile(ack: int, me: Array, wp: Array) -> void:
 func _settle(ack: int, me: Array, wp: Array) -> void:
 	var truth := PlayerMotor.MotorState.unpack(me)
 	if not ready_to_play:
+		_agreed = [[ack], truth.copy(), wp]
 		motor = truth
 		weapon.restore(wp)
 		_previous = truth.pos
@@ -93,6 +95,8 @@ func _settle(ack: int, me: Array, wp: Array) -> void:
 	if trace:
 		print("correction at %d: %s" % [ack, "nothing pending" if predicted.is_empty() else "\n  truth %s %s\n  guess %s %s" % [me, wp, predicted[1].pack(), predicted[2]]])
 	var before := motor.pos
+	# A grant can change without another command arriving. Remember the accepted state for repeated acks.
+	_agreed = [[ack], truth.copy(), wp]
 	motor = truth
 	weapon.restore(wp)
 	for p in _pending:

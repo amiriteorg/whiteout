@@ -470,6 +470,8 @@ func _on_welcome(m: Dictionary) -> void:
 	magic.reset()
 	battle.me = me
 	battle.reset(m.get("loose", []))
+	for event: Array in m.get("wind", []):
+		_on_event(event)
 	var wall: Array = m.get("squall", [])
 	if not wall.is_empty():
 		sky.squall(Vector2(wall[0], wall[1]), (float(m.tick) - float(wall[2])) * Config.DT)
@@ -546,6 +548,7 @@ func _on_snapshot(m: Dictionary) -> void:
 		tracks[id].push(tick, Vector3(row[1], row[2], row[3]), row[7], [Vector3(row[4], row[5], row[6]), float(row[8]), int(row[9]), int(row[11]), float(row[12]), float(row[13])])
 	player.downed = not living
 	player.reconcile(int(m.a), m.me, m.wp)
+	hud.team_hint(magic.team_hint(m.get("team", ""), int(m.k)))
 	creatures.snapshot(tick, m.n, m.get("f"))
 	stalker.snapshot(tick, m.get("c", []))
 	battle.helpers(tick, m.get("h", []))
@@ -692,6 +695,8 @@ func _on_event(e: Array) -> void:
 			fx.puff(_where(int(e[1])) + Vector3.UP, 40, 5.0, 0.5, Color(0.9, 0.97, 1.0), 0.5, 1.2, 1.4)
 		"air":
 			battle.air(Vector3(e[2], e[3], e[4]), e[5], e[6], e[7], magic)
+		"snowcloak":
+			magic.snowcloak(Vector3(e[1], e[2], e[3]), e[4], e[5], e[6])
 		"helper_end":
 			battle.helper_end(e)
 		"lance":
