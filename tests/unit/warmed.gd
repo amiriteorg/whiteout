@@ -57,7 +57,7 @@ func _run() -> void:
 		if like is MultiMeshInstance3D:
 			ok = ok and (like as MultiMeshInstance3D).multimesh.instance_count == 1
 	check(ok, "each is shown once, no larger than a thumb, where the lamp is, on its own bones")
-	print("%d checks, %d failed" % [checks, failures])
+	print("%s %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
 
 
