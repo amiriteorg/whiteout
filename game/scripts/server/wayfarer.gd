@@ -54,7 +54,7 @@ func step() -> void:
 		_spoken = true
 		_progress = -1
 		_nudge_at = room.tick + STUCK
-	if _nudge_at > 0 and not room.ended and guide.stages.get(stage, {}).has("nudge"):
+	if not room.ended and guide.stages.get(stage, {}).has("nudge"):
 		_nudge(guide)
 	if here:
 		var near := _nearest()
@@ -76,17 +76,21 @@ func step() -> void:
 	_spoken = false
 
 
-## Once per puzzle. New discoveries and sharing buy another three minutes.
+## Once per stretch without progress. A new find or vote starts a fresh three minutes.
 ## Only the person holding back a needed paper hears the reminder to share.
 func _nudge(guide: Dictionary) -> void:
 	var c := room.case
-	var progress := c.tokens.size() + c.facts.size()
+	var progress := c._proposals
+	for token: String in c.tokens:
+		if not token.begins_with("asked:"):
+			progress += 1
 	for id: String in c.facts:
-		progress += int(c.facts[id].shared)
+		if c.data.facts[id].category not in ["memory", "keepsake", "orm"]:
+			progress += 1 + int(c.facts[id].shared)
 	if progress != _progress:
 		_progress = progress
 		_nudge_at = room.tick + STUCK
-	if room.tick < _nudge_at:
+	if _nudge_at == 0 or room.tick < _nudge_at:
 		return
 	_nudge_at = 0
 	for s in room.seats:

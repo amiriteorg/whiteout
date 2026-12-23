@@ -36,16 +36,31 @@ static func from_file(path: String) -> CaseEngine:
 	return engine
 
 
-func objective() -> Dictionary:
+## The map follows the papers this reader can actually see. Skip the detour
+## if the lock is already open and all that remains is to share the result.
+func marker(player: int) -> String:
 	var s: Dictionary = data.stages[stage]
-	return {"stage": s.id, "text": s.objective, "marker": s.marker, "weather": s.weather, "hold": snappedf(hold_left, 0.1),
+	if s.has("via"):
+		for need: String in s.done.get("all", []):
+			if need.begins_with("team:") and _has_group(need.trim_prefix("team:"), player):
+				return s.marker
+		for stop: Dictionary in s.via:
+			var known: Dictionary = facts.get(stop.fact, {})
+			if known.is_empty() or not (known.shared or known.holders.has(player)):
+				return stop.marker
+	return s.marker
+
+
+func objective(player := -1) -> Dictionary:
+	var s: Dictionary = data.stages[stage]
+	return {"stage": s.id, "text": s.objective, "marker": marker(player), "weather": s.weather, "hold": snappedf(hold_left, 0.1),
 		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome,
 		"open": open_spots(), "traces": traces, "body": data.scenes.has("body")}
 
 
 ## Everything one player is entitled to know, for a first join or a reconnect.
 func baseline(player: int) -> void:
-	public_to(player, "obj", objective())
+	public_to(player, "obj", objective(player))
 	for id: String in facts:
 		if facts[id].shared or facts[id].holders.has(player):
 			_send_fact(player, id)
@@ -371,6 +386,8 @@ func ice_page(finder: int) -> void:
 
 
 func _grant(player: int, id: String) -> void:
+	var previous := stage
+	var before := marker(player)
 	var first := not facts.has(id)
 	if first:
 		facts[id] = {"holders": {}, "shared": false, "finder": player}
@@ -384,6 +401,8 @@ func _grant(player: int, id: String) -> void:
 	elif first:
 		public.emit("found", {"player": player})  # that something was found, never what
 	_advance()
+	if stage == previous and not facts[id].shared and before != marker(player):
+		private.emit(player, "obj", objective(player))
 
 
 func _announce(id: String) -> void:
