@@ -44,7 +44,8 @@ const OWN_LIGHT := {
 	"hare": PEARL, "owl": PEARL, "snowy_owl": PEARL, "ptarmigan": PEARL, "stoat": PEARL, "snow_leopard": PEARL, "eagle": PEARL, "raven": Color(0.56, 0.52, 0.88, 0.8),
 }
 const STRIDE := 1.1  # metres between two prints of theirs
-const GAITS := {"sentinel": {"stalk": 6.4, "chase": 5.2}, "warden": {"stalk": 2.2, "chase": 2.6}}  # metres a second the clips were made for
+const SMALL := 0.78  # a frostling is a Still One that never got big
+const GAITS := {"frostling": {"stalk": 6.4 * SMALL, "chase": 5.2 * SMALL}, "sentinel": {"stalk": 6.4, "chase": 5.2}, "warden": {"stalk": 2.2, "chase": 2.6}}  # metres a second the clips were made for
 
 signal frosted(at: Vector3)
 signal stepped(at: Vector3, facing: float, side: float)  # a Still One's foot, whether anybody is looking or not
@@ -77,7 +78,9 @@ func reset(hostile_list: Array, fauna: Array) -> void:
 	hostiles.clear()
 	animals.clear()
 	for h: Array in hostile_list:
-		var avatar: Avatar = Titan.rise(h[1]) if h[1] in ["first", "drifter"] else Avatar.create(h[1], false)
+		var avatar: Avatar = Titan.rise(h[1]) if h[1] in ["first", "drifter"] else Avatar.create("sentinel" if h[1] == "frostling" else h[1], false)
+		if h[1] == "frostling":
+			avatar.scale = Vector3.ONE * SMALL
 		avatar.visible = false
 		avatar.wear(hide_of())
 		add_child(avatar)
@@ -244,7 +247,7 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 		return
 	var steps: Array = POSES.get(state, [])
 	if state in [Hostile.State.WINDUP, Hostile.State.STRIKE]:
-		steps = CUT if h.kind == "sentinel" else ([[0.0, "windup", 1.0]] if state == Hostile.State.WINDUP else [[0.0, "strike", 1.0]])
+		steps = CUT if h.kind in ["sentinel", "frostling"] else ([[0.0, "windup", 1.0]] if state == Hostile.State.WINDUP else [[0.0, "strike", 1.0]])
 	elif state == Hostile.State.DODGE:
 		var right: bool = now[3].dot(Vector3(-cos(now[1]), 0, sin(now[1]))) > 0.0
 		steps = [[0.0, "sidestep_r" if right else "sidestep_l", 1.0]]

@@ -38,6 +38,7 @@ func _run() -> void:
 	_clear()
 	room.animals.clear()
 	room.caller._until = 1 << 40
+	room.pace._next = 1 << 40
 	_early()
 	_burst()
 	_sinks_back()

@@ -10,7 +10,8 @@ const HINT_FOR := 8.0  # seconds, and then again after
 const HINT_EVERY := 26.0
 const NOTICE := 370.0  # how wide words in the middle may run, clear of the objective on one side and the buttons on the other
 ## What did the harm, in words.
-const HARM := {"sentinel": "Still One", "warden": "Warden", "drifter": "Drifter", "first": "The First", "lance": "Ice lance", "ring": "Frost ring", "water": "Freezing water",
+const DANGER := {"frostling": 1, "sentinel": 2, "drifter": 2, "warden": 3, "first": 5}  # shown beside the name
+const HARM := {"frostling": "Frostling", "sentinel": "Still One", "warden": "Warden", "drifter": "Drifter", "first": "The First", "lance": "Ice lance", "ring": "Frost ring", "water": "Freezing water",
 	"gaunt": "The Gaunt", "blind": "The blind one", "stone": "Wrong stone", "serpent": "The serpent"}
 const FLAMES := "Seven flames burn at the lodge. They are lives, and you share them. When the last one goes out, you all lose"
 const PINGS := {&"danger": ["warning", "Danger"], &"look": ["sight", "Look here"], &"gather": ["flag", "Gather here"]}
@@ -620,6 +621,9 @@ func _blows_dealt() -> void:
 		draw_rect(Rect2(at - Vector2(47, 5), Vector2(94, 10)), Color(Look.INK, 0.7 * a))
 		draw_rect(Rect2(at - Vector2(45, 3), Vector2(90 * clampf(f[1], 0.0, 1.0), 6)), Color(Look.BLOOD.lightened(0.12), a))
 		_centred(at + Vector2(0, 21), tr(f[2]), Look.sans_bold, 14, Color(Look.IVORY, a))  # the numbers rise above it
+		for i: int in f[4]:
+			var mark := at + Vector2((i - (f[4] - 1) * 0.5) * 11.0, 31)
+			draw_colored_polygon(PackedVector2Array([mark + Vector2(0, -4), mark + Vector2(4, 0), mark + Vector2(0, 4), mark + Vector2(-4, 0)]), Color(Look.AMBER, a))
 	for d in _dealt:
 		var at := _see(d[0])
 		if at == Vector2.INF:

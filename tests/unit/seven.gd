@@ -123,6 +123,7 @@ func _quiet() -> void:
 		h.queue_free()
 	room.hostiles.clear()
 	room.caller._until = 1 << 40
+	room.pace._next = 1 << 40
 
 
 func _fall(seat: Room.Seat) -> void:

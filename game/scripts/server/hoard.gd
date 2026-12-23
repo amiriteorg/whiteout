@@ -128,7 +128,7 @@ func _warm(c: Dictionary) -> void:
 
 ## Whoever stands nearest comes to see what the noise is.
 func _company(at: Vector3) -> void:
-	var idle := room.hostiles.filter(func(h: Hostile) -> bool: return h.state != Hostile.State.DOWN)
+	var idle := room.hostiles.filter(func(h: Hostile) -> bool: return h.state != Hostile.State.DOWN and not h.parked)
 	idle.sort_custom(func(a: Hostile, b: Hostile) -> bool: return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
 	for h: Hostile in idle.slice(0, 2):
 		if h.global_position.distance_to(at) < 120.0:

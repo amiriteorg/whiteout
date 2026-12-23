@@ -31,6 +31,7 @@ func _run() -> void:
 	leader = room.seats[2]
 	room.send.connect(_receive)
 	room.caller._until = 1 << 40
+	room.pace._next = 1 << 40
 	await _ticks(6)
 	await _formation()
 	await _pass()
