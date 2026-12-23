@@ -21,17 +21,19 @@ EFFIGIES = ["effigy_a", "effigy_b"]          # straw and old coats; the game put
 RUINS = ["sanctuary", "eyrie"]
 PROPS = ["journal", "ledger", "radio", "tape", "satchel", "map_note", "crystal_prism"]
 BOTANY = [k for k in KIT if k.split("_")[0] in ("spruce", "pine", "trunk", "sapling", "rushes", "heather", "branch", "moss", "reeds", "willow", "shrub", "berry", "grass")]
-WORLD = {"terrain": "terrain.py", "ice": "terrain.py", "outer": "outer.py", "backdrop": "backdrop.py", "wayside": "roadside.py", "stones": "roadside.py", "cliffs": "cliffs.py", "fringe": "roadside.py", "falls": "falls.py", "ice_arch": "falls.py", "viaduct": "viaduct.py", "floes": "floes.py", "shore": "shore.py", "tent": "camp.py", "firepit": "camp.py"}
+WORLD = {"terrain": "terrain.py", "ice": "terrain.py", "wide": "wide_land.py", "ice_wide": "wide_land.py", "outer": "outer.py", "backdrop": "backdrop.py", "wayside": "roadside.py", "stones": "roadside.py", "cliffs": "cliffs.py", "crags": "cliffs.py", "fringe": "roadside.py", **{k: "far_places.py" for k in ("far_fall", "wreck", "steeple", "bones", "giants", "old_tree")}, "falls": "falls.py", "ice_arch": "falls.py", "viaduct": "viaduct.py", "floes": "floes.py", "shore": "shore.py", "tent": "camp.py", "firepit": "camp.py"}
 MATS = ["painterly.gdshader", "foliage.gdshader", "ice.gdshader", "backdrop.gdshader", "sky.gdshader", "figure.gdshader", "paint.tres", "far.tres", "snow_terrain.tres", "character.tres", "spruce.tres", "birch.tres", "grass.tres",
         "ice.tres", "backdrop.tres", "winter_environment.tres", "winter_light.tscn"]
 LAYOUT = "game/public_content/world_metadata/valley_layout.json"
 
 
 def material_for(n):
-    if n in ("terrain", "outer"):
+    if n in ("terrain", "wide", "outer"):
         return "snow_terrain"
     if n in ("ice", "backdrop"):
         return n
+    if n == "ice_wide":
+        return "ice"
     if n.startswith("spruce"):
         return "spruce"
     if n.startswith("birch"):

@@ -517,5 +517,14 @@
     {"title": "Inside the ring of stones", "text": "The ground inside the ring is bare and dry. In the middle you can’t hear the wind at all."},
     {"title": "A letter nobody sent", "text": "“The house is warm, and I have everything I need. I put a light in the window every night, so that they can see which way I’m facing.”"},
     {"title": "Boots by the door", "text": "Four pairs of boots stand in a row, from the smallest to the biggest, with the toes to the wall. There are no footprints at all in the snow on the step."}
+  ],
+  "far": [
+    {"title": "The ship’s log", "text": "“Day 61. The ice is holding us. Day 62. Somebody out on the ice is holding up a lamp. Day 63. We counted the crew this morning, and there’s one more of us than there was.”"},
+    {"title": "A rope in the ice", "text": "A climbing rope runs straight up into the frozen waterfall. It’s pulled tight, as if somebody is still hanging on to the other end."},
+    {"title": "Marks on a rib", "text": "Somebody has cut a line in the bone each winter to show how tall a child had grown. The last line is higher than the roof of the lodge."},
+    {"title": "Seven plates", "text": "The table is laid for seven. Six of the plates are covered in dust. The seventh has just been washed, and it’s still wet."},
+    {"title": "A name on a leaf", "text": "Every leaf on this tree has a name pressed into it with a fingernail. You find one with your own first name on it. It could be somebody else’s."},
+    {"title": "The gap in the ring", "text": "There’s an empty space where one of the stones used to be. The snow there is trodden flat, as if somebody has been standing in it for a long time."},
+    {"title": "The bell ringer’s note", "text": "“I ring at six, so that the people under the ice know it’s evening. Some nights they ring back.”"}
   ]
 }

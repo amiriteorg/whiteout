@@ -1299,5 +1299,14 @@
       "title": "The last stop",
       "text": "An old train ticket made of brown paper. The date is stamped so hard that it has gone through the paper."
     }
+  ],
+  "far": [
+    {"title": "The passenger list", "text": "There are thirty-one names on the list. Thirty of them are crossed out in ink. The last one is written in pencil, and it isn’t finished."},
+    {"title": "A mitten on a string", "text": "A red mitten hangs on a string deep inside the ice. It swings a little, although there’s no wind in there."},
+    {"title": "A hook for a lantern", "text": "Somebody has screwed a hook into the bone and hung a lantern on it. The glass is clean, and the oil in it is from this winter."},
+    {"title": "The dog’s bowl", "text": "The bowl is full of fresh water. A long chain runs from the post out into the snow, and there’s nothing at the end of it."},
+    {"title": "Shoes between the roots", "text": "Nine pairs of children’s shoes stand between the roots with their laces tied. In every pair, one shoe is older than the other."},
+    {"title": "A door in chalk", "text": "Somebody has drawn a door on one of the stones with chalk. If you hold your hand by the bottom of it, you can feel a cold draught."},
+    {"title": "The hymn board", "text": "The numbers on the board aren’t hymns. They’re the years of seven hard winters, and there’s an empty hook for the next one."}
   ]
 }

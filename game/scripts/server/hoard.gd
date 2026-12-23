@@ -22,6 +22,7 @@ const SIGHT_NEAR := 6.0
 const LOUD := 48.0
 const IN_VALLEY := 5
 const BEYOND := 5
+const FAR_OFF := 4  # and these in the wide land round the valley, of those the map has places for
 ## Where they may stand in the valley; five of these every game.
 const ANCHORS := [[20, 110], [-130, 86], [-104, -74], [116, -24], [90, -130], [-106, -96], [152, 62], [146, -142]]
 
@@ -59,6 +60,10 @@ func _place() -> void:
 		var s: Dictionary = sites.pop_at(room.rng.randi() % sites.size())
 		var side: float = s.yaw + room.rng.randf_range(0.6, 1.4)
 		spots.append(Vector2(s.pos.x, s.pos.z) + Vector2(sin(side), cos(side)) * 7.0)
+	var wide := room.world.chests.duplicate()
+	for i in mini(FAR_OFF, wide.size()):
+		var a: Array = wide.pop_at(room.rng.randi() % wide.size())
+		spots.append(Vector2(a[0], a[1]))
 	for at in spots:
 		var ground := room.level_ground(at.x, at.y, 2.8)
 		if ground == Vector3.INF:

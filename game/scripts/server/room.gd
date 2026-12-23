@@ -182,7 +182,7 @@ func _ready() -> void:
 		senses.space = get_world_3d().direct_space_state
 		senses.helpers = spells.helpers
 		loose = Loose.new(self, world.loose)
-		Hostile.way = Way.new(world.bounds)
+		Hostile.way = Way.new(world.core)
 		_populate()
 	else:
 		set_physics_process(false)
@@ -957,6 +957,9 @@ func _populate_spirits(n: int) -> void:
 	for site in world.wilds.sites:
 		if site.kind == "stones":
 			add.call("wisp", [site.pos.x, site.pos.y, site.pos.z, 0.0])
+	for i in 2:  # and two that fly the long way round, along the mountains
+		if world.paths.manta_far.size() > 2:
+			add.call("manta", [0, 0, 0, 0.0], world.paths.manta_far)
 
 
 func deal_secrets() -> void:
@@ -975,6 +978,12 @@ func deal_secrets() -> void:
 			break
 		var pick: Dictionary = texts.pop_at(rng.randi() % texts.size())
 		secrets.append({"pos": at, "title": pick.title, "text": pick.text, "found": false})
+	# In the wide land each place has its own.
+	texts = case.data.get("far", [])
+	for i in mini(world.far_secrets.size(), texts.size()):
+		var at: Array = world.far_secrets[i]
+		secrets.append({"pos": Vector3(at[0], at[1], at[2]), "title": texts[i].title, "text": texts[i].text, "found": false})
+
 
 var _born := 0
 

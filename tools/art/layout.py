@@ -9,8 +9,9 @@ import effigy
 import floes
 import placement as PL
 import verge as VG
+import wide_place
 import wilds
-from wo import world as W
+from wo import wide, world as W
 from wo.gltf_read import load_tris
 from kit import COLLIDERS, KIT
 
@@ -63,11 +64,17 @@ def settle(items, ground, parts):
 
 def build(models, path):
     v, f = load_tris(os.path.join(models, "terrain.glb"), "Terrain")
+    v2, f2 = load_tris(os.path.join(models, "wide.glb"), "Wide")
+    f = np.concatenate([np.asarray(f), np.asarray(f2) + len(v)])
+    v = np.concatenate([v, v2])
     tree = BVHTree.FromPolygons([Vector(p) for p in v], [tuple(t) for t in f])
 
     def ground(x, z):
         h = tree.ray_cast(Vector((x, 400, z)), Vector((0, -1, 0)))
-        y = h[0].y if h[0] is not None else float(W.height(x, z))
+        y = h[0].y if h[0] is not None else float(wide.height(x, z))
+        if W.edge(x, z) > 0:
+            sd, level = wide.lakes(x, z)
+            return max(y, float(level)) if sd < 4 else y
         return max(y, 0.0) if W.lake_sd(x, z) < 6 else y
 
     def low(x, z, rad):
@@ -78,10 +85,15 @@ def build(models, path):
     for m, (x, z, yaw, y, *_) in PL.STATIC.items():
         static.append({"model": m, "pos": [R3(x), R3(ground(x, z) if y is None else y), R3(z)], "yaw": R3(yaw), "scale": 1.0})
     static += [{"model": "perch", "pos": [R3(x), R3(ground(x, z)), R3(z)], "yaw": R3(yaw), "scale": 1.0} for x, z, yaw in PL.PERCHES]
+    for m, x, z, yaw, y, s in wide_place.statics():
+        static.append({"model": m, "pos": [0, 0, 0] if x is None else [R3(x), R3(ground(x, z) if y is None else y), R3(z)], "yaw": R3(yaw), "scale": s})
     base = {s["model"]: s["pos"][1] for s in static}
     lm = {}
     for k, (x, z, y) in W.PLACES.items():
         lm[k] = [R3(x), R3(y if k in ("bridge", "lake") else ground(x, z)), R3(z)]
+    for k, (x, z, _) in wide.PLACES.items():
+        lm[k] = [R3(x), R3(ground(x, z)), R3(z)]
+    starts = [[R3(x), R3(ground(x, z)), R3(z), R3(math.atan2(x - lm[to][0], z - lm[to][2]))] for x, z, _, to in wide.STARTS]
     sp = {k: [R3(x), R3(ground(x, z) if y is None else y), R3(z), R3((yaw + math.pi) % (2 * math.pi) - math.pi)] for k, (x, z, yaw, y) in PL.spots().items()}
     en = []
     for x, z, b in PL.ENEMIES:
@@ -92,6 +104,10 @@ def build(models, path):
         q = r[max(0, i - 12)]
         yaw = math.atan2(q[0] - x, q[1] - z) if not b else PL.BRIDGE_YAW + math.pi
         en.append([R3(x), R3(W.BRIDGE_Y if b else ground(x, z)), R3(z), R3(yaw)])
+    for x, z in wide_place.GUARDS:          # they look the way somebody would come: down the nearest way out
+        r = min((wide.route(n) for n in wide.ROUTES), key=lambda q: np.min(np.hypot(q[:, 0] - x, q[:, 1] - z)))
+        q = r[max(0, int(np.argmin(np.hypot(r[:, 0] - x, r[:, 1] - z))) - 14)]
+        en.append([R3(x), R3(ground(x, z)), R3(z), R3(math.atan2(q[0] - x, q[1] - z))])
     sc, props = {}, {}
     for k in list(KIT):
         if k.endswith("_lod") or k not in PL.scatter():
@@ -105,12 +121,19 @@ def build(models, path):
             sc[k]["items"] = settle(sc[k]["items"], ground, mounds(k))
         if k + "_lod" in KIT:
             sc[k]["lod"] = k + "_lod"
-    out = {"version": 2, "bounds": W.BOUND, "spawns": [[R3(x), R3(ground(x, z)), R3(z), R3(math.pi)] for x, z in PL.SPAWNS],
-           "landmarks": lm, "spots": sp, "enemies": en,
-           "updrafts": [[R3(x), R3(ground(x, z)), R3(z), r, h] for x, z, r, h in PL.UPDRAFTS],
-           "wildlife": {k: [[R3(x), R3(ground(x, z)), R3(z), r] for x, z, r in v_] for k, v_ in PL.WILDLIFE.items()},
+    out_there = {k: {"collider": wide_place.SOLID.get(k), "items": [[R3(x), R3(max(low(x, z, FOOT.get(k, .3) * s), ground(x, z) - .3)), R3(z), R3(yaw % (2 * math.pi)), R3(s)] for x, z, yaw, s in [*wide_place.scatter().get(k, []), *wide_place.props().get(k, [])]]}
+                 for k in [*wide_place.scatter(), *wide_place.props()]}
+    wild = wilds.build(ground)
+    wild["far_secrets"] = [far_page(ground, *q) for q in wide_place.PAGES]
+    wild["manta_far_path"] = [[R3(v) for v in p] for p in FAR_RING]
+    out = {"version": 2, "bounds": wide.BOUND, "core": W.BOUND, "spawns": [[R3(x), R3(ground(x, z)), R3(z), R3(math.pi)] for x, z in PL.SPAWNS],
+           "starts": starts, "landmarks": lm, "spots": sp, "enemies": en,
+           "updrafts": [[R3(x), R3(ground(x, z)), R3(z), r, h] for x, z, r, h in PL.UPDRAFTS + wide_place.LIFTS],
+           "wildlife": {k: [[R3(x), R3(ground(x, z)), R3(z), r] for x, z, r in PL.WILDLIFE.get(k, []) + wide_place.HOMES.get(k, [])] for k in [*PL.WILDLIFE, *(q for q in wide_place.HOMES if q not in PL.WILDLIFE)]},
+           "chests": [[R3(x), R3(z)] for x, z in wide_place.CHESTS],
            "routes": {n: [[R3(p[0]), R3(ground(p[0], p[1])), R3(p[1])] for p in W.route(n, 4.0)] for n in W.ROUTES},
-           **wilds.build(ground), "static": static, "lamps": {"lantern": props["lantern"]}, "lead": {"y": floes.LEAD_Y, "outline": floes.LEAD}, "props": props, "effigies": effigy.stand(low), "scatter": sc}
+           "far_routes": {n: [[R3(p[0]), R3(ground(p[0], p[1])), R3(p[1])] for p in wide.route(n, 4.0)] for n in wide.ROUTES},
+           **wild, "static": static, "lamps": {"lantern": props["lantern"]}, "lead": {"y": floes.LEAD_Y, "outline": floes.LEAD}, "props": props, "effigies": effigy.stand(low), "scatter": sc, "wide": out_there}
     with open(path, "w") as fh:
         fh.write(dump(out))
     n = {k: len(s["items"]) for k, s in sc.items()}
@@ -118,11 +141,27 @@ def build(models, path):
     return sum(n.values())
 
 
+# two mantas more fly the long way round, over the mountains' foot
+FAR_RING = [(8 + 292 * math.cos(t), 96 + 8 * math.sin(3 * t + 1.1), -4 + 276 * math.sin(t)) for t in np.arange(36) * 2 * math.pi / 36]
+
+
+def far_page(ground, x, z, y):
+    if y == "belfry":
+        px, pz, yaw, base = wide_place.FP.WHERE["steeple"]
+        q = wide_place.FP.rot("y", math.degrees(yaw)) @ wide_place.FP.rot("z", -6) @ wide_place.FP.rot("x", 3) @ np.array([-.7, 7.16, -.6])
+        return [R3(px + q[0]), R3(base + q[1]), R3(pz + q[2])]
+    return [R3(x), R3(ground(x, z)), R3(z)]
+
+
 def dump(o):
     """Compact JSON with one placement per line-group, stable for diffs."""
     s = json.dumps(o, separators=(",", ":"))
-    for k in ("landmarks", "spots", "enemies", "updrafts", "wildlife", "routes", "revision", "seals", "guardian", "nest", "perches", "memories", "secrets", "manta_path", "walker_path", "serpent_path", "moth_trails", "wildlife_new", "static", "lamps", "lead", "props", "scatter"):
+    for k in ("starts", "landmarks", "spots", "enemies", "updrafts", "wildlife", "chests", "routes", "far_routes", "revision", "seals", "guardian", "nest", "perches", "memories", "secrets", "far_secrets", "manta_path", "manta_far_path", "walker_path", "serpent_path", "moth_trails", "wildlife_new", "static", "lamps", "lead", "props", "scatter", "wide"):
         s = s.replace('"%s":' % k, '\n"%s":' % k, 1)
     for k in o["scatter"]:
         s = s.replace('"%s":{"collider"' % k, '\n"%s":{"collider"' % k, 1)
+    a, b = s.split('\n"wide":')
+    for k in o["wide"]:
+        b = b.replace('"%s":{"collider"' % k, '\n"%s":{"collider"' % k, 1)
+    s = a + '\n"wide":' + b
     return s + "\n"

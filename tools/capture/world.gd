@@ -47,6 +47,21 @@ const VIEWS := {
 	"crown": [Vector3(4, 49, -136), Vector3(18, 44, -156)],
 	"ravine": [Vector3(-106, 6, -47), Vector3(-119, 8, -60)],
 	"dome": [Vector3(80, 47, -121), Vector3(72, 50, -147)],
+	"wide_south": [Vector3(0, 95, 60), Vector3(-10, 10, 330)],
+	"wide_west": [Vector3(-60, 95, 20), Vector3(-330, 10, 40)],
+	"wide_north": [Vector3(10, 85, -100), Vector3(6, 0, -300)],
+	"wide_east": [Vector3(120, 95, 0), Vector3(330, 30, 20)],
+	"wide_corner": [Vector3(-120, 110, 180), Vector3(-320, 40, 280)],
+	"wide_over": [Vector3(-340, 130, 340), Vector3(60, 0, -60)],
+	"wide_canyon": [Vector3(280, 75, -190), Vector3(319, 40, -300)],
+	"wreck": [Vector3(-34, 7, -238), Vector3(6, 6, -286)],
+	"wreck_air": [Vector3(50, 40, -215), Vector3(6, 4, -290)],
+	"canyon": [Vector3(296, 31, -238), Vector3(319, 42, -300)],
+	"plateau": [Vector3(268, 58, 72), Vector3(322, 47, 20)],
+	"farm": [Vector3(262, 25, 226), Vector3(302, 26, 264)],
+	"oldwood": [Vector3(20, 24, 262), Vector3(-22, 32, 300)],
+	"stones": [Vector3(-262, 60, 212), Vector3(-292, 62, 238)],
+	"steeple": [Vector3(-258, 14, 2), Vector3(-302, 20, -26)],
 }
 
 # What a player sees: feet at the first point, walking toward the second. The camera hangs where the game's own does.
@@ -121,13 +136,17 @@ func _run() -> void:
 	camera.far = 2600.0
 	root_node.add_child(camera)
 	var only: PackedStringArray = String(o.get("only", "")).split(",", false)
-	for name: String in VIEWS.keys() + WALKS.keys() + ROOMS.keys():
+	var walks := WALKS.duplicate()
+	for i in layout.get("starts", []).size():
+		var at: Array = layout.starts[i]
+		walks["start_%d" % i] = [Vector2(at[0], at[2]), Vector2(at[0] - sin(at[3]) * 50.0, at[2] - cos(at[3]) * 50.0)]
+	for name: String in VIEWS.keys() + walks.keys() + ROOMS.keys():
 		if not only.is_empty() and not name in only and not (name.begins_with("uplift") and "uplift" in only) and not (name.begins_with("room_") and "rooms" in only):
 			continue
-		if name in WALKS:
+		if name in walks:
 			await physics_frame
-			var a: Vector2 = WALKS[name][0]
-			var way := (WALKS[name][1] - a as Vector2).normalized()
+			var a: Vector2 = walks[name][0]
+			var way := (walks[name][1] - a as Vector2).normalized()
 			var ray := PhysicsRayQueryParameters3D.create(Vector3(a.x, 60, a.y), Vector3(a.x, -10, a.y), Config.LAYER_WORLD)
 			var feet: Vector3 = root_node.get_world_3d().direct_space_state.intersect_ray(ray).position
 			var eye := feet + Vector3(-way.x * 3.0 - way.y * 0.5, 1.7, -way.y * 3.0 + way.x * 0.5)

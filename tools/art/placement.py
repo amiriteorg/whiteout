@@ -34,7 +34,7 @@ STATIC = {
 PINES = [(-24, -116, 1.1), (-66, -126, .9), (-151, -84, 1.2), (-90, -52, 1.1), (112, -122, 1.0), (118, -136, 1.2), (30, 100, 1.0), (-88, -66, .9),
          (150, -120, 1.1), (174, -30, 1.2), (-168, 30, 1.1), (86, -52, 1.2), (-8, -96, 1.0), (44, -78, .9)]
 SNAGS = [(76.5, -29, 1.1), (-62, 24, 1.0), (28, 76, 1.05), (-30, 52, 1.2), (126, -62, 1.0), (-76, -26, 1.1), (36, -96, 1.0), (108, 44, .9)]
-WORLD_SPACE = ["wayside", "stones", "cliffs", "fringe", "falls", "ice_arch", "viaduct", "floes", "shore"]          # modelled where they stand, against the real terrain mesh
+WORLD_SPACE = ["wayside", "stones", "cliffs", "crags", "fringe", "falls", "ice_arch", "viaduct", "floes", "shore"]          # modelled where they stand, against the real terrain mesh
 # frozen water and the feet of the arch keep clear of trees and stones
 STREAMS = [([(90, -130.5), (88.8, -121.4), (89, -112.5), (84, -101), (80, -88)], 3.0), ([(-46, -118), (-45.5, -110), (-46, -101), (-37, -88), (-26, -72)], 3.2),
            ([(79, -112.5), (99, -114.5)], 3.5), ([(-57, -106), (-35, -103.5)], 3.0), ([(-29, -151), (-19, -151)], 4.5), ([(40, -148), (56, -150)], 5.0)]

@@ -7,7 +7,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import placement as PL
-from wo import palette as P, world as W, light
+from wo import palette as P, world as W, wide, light
 from wo.glb import Glb
 from wo.mesh import Mesh
 from wo.noise import fbm, value, sstep
@@ -17,7 +17,8 @@ STEP = 1.2
 TILES = 4
 
 
-def decimate(verts, faces, target):
+def decimate(verts, faces, target, kept=None):
+    """kept: [(vertices, how firmly they stay)]; without it, what the old valley needs."""
     me = bpy.data.meshes.new("t")
     me.from_pydata([tuple(v) for v in verts], [], [tuple(f) for f in faces])
     ob = bpy.data.objects.new("t", me)
@@ -28,9 +29,12 @@ def decimate(verts, faces, target):
     # building ground keeps its shape: a corner lost there tilts a floor
     v = np.asarray(verts)
     keep = ob.vertex_groups.new(name="keep")
-    keep.add([int(i) for i in np.where(W.level(v[:, 0], v[:, 2], 1.6))[0]], 1.0, "REPLACE")
+    if kept is None:
+        keep.add([int(i) for i in np.where(W.level(v[:, 0], v[:, 2], 1.6))[0]], 1.0, "REPLACE")
+    for i, w in kept or ():
+        keep.add([int(k) for k in i], w, "ADD")
     # so does the shore, where a lost corner would show as a notch in the line between snow and ice
-    if len(v) > 60000:
+    if kept is None and len(v) > 60000:
         lk = W.lake_sd(v[:, 0], v[:, 2])
         keep.add([int(i) for i in np.where((lk > -1.6) & (lk < 1.8))[0]], .8, "ADD")
         # and the steep stretches of the paths, where a lost corner makes a step
@@ -265,8 +269,8 @@ def scraps(V, F, rock, area, up, least=16.0, tall=2.4, slab=60.0, lean=.55):
     return out
 
 
-def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0, lee=None):
-    """Expand to corners: smooth snow, flat rock planes. Returns per-corner pos, nrm, rgba."""
+def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0, lee=None, frozen=None):
+    """frozen: faces whose steep parts are glacier ice rather than stone. Expand to corners: smooth snow, flat rock planes. Returns per-corner pos, nrm, rgba."""
     fn = face_normals(V, F)
     ln = np.linalg.norm(fn, axis=1, keepdims=True)
     fu = fn / (ln + 1e-12)
@@ -301,6 +305,9 @@ def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0, lee=No
     seep = sstep(.50, .66, value(c[:, 0], c[:, 2], 7.5, 306)) * sstep(.0, .3, value(c[:, 0], c[:, 2], 45.0, 307)) * sstep(.42, .20, fu[:, 1])
     seep = (.85 * seep)[:, None]
     rc = rc * (1 - seep) + P.lin("#8CCBDD") * seep
+    if frozen is not None:
+        k = (.5 + .5 * value(c[:, 0], c[:, 1] * 2.2 + c[:, 2], 7.0, 308))[:, None]
+        rc[frozen] = ((P.lin("#6FB3CC") * (1 - k) + P.lin("#A9DCE6") * k) * (.86 + .14 * lit))[frozen]
     A = 1 - strength * (1 - ao)
     tint = P.SHADOW / P.SHADOW.max()
     q = (.6 * (1 - A))[:, None]
@@ -355,17 +362,19 @@ def snow_colour(V):
 
 
 def coarse_outer():
-    ax = np.linspace(-620, 620, 96)
-    return grid(ax, ax, W.outer_height, 0, lambda x, z: (np.abs(x) < 205) & (np.abs(z) < 205))
+    ax = np.linspace(-700, 700, 108)
+    return grid(ax, ax, wide.height, 0, lambda x, z: (np.abs(x) < 418) & (np.abs(z) < 418))
 
 
-def build_terrain(path):
+def build_terrain(path, wide_path):
+    """The old valley as it always was, its wall opened, and the wide land sewn to it: shaded as one, saved as two files."""
     n = int(2 * W.EXTENT / STEP) + 1
     ax = np.linspace(-W.EXTENT, W.EXTENT, n)
     V, F = grid(ax, ax, W.height, drop=lambda x, z: W.lake_sd(x, z) < -7, snap=lambda x, z: W.to_lip(x, z, STEP * .40))
     print("terrain source tris", len(F))
     V, F = decimate(V, F, TARGET)
     V = decide(V, F)
+    V, F, fresh = wide_land.join(V, F)
     fn = face_normals(V, F)
     vn = np.zeros_like(V)
     for k in range(3):
@@ -374,22 +383,23 @@ def build_terrain(path):
     tree = tree_of((V, F), coarse_outer())
     ao, sv = bake_vertices(V, vn, tree, 14.0, 24)
     q = V[F].mean(1)
-    lee = W.in_lee(q[:, 0], q[:, 2]) > .5
-    pos, nrm, col, rock = paint(V, F, ao, sv, snow_colour(V), strength=.42, lee=lee)
+    lee = (W.in_lee(q[:, 0], q[:, 2]) > .5) & (W.edge(q[:, 0], q[:, 2]) < 0)
+    pos, nrm, col, rock = paint(V, F, ao, sv, wide_land.snow(V, snow_colour(V)), strength=.42, lee=lee, frozen=wide.glacier(q[:, 0], q[:, 2])[0] > .02)
     c = V[F].mean(1)
+    wide_land.tiles(wide_path, pos, nrm, col, c, fresh)
     ti = np.clip(((c[:, 0] + W.EXTENT) / (2 * W.EXTENT) * TILES).astype(int), 0, TILES - 1)
     tj = np.clip(((c[:, 2] + W.EXTENT) / (2 * W.EXTENT) * TILES).astype(int), 0, TILES - 1)
     g = Glb("tools/art/terrain.py")
     mat = g.material("snow_paint")
     for r in range(TILES):
         for q in range(TILES):
-            f = np.where((ti == q) & (tj == r))[0]
+            f = np.where((ti == q) & (tj == r) & ~fresh)[0]
             k = (f[:, None] * 3 + np.arange(3)).ravel()
             first, inv = weld(pos[k], nrm[k], col[k])
             nm = "Terrain_%d%d" % (r, q)
             g.node(nm + "-col", mesh=g.mesh(nm, pos[k][first], nrm[k][first], col[k][first], inv.reshape(-1, 3), mat))
     g.save(path)
-    print("terrain tris", len(F), "rock", int(rock.sum()), "verts", len(V))
+    print("terrain tris", int((~fresh).sum()), "rock", int(rock.sum()), "verts", len(V))
     return len(F)
 
 
@@ -536,5 +546,8 @@ def build_ice(path, terrain_path):
     return len(t) + len(t2)
 
 
-def build(path, ice_path):
-    return build_terrain(path) + build_ice(ice_path, path)
+def build(path, ice_path, wide_path, wide_ice_path):
+    return build_terrain(path, wide_path) + build_ice(ice_path, path) + wide_land.build_ice(wide_ice_path)
+
+
+import wide_land          # last: it uses the helpers above

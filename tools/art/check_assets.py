@@ -45,10 +45,12 @@ class Glb:
 
 class Ground:
     """Triangle soup with a 2 m hash: height and slope at any x, z."""
-    def __init__(self, glb, prefix, cell=2.0):
+    def __init__(self, *of, cell=2.0):
         self.c, self.h, self.t = cell, {}, []
-        for n in glb.g["nodes"]:
-            if n["name"].startswith(prefix):
+        for glb, prefix in zip(of[::2], of[1::2]):
+            for n in glb.g["nodes"]:
+                if not n["name"].startswith(prefix):
+                    continue
                 v, f = glb.tris(n)
                 for a, b, c in f:
                     t = (v[a], v[b], v[c])
@@ -149,7 +151,7 @@ def main():
     L = json.load(open(os.path.join(ROOT, M.LAYOUT)))
     G = {}
     print("1. files, node names, budgets")
-    budget = {"effigy_a": 900, "effigy_b": 600, "falls": 8000, "ice_arch": 5000, "viaduct": 3600, "floes": 2200, "shore": 3500, "wayside": 16000, "cliffs": 11000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 64000, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, **{k: v + 2500 for k, v in FURNISHED.items()}, "pier": 1500, "boat": 1500,
+    budget = {"effigy_a": 900, "effigy_b": 600, "falls": 8000, "ice_arch": 5000, "viaduct": 3600, "floes": 2200, "shore": 3500, "wayside": 16000, "cliffs": 11000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 26000, "wide": 24000, "ice_wide": 2500, "crags": 11000, "far_fall": 1800, "wreck": 1900, "steeple": 1900, "bones": 3400, "old_tree": 3300, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, **{k: v + 2500 for k, v in FURNISHED.items()}, "pier": 1500, "boat": 1500,
               **{k: 450 for k in M.TREES}, **{k: 1320 for k in M.NEAR}, **{k + "_lod": 90 for k in M.TREES}, **{k: 450 for k in M.VERGES}, **{k + "_lod": 24 for k in M.VERGES}, **{k: 200 for k in ("rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "fence", "crate", "lantern")},
               "grass_tuft": 24}
     missing = [k for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS + M.ANCIENT + M.EFFIGIES if not os.path.exists(os.path.join(models, k + ".glb"))]
@@ -179,6 +181,9 @@ def main():
     ok(not bad_mat, "one material per drawn mesh, no images %s" % (bad_mat or ""))
     tn = [n["name"] for n in G["terrain"].g["nodes"]]
     ok(16 <= len(tn) <= 25 and all(n.startswith("Terrain_") and n.endswith("-col") for n in tn), "terrain has %d Terrain_*-col tiles" % len(tn))
+    tn = [n["name"] for n in G["wide"].g["nodes"]]
+    ok(len(tn) == 16 and all(n.startswith("Wide_") and n.endswith("-col") for n in tn), "the wide land has %d Wide_*-col tiles round them" % len(tn))
+    ok({n["name"] for n in G["ice_wide"].g["nodes"]} == {"IceFjord-col", "IceSteeple-col"}, "ice_wide.glb has the fjord's ice and the long lake's")
     ok(any(n["name"] == "IceLake-col" for n in G["ice"].g["nodes"]), "ice.glb has IceLake-col")
     ok(all(not n["name"].endswith(("-col", "-colonly", "-convcolonly")) for k in ("outer", "backdrop") for n in G[k].g["nodes"]), "outer and backdrop have no colliders")
     # the pieces the game puts down itself
@@ -209,13 +214,13 @@ def main():
         t["terrain"], t["ice"], t["outer"], t["backdrop"], sum(t[k] for k in M.STRUCT), max((t[k], k) for k in M.STRUCT), sum(t[k] for k in M.KIT + M.PROPS)))
 
     print("2. layout shape")
-    ground, ice = Ground(G["terrain"], "Terrain"), Ground(G["ice"], "Ice")
+    ground, ice = Ground(G["terrain"], "Terrain", G["wide"], "Wide"), Ground(G["ice"], "Ice", G["ice_wide"], "Ice")
 
     def surf(x, z):
         a, b = ground.at(x, z), ice.at(x, z)
         c = [q for q in (a, b) if q]
         return max(c) if c else None
-    ok(L["version"] == 2 and L["bounds"] == 200, "version 2, bounds 200")
+    ok(L["version"] == 2 and L["bounds"] == 400 and L["core"] == 200, "version 2, bounds 400, the old valley 200")
     want = {"refuge": (0, 128, 14), "lake": (18, 0, 0), "cabin": (94, -10, 1.8), "hamlet": (130, 82, 2.5), "woods": (-112, 64, None), "bridge": (-117, -58, 22), "relay": (-54, -140, 38),
             "archive": (72, -144, 44), "pass": (162, -158, 30)}
     bad = [k for k, (x, z, y) in want.items() if k not in L["landmarks"] or math.hypot(L["landmarks"][k][0] - x, L["landmarks"][k][2] - z) > 1 or (y is not None and abs(L["landmarks"][k][1] - y) > .6)]
@@ -223,8 +228,13 @@ def main():
     need = "body board clue_cabin clue_woods clue_relay_a clue_relay_b clue_archive_a clue_archive_b clue_storage clue_refuge clue_ridge clue_pass npc_mira npc_ivar npc_runa npc_soren console_a console_b lift extract".split()
     miss = [k for k in need if k not in L["spots"]]
     ok(not miss, "all %d spots present %s" % (len(need), miss or ""))
-    ok(len(L["enemies"]) == 14 and len(L["updrafts"]) == 9, "14 enemies, 9 updrafts (got %d, %d)" % (len(L["enemies"]), len(L["updrafts"])))
-    ok(set(L["wildlife"]) == {"reindeer", "fox", "hare", "raven", "wolf"}, "five wildlife kinds")
+    ok(len(L["enemies"]) == 26 and len(L["updrafts"]) == 30, "14 enemies and 9 updrafts in the old valley, 12 and 21 in the wide land (got %d, %d)" % (len(L["enemies"]), len(L["updrafts"])))
+    old = lambda k, n, r: all(max(abs(q[0]), abs(q[2])) < r for q in L[k][:n])
+    ok(old("enemies", 14, 200) and old("updrafts", 9, 200), "the old valley's enemies and updrafts still come first, so the cases' numbers hold")
+    ok(set(L["wildlife"]) == {"reindeer", "fox", "hare", "raven", "wolf", "elk", "lynx", "musk_ox", "ptarmigan"} and all(max(abs(q[0]), abs(q[2])) > 200 for k in ("elk", "lynx", "musk_ox", "ptarmigan") for q in L["wildlife"][k]),
+       "five wildlife kinds, and four more in the wide land")
+    bad = [(k, i) for k, v in L["wildlife"].items() for i, (x, y, z, r) in enumerate(v) if abs(surf(x, z)[0] - y) > .05 or surf(x, z)[1] > 46]
+    ok(not bad, "every home of theirs has ground under it %s" % (bad or ""))
     n = {k: len(v["items"]) for k, v in L["scatter"].items()}
     trees = sum(n.get(k, 0) for k in M.TREES)
     tufts = sum(n.get(k, 0) for k in ("grass_tuft", "shrub_a", "berry_a"))
@@ -300,7 +310,8 @@ def main():
             if b:
                 bad.append((k, "inside or within 0.5 m of", b))
     ok(not bad, "spots: on a floor with 1 m free width; table clues have standing room beside them %s" % (bad or ""))
-    bad = [(i, blocked(e[0], e[1], e[2]), round((floor(e[0], e[2], e[1]) or 99) - e[1], 2)) for i, e in enumerate(L["enemies"]) if blocked(e[0], e[1], e[2]) or abs((floor(e[0], e[2], e[1]) or 99) - e[1]) > .15]
+    under = lambda e: 99 if floor(e[0], e[2], e[1]) is None else floor(e[0], e[2], e[1])          # the ice lies at 0.0, which is a floor too
+    bad = [(i, blocked(e[0], e[1], e[2]), round(under(e) - e[1], 2)) for i, e in enumerate(L["enemies"]) if blocked(e[0], e[1], e[2]) or abs(under(e) - e[1]) > .15]
     ok(not bad, "enemies stand on a floor, clear of colliders %s" % (bad or ""))
     bad = []
     for s in L["spawns"]:
@@ -415,6 +426,19 @@ def main():
         ok(not out, "%s: %d rays from inside, none finds a way out with the doors shut %s" % (name, N * len(inside), out[:3] or ""))
         ok(reach([*X((0, .5 if name == "sanctuary" else .3, 0))], False), "%s: its room can be walked into with the doors open" % name)
 
+    far = {"wreck": (6, -286, 0), "canyon": (318, -290, 32), "plateau": (318, 26, 47), "farm": (300, 262, 24), "oldwood": (-22, 300, 20), "stones": (-292, 238, 59), "steeple": (-302, -26, 11)}
+    bad = [k for k, (x, z, y) in far.items() if k not in L["landmarks"] or math.dist(L["landmarks"][k], (x, y, z)) > .8]
+    ok(not bad and len(L["landmarks"]) == 16, "seven landmarks more, in the wide land %s" % (bad or ""))
+    S_, bad = L["starts"], []
+    for i, (x, y, z, yaw) in enumerate(S_):
+        sl = max(surf(x + dx, z + dz)[1] for dx in (-1.5, 0, 1.5) for dz in (-1.5, 0, 1.5))
+        apart = min(math.hypot(x - q[0], z - q[2]) for j, q in enumerate(S_) if j != i)
+        foe = min(math.hypot(x - q[0], z - q[2]) for q in L["enemies"])
+        see = [k for k, p in L["landmarks"].items() if (p[0] - x) * -math.sin(yaw) + (p[2] - z) * -math.cos(yaw) > .99 * math.hypot(p[0] - x, p[2] - z)]
+        if sl > 8 or abs(surf(x, z)[0] - y) > .05 or blocked(x, y, z) or not 120 <= apart <= 300 or foe < 45 or not see or max(abs(x), abs(z)) < 200 and math.hypot(x, z - 128) < 60:
+            bad.append((i, "slope %.0f, off %.2f, nearest other %.0f, nearest enemy %.0f, looks toward %s" % (sl, surf(x, z)[0] - y, apart, foe, see)))
+    ok(8 <= len(S_) <= 10 and not bad, "%d places to start from: level, clear, 120 to 300 m from the next one, 45 m from the nearest enemy, looking toward a landmark %s" % (len(S_), bad or ""))
+
     print("7. containment on foot")
     # the player's own rule: every place stood on is at most 46 deg steep, and no rise along the way is steeper either.
     # Sampled every 0.75 m so a narrow ramp through the cliffs is found.
@@ -429,7 +453,7 @@ def main():
     lim = math.tan(math.radians(46)) * st
     while todo:
         c = todo.pop()
-        if max(abs(c[0]), abs(c[1])) * st > 200:
+        if max(abs(c[0]), abs(c[1])) * st > 400:
             esc.append((round(c[0] * st), round(c[1] * st)))
             continue
         for d in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
@@ -440,7 +464,9 @@ def main():
             if q and q[1] <= 46 and q[0] - hh(c)[0] <= lim * math.hypot(*d):
                 seen.add(k)
                 todo.append(k)
-    ok(not esc, "no walkable way past the 200 m boundary %s" % (("escapes near %s" % sorted(set(esc))[::max(1, len(set(esc)) // 8)]) if esc else "(%d m2 reachable)" % (len(seen) * st * st)))
+    ok(not esc, "no walkable way past the 400 m boundary %s" % (("escapes near %s" % sorted(set(esc))[::max(1, len(set(esc)) // 8)]) if esc else "(%d m2 reachable)" % (len(seen) * st * st)))
+    bad = [k for k, p in [*L["landmarks"].items(), *(("start %d" % i, q) for i, q in enumerate(L["starts"]))] if not any((round(p[0] / st) + i, round(p[2] / st) + j) in seen for i in range(-6, 7) for j in range(-6, 7))]
+    ok(not bad, "every landmark and every start can be walked to from the shelter %s" % (bad or ""))
 
     print("8. the ancient wilds")
     trees = [(i[0], i[2]) for k, v in L["scatter"].items() if k in M.TREES for i in v["items"]]

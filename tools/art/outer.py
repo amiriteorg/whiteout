@@ -1,7 +1,7 @@
-"""outer.glb: collider-free landscape from the valley walls to about 1.5 km: fjord, headlands, hill forests, snowfields."""
+"""outer.glb: the landscape from the mountains round the wide land to about 1.5 km: fjord, headlands, hill forests, snowfields."""
 import math
 import numpy as np
-from wo import palette as P, world as W
+from wo import palette as P, wide, world as W
 from wo.glb import Glb
 from wo.noise import fbm, value, sstep
 import terrain as T
@@ -13,8 +13,8 @@ FAR = 1540.0
 def rings():
     """Concentric square rings, geometric spacing."""
     M = 288
-    s = [205.0, 211.4]
-    st = 6.5
+    s = [411.0, 423.4]          # under the edge of wide.glb, then on from there
+    st = 9.0
     while s[-1] < FAR:
         s.append(s[-1] + st)
         st *= 1.052
@@ -29,13 +29,13 @@ def rings():
     for i, r in enumerate(s):
         # squares relax into circles with distance
         c = pts / np.linalg.norm(pts, axis=1, keepdims=True)
-        t = float(sstep(260, 900, r))
+        t = float(sstep(480, 1000, r))
         p = (pts * (1 - t) + c * 1.08 * t) * r
         if i > 1:
             p = p * (1 + .010 * value(np.arange(M) * 1.0 + i * 13.7, np.full(M, i * 3.1), 1.0, 5)[:, None])
-        y = W.outer_height(p[:, 0], p[:, 1])
+        y = wide.height(p[:, 0], p[:, 1]) if r < 560 else W.outer_height(p[:, 0], p[:, 1])
         if i < 2:
-            y = W.height(p[:, 0], p[:, 1]) - (4.0 if i == 0 else .35)
+            y = y - (4.0 if i == 0 else .35)
         V.append(np.stack([p[:, 0], y, p[:, 1]], 1))
     V = np.concatenate(V)
     for i in range(len(s) - 1):
@@ -84,9 +84,9 @@ def build(path):
     r = np.random.RandomState(77)
     n = 60000
     a = r.uniform(0, 2 * math.pi, n)
-    R = 222 + 640 * r.uniform(0, 1, n) ** 1.5
+    R = 430 + 640 * r.uniform(0, 1, n) ** 1.5
     px, pz = np.cos(a) * R * 1.15, np.sin(a) * R * 1.15
-    ok = (np.maximum(np.abs(px), np.abs(pz)) > 222)
+    ok = (np.maximum(np.abs(px), np.abs(pz)) > 430)
     px, pz = px[ok], pz[ok]
     from mathutils import Vector
     e = 3.0
@@ -98,7 +98,7 @@ def build(path):
     c = np.array([(162, -158, 0), (196, -176, 0), (238, -186, 0), (290, -230, 0), (330, -300, 0)], float)
     f = f * (W.dist_poly(px, pz, c)[0] > 16)
     # inside the reach of play the game grows real trees (game/scripts/world/wilds.gd); these spikes are only for the horizon
-    f = f * (np.hypot(px, pz) > 790)
+    f = f * (np.hypot(px, pz) > 910)
     idx = np.where(r.uniform(0, 1, len(px)) < f * .30)[0][:800]
     tp, tn, tc = [], [], []
     for i in idx:

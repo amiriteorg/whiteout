@@ -479,7 +479,7 @@ const STEP_CLEAR := 0.4
 
 func _stand(space: PhysicsDirectSpaceState3D, x: int, z: int, y: float) -> Vector3:
 	var top := Vector3(x * CELL, y + 1.3, z * CELL)
-	if absf(top.x) > room.world.bounds or absf(top.z) > room.world.bounds:
+	if absf(top.x) > room.world.core or absf(top.z) > room.world.core:
 		return Vector3.INF
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * 2.8, Config.LAYER_WORLD))
 	if hit.is_empty() or hit.normal.y < cos(PlayerMotor.FLOOR_ANGLE):

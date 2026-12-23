@@ -610,7 +610,7 @@ func stuff_of(hit: Dictionary) -> Stuff:
 	var up: float = hit.normal.y
 	var called := String(body.name)
 	var over := body.get_parent()
-	if called == "OuterGround" or over.name == &"terrain":
+	if called == "OuterGround" or over.name in [&"terrain", &"wide"]:
 		return Stuff.SNOW if up > 0.55 else Stuff.ROCK
 	if over is Magic or over is Stalker:
 		return Stuff.ICE  # a wall somebody grew

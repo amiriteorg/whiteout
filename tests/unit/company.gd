@@ -176,7 +176,7 @@ func _story_cards() -> void:
 	check(room.case.data.id == "borrowed_light" and room.world.spots.has("clue_bag") and not room.world.spots.has("clue_satchel"), "the host has only this case’s props")
 	check(_last(host.id, "stories").selected == "borrowed_light" and _last(guest.id, "stories").selected == "borrowed_light", "both seats see the same choice")
 	check(_last(guest.id, "obj").text.begins_with("Edda skulle") and not _last(host.id, "obj").body, "the private objective is in the new language and the old body is gone")
-	var lines: Array = room.case.data.secrets + room.case.data.wilds
+	var lines: Array = room.case.data.secrets + room.case.data.wilds + room.case.data.far
 	check(not room.secrets.is_empty() and room.secrets.all(func(s: Dictionary) -> bool:
 		return lines.any(func(p: Dictionary) -> bool: return p.text == s.text)), "even the fox leads only to this story’s scraps")
 	var public := str(inbox)
