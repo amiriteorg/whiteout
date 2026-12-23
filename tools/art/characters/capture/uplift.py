@@ -28,9 +28,10 @@ shots = [dict(out=tmp + "/a.png", size=(1000, 1600), items=item(33), cam=dict(po
 if WHO in BEHIND:
     run = [dict(model="%s/characters/%s.glb" % (M, WHO), yaw=207, clip="run", time=.17)]
     shots.append(dict(out=tmp + "/d.png", size=(1250, 1600), items=run, cam=dict(pos=[-.12, h * .62, 9], target=[-.12, h * .475, 0], ortho=h), **bg))
-for f in ("project.godot", "main.tscn", "capture.gd", "painterly.gdshader"):
-    shutil.copy(os.path.join(HERE, f), tmp)
-json.dump(dict(shots=shots, brush=os.path.join(ROOT, "game/assets/textures/brush.png"), sun_energy=.42, ambient=.80, sun=40, sun_pitch=30), open(tmp + "/shots.json", "w"))
+src = open(os.path.join(HERE, "shots.py")).read()
+exec(src[src.index("def stage("):src.index("def dur(")])          # the scratch project is made in one place
+stage(tmp)
+json.dump(dict(shots=shots, brush=os.path.join(ROOT, "game/assets/textures/brush.png"), sun_energy=.50, ambient=.50, sun=40, sun_pitch=30), open(tmp + "/shots.json", "w"))
 r = subprocess.run([GODOT, "--path", tmp, "--rendering-method", "gl_compatibility", "--", tmp + "/shots.json"], capture_output=True, text=True)
 print("\n".join(l for l in (r.stdout + r.stderr).splitlines() if "ERROR" in l.upper())[:2000])
 cmd = ["magick", tmp + "/a.png", tmp + "/b.png", tmp + "/c.png"]

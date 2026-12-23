@@ -89,6 +89,10 @@ class Human(Skel):
         for c in d.get("trails", ()):
             for i, p in enumerate(c["joints"]):
                 J[trail.name(c, i)] = p
+        if g("twist"):          # last of all: they share out the turn of the shoulder and of the wrist along the sleeve
+            for k in "lr":
+                self.extra += [("upper_arm_twist_" + k, "upper_arm_" + k), ("lower_arm_twist_" + k, "lower_arm_" + k)]
+                J["upper_arm_twist_" + k], J["lower_arm_twist_" + k] = J["upper_arm_" + k], J["lower_arm_" + k]
         super().__init__(HUMAN + self.extra, J, {"hand_socket_%s" % k: self.A[k] @ self.SOCK for k in "lr"})
         self.tips = {"scarf": np.asarray(d["scarf_tip"], float), "hair": np.asarray(d["hair_tip"], float),
                      "coat_l": np.asarray(d["coat_l_tip"], float), "coat_b": np.asarray(d["coat_b_tip"], float)}

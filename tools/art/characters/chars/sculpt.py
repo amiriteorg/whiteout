@@ -6,6 +6,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from wo.mesh import Mesh, triangulate
 from wo import palette as P
+from soften import rounded
 from . import xf
 
 mix = P.mix
@@ -284,6 +285,7 @@ class Sculpt(Mesh):
 
     # ---- shade
     people = False      # people take the finer bake below; everything else keeps the shared one
+    soft = False        # third generation: no colour of its own for any facet, shade that runs on over the edges, corners shared wherever they agree
 
     def bake(self, **k):
         if not self.people:
@@ -294,6 +296,8 @@ class Sculpt(Mesh):
         """Two scales of baked shade: a tight one that draws the lines under collars, cuffs, belts and hems, and a wide one that sinks what lies under
         something big. Painted marks (em > 0) shade nothing. Low planes that look down take a warm bounce."""
         p, n, c, tri, w = super().bake(ao=False)
+        if self.soft:
+            n = rounded(p, tri.reshape(-1))
         V = [Vector(v) for v in self.v]
         tree = BVHTree.FromPolygons(V, [f[0] for f in self.f if not f[2][0] > 0])
         k = np.arange(rays) + .5
@@ -308,6 +312,12 @@ class Sculpt(Mesh):
             ctr[t] += m
             cnt[t] += 1
         ctr /= np.maximum(cnt, 1)[:, None]
+        if self.soft:                   # one place, one shade
+            at = {}
+            for i in range(len(p)):
+                at.setdefault((tuple(np.round(p[i], 4)), tuple(np.round(n[i], 1))), []).append(i)
+            for ii in at.values():
+                ctr[ii] = ctr[ii].mean(0)
         for i in range(len(p)):
             kk = (tuple(np.round(p[i], 4)), tuple(np.round(n[i], 2)), tuple(np.round(ctr[i], 3)))
             if kk not in cache:
@@ -327,11 +337,27 @@ class Sculpt(Mesh):
             hn, hf = cache[kk]
             if c[i, 3] < .9995:             # a painted mark on a face, or a lamp
                 hn, hf = 0, hf * (.35 if c[i, 3] > .99 else 0)
+            if self.soft and set(w[i] or ()) == {"head"}:      # a face keeps its colour: shade from collar and hat only breathes on it
+                hn, hf = hn * .45, hf * .55
             a = max(.30, 1 - .55 * min(1, hf * 1.05) - .34 * min(1, hn * 1.15))
             lo = max(0, 1 - p[i][1] / top * 1.6) * (.5 - .5 * n[i][1])
             tint = mix(np.array([.86, .90, 1.08]), np.ones(3), min(1, (a - .30) / .55)) * mix(np.ones(3), np.array([1.10, 1.02, .92]), lo)
             c[i, :3] = np.clip(c[i, :3] * a * tint, 0, 1)
-        return p, n, c, tri, w
+        return self._weld(p, n, c, tri, w) if self.soft else (p, n, c, tri, w)
+
+    @staticmethod
+    def _weld(p, n, c, tri, w):
+        """Corners that agree in place, normal, colour and weights are one vertex."""
+        seen, at, keep = {}, np.zeros(len(p), int), []
+        for i in range(len(p)):
+            k = (tuple(np.round(p[i], 5)), tuple(np.round(n[i], 2)), tuple(np.round(c[i] * 255).astype(int)), tuple(sorted((b, round(x, 3)) for b, x in w[i].items())) if w[i] else 0)
+            if k not in seen:
+                seen[k] = len(keep)
+                keep.append(i)
+            at[i] = seen[k]
+        tri = at[tri]
+        tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]
+        return p[keep], n[keep], c[keep], tri, [w[i] for i in keep]
 
     # ---- finish
     def split(self):
@@ -366,6 +392,8 @@ class Sculpt(Mesh):
     def finish(self, seed=1, var=.065, top=.10):
         """Split bent quads so facets read, then paint each facet: light tops, cool undersides, a little noise."""
         rg = rnd(seed)
+        if self.soft:
+            var, top = 0, .03
         self.split()
         V, nf = np.array(self.v), self.f
         out = []

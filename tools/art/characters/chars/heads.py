@@ -70,6 +70,8 @@ def _face(h, F, skin, blush):
     def tone(i, c):
         """Painted planes: the front lit, the side a step down, the hollow under the cheekbone and the jaw warmer."""
         y = (ROWS[i] + ROWS[i + 1]) / 2
+        if f.get("simple"):
+            return skin if c <= 2 else warm(.08) * (.97 if c == 3 else .94)
         if c <= 2:
             if y < .03:
                 return warm(.10) * .95
@@ -197,8 +199,8 @@ def _eyes(P, F, skin, blush, brow, eye, lashc):
         L = f["lash"]
         a = [T(u, v) for u, v in up]
         tip = T(1.0 + .24 * f["flick"], .20 + .10 * f["flick"])
-        lo_ = [(a[0][0] - .004, a[0][1] - .004)] + a[1:4] + [(a[4][0] + .002, a[4][1] - .006), (tip[0], tip[1] + .002)]
-        th = [.010, .016, .021, .025, .027, .004]
+        lo_ = [(a[0][0] - (0 if f.get("simple") else .004), a[0][1] - (0 if f.get("simple") else .004))] + a[1:4] + [(a[4][0] + .002, a[4][1] - .006), (tip[0], tip[1] + .002)]
+        th = [.002 if f.get("simple") else .010, .016, .021, .025, .027, .004]
         hi_ = [(x - (.004 if i == 0 else 0), y + t * L) for i, ((x, y), t) in enumerate(zip(lo_, th))]
         P.slab(lo_, hi_, lashc, .010, [.004, .010, .013, .013, .012, .003], s, top=mix(lashc, skin, .22), under=dk(lashc, .3))
         # the fold above it, and the edge of the lower lid
@@ -218,11 +220,13 @@ def _eyes(P, F, skin, blush, brow, eye, lashc):
             lo_.append((x0 + l * u + (.010 if k == 0 else 0), y))
             hi_.append((x0 + l * u - (.004 if k == 3 else 0), y + t))
             tt.append(.020 - .010 * u)
-        P.slab(lo_, hi_, brow, .008, tt, s)
+        P.slab(lo_, hi_, brow, .013 if f.get("simple") else .008, tt, s)
 
 
 def _nose(h, P, F, skin, blush):
     f = F
+    if f.get("simple"):
+        return _nose3(h, P, F, skin, blush)
     zf = P.z
     t, y, l, wd, br = f["ntop"], f["ny"], f["nl"], f["nw"], f["nb"]
     ym = (t + y) / 2 + .01
@@ -245,6 +249,28 @@ def _nose(h, P, F, skin, blush):
         for idx, c in (((0, 7, 1), warm(.10) * .98), ((1, 7, 6), warm(.14) * .97), ((1, 6, 4, 2), warm(nb * .7) * .95), ((2, 4, 3), warm(nb) * .93), ((3, 4, 5, 8), warm(.8) * .70), ((4, 6, 5), warm(.35) * .84)):
             i = [q + k for k in idx]
             F_(i[::-1] if s > 0 else i, c)
+
+
+def _nose3(h, P, F, skin, blush):
+    """The nose of the sheet: a lit bridge, one plane down each side, a small underside. Part of the face's own surface, so the light rolls over it."""
+    f, zf = F, P.z
+    t, y, l, wd, br = f["ntop"], f["ny"], f["nl"], f["nw"], f["nb"]
+    warm = lambda k: mix(skin, blush, k)
+    root, tip = zf(0, t), zf(0, y) + l
+    nb = f["nose_blush"]
+    for s in (1, -1):
+        q = [[0, t + .015, root - .004], [0, (t + y) / 2 + .02, root + (tip - root) * .50], [0, y + .010 + f["nup"], tip], [0, y - .030, tip - .024], [0, y - .050, zf(0, y - .05) - .003]]
+        e = [[s * (br + .012), t + .010, zf(s * (br + .012), t) - .004], [s * br * .85, (t + y) / 2 + .015, root + (tip - root) * .42], [s * br, y + .006 + f["nup"], tip - .010], [s * wd * .55, y - .032, tip - .036]]
+        c = [[s * (br + .034), (t + y) / 2 + .01, zf(s * (br + .03), (t + y) / 2) - .004], [s * wd * 1.25, y + .006, zf(s * wd * 1.25, y) - .004], [s * wd * .95, y - .046, zf(s * wd * .95, y - .046) - .004]]
+        a = h.add_v(q + e + c, HEAD)
+        F_ = lambda ix, col: h.add_f([a + i for i in (ix if s < 0 else ix[::-1])], col, 0, PLATE)
+        F_((0, 5, 6, 1), lt(skin, .03))
+        F_((1, 6, 7, 2), warm(nb * .6))
+        F_((2, 7, 8, 3), warm(nb))
+        F_((3, 8, 11, 4), warm(.75) * .78)
+        F_((5, 9, 6), warm(.08) * .98)
+        F_((6, 9, 10, 7), warm(nb * .4) * .95)
+        F_((7, 10, 11, 8), warm(nb * .8) * .92)
 
 
 def _mouth(P, F, skin, blush):
@@ -346,9 +372,9 @@ def head(S, rig, F, skin, blush, brow, eye, H=.24, lash=None, neck=.050, neckcol
 
 
 # ------------------------------------------------------------------ the four who play
-KIRA = dict(lid=.08, cheek=.352, temple=.336, jaw=.272, jawy=.175, chin=.122, chinz=-.006, mouthw=.232, bone=.278, boney=.375, fore=.262,
-            ex=.156, ey=.465, ew=.178, eh=.096, etilt=.10, lash=1.0, flick=1.0, by=.566, bl=.200, bt=.052, btilt=.024, bx=.066, barch=.012,
-            ntop=.480, ny=.330, nl=.085, nw=.052, nb=.022, nup=.012, my=.190, mw=.074, mup=.006, lip=.42, liph=.026, blush=.42, nose_blush=.55, freckles=9, ear=.54, earup=4, earback=.34, earh=.92)
+KIRA = dict(lid=.27, cheek=.345, temple=.334, jaw=.256, jawy=.170, chin=.092, chinz=-.002, mouthw=.198, bone=.270, boney=.375, fore=.264, simple=1,
+            ex=.150, ey=.452, ew=.176, eh=.087, etilt=.10, iris=1.05, lash=.8, flick=.8, by=.524, bl=.172, bt=.050, btilt=.014, bx=.064, barch=.008, bend=.60,
+            ntop=.465, ny=.318, nl=.074, nw=.040, nb=.022, nup=.010, my=.185, mw=.062, mup=.003, lip=.30, liph=.020, blush=.20, nose_blush=.30, freckles=0, ear=.44, earup=10, earback=.52, earh=.98)
 ELI = dict(cheek=.318, temple=.320, jaw=.25, jawy=.19, chin=.118, chinz=.006, mouthw=.2, bone=.244, boney=.395, fore=.250, hollow=.012,
            ex=.140, ey=.495, ew=.156, eh=.084, etilt=.02, lid=.16, lash=.9, flick=.45, by=.582, bl=.210, bt=.054, btilt=-.024, bx=.050, barch=.004,
            ntop=.530, ny=.330, nl=.118, nw=.050, nb=.023, bump=.05, my=.172, mw=.076, mup=-.004, lip=.26, liph=.022, blush=.28, nose_blush=.42, ear=.50, earup=14, earback=.36, earh=.95)
@@ -374,7 +400,7 @@ SOREN = dict(cheek=.366, temple=.340, jaw=.336, jawy=.12, chin=.180, chinz=.012,
 AKSEL = dict(lid=.10, cheek=.336, temple=.326, jaw=.252, jawy=.18, chin=.116, chinz=-.002, mouthw=.215, bone=.264, boney=.382, fore=.256,
              ex=.150, ey=.475, ew=.172, eh=.098, etilt=.08, iris=.94, lash=.9, flick=.7, by=.585, bl=.190, bt=.042, btilt=-.040, bx=.064, barch=.010,
              ntop=.495, ny=.330, nl=.092, nw=.048, nb=.021, nup=.012, my=.182, mw=.070, mup=-.006, lip=.36, liph=.026, blush=.55, nose_blush=.62, freckles=6, ear=.52, earup=14, earback=.40, earh=.95)
-PAINT = {"scout": (KIRA, "#C08D72", "#AC6048", "#4A2620", "#3A2A26", .272), "tracker": (ELI, "#BC8B70", "#A8634C", "#282123", "#33292B", .256),
+PAINT = {"scout": (KIRA, "#C89D89", "#B96A5C", "#4A2A26", "#3A2E2C", .240), "tracker": (ELI, "#BC8B70", "#A8634C", "#282123", "#33292B", .256),
          "courier": (BODEN, "#AE7B60", "#99553F", "#2F2628", "#2C2324", .262), "ranger": (SILVA, "#C0927A", "#AE6753", "#3B373E", "#36404A", .250),
          "ivar": (IVAR, "#BE8568", "#A8573F", "#B4ADA4", "#4A4038", .256), "mira": (MIRA, "#C28E72", "#A8614A", "#33282A", "#3B4038", .250), "runa": (RUNA, "#C59179", "#A8634F", "#2C2628", "#3A3A46", .250),
          "soren": (SOREN, "#BD8061", "#A8523B", "#3D3533", "#33272A", .264), "aksel": (AKSEL, "#CB9A80", "#B9674E", "#4A2A22", "#4C5446", .256)}

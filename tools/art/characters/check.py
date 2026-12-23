@@ -40,6 +40,8 @@ STAFF_DOWN = "idle idle_look talk talk_b interact sit downed revive lean point l
 TAILS = ["skirt_%s_%d" % (k, i) for k in "fl fr l r bl br".split() for i in (1, 2)] + ["scarf_b_%d" % i for i in (1, 2, 3, 4)] + ["skirt_lamp"]
 LOCKS = ["hair_%s_%d" % (k, i) for k in "bc" for i in (1, 2, 3)]
 EXTRA = {"scout": TAILS + LOCKS, "tracker": TAILS + LOCKS, "ranger": TAILS + LOCKS, "courier": TAILS}
+TWIST = ["upper_arm_twist_l", "lower_arm_twist_l", "upper_arm_twist_r", "lower_arm_twist_r"]      # the very last: they keep sleeves from wringing
+TWISTED = {"scout"}                                    # who has them; the others follow
 PENDING = "sentinel warden".split()                    # rebuilt by the enemy artist: until then they lack the new bones
 AXE_HEAD, SHIELD_MID = (.012, .375, .065), (.098, 0, -.150)
 ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axis, metres
@@ -342,6 +344,15 @@ def feats(name, g):
 def trails(name, g):
     """The swinging bones: the agreed ones and no other, last in the skin, posed in every clip, blown back at a run and never under the ground."""
     J = [g.nodes[i]["name"] for i in g.j["skins"][0]["joints"]]
+    if name in TWISTED:
+        if J[-4:] != TWIST:
+            bad("%s: the skin ends with %s, expected %s" % (name, " ".join(J[-4:]), " ".join(TWIST)))
+        for a in g.j["animations"]:
+            tr = g.clip(a["name"])[1]
+            lack = [b for b in TWIST if (g.id[b], "rotation") not in tr]
+            if lack:
+                bad("%s/%s: %s not posed" % (name, a["name"], " ".join(lack)))
+        J = J[:-4]
     old = set(BONES + NEWBONES) | {b for b in J if re.fullmatch(r"hair_[1-4]|crown_1|root", b)}
     more = [b for b in J if b not in old]
     if sorted(more) != sorted(EXTRA.get(name, [])) or len(more) > 24:
