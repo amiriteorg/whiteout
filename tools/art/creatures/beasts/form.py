@@ -245,11 +245,12 @@ class Form:
             np.add.at(s, t.reshape(-1), np.repeat(e, 3))
             np.add.at(c, t.reshape(-1), 1)
             s = np.clip(s / c, 0, .5 * L0)
+            top = s * 1.4
             for _ in range(3 if long_ else 0):         # evenly, or small facets among large ones become dents
                 a, b = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]).T
                 q, r = s.copy(), np.ones(n)
                 np.add.at(q, a, s[b]), np.add.at(q, b, s[a]), np.add.at(r, a, 1), np.add.at(r, b, 1)
-                s = q / r
+                s = np.minimum(q / r, top)
             V = V + self.grad(V) * (s * .7)[:, None]
             V[[v.index for v in bm.verts if v.is_boundary], 0] = 0
         bm.free()

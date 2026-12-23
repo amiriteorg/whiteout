@@ -54,8 +54,33 @@ def tuck(z0, z1, y, k=.80):
     return f
 
 
-def hide(S, form, tris, res, paint, dense=None, sole=.018, crisp=.35, relax=6, sink=None, light=.30, step=None, long_=False, floor=.0):
-    """The one continuous skin; floor: what is no foot stays so high above the ground. The soles are pressed flat onto the ground and belong to the foot alone."""
+def onto(form, V, L, near, back=False):
+    """Corners of the skin near a closed line (z, y) are moved onto it, along the surface. back: the line is (x, y), its left half, seen from behind."""
+    a, b = L, np.roll(L, -1, 0)
+    P = np.stack([np.abs(V[:, 0]), V[:, 1]], 1) if back else V[:, [2, 1]]
+    t = np.clip(((P[:, None] - a) * (b - a)).sum(2) / np.maximum(((b - a) ** 2).sum(1), 1e-12), 0, 1)
+    q = a + (b - a) * t[..., None]
+    d = np.linalg.norm(q - P[:, None], axis=2)
+    i = d.argmin(1)
+    r = np.arange(len(V))
+    n = form.grad(V)
+    k = (d[r, i] < near) & (V[:, 1] > 0) & ((n[:, 2] < -.45) & (np.abs(V[:, 0]) > 1e-6) if back else np.abs(n[:, 0]) > .45)
+    U, q = V.copy(), q[r, i]
+    if k.any():
+        s = np.sign(V[k, 0])
+        U[k, 0 if back else 2], U[k, 1] = q[k, 0] * (s if back else 1), q[k, 1]
+        e = form.onto(U[k], 4)[0]
+        if back:
+            U[k, 2] = e[:, 2]
+        else:
+            U[k, 0] = np.where(np.sign(e[:, 0]) == s, e[:, 0], V[k, 0])
+    return U
+
+
+def hide(S, form, tris, res, paint, dense=None, sole=.018, crisp=.35, relax=6, sink=None, light=.30, step=None, long_=False, floor=.0, lines=(), snap=.03, behind=()):
+    """The one continuous skin; floor: what is no foot stays so high above the ground;
+    lines: borders of the coat's pattern seen from the side, polygons of (z, y) in metres: corners closer than snap (share of the height) move onto them; behind: the same seen
+    from behind, (x, y). The soles are pressed flat onto the ground and belong to the foot alone."""
     V, T = form.skin(tris, res, dense, relax, long_)
     H = form.scale
     feet = np.concatenate([[(m.n[2] - m.n[5], m.n[2] + m.n[5])] for m in form.p if m.leg and m.egg]) if any(m.leg and m.egg for m in form.p) else []
@@ -63,6 +88,10 @@ def hide(S, form, tris, res, paint, dense=None, sole=.018, crisp=.35, relax=6, s
     for a, b in feet:
         k = low & (V[:, 2] > a - .02 * H) & (V[:, 2] < b + .02 * H)
         V[k, 1] = 0
+    for L in lines:
+        V = onto(form, V, Q(L, float), snap * H)
+    for L in behind:
+        V = onto(form, V, Q(L, float), snap * H, True)
     W = form.weights(V)
     if sink is not None:
         V = sink(V)
@@ -135,6 +164,32 @@ def loft(S, rings, paint, w, net=None, crisp=.6, front=True, rear=False, light=.
     if net is not None:
         net.join(V, T)
     return V, T
+
+
+def column(S, rows, paint, w, n=6, crisp=.95, light=.30, both=True):
+    """A leg as a column with long planes. rows from the top down: (x, y, z, side radius, fore radius), metres, the left leg; w: weights per row, of the left leg.
+    The corners stand fore and aft, a plane looks to each side."""
+    R = Q(rows, float)
+    a = (np.arange(n) + .5) * 2 * np.pi / n
+    ring_ = np.stack([np.sin(a), np.zeros(n), np.cos(a)], 1)
+    k = 1 / np.cos(np.pi / n) * .97
+    V = np.concatenate([r[:3] + ring_ * [r[3] * k, 0, r[4] * k] for r in R])
+    T, F = [], []
+    for i in range(len(R) - 1):
+        for j in range(n):
+            q = (i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j)
+            o = V[list(q)].mean(0) - (R[i, :3] + R[i + 1, :3]) / 2
+            T.append(q if np.cross(V[q[2]] - V[q[0]], V[q[3]] - V[q[1]]) @ o > 0 else q[::-1])
+    for s in (1, -1) if both else (1,):
+        P = V * [s, 1.0, 1.0]
+        t = [q if s > 0 else q[::-1] for q in T]
+        fn = xf.unit(Q([np.cross(P[q[2]] - P[q[0]], P[q[3]] - P[q[1]]) for q in t]))
+        C = np.clip(paint(Q([P[list(q)].mean(0) for q in t]), fn) * relief(fn, light), 0, 1)
+        i0 = S.mark()
+        for i in range(len(R)):
+            S.add_v(P[i * n:(i + 1) * n], w[i] if s > 0 else flip(w[i]))
+        for q, c in zip(t, C):
+            S.add_f([i0 + i for i in q], c)
 
 
 def lay(S, net, c, n, pts, col, w, lift, u=None, dome=0.0, em=0.0):
@@ -333,7 +388,7 @@ def hooves(S, form, col, top, cleft, high=2.0, claws=True, spread=1.0):
             V = Q([[-wd, 0, rz * 1.02], [wd, 0, rz * 1.02], [wd, t * .36, rz * .73], [-wd, t * .36, rz * .73], [0, t * .87, rz * .22]]) + c
             _face(S, S.add_v(V, b), V, [((0, 1, 2, 3), cleft), ((3, 2, 4), cleft)], Q([0, .6, 1.0]))
             for q in (1, -1) if claws else ():
-                V = Q([[q * rx * .15, t * 1.35, -rz * .55], [q * rx * .75, t * 1.30, -rz * .50], [q * rx * .45, t * .72, -rz * 1.12], [q * rx * .45, t * .85, -rz * .55]]) + c
+                V = Q([[q * rx * .18, t * 1.22, -rz * .50], [q * rx * .70, t * 1.18, -rz * .45], [q * rx * .46, t * .74, -rz * .98], [q * rx * .45, t * .80, -rz * .45]]) + c
                 i = S.add_v(V, b)
                 _face(S, i, V, [((0, 1, 2), col)], Q([0, .2, -1.0]))
                 _face(S, i, V, [((1, 3, 2), col)], Q([1.0 * q, 0, .2]))
@@ -393,13 +448,13 @@ def flip(w):
     return {q[:-2] + ("_r" if q.endswith("_l") else "_l") if q[-2:] in ("_l", "_r") else q: x for q, x in w.items()}
 
 
-def wedge(S, form, net, root, tip, wide, col, view=True, thick=.016, roof=.10, lift=.030, at=.40, rootw=.62, w=None, both=True, ridge=.05, skew=0.0, light=.09, edge=.55, lead=None, far=.05, free=False):
+def wedge(S, form, net, root, tip, wide, col, view=True, thick=.016, roof=.10, lift=.030, at=.40, rootw=.62, w=None, both=True, ridge=.05, skew=0.0, light=.09, edge=.55, lead=None, far=.05, free=False, out=False):
     """One lock of fur as a closed wedge: a broad root that lies under the next lock, two flat planes on top, a thick edge that reaches down to the skin, a free
     pointed tip. root, tip: places in metres, or (y, z) seen from the side (view True) / (x, y) seen from the front (view False) / along a direction; then the
     skin is looked up there and the tip stands off it by `lift` (shares of the height, like thick). roof: how far the two flanks fall off from the ridge (share
     of the width). skew: moves the ridge towards the upper flank. lead: which way the lock looks, instead of the skin's own normal. far: how far the skin may lie
     from the straight way between root and tip and still carry the lock. free: root and
-    tip are taken as given and the skin is not asked. The left lock is made; the right one is its mirror image."""
+    tip are taken as given and the skin is not asked. out: a tip beside the skin stays there. The left lock is made; the right one is its mirror image."""
     H = form.scale
     d = Q([1.0, 0, 0]) if view is True else Q([0, 0, 1.0]) if view is False else xf.unit(Q(view, float))
     full = lambda q: Q(q, float) if len(q) == 3 else Q([0, q[0], q[1]], float) if view is True else Q([q[0], q[1], 0], float)
@@ -419,7 +474,10 @@ def wedge(S, form, net, root, tip, wide, col, view=True, thick=.016, roof=.10, l
     else:
         e, n2 = see(full(tip))
         n = xf.unit(n + n2)
-        e = e + n * lift * H
+        if out and net.ray(full(tip) + d * H, -d) is None:
+            e = full(tip) + d * (e @ d)
+        else:
+            e = e + n * lift * H
     if not both:
         n[0] = 0.0
     if lead is not None:
