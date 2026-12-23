@@ -1,6 +1,6 @@
 class_name Spells
 extends RefCounted
-## What the spells of the six do. The room asks this for eyes that never blink, bodies that aren't there, and air that rises.
+## What the spells of the party do. The room asks this for eyes that never blink, bodies that aren't there, and air that rises.
 
 const DECOY := 1000  # ids of things hunted in place of a player start here
 const LENS_TIME := 14 * Config.TICK_RATE
@@ -16,6 +16,10 @@ const AIR_RADIUS := 4.5
 const AIR_HEIGHT := 34.0
 const THUNDER_REACH := 7.5
 const LINE_REACH := 1.8
+const HEARTH_TIME := 10 * Config.TICK_RATE
+const HEARTH_RADIUS := 5.0
+const HEARTH_EVERY := 8  # ticks for each point it mends
+const BELL_REACH := 13.0
 
 enum Act { STAND, RUN, BITE, HOWL }
 
@@ -23,6 +27,7 @@ var room: Room
 var lenses: Array[Dictionary] = []  # {id, pos, yaw, until}
 var helpers: Array[Dictionary] = []  # {id, kind "wolf"|"double", owner, pos, yaw, until, act, ...}
 var columns: Array[Dictionary] = []  # {pos, until}
+var hearths: Array[Dictionary] = []  # {pos, until}
 
 
 func _init(in_room: Room) -> void:
@@ -33,6 +38,7 @@ func clear() -> void:
 	lenses.clear()
 	helpers.clear()
 	columns.clear()
+	hearths.clear()
 
 
 func cast(seat: Room.Seat, spell: String) -> void:
@@ -77,6 +83,17 @@ func cast(seat: Room.Seat, spell: String) -> void:
 			helpers.append({"id": _id(), "kind": "wolf", "owner": seat.id, "pos": _ground_at(at + ahead * 2.0, at), "yaw": seat.yaw + PI, "until": room.tick + WOLF_TIME, "act": Act.HOWL,
 				"busy": 50, "prey": -1})
 			room.events.append(["wolf", seat.id, helpers[-1].id])
+		"hearth":
+			var stones := _ground_at(at + ahead * 1.6, at)
+			hearths.append({"pos": stones, "until": room.tick + HEARTH_TIME})
+			room.events.append(["hearth", seat.id, Room._r(stones.x), Room._r(stones.y), Room._r(stones.z), HEARTH_RADIUS, HEARTH_TIME / 60.0])
+		"bell":
+			# Whatever they were about to do, they don't. It rings through walls; the ones asleep sleep on.
+			room.events.append(["bell", seat.id, Room._r(at.x), Room._r(at.y), Room._r(at.z), BELL_REACH])
+			room.hoard.read(at, BELL_REACH, seat)
+			for h in room.hostiles:
+				if h.active and not h.state in [Hostile.State.DOWN, Hostile.State.STILL] and h.global_position.distance_to(at) < BELL_REACH:
+					room.arms.strike(h, seat.id, 6, false, Hostile._flat(h.global_position - at).normalized() * 2.5, h.spec.poise * 1.1, h.global_position + Vector3.UP)
 		"updraft":
 			var base := _ground_at(at + ahead * 3.5, at)
 			columns.append({"pos": base, "until": room.tick + AIR_TIME})
@@ -92,6 +109,11 @@ func step() -> void:
 			lenses.erase(l)
 			room.events.append(["lens_end", l.id])
 	columns = columns.filter(func(c: Dictionary) -> bool: return c.until > room.tick)
+	hearths = hearths.filter(func(f: Dictionary) -> bool: return f.until > room.tick)
+	if room.tick % HEARTH_EVERY == 0:
+		for s in room.seats:
+			if s != null and s.alive() and s.hp < s.full() and warms(s.motor.pos):
+				s.hp += 1
 	for h: Dictionary in helpers.duplicate():
 		if room.tick >= h.until or room.seats[h.owner] == null:
 			dispel(h)
@@ -126,6 +148,11 @@ func dispel(h: Dictionary) -> void:
 	room.events.append(["helper_end", h.id, Room._r(h.pos.x), Room._r(h.pos.y), Room._r(h.pos.z)])
 
 
+## True within the light of a hearth. Two of them mend no faster than one.
+func warms(at: Vector3) -> bool:
+	return hearths.any(func(f: Dictionary) -> bool: return f.pos.distance_to(at) < HEARTH_RADIUS)
+
+
 ## True when a lens or the wolf is looking at this point.
 func watches(at: Vector3) -> bool:
 	for h in helpers:
@@ -142,6 +169,7 @@ func _cut_line(s: Room.Seat) -> void:
 	if s.motor.dash <= 0:
 		s.line = null
 		return
+	room.hoard.chilled(s.motor.pos, LINE_REACH, s.id)
 	for h in room.hostiles:
 		if h.state == Hostile.State.DOWN or not h.active or s.line.has(h.id) or h.global_position.distance_to(s.motor.pos) > LINE_REACH:
 			continue

@@ -757,6 +757,7 @@ func _bloom(seat: Seat) -> void:
 	var bloom := {"id": _next_id, "pos": ground, "yaw": seat.yaw, "until": tick + BLOOM_TIME, "body": WorldBuilder.bloom_body(ground, seat.yaw)}
 	add_child(bloom.body)
 	blooms.append(bloom)
+	hoard.chilled(ground, 2.0, seat.id)
 	events.append(["bloom", seat.id, bloom.id, _r(ground.x), _r(ground.y), _r(ground.z), _r(seat.yaw), BLOOM_TIME / 60.0])
 	while blooms.size() > Config.MAX_PLAYERS * 2:
 		blooms[0].until = 0
@@ -1107,6 +1108,7 @@ func _sight(seat: Seat) -> String:
 	for h in hostiles:
 		if h.state != Hostile.State.DOWN and h.global_position.distance_to(seat.motor.pos) < SIGHT_RANGE:
 			still.append(h.id)
+	hoard.read(seat.motor.pos, Hoard.SIGHT_NEAR, seat)
 	var boxes := []
 	for c in hoard.chests:
 		if moth and c.state != Hoard.OPEN and c.pos.distance_to(seat.motor.pos) < reach * 1.5:

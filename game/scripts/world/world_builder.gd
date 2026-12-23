@@ -145,16 +145,37 @@ static func points(list: Array) -> Array[Vector3]:
 	return out
 
 
+## Far trees are one mesh a cell; further off still, nine cells are one mesh, because it is the number of things drawn that a phone feels.
 static func _far_nodes(world: World, root: Node3D, far: Dictionary, near: float) -> void:
+	var blocks := {}
 	for key: Vector2i in far:
-		var node := MeshInstance3D.new()
-		node.name = "far_%d_%d" % [key.x, key.y]
-		node.mesh = far[key].commit()
-		node.material_override = load("res://assets/materials/paint.tres")
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.set_meta(&"near", near)
-		root.add_child(node)
-		world.far_nodes.append(node)
+		var node := _far_node(world, root, "far_%d_%d" % [key.x, key.y], far[key].commit(), near)
+		blocks.get_or_add(Vector2i(floori(key.x / 3.0), floori(key.y / 3.0)), []).append(node)
+	for key: Vector2i in blocks:
+		if blocks[key].size() < 2:
+			continue
+		var all := SurfaceTool.new()
+		for node: MeshInstance3D in blocks[key]:
+			all.append_from(node.mesh, 0, Transform3D.IDENTITY)
+		var block := _far_node(world, root, "block_%d_%d" % [key.x, key.y], all.commit(), near)
+		var middle := block.mesh.get_aabb().get_center()
+		var spread := 0.0
+		for node: MeshInstance3D in blocks[key]:
+			spread = maxf(spread, node.mesh.get_aabb().get_center().distance_to(middle))
+			node.visibility_parent = node.get_path_to(block)
+		block.set_meta(&"spread", spread)
+
+
+static func _far_node(world: World, root: Node3D, called: String, mesh: Mesh, near: float) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.name = called
+	node.mesh = mesh
+	node.material_override = load("res://assets/materials/far.tres")
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.set_meta(&"near", near)
+	root.add_child(node)
+	world.far_nodes.append(node)
+	return node
 
 
 ## The landscape round the valley: scenery on the horizon, and solid ground for whoever gets there.
@@ -312,7 +333,7 @@ static func set_detail(world: World, amount: float) -> void:
 	for node in world.near_nodes:
 		node.visibility_range_end = float(node.get_meta(&"near")) * amount
 	for node in world.far_nodes:
-		node.visibility_range_begin = float(node.get_meta(&"near")) * amount
+		node.visibility_range_begin = float(node.get_meta(&"near")) * amount + float(node.get_meta(&"spread", 0.0))
 	for node in world.grass_nodes:
 		node.visibility_range_end = RANGES.grass * amount
 

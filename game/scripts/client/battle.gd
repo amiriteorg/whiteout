@@ -37,6 +37,7 @@ var _chunks: Array[Dictionary] = []
 var _helpers := {}  # id -> {kind, track, node, act}
 var _lenses := {}
 var _waves: Array[Dictionary] = []
+var _hearths: Array[Dictionary] = []  # {node, light, fire, age, life, wait}
 var _air: Array[Array] = []  # [pos, radius, height, seconds left, node]
 var _ghost := {}
 var _paint: Material
@@ -126,6 +127,9 @@ func reset(moved: Array) -> void:
 	for a in _air:
 		a[4].queue_free()
 	_air.clear()
+	for h in _hearths:
+		h.node.queue_free()
+	_hearths.clear()
 	for w in _waves:
 		w.node.queue_free()
 	_waves.clear()
@@ -560,6 +564,65 @@ func air(at: Vector3, radius: float, height: float, seconds: float, magic: Magic
 	sound.play("wings", at, 6.0, 0.6)
 
 
+## A ring of stones, three billets and a fire that is gone in ten seconds. Its light is as wide as its warmth.
+func hearth(at: Vector3, radius: float, seconds: float) -> void:
+	var node := Node3D.new()
+	add_child(node)
+	node.position = at
+	for i in 9:
+		var stone := MeshInstance3D.new()
+		stone.mesh = _chunk()
+		stone.material_override = _glass(STONE, 0.0)
+		stone.scale = Vector3(0.22, 0.15, 0.17) * (0.85 + 0.3 * sin(i * 2.3))
+		var a := i * TAU / 9.0
+		stone.position = Vector3(sin(a) * 0.46, 0.05, cos(a) * 0.46)
+		stone.rotation.y = i * 1.7
+		node.add_child(stone)
+	var fire: Array[MeshInstance3D] = []
+	for i in 5:
+		var tongue := MeshInstance3D.new()
+		tongue.mesh = _chunk()
+		tongue.material_override = _glass([Color(1.0, 0.45, 0.12), Color(1.0, 0.66, 0.2), Color(1.0, 0.86, 0.5)][i % 3], 1.0)
+		tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tongue.position = Vector3(sin(i * 1.26 * 2.0), 0, cos(i * 1.26 * 2.0)) * (0.14 if i > 0 else 0.0)
+		node.add_child(tongue)
+		fire.append(tongue)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.62, 0.28)
+	light.omni_range = radius * 1.5
+	light.position.y = 0.9
+	node.add_child(light)
+	_hearths.append({"node": node, "light": light, "fire": fire, "age": 0.0, "life": seconds, "wait": 0.0, "radius": radius})
+	fx.ring(at + Vector3.UP * 0.1, radius, Color(1.0, 0.72, 0.36, 0.9), 0.9)
+	sound.play("seal", at, 0.0, 1.25)
+
+
+func _step_hearth(h: Dictionary, delta: float) -> bool:
+	h.age += delta
+	var up := smoothstep(0.0, 0.5, h.age) * smoothstep(0.0, 1.2, h.life - h.age)
+	h.light.light_energy = up * (0.9 + 0.12 * sin(h.age * 11.0) + 0.08 * sin(h.age * 27.0))
+	for i in h.fire.size():
+		var lick := 0.5 + 0.5 * sin(h.age * (7.0 + i) + i * 2.1)
+		var tall := (0.75 if i == 0 else 0.5) * (0.75 + 0.4 * lick) * maxf(up, 0.01)
+		h.fire[i].scale = Vector3(0.20 * maxf(up, 0.01), tall, 0.20 * maxf(up, 0.01))
+		h.fire[i].position.y = tall * 0.5 + 0.05
+		h.fire[i].rotation.y = h.age * 1.5 + i
+	h.wait -= delta
+	if h.wait <= 0.0 and h.age < h.life - 1.0:
+		h.wait = 0.9
+		fx.ring(h.node.position + Vector3.UP * 0.08, h.radius, Color(1.0, 0.70, 0.36, 0.35), 1.4)
+		fx.puff(h.node.position + Vector3.UP * 0.7, 5, 0.6, 0.05, Color(1.0, 0.72, 0.3), 1.6, 0.25, 1.2)
+	return h.age < h.life
+
+
+## One clear note. The rings go out as far as it is heard.
+func bell(at: Vector3, reach: float) -> void:
+	for i in 3:
+		fx.ring(at + Vector3.UP * (0.3 + 0.6 * i), reach * (1.0 - 0.22 * i), Color(1.0, 0.90, 0.66, 0.9 - 0.2 * i), 0.8 + 0.2 * i)
+	fx.puff(at + Vector3.UP * 1.6, 18, 5.0, 0.16, Color(1.0, 0.94, 0.78), 0.3, 0.6, 0.8)
+	sound.play("bell", at, 6.0, 1.9)
+
+
 func thunder(at: Vector3) -> void:
 	fx.ring(at, 7.5, Color(0.85, 0.95, 1.0, 1.0), 0.5)
 	fx.puff(at + Vector3.UP * 0.2, 60, 11.0, 0.7, Color(0.96, 0.97, 1.0), 0.25, 1.4, 1.2)
@@ -665,6 +728,10 @@ func update(delta: float, tick: float) -> void:
 		if a[3] <= 0.0:
 			a[4].queue_free()
 			_air.erase(a)
+	for h in _hearths.duplicate():
+		if not _step_hearth(h, delta):
+			h.node.queue_free()
+			_hearths.erase(h)
 	for w in _waves.duplicate():
 		if not _step_wave(w, delta):
 			w.node.queue_free()

@@ -102,9 +102,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "6371b756539a7218e048a346509b9a49049fd85be452a96517a478aac0b9c214",
-   "bytes": 511584,
-   "triangles": 7237,
+   "sha256": "5fec1ac5561769170fb3c5e8e5e9caa39af1fd1d0814cfafa6409b24a7eb42dd",
+   "bytes": 536808,
+   "triangles": 7306,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
   },
@@ -414,9 +414,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "93479139731885fb8e4bd037cb24fc4f32691ac0979bee3ee4297922a76105ac",
-   "bytes": 16740,
-   "triangles": 442,
+   "sha256": "de8e6394d6f19e4a548644b6ab95171b97fa17d4ef17786b4ccef7f638f09e06",
+   "bytes": 28104,
+   "triangles": 450,
    "materials": 1,
    "material_override": "res://assets/materials/birch.tres"
   },
@@ -427,9 +427,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "030a63d077d2dae2fda0382d15d65cbe1d18c0ca669dca8b29556f7eaef24930",
-   "bytes": 13968,
-   "triangles": 386,
+   "sha256": "781a69b67162c6ed52b142e5a9b278065d28707c296f96cf9ead4c9908c1e448",
+   "bytes": 27836,
+   "triangles": 447,
    "materials": 1,
    "material_override": "res://assets/materials/birch.tres"
   },
@@ -440,9 +440,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "f4ac2df1c5dc73b92447648edff42b03a5586349269fd8fcfe07c42e814b1535",
-   "bytes": 12276,
-   "triangles": 342,
+   "sha256": "e1207a4046464ee8211eec6facebe72362c88a34d7ae941dfb82a8002ef4cdab",
+   "bytes": 27564,
+   "triangles": 444,
    "materials": 1,
    "material_override": "res://assets/materials/birch.tres"
   },
@@ -531,8 +531,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "8880139e20e79d7db2eec69d7fa1a7585c81ef248f9af575e4247a27cb24eef9",
-   "bytes": 3092,
+   "sha256": "cc8d956dec6902ec59157fcd4d1170bf703c6e2d5ae20d9eb5480b64509a3e6e",
+   "bytes": 3512,
    "triangles": 30,
    "materials": 1,
    "material_override": "res://assets/materials/birch.tres"
@@ -544,8 +544,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "dae9955cbaf922792203e2c52f50779ffc8d900e36ef47638254f41711361179",
-   "bytes": 3092,
+   "sha256": "256c80520fcc0f2cd5132fa39302bd4a94b36d4b9d6ca02393ee75479e8800e1",
+   "bytes": 3512,
    "triangles": 30,
    "materials": 1,
    "material_override": "res://assets/materials/birch.tres"
@@ -557,8 +557,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "d4121dcdb1134e19be592ca41f650f5130d9f91994cf925ba56e3143b3497bcb",
-   "bytes": 3092,
+   "sha256": "ce9daa0e1e1016e167efbea9c0e1e7e9512eb897c50d7b9af77d58d9eeba8309",
+   "bytes": 3512,
    "triangles": 30,
    "materials": 1,
    "material_override": "res://assets/materials/birch.tres"
@@ -1220,8 +1220,18 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "d3623bff62033894116e82f1f9e776c5e7e331244d198a260c489dc8d6ce54c3",
-   "bytes": 5446
+   "sha256": "977fddaf8a26bca6b9d128b975edfade2610d7bee8d156038e82e66e07f11781",
+   "bytes": 5752
+  },
+  {
+   "id": "foliage_gdshader",
+   "path": "game/assets/materials/foliage.gdshader",
+   "generator": "tools/art/materials.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "6b91dcf558f95d88f6033747fb0fb5fa1b4ca2740f67774d0326e4c319f5f108",
+   "bytes": 5767
   },
   {
    "id": "ice_gdshader",
@@ -1264,6 +1274,16 @@
    "bytes": 182
   },
   {
+   "id": "far_tres",
+   "path": "game/assets/materials/far.tres",
+   "generator": "tools/art/materials.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "89ac43f5e68dcf68e1ebf577be1335f225c28bb25b16f1483088e0d0c5b70c1a",
+   "bytes": 209
+  },
+  {
    "id": "snow_terrain_tres",
    "path": "game/assets/materials/snow_terrain.tres",
    "generator": "tools/art/materials.py",
@@ -1300,8 +1320,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "2e43574c300b7d29d486dd139c7aa4479024d3ad5f024ff026fd2aaa68135e23",
-   "bytes": 246
+   "sha256": "dfda7c1feb6606c66c914438af02dd846141e4d11ead377d4888450cc56da100",
+   "bytes": 273
   },
   {
    "id": "grass_tres",
@@ -1310,8 +1330,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "094493482a0ee7ccddb79cfe8ab370db1456da05b8198f90d621d616ce6d8284",
-   "bytes": 370
+   "sha256": "ab061601eb4b9993ada27a505316bbbd3f307ff52a5a60ccc11f2a61f817e9b2",
+   "bytes": 397
   },
   {
    "id": "ice_tres",

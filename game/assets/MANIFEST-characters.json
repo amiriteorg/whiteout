@@ -1,5 +1,7 @@
 {
- "external_sources": [],
+ "external_sources": [
+  "tools/art/characters/adopted/warden.provenance.json"
+ ],
  "files": {
   "aksel": {
    "bones": 42,
@@ -4289,8 +4291,8 @@
    "vertices": 12888
   },
   "warden": {
-   "bones": 41,
-   "bytes": 1498920,
+   "bones": 46,
+   "bytes": 3061080,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -4517,16 +4519,17 @@
      "loop": false
     }
    },
-   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "creator": "WHITEOUT character_art, on a base mesh generated with Tripo Studio",
    "file": "models/characters/warden.glb",
    "generator": "tools/art/characters/build.py",
    "id": "warden",
    "kind": "person",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
-   "sha256": "ca0ddae52a5149579708ea460b2a68ac27902db2a0db370110323222e8c4ab41",
-   "triangles": 3639,
-   "vertices": 10917
+   "provenance": "tools/art/characters/adopted/warden.provenance.json",
+   "sha256": "1fba54a51473f55f669eaa61c48dc43395db9a69bc98b519604274f2415d3138",
+   "triangles": 11749,
+   "vertices": 35247
   },
   "wings": {
    "bones": 19,

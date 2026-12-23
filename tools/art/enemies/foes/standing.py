@@ -492,8 +492,8 @@ def dress(kind, rig, S):
         parts.update(ice_blade(S, rig, "blade", .10, .74, .115))
         gone, act, fin = ("blade",), sentinel, finish_sentinel
     else:
-        parts = rime(S, rig, [("rime_hood", "head", -.01, -.05, .125, .150, .036, .62, 3), ("rime_l", "shoulder_l", .235, -.085, .070, .085, .046, .9, 1.66), ("rime_r", "shoulder_r", -.235, -.080, .072, .090, .050, .9, 1.66)])
-        ears(S, rig.J["head"] + np.array([0, -.022, .012]), .262, z=.09)
+        (hx, hz, hw, hd, hy), (x, z, wx, wz, y) = rig.d["rime"]
+        parts = rime(S, rig, [("rime_hood", "head", hx, hz, hw, hd, .036, .62, hy), ("rime_l", "shoulder_l", x, z, wx, wz, .046, .9, y), ("rime_r", "shoulder_r", -x, z, wx, wz * 1.05, .050, .9, y)])
         gone, act, fin = (), warden, finish_warden
         parts.update(horn(S, rig))
     loose = Loose(rig, parts, gone)

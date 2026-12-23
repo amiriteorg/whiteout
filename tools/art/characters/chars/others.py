@@ -566,47 +566,7 @@ def sentinel():
     return hunting("sentinel", rig, S, st)
 
 
-def warden():
-    d = dims(.095, .455, .495, .105, 1.17, 1.36, 1.655, 1.735, .205, 1.565, .295, .27, 11, (-.072, .092, .180, .022), (0, 1.48, -.18), [(-.01, 1.60, -.27), (-.01, 1.46, -.335), (-.01, 1.32, -.375), (-.01, 1.18, -.405), (-.01, 1.05, -.43)], 1.28, .16, .38, .17, coat_open=1, dead_coat={"coat.side": 18, "coat.fwd": -10, "coat.side2": 6, "coat.fwd2": -4, "coat.back": -20, "coat.back2": -8},
-             scarf_sim=dict(k=20.0, k2=8.0, damp=1.5, grav=9.8, drag=2.6, flut=.8), grip=.090)
-    rig = Human(d)
-    S = Sculpt()
-    MID = lin("#39405A")
-    T, K, TC, KC, gw = frame(rig, S, .150, .195, .205, .80, MID, 1.28, polar([(0, .34), (90, .24), (180, .22), (270, .24)]), polar([(0, .24), (90, .32), (180, .30), (270, .32)]), [12, 34, 58, 82, 106, 130, 156, 180, 204, 230, 254, 278, 302, 326, 348], CLOAK_D, lin("#23232E"), folds=.014,
-                              glove=lin("#23243A"), beltcol=LEA_D, beltw=.06, cuffs=WOLF_D, puff=1.25, gl_s=1.25, boot_w=.066, boot_h=.34, leg=1.25, hemcol=ICE_D, trimband=.10)
-    cw = cape_w(rig, 1.56, .30)
-    def w(p):
-        if p[1] > 1.27:
-            t = float(xf.sm(1.27, 1.40, p[1]))
-            return wmix(gw([p[0], max(p[1], 1.27), p[2]]), cw(p), t)
-        return gw(p)
-    cloak(S, rig, 1.665, .12, .29, .42, [70, 90, 108, 126, 144, 162, 180, 198, 216, 234, 252, 270, 290], CLOAK, 9, .12, gw=w, seed=6)
-    buckle(S, TC, 0, 1.28, .080, ICE, {"hips": .5, "spine": .5}, .022)
-    S.add(T); S.add(K)
-    fur_collar(S, [(1.715, .120, .110, .120, 0), (1.64, .215, .165, .190, .05), (1.55, .290, .205, .245, .09)], WOLF_D, cape_w(rig, 1.60, .55), 20, 16, .044)
-    # icicle spikes along the shoulders
-    for s in (1, -1):
-        for x, l, a in ((.17, .13, 24), (.225, .10, 48)):
-            b = np.array([s * x, 1.655 - (x - .17) * .9, -.03])
-            t = np.array([s * math.sin(math.radians(a)), math.cos(math.radians(a)), -.15])
-            S.clump([b, b + t * l * .5, b + t * l], [.040, .032, 0], [.018, .014, 0], (0, 0, 1), ICE if x < .2 else ICE_D, {"shoulder_l" if s > 0 else "shoulder_r": .6, "chest": .4})
-    o = rig.J["head"] + np.array([0, -.022, .012])
-    H = .262
-    void_face(S, o, H)
-    hood(S, rig, o, H, CLOAK, lin("#59607A"), 1.0, deep=.12, point=.06)
-    # antler frame: a brow band with branching tines
-    hw = {"head": 1.0}
-    bone = lin("#B9A999")
-    for s in (1, -1):
-        q = lambda x, y, z: o + np.array([s * x, y, z]) * H
-        S.pole([q(.30, 1.10, .34), q(.52, 1.34, .16), q(.80, 1.62, -.02), q(.92, 2.02, .02), q(.84, 2.40, .14)], [.022, .021, .018, .013, .004], bone, 5, hw)
-        S.pole([q(.52, 1.34, .16), q(.62, 1.52, .42), q(.60, 1.78, .60)], [.017, .012, .003], bone, 5, hw)
-        S.pole([q(.80, 1.62, -.02), q(1.12, 1.74, -.10), q(1.30, 2.00, -.06)], [.015, .011, .003], dk(bone, .1), 5, hw)
-        S.pole([q(.92, 2.02, .02), q(1.10, 2.20, .06), q(1.16, 2.42, .12)], [.012, .008, .002], bone, 5, hw)
-        S.pole([q(.20, 1.12, .44), q(.30, 1.10, .34), q(.58, .98, .06)], [.014, .017, .010], lin("#59607A"), 5, hw)
-        # two cold points of light deep in the hood
-        i0 = S.add_v([q(.10, .50, .50), q(.17, .52, .49), q(.16, .475, .49), q(.11, .465, .50)], hw)
-        S.add_f([i0, i0 + 1, i0 + 2, i0 + 3] if s < 0 else [i0 + 3, i0 + 2, i0 + 1, i0], ICE, 0, .8)
+def ice_lance(S, rig):
     # ice lance, held across the palm (socket Y)
     m = Sculpt()
     m.pole([(0, -.62, 0), (0, .95, 0)], [.017, .015], lin("#5B4A48"), 6)
@@ -620,6 +580,10 @@ def warden():
         m.clump([[s * .015, .90, 0], [s * .075, .98, 0], [s * .11, 1.10, 0]], [.035, .030, 0], [.012, .010, 0], (0, 0, 1), ICE_D)
     m.clump([[0, -.62, 0], [0, -.70, 0], [0, -.80, 0]], [.03, .035, 0], [.014, .014, 0], (0, 0, 1), ICE)
     S.add(m, rig.R["hand_socket_r"], rig.J["hand_socket_r"], {"hand_socket_r": 1.0})
+
+
+def warden_moves():
+    """How the one with the lance holds and moves itself."""
     carry = {"aR.ik": 0, "aR.swing": 22, "aR.abd": 22, "aR.elbow": 78, "aR.twist": -6, "aR.hdev": -4, "aR.hflex": 0, "aR.pron": 0}
     sm = xf.sm
     st = dict(tempo=1.28, heavy=.6, leg_r=.05, stance=dict({"aL.abd": 14, "fB.x": .05}, **carry), idle=dict({"h.x": -.04, "h.roll": -2, "head.pitch": 6, "aL.abd": 15}, **carry),
@@ -630,4 +594,4 @@ def warden():
                         ({"throw"}, {"lance.w": 1, "lance.pitch": lambda P, t: 10 + 74 * sm(.05, .34, t) + 22 * sm(.52, .68, t) - 96 * sm(.72, .9, t)}),
                         ({"hit"}, {"lance.w": 1, "lance.pitch": lambda P, t: 10 - 24 * np.sin(np.pi * np.clip(t / t[-1], 0, 1))}),
                         ({"dead"}, {"lance.w": 1, "lance.pitch": 91, "lance.yaw": -24})])
-    return hunting("warden", rig, S, st)
+    return st

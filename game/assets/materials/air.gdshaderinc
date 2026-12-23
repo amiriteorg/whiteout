@@ -39,8 +39,11 @@ vec4 air(vec3 eye, vec3 at) {
 	float mist = 1.0 - exp(-max(far - 5.0, 0.0) * air_range.z * thick * along * smoothstep(0.30, 0.66, banks) * 1.6);
 	float wall = squall.w > 0.0 ? 1.0 - exp(-squall_path(eye, at, far) * squall.w) : 0.0;
 	vec3 tone = air_tone(way);
+	// Round the sun the air itself is bright: what stands before it is drowned in light, the more the further off it is.
+	float halo = pow(0.5 + 0.5 * dot(way, to_sun_dark.xyz), 14.0) * smoothstep(2.0, 85.0, far) * min(air_sun.a * 1.15, 0.85) * (1.0 - to_sun_dark.w);
+	tone = mix(tone, air_sun.rgb, halo);
 	vec3 c = mix(tone, mix(tone, vec3(0.80, 0.84, 0.90), 0.45 * (1.0 - to_sun_dark.w)), wall);
-	float cover = 1.0 - (1.0 - haze) * (1.0 - mist * 0.94) * (1.0 - wall);
+	float cover = 1.0 - (1.0 - halo) * (1.0 - haze) * (1.0 - mist * 0.94) * (1.0 - wall);
 	return vec4(pow(c, vec3(2.2)), cover);  // FOG is the one output the renderer encodes itself
 }
 
