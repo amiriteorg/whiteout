@@ -539,7 +539,7 @@ def dwarf_birch(seed=207):
         d = np.asarray(d, float) / np.linalg.norm(d)
         w = np.cross(d, [rnd.uniform(-.4, .4), 1, rnd.uniform(-.4, .4)])
         w /= np.linalg.norm(w)
-        q = m.add_v([p, p + d * s * .5 + w * s * .42, p + d * s, p + d * s * .5 - w * s * .42])
+        q = m.add_v([p, p + d * s * .38 + w * s * .30, p + d * s * 1.1, p + d * s * .38 - w * s * .30])
         m.add_f([q, q + 1, q + 2, q + 3], gold[min(int(rnd.random() ** 1.6 * 4), 3)], 0)
     for i in range(8):
         a = i * 2.4 + rnd.uniform(-.3, .3)

@@ -50,6 +50,7 @@ const WALKS := {
 	"uplift_cliff": [Vector2(-37, -86), Vector2(-49, -112)],
 	"uplift_relay": [Vector2(-74, -124), Vector2(-56, -141)],
 	"valley_relay": [Vector2(-43.1, -157.6), Vector2(-51.7, -176.0)],
+	"soft_lodge": [Vector2(-3.5, 121.5), Vector2(-16.5, 117.5)],
 	"soft_hamlet": [Vector2(112, 66), Vector2(150, 78)],
 	"soft_cliff": [Vector2(150, 40), Vector2(190, 28)],
 	"soft_falls": [Vector2(74, -92), Vector2(88, -122)],
