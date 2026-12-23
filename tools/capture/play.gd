@@ -250,6 +250,20 @@ func _run() -> void:
 		_put("pass", Vector3(-10, 0, 14), -0.9)
 		room.case._mark("winch")
 		room.case.hold_left = 41.0)
+	await _scene("hold", 1.6, func() -> void:
+		client.sky.change("whiteout", true)
+		_put("pass", Vector3(-6, 0, 12), 0.2)
+		client.screens.close()
+		_friends(3)
+		room.case._mark("winch")
+		room.case.hold_left = 33.0
+		await _wait(0.5)
+		for i in 5:
+			var h: Hostile = room.hostiles[i]
+			h.global_position = room._ground(seat.motor.pos + Vector3(-7 + i * 3.6, 6, -9 - (i % 2) * 4))
+			h.home = h.global_position
+			h.wake()
+		_hold(Vector2.ZERO, Config.B_AIM))
 	await _scene("ending", 1.2, func() -> void:
 		room.case.hold_left = 0.0
 		room.case._mark("gate_open")
