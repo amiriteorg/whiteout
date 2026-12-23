@@ -38,6 +38,7 @@ var quality := Quality.new()
 var hud := Hud.new()
 var touch := TouchPad.new()
 var screens := Screens.new()
+var opening := Opening.new()
 var chatter := Chatter.new()
 var map := MapView.new()
 var round_map := MapView.Round.new(map)
@@ -115,8 +116,12 @@ func _ready() -> void:
 	veil.color = Color(Look.INK, 0.0)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [hud, round_map, touch, chatter, veil, screens]:
+	for c: Control in [hud, round_map, touch, chatter, opening, veil, screens]:
 		layer.add_child(c)
+	opening.finished.connect(func() -> void:
+		sky.change(options.get("sky", case_state.get("weather", "clear")))
+		_act("self", "skip", "")
+		_resume())
 	map.setup(world)
 	screens.map = map
 	map.waypoint.connect(func(at: Vector3) -> void:
@@ -204,6 +209,7 @@ func _case_path() -> String:
 
 
 func _title(message := "") -> void:
+	opening.cancel()
 	_started = false
 	hud.visible = false
 	touch.visible = false
@@ -217,8 +223,9 @@ func _start_host(who: String, look: int, bind: String) -> void:
 	_host = (load("res://scripts/server/server_main.gd") as GDScript).new()
 	var port := PORT if bind == "*" else 20000 + randi() % 20000
 	_host.options = {"port": str(port), "bind": bind, "case": _case_path()}
-	if bind == "*":
+	if bind == "*" or not options.has("solo"):
 		_host.options["lobby"] = ""
+	if bind == "*":
 		var code := RoomCode.make(RoomCode.local_address(), Crypto.new().generate_random_bytes(2).decode_u16(0))
 		if code == "":
 			_stop_host()
@@ -356,6 +363,9 @@ func _on_message(m: Dictionary) -> void:
 		"found":
 			if int(m.player) != me:
 				hud.toast(tr("%s found something") % _name_of(int(m.player)))
+		"opening":
+			_release_for_ui()
+			opening.begin(m)
 		"lobby":
 			_on_lobby(m)
 		"said":
@@ -459,6 +469,7 @@ func _say(to: int, text: String) -> void:
 
 
 func _on_welcome(m: Dictionary) -> void:
+	opening.cancel()
 	me = int(m.id)
 	screens.me = me
 	_company = m.get("lobby", {"open": false})
@@ -512,7 +523,9 @@ func _on_welcome(m: Dictionary) -> void:
 		_ways[int(w[0])] = Vector3(w[1], w[2], w[3])
 	map.forget()
 	screens.close()
-	if _company.open:
+	if _company.open and _host != null and not hosting:
+		_act("self", "begin", "")  # Play alone sets out straight away.
+	elif _company.open:
 		_on_lobby(_company)
 	else:
 		_arrive()
@@ -1192,12 +1205,12 @@ func _process(delta: float) -> void:
 	sound.music_volume = Prefs.num("music")
 	sound.ambience_volume = Prefs.num("ambience")
 	if input.touch_mode != touch.visible and _started:
-		touch.visible = input.touch_mode and not screens.is_open() and not chatter.writing
+		touch.visible = input.touch_mode and not opening.visible and not screens.is_open() and not chatter.writing
 	hud.touch = input.touch_mode
 	map.touch = input.touch_mode
 	chatter.touch = input.touch_mode
-	hud.visible = _started and not screens.is_open()
-	chatter.visible = _started and (not screens.is_open() or screens.current == "dialogue")
+	hud.visible = _started and not opening.visible and not screens.is_open()
+	chatter.visible = _started and not opening.visible and (not screens.is_open() or screens.current == "dialogue")
 	screens.touch = input.touch_mode
 	_update_safe_area()
 
@@ -1208,8 +1221,11 @@ func _process(delta: float) -> void:
 		player.update_view(delta)
 		_aim_assist(delta)
 		_look_on(delta)
+		if opening.visible:
+			opening.frame(delta, self)
 		_update_avatars(delta)
-		_update_hud()
+		if not opening.visible:
+			_update_hud()
 		if input.bot != null:
 			input.bot.at = player.motor.pos
 			input.bot.flying = player.motor.flying
@@ -1634,7 +1650,7 @@ func _nearest_spot() -> String:
 
 
 func _on_ui(action: StringName) -> void:
-	if not _started:
+	if not _started or opening.visible:
 		return
 	if screens.is_open():
 		if action in [&"menu", &"notebook", &"map"] and not screens.current in ["ending", "vote", "lobby"]:
@@ -1754,7 +1770,7 @@ func _release_for_ui() -> void:
 
 
 func _resume() -> void:
-	if not _started or screens.is_open() or chatter.writing:
+	if not _started or opening.visible or screens.is_open() or chatter.writing:
 		return
 	input.enabled = true
 	input.capture_mouse(true)

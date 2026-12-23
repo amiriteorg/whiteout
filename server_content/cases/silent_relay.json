@@ -2,6 +2,12 @@
   "id": "silent_relay",
   "version": 2,
   "title": "The Silent Relay",
+  "opening": [
+    {"text": "Aksel carried two flares. One to call us. One to show us the way."},
+    {"text": "He kept a bed made up in the red cabin. Even when he went there to be alone."},
+    {"text": "That one on the ice used to face the mountain."},
+    {"text": "Seven lamps at the lodge. I lit them all. We’re still waiting for the second flare."}
+  ],
   "suspects": {
     "mira": "Mira, relay keeper",
     "ivar": "Ivar, guide",

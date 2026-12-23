@@ -74,6 +74,7 @@ class Seat:
 	var unseen_until := 0  # nobody looks for them before this tick
 	var lang := "en"
 	var ready := false  # in the lobby
+	var watching_until := 0  # protected only while the opening is playing
 	var lines := Company.BURST
 	var marked_at := -1000
 	var way := Vector3.INF
@@ -284,6 +285,9 @@ func commands(seat: Seat, cmds: Array, render_tick: float) -> void:
 		if c[0] <= seat.last_queued:
 			continue  # duplicate or out of order
 		seat.last_queued = c[0]
+		if tick < seat.watching_until:
+			seat.last_seq = c[0]
+			continue
 		seat.queue.append(c)
 	while seat.queue.size() > int(COMMAND_BURST):
 		seat.last_seq = seat.queue.pop_front()[0]
@@ -471,7 +475,7 @@ func _step_hostiles() -> void:
 	for seat in seats:
 		if seat != null and seat.connected:
 			eyes.append(seat)
-			if seat.alive() and not seat.escaped and not seat.hidden and not seat.below and tick >= seat.unseen_until and not caller.holds(seat):
+			if seat.alive() and not seat.escaped and not seat.hidden and not seat.below and tick >= maxi(seat.unseen_until, seat.watching_until) and not caller.holds(seat):
 				targets[seat.id] = seat.motor.pos
 	targets.merge(spells.bait())
 	var views := {}
@@ -1028,7 +1032,7 @@ func _close(fields: Dictionary) -> void:
 
 ## Returns true when a shield turned the blow at the last moment.
 func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO) -> bool:
-	if seat == null or not seat.alive() or seat.escaped or first.over():
+	if seat == null or not seat.alive() or seat.escaped or first.over() or tick < seat.watching_until:
 		return false
 	seat.hurt_at = tick
 	if from != Vector3.INF and seat.weapon.blocking():
@@ -1064,7 +1068,10 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 		return ""
 	if target == "self" and action in ["lang", "mark", "way", "ready", "look", "begin"]:
 		return company.act(seat, action, arg)
-	if company.lobby:
+	if target == "self" and action == "skip" and seat.watching_until > tick:
+		seat.watching_until = 0
+		return ""
+	if company.lobby or tick < seat.watching_until:
 		return "too_early"
 	if not seat.alive():
 		return "downed"
@@ -1253,6 +1260,7 @@ func _spawn(seat: Seat) -> void:
 
 
 func _attach(seat: Seat) -> void:
+	seat.watching_until = 0
 	seat.connected = true
 	seat.token = Crypto.new().generate_random_bytes(16).hex_encode()
 	seat.queue.clear()
@@ -1393,6 +1401,9 @@ func begin() -> void:
 	for s in seats:
 		if s != null:
 			_spawn(s)
+			if s.connected and case.data.has("opening"):
+				s.watching_until = tick + 36 * Config.TICK_RATE
+				tell(s, "opening", {"until": s.watching_until, "lines": case.data.opening, "name": case.data.guide.name.title})
 			events.append(["respawn", s.id])
 
 

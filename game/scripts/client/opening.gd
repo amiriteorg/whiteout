@@ -1,0 +1,119 @@
+class_name Opening
+extends Control
+## Four views on the way in. The ordinary shoulder camera keeps following underneath the last one.
+
+signal finished
+
+const SHOT := 8.0
+const LENGTH := 4 * SHOT
+const FIRE := Color(1.0, 0.21, 0.06)
+
+var elapsed := 0.0
+var _story := {}
+var _shot := -1
+var _flare: MeshInstance3D
+var _spark := 0.0
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hide()
+
+
+func begin(message: Dictionary) -> void:
+	cancel()
+	_story = message
+	elapsed = 0.0
+	_shot = -1
+	_spark = 0.0
+	show()
+
+
+func cancel() -> void:
+	hide()
+	_story = {}
+	if _flare != null:
+		_flare.queue_free()
+		_flare = null
+
+
+func _input(event: InputEvent) -> void:
+	if visible and (event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventKey or event is InputEventJoypadButton) and event.is_pressed() and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		cancel()
+		finished.emit()
+
+
+func frame(delta: float, game: Node) -> void:
+	elapsed += delta
+	if elapsed >= LENGTH or game._server_tick >= _story.until - Config.TICK_RATE:
+		cancel()
+		finished.emit()
+		return
+	var rig: CameraRig = game.rig
+	var ice := Rite.middle(game.world)
+	var time := fmod(elapsed, SHOT)
+	var drift := 0.0 if rig.steady else time - 4.0
+	var next := int(elapsed / SHOT)
+	if next != _shot:
+		_shot = next
+		game.screens.overheard(_story.name, _story.lines[next].text)
+		if _shot == 0:
+			game.sky.change("dusk", true)
+		elif _shot == 1 and _flare != null:
+			_flare.hide()
+		elif _shot == 2:
+			game.sound.ui("ice_creak", -4.0, 0.8)
+		elif _shot == 3:
+			game.sound.ui("bell", -10.0, 0.85)
+	match _shot:
+		0:
+			rig.orbit(delta, ice + Vector3(30, 12, -9), ice + Vector3(-7, 9, 49), drift * 2.0)
+			_signal_flare(time, ice, rig, game.fx, game.sound)
+		1:
+			var cabin: Vector3 = game.world.landmarks.cabin
+			rig.orbit(delta, cabin + Vector3(0, 2, 0), cabin + Vector3(-17, 3, 7), drift)
+		2:
+			rig.orbit(delta, ice + Vector3.UP * 4.0, ice + Vector3(13, 1.7, -7), drift * 0.6)
+		3:
+			var shoulder := rig.camera.global_transform
+			var fov := rig.camera.fov
+			var porch: Vector3 = game.flames.to_global(Flames.RAIL[3])
+			rig.orbit(delta, porch, porch + Vector3(10, 0, 2), drift * 0.5)
+			var blend := float(time >= 7.0) if rig.steady else smoothstep(2.6, 7.8, time)
+			rig.camera.global_transform = rig.camera.global_transform.interpolate_with(shoulder, blend)
+			rig.camera.fov = lerpf(rig.camera.fov, fov, blend)
+	queue_redraw()
+
+
+func _signal_flare(time: float, ice: Vector3, rig: CameraRig, fx: Fx, sound: Sound) -> void:
+	var age := time - 1.6
+	if age < 0:
+		return
+	if _flare == null:
+		sound.ui("shot_burst", -9.0, 0.65)
+		_flare = MeshInstance3D.new()
+		_flare.mesh = fx._quad
+		_flare.material_override = fx._glow(FIRE, 0, 5.0)
+		_flare.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fx.add_child(_flare)
+	_flare.position = ice + Vector3(59 - 4 * age, 2 + age * (13 - 1.55 * age), -16 + age)
+	_flare.global_basis = rig.camera.global_basis.scaled(Vector3.ONE * (5.0 + 0.25 * sin(age * 19.0)))
+	if age >= _spark:
+		_spark = age + 0.09
+		fx.puff(_flare.position, 6, 1.5, 0.42, FIRE, 0.0, 0.2, 1.1)
+
+
+func _draw() -> void:
+	if _shot < 0 or _story.is_empty():
+		return
+	var time := fmod(elapsed, SHOT)
+	var shade := 1.0 - smoothstep(0.0, 0.6, minf(time, SHOT - time) if _shot < 3 else time)
+	if _shot == 3 and Prefs.on("steady"):
+		shade = maxf(shade, 1.0 - smoothstep(0.0, 0.65, absf(time - 7.0)))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(Look.INK, shade))
+	var by: String = _story.name + ":  " if Prefs.on("speakers") else ""
+	var alpha := smoothstep(0.3, 1.0, time) * (1.0 - smoothstep(6.5, 7.5, time))
+	Hud.subtitle(self, Vector2(size.x * 0.5, size.y - 72), by, _story.lines[_shot].text, roundi(22 * Prefs.num("subtitles")), minf(850, size.x - 100), alpha)
+	Hud.subtitle(self, Vector2(size.x * 0.5, size.y - 18), "", tr("Tap or press any key to skip"), 15, size.x - 80, 0.78 * (1.0 - shade))

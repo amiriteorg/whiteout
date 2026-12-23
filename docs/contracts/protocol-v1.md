@@ -26,6 +26,14 @@ Buttons: 1 jump, 2 slide, 4 aim, 8 fire, 16 walk, 32 sprint, 64 reload.
 | `pong` | `n`, `k` |
 | `err` | `code`: `bad_room`, `room_full`, `version`, `bad_join`, `bad_msg`, `replaced`, `rate` |
 
+On departure from the lobby each connected seat receives one `opening` with
+`name`, four localized `lines` of `{text}`, and `until` (server tick). Neither
+`welcome` nor the reconnect baseline replays it. The client sends `act` with
+`target: self`, `action: skip` on a skip or at the end of the sequence. While
+watching, movement is acknowledged and discarded, interactions are blocked and
+damage is ignored. Protection ends separately for each viewer on skip, rejoin
+or the host's deadline, whichever comes first.
+
 Movement replay in `s.me` uses zero-based indices. Bit 5 of the flags at index 7 means
 releasing Jump can still shorten this ground jump. Optional index 23 is the remaining
 slide buffer in ticks. Missing bits and fields default to zero. The public player flags
