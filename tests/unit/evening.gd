@@ -60,6 +60,8 @@ func _run() -> void:
 	await _new_room()
 	await _listener_leaves()
 	await _new_room()
+	await _helped_and_gone()
+	await _new_room()
 	await _again()
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
@@ -117,6 +119,20 @@ func _listener_leaves() -> void:
 		await physics_frame
 	check(room.seats[1] == null and _last(party[0], "end").who == "P1", "the last page names the one who stayed (%s)" % _last(party[0], "end").get("who"))
 	check(str(_last(party[0], "end").night).contains("P1"), "and so does the night")
+
+
+## Somebody is helped up in the very tick their seat is given away. Nobody else may stop hearing what happens.
+func _helped_and_gone() -> void:
+	room._hurt(party[1], 1000)
+	party[0].motor.pos = party[1].motor.pos
+	party[0].reviving = 1
+	party[0].revive_at = room.tick + 1
+	room.drop(party[1], true)
+	await _ticks(3)
+	inbox.clear()
+	room.events.append(["fx", 0, 1])
+	await _ticks(2)
+	check(room.seats[1] == null and _last(party[2], "ev").get("e", []).has(["fx", 0.0, 1.0]) and room.events.is_empty(), "the evening goes on for the others")
 
 
 func _again() -> void:

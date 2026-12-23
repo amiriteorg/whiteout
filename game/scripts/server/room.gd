@@ -1624,11 +1624,12 @@ func _broadcast_as(type: String, fields: Dictionary) -> void:
 func _tell_events() -> void:
 	if not events.is_empty():
 		for e: Array in events:
-			if e[0] == "revive":
+			# Whoever it happened to may have closed the game in the same tick.
+			if e[0] == "revive" and seats[e[1]] != null and seats[e[2]] != null:
 				case.last_return = {"how": "helped", "names": [seats[e[2]].name, seats[e[1]].name]}
-			elif e[0] == "freed" and e[2] != "lost":
+			elif e[0] == "freed" and e[2] != "lost" and seats[e[1]] != null:
 				case.last_return = {"how": "ice", "names": [seats[e[1]].name]}
-			elif e[0] == "flame" and e[2] == "snow" and e[1] > 0:
+			elif e[0] == "flame" and e[2] == "snow" and e[1] > 0 and seats[e[3]] != null:
 				case.last_return = {"how": "snow", "names": [seats[e[3]].name]}
 		_broadcast_as("ev", {"k": tick, "e": events})
 		events.clear()
