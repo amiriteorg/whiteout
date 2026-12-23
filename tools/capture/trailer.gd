@@ -56,7 +56,7 @@ func _run() -> void:
 	if _wants("opening"):
 		await _opening()
 	words.visible = false
-	for part: Array in [["party", _party], ["flight", _flight], ["body", _body], ["fight", _fight], ["heads", _heads_film], ["friend", _friend], ["first", _first_film], ["title", _title_film]]:
+	for part: Array in [["party", _party], ["flight", _flight], ["body", _body], ["straw", _straw], ["fight", _fight], ["heads", _heads_film], ["friend", _friend], ["first", _first_film], ["title", _title_film]]:
 		if _wants(part[0]):
 			dark.visible = true
 			lens.shot = Callable()
@@ -164,6 +164,35 @@ func _body() -> void:
 	await _open(func(t: float) -> Array:
 		return [at + Vector3(4.6 - t * 0.35, 2.3 - t * 0.12, 4.2 - t * 0.3), at + Vector3(0, 0.3, 0), 40.0])
 	await _wait(4.5)
+
+
+## The two children in the birch wood. She turns her back on them, and they turn too.
+func _straw() -> void:
+	client.sky.change("dusk", true)
+	_clear_foes()
+	var one: Node3D = client.effigies._figures[2].node
+	var two: Node3D = client.effigies._figures[3].node
+	var ahead := Vector3(sin(one.rotation.y), 0, cos(one.rotation.y))
+	var side := ahead.cross(Vector3.UP)
+	var middle := (one.position + two.position) * 0.5
+	var there := atan2(-ahead.x, -ahead.z)
+	_gather(middle - ahead * 60.0 + Vector3.UP * 4.0, 0.0)
+	_place(room._ground(middle - ahead * 3.4 + side * 0.5 + Vector3.UP * 4.0), there)
+	moving[0] = [there, -0.02, Config.B_WALK, Vector2(0, -1)]
+	await _wait(0.4)
+	moving[0] = [there, -0.02, 0, Vector2.ZERO]
+	await _open(func(t: float) -> Array:
+		var on: Vector3 = client.player.view_position
+		return [on - ahead * (1.7 - t * 0.1) - side * 0.75 + Vector3.UP * 1.4, middle + Vector3.UP * 0.8, 38.0])
+	await _wait(2.6)
+	moving[0] = [there + PI, -0.02, Config.B_WALK, Vector2(0, -1)]
+	var from: Vector3 = client.player.view_position - ahead * 3.3 - side * 0.7 + Vector3.UP * 1.35
+	lens.t = 0.0
+	lens.shot = func(t: float) -> Array:
+		return [from - ahead * t * 0.12, middle.lerp(client.player.view_position, 0.45) + Vector3.UP * 1.05, 36.0]
+	await _wait(0.75)
+	moving[0] = [there + PI, -0.02, 0, Vector2.ZERO]
+	await _wait(2.9)
 
 
 func _fight() -> void:
