@@ -451,6 +451,11 @@ def simulate(rig, G, X, P, ch, fps, loop, T):
                     if q[1] < 0.04:
                         q = np.array([q[0], 0.04, q[2]])
                 d = q - prev
+                if "limit" in c:       # how many degrees it may leave its place on the body, whatever pulls at it
+                    g_, d = b @ rdir[i], d / (np.linalg.norm(d) + 1e-9)
+                    co, lm = float(d @ g_), math.radians(c["limit"])
+                    if co < math.cos(lm):
+                        d = g_ * math.cos(lm) + xf.unit(d - g_ * co) * math.sin(lm)
                 xn[i] = prev + d / (np.linalg.norm(d) + 1e-9) * ln[i]
                 prev = xn[i]
             v = (xn - x) / dt

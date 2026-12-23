@@ -32,15 +32,15 @@
     "leave": {"title": "Daylight", "text": "The wind has dropped on the far side."}
   },
   "stages": [
-    {"id": "find_aksel", "objective": "Aksel's last flare rose by the red cabin on the lake. Find him.", "marker": "cabin", "weather": "clear", "done": {"any": ["seen:body"]}},
-    {"id": "his_last_day", "objective": "Aksel is dead. Search the cabin and the birch wood, or ask what he was doing out there.", "marker": "", "weather": "clear", "done": {"any": ["relay_on"], "all": ["code:channel", "code:bearing"]}},
-    {"id": "relay", "objective": "Bring the relay back to life. It needs a channel and a bearing.", "marker": "relay", "weather": "haze", "done": {"any": ["relay_on"]}},
-    {"id": "station_records", "objective": "Search the relay. Compare the manifest and the radio log. Share both.", "marker": "relay", "weather": "dusk", "done": {"all": ["team:motive", "team:contradiction"]}},
-    {"id": "observatory", "objective": "The observatory on the ridge kept a tape. Find the last call and share it.", "marker": "archive", "weather": "night", "done": {"all": ["team:corroboration"]}},
-    {"id": "accuse", "objective": "Go back to the lodge. Lay the evidence on the board and name the killer.", "marker": "refuge", "weather": "night", "done": {"any": ["solved", "unsolved"]}},
-    {"id": "pass", "objective": "Leave over the mountain pass, or go down to the bell stones on the lake and end it.", "marker": "pass", "weather": "storm", "done": {"any": ["winch"]}},
-    {"id": "hold", "objective": "The gate is rising. Hold them off.", "marker": "pass", "weather": "whiteout", "done": {"any": ["gate_open"]}},
-    {"id": "leave", "objective": "The gate is open. Get everyone through.", "marker": "pass", "weather": "lull", "done": {"any": ["escaped"]}}
+    {"id": "find_aksel", "objective": "Aksel’s flare rose by the red cabin on the east shore. Look for him on the ice.", "marker": "cabin", "weather": "clear", "done": {"any": ["seen:body"]}},
+    {"id": "his_last_day", "objective": "Aksel is dead. Take his bag tag. Find the channel at the red cabin and the bearing in the western birches.", "marker": "woods", "via": [{"fact": "e01", "marker": "cabin"}], "weather": "clear", "done": {"any": ["relay_on"], "all": ["code:channel", "code:bearing"]}},
+    {"id": "relay", "objective": "Climb to the relay in the northwest. Set the channel and bearing on the two dials.", "marker": "relay", "weather": "haze", "done": {"any": ["relay_on"]}},
+    {"id": "station_records", "objective": "At the relay, open the radio drawer. Share the manifest and the transcript.", "marker": "relay", "weather": "dusk", "done": {"all": ["team:motive", "team:contradiction"]}},
+    {"id": "observatory", "objective": "East along the ridge, find the observatory. Turn over the archive copy, then wind and share the tape.", "marker": "archive", "weather": "night", "done": {"all": ["team:corroboration"]}},
+    {"id": "accuse", "objective": "Name the killer and the motive on the lodge porch board. Back it up with four clues.", "marker": "refuge", "weather": "night", "done": {"any": ["solved", "unsolved"]}},
+    {"id": "pass", "objective": "Start the winch at the northeast pass, or strike a bell stone on the lake to wake the First.", "marker": "pass", "weather": "storm", "done": {"any": ["winch"]}},
+    {"id": "hold", "objective": "Hold the pass until the gate is up. Keep the Still Ones in sight.", "marker": "pass", "weather": "whiteout", "done": {"any": ["gate_open"]}},
+    {"id": "leave", "objective": "Gather at the open gate in the northeast pass. Get everyone across.", "marker": "pass", "weather": "lull", "done": {"any": ["escaped"]}}
   ],
   "facts": {
     "ice_page": {"category": "orm", "spot": "", "title": "The long rope", "text": "We turned the rope for the little ones. Aksel at one end, me at the other. When I went home he kept it turning. I went back to see who’d taken my end. Nobody had."},
@@ -242,7 +242,7 @@
    "again": {
     "text": "Still here. So are you. One of us ought to do something about that."
    },
-   "share": {"text": "Show the others what you found. The dead keep enough secrets."},
+   "share": {"text": "That page in your book. Show the others. The dead keep enough secrets."},
    "asks": [
     {
      "label": "What would you do?"
@@ -256,6 +256,7 @@
    ],
    "stages": {
     "find_aksel": {
+     "nudge": {"text": "Take the east shore. A few steps north of the red cabin, out on the ice. He’ll wait."},
      "at": [
       12,
       100,
@@ -275,9 +276,10 @@
      ]
     },
     "his_last_day": {
+     "nudge": {"text": "His journal is by the red cabin. Look for a torn scarf in the birches west of the lake. It’s keeping a branch warm."},
      "at": [
-      74,
-      8,
+      86,
+      -12,
       -60
      ],
      "text": "So now you know what it looks like. I can tell you what killed him. I can't tell you who. Dead men are my trade. Liars are yours.",
@@ -294,6 +296,7 @@
      ]
     },
     "relay": {
+     "nudge": {"text": "Northwest, under the dish. The journal and the scarf give you a number each. The two dials don’t mind waiting."},
      "at": [
       -88,
       -52,
@@ -305,7 +308,7 @@
        "text": "A dish wants to know two things: what to say, and which way to face."
       },
       {
-       "text": "Two dials in the station, one on each side of the room. Channel on the one, bearing on the other. You did write them down?"
+       "text": "Two dials under the dish, one on either side. The journal gives the channel. The scarf gives the bearing."
       },
       {
        "text": "Channel four. Bearing six. And stand away from the window when it starts."
@@ -313,7 +316,7 @@
      ]
     },
     "station_records": {
-     "nudge": {"text": "His bag, his journal, the freight list. Has anyone put the three together?"},
+     "nudge": {"text": "His bag on the ice. His journal at the cabin. The manifest at the relay. The drawer takes a little of each."},
      "at": [
       -40,
       -122,
@@ -322,7 +325,7 @@
      "text": "Hear that? No. You feel it, in the teeth. So do they. Don't run from the ones that stand still. Look at them. It's only manners.",
      "help": [
       {
-       "text": "He left the key in three places. Sensible man. Pity about the ice."
+       "text": "Try the ledger at the relay first. Somebody’s mislaid a good deal of fuel."
       },
       {
        "text": "The bag by the body has a tag. His journal tells you where its number fits."
@@ -333,14 +336,14 @@
      ]
     },
     "observatory": {
-     "nudge": {"text": "Two clocks can disagree. Did anyone turn the archive copy over?"},
+     "nudge": {"text": "At the observatory, turn the archive copy over. The radio log tells you when it ended. The recorder keeps its own time."},
      "at": [
       81, -105, 200
      ],
      "text": "It's dark, and you're climbing a mountain to listen to a dead man. I've known worse evenings. Not many.",
      "help": [
       {
-       "text": "I’d be interested in the minute he stopped answering."
+       "text": "The recorder is at the observatory. I’d be interested in the minute he stopped answering."
       },
       {
        "text": "The log gives you the end of the tone. The back of the archive copy tells you how far the clock is out."
@@ -351,12 +354,13 @@
      ]
     },
     "accuse": {
+     "nudge": {"text": "Take the papers to the board on the lodge porch. Missing the appointment? Try the pad on the porch table."},
      "at": [
       -20,
       134,
       90
      ],
-     "text": "You have it, then. You've gone quiet in the right way. Go inside, put it on the wall and say the name out loud. I won't. It has to be one of you.",
+     "text": "You’ve gone quiet in the right way. The board is on the lodge porch. Say the name out loud. I won’t.",
      "help": [
       {
        "text": "A name isn't enough. A name, a reason, and the papers that hold them up."
@@ -365,11 +369,12 @@
        "text": "They'll ask you four things. Who was he going to meet? Who gained from his silence? Whose story doesn't fit the clock? And what heard it happen?"
       },
       {
-       "text": "Read what you've found again, slowly, and count how often one name comes up. Then go in and write it down. That's as near as I come."
+       "text": "The journal, the freight list, the log and the recording. Who turns up in all four? You’ll need a majority at the board."
       }
      ]
     },
     "pass": {
+     "nudge": {"text": "The winch is by the northeast gate. On the lake, strike a bell stone and stay by it until the thread holds. Three will bring it to its knees."},
      "at": [
       13,
       96,
@@ -381,10 +386,54 @@
        "text": "At the pass there's a gate and a winch. It's slow. They aren't. On the lake there are five stones and somebody who has been listening to them."
       },
       {
-       "text": "For the pass: one of you turns the winch, the others look at them, all the time. For the lake: strike a stone and stay beside it. Three stones at once. It is blind, so somebody has to be loud somewhere else."
+       "text": "On the lake, strike a stone and stay close. When the thread holds, move on to the next. Three will do. Noise draws it away."
       },
       {
-       "text": "Start the winch beside the gate and stay near it until it's up. Don't chase anything. Then everybody goes through, and nobody goes back for a hat."
+       "text": "When it kneels, gather close and keep still to let it sleep. Or start the winch at the pass. Get everyone through the gate."
+      }
+     ]
+    },
+    "hold": {
+     "at": [
+      151,
+      -148,
+      90
+     ],
+     "text": "I can hear the winch from here. So can they.",
+     "nudge": {
+      "text": "Stay by the pass gate. Look at the ones that come up the road."
+     },
+     "help": [
+      {
+       "text": "Keep the gate behind you."
+      },
+      {
+       "text": "Look straight at the Still Ones. Keep them there."
+      },
+      {
+       "text": "The winch runs on its own. Guard the gate until it opens."
+      }
+     ]
+    },
+    "leave": {
+     "at": [
+      151,
+      -148,
+      90
+     ],
+     "text": "I count heads at the gate. I used to count hats.",
+     "nudge": {
+      "text": "Northeast, back to the pass. Come right up to the open gate. I’m still short a head."
+     },
+     "help": [
+      {
+       "text": "The way out is at the pass."
+      },
+      {
+       "text": "Go to the open gate beside the winch."
+      },
+      {
+       "text": "Get everyone to the gate. Once the first crosses, the others have forty-five seconds."
       }
      ]
     }

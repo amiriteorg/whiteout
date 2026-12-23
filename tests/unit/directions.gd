@@ -1,0 +1,141 @@
+extends SceneTree
+## Orm has something useful to say on every leg, in both languages.
+##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/directions.gd
+
+var checks := 0
+var failures := 0
+var room: Room
+var one: Room.Seat
+var two: Room.Seat
+var messages := {}
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	failures += int(not ok)
+	print("  ok   " if ok else " FAIL  ", what)
+
+
+func _last(seat: Room.Seat, kind := "obj") -> Dictionary:
+	return messages.get(seat.id, {}).get(kind, {})
+
+
+func _run() -> void:
+	room = Room.new()
+	room.valley_seed = 77
+	room.case_path = ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json")
+	root.add_child(room)
+	one = room.join("Al", "", 0).seat
+	two = room.join("Bo", "", 1, "da").seat
+	room.send.connect(func(s: Room.Seat, raw: String) -> void:
+		var message := Protocol.parse_server(raw)
+		messages.get_or_add(s.id, {})[message.t] = message)
+	for i in 4:
+		await physics_frame
+	for story in CaseEngine.STORIES:
+		room.case_path = room.case_path.get_base_dir().path_join(story + ".json")
+		room._restart()
+		for i in 3:
+			await physics_frame
+		_stages()
+		room._restart()
+		if story == "silent_relay":
+			_cabin()
+		else:
+			_bridge()
+	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
+	quit(1 if failures else 0)
+
+
+func _stages() -> void:
+	var c := room.case
+	for index in c.data.stages.size():
+		c.stage = index
+		var stage := c.stage_id()
+		var words: Dictionary = c.data.guide.stages.get(stage, {})
+		var nudge: String = words.get("nudge", {}).get("text", "")
+		check(room.world.landmarks.has(c.objective().marker), stage + " points to a real place")
+		check(not nudge.is_empty() and words.get("help", []).size() == 3, stage + " has three replies and a timed hint")
+		if nudge.is_empty():
+			continue
+		var at := room.guide._post(words)
+		var dry := not WorldBuilder.wet(room.world, at)
+		for j in 12:
+			var side := TAU * j / 12
+			var approach := room._ground(at + Vector3(sin(side) * 2.5, 1.8, cos(side) * 2.5), 4.0)
+			dry = dry and not WorldBuilder.wet(room.world, approach)
+		check(at != Vector3.INF and dry, stage + " has dry ground to talk to Orm")
+		messages.clear()
+		room.guide.step()
+		room.tick += Wayfarer.STUCK - 1
+		room.guide.step()
+		check(_last(one, "hint").is_empty(), stage + " gives the party time")
+		room.tick += 1
+		room.guide.step()
+		check(_last(one, "hint").get("text") == nudge and _last(two, "hint").get("text") == room.company.said_in("da", nudge) and _last(two, "hint").get("text") != nudge, stage + " hears Orm in both languages")
+		messages.clear()
+		room.tick += Wayfarer.STUCK
+		room.guide.step()
+		check(_last(one, "hint").is_empty(), stage + " has no repeated nag")
+
+
+func _cabin() -> void:
+	var c := room.case
+	c.examine(one.id, "body")
+	check(_last(one).marker == "cabin", "the first search starts back at the cabin")
+	room.guide.step()
+	room.tick += Wayfarer.STUCK - 1
+	c.examine(one.id, "clue_kindling")
+	room.guide.step()
+	room.tick += 1
+	room.guide.step()
+	check(_last(one, "hint").get("text") == c.data.guide.stages.his_last_day.nudge.text, "optional reading cannot postpone help with the search")
+	c.examine(one.id, "clue_cabin")
+	check(_last(one).marker == "woods" and _last(two).marker == "cabin", "only the reader knows where to look next")
+	room.baseline(one)
+	room.baseline(two)
+	check(_last(one).marker == "woods" and _last(two).marker == "cabin", "both directions survive a reconnect")
+	c.share(one.id, "e01")
+	check(_last(two).marker == "woods", "a shared journal points both to the birches")
+	c.examine(two.id, "clue_woods")
+	check(_last(one).marker == "relay", "both numbers lead to the relay")
+
+
+func _bridge() -> void:
+	var c := room.case
+	c.examine(one.id, "clue_bag")
+	check(_last(one).marker == "bridge", "the first stop is still the bridge")
+	room.guide.step()
+	room.tick += Wayfarer.STUCK
+	room.guide.step()
+	check(_last(one, "hint").get("text") == c.data.guide.stages.flags.nudge.text, "the first reminder reaches the flag reader")
+	messages.clear()
+	c.examine(one.id, "clue_flags")
+	c.examine(two.id, "clue_woods")
+	c.share(two.id, "b02")
+	check(_last(one).get("marker") == "hamlet" and _last(two).get("marker") == "bridge", "sharing the key moves only the flag reader on to the store")
+	c.examine(one.id, "clue_storage", "8382")
+	room.guide.step()
+	room.tick += Wayfarer.STUCK
+	room.guide.step()
+	check(_last(one, "hint").get("text") == c.data.guide.share.text, "after a first hint, real progress earns a fresh private reminder")
+	c.share(one.id, "b03")
+	check(_last(two).marker == "archive", "the ridge radio comes before the pass")
+	c.examine(two.id, "clue_ridge")
+	check(_last(two).marker == "pass" and _last(one).marker == "archive", "only the holder of the strip goes on to the pass")
+	c.examine(two.id, "clue_pass", "594")
+	c.share(two.id, "b05")
+	c.console("console_a", 7)
+	c.console("console_b", 2)
+	c.examine(two.id, "clue_relay_b")
+	c.share(two.id, "b06")
+	check(_last(two).marker == "relay", "speak to the keeper before leaving the relay")
+	c.ask(two.id, "mira", "knock")
+	check(_last(two).marker == "woods", "the guide has the other half of the knock")
+	c.ask(one.id, "ivar", "windows")
+	c.share(one.id, "b12")
+	check(_last(two).marker == "refuge" and _last(one).marker == "relay", "the pulley is next for the reader with both accounts")

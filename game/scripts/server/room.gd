@@ -1494,6 +1494,9 @@ func _broadcast_as(type: String, fields: Dictionary) -> void:
 	var written := {}
 	for s in seats:
 		if s != null and s.connected:
+			if type == "obj" and case.marker(s.id) != fields.marker:
+				tell(s, type, fields.merged({"marker": case.marker(s.id)}, true))
+				continue
 			if not written.has(s.lang):
 				written[s.lang] = Protocol.encode(type, company.said_in(s.lang, fields))
 			send.emit(s, written[s.lang])
