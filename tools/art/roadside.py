@@ -129,6 +129,10 @@ KNEE = .30
 WAYS = np.array([(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if a or b or c], float)
 
 
+# two stones side by side with a notch between them that lets a body in and not out (tests/unit/solid.gd): the lesser one stays a picture there
+PINCH = [(32.0, 100.2), (112.4, -41.8), (118.8, 99.0)]
+
+
 def stones(path, layout_path, terrain_path):
     """Nothing to see: what is solid about the boulders, outcrops, fallen logs and leaning pines that the game scatters, each stone in its own shape. The low snow heaped round
     them and the drifts and banks are one surface a region: whatever stands more than KNEE out of the ground, the rest is ground cover. Read from the finished layout, so that solid and drawn can't drift apart."""
@@ -157,6 +161,11 @@ def stones(path, layout_path, terrain_path):
                     low += 1
                     continue
                 heaps.setdefault(name, []).append((v, f))
+    for x, z in PINCH:
+        near = [(np.prod(np.ptp(v, 0)), n, i) for n, l in hulls.items() for i, (v, f) in enumerate(l) if all(v[:, k].min() - .45 < c < v[:, k].max() + .45 for k, c in ((0, x), (2, z)))]
+        if len(near) > 1:
+            _, n, i = min(near)
+            del hulls[n][i]
     for name in sorted(hulls):
         add_hulls(g, "Stones" + name.capitalize(), hulls[name])
     for name in sorted(heaps):

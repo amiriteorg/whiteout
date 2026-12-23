@@ -137,6 +137,7 @@ def roof(p, cliff, s0, s1, reach, seed):
                 k = np.array([0, .25 if x == 1 else 0, 0])
                 up = [a[x] - k, a[y], b[y], b[x] - k]
                 p.hull(up + [w - d for w in up], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)])
+            p.hull([e for w in (a, b) for e in w[4:]])                          # the rim that hangs over the ice
     r = random.Random(int(seed * 10))
     for u in (r.uniform(.14, .24), r.uniform(.44, .58), r.uniform(.78, .86)):
         s = s0 + (s1 - s0) * u

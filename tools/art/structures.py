@@ -942,6 +942,8 @@ def pass_gate():
         b.beam((-8.2 + sx * 1.95, 1.0, -2.3), (-8.2 + sx * 1.95, 4.8, .1), .16, .16, P.WOOD_DARK, solid=sx < 0)
         b.beam((-8.2 + sx * 1.95, 5.0, -2.5), (-8.2 + sx * 1.95, 5.0, .4), .26, .26, P.WOOD)
     b.collide((-6.25, 2.6, -1.10), (.28, 5.0, 2.68))  # the two posts against the western tower and the brace between them, one solid: nobody is squeezed in behind
+    for k in range(6):          # boarded up to head height, so that what stops you there can be seen
+        b.m.box((-6.25 + .012 * (k % 2), .52 + .30 * k, -1.10), (.07, .27, 2.16), P.WOOD if k % 3 else P.WOOD_DARK)
     b.gable_roof((-8.2, 5.1, -1.1), 4.5, 3.0, 1.2, over=.4, snow=.30, ends=.3, stations=3, icicles=6)
     c = np.array([-8.2, 4.1, -1.1])
     for s, rr in ((-.10, 1.05), (.10, 1.05)):
