@@ -513,9 +513,9 @@
    "vertices": 14832
   },
   "ptarmigan": {
-   "ankle": 0.018,
-   "bones": 21,
-   "bytes": 155596,
+   "ankle": 0.0108,
+   "bones": 20,
+   "bytes": 178132,
    "clips": {
     "fly": {
      "duration": 0.3333333333333333,
@@ -527,11 +527,11 @@
      "loop": false
     },
     "idle": {
-     "duration": 4.0,
+     "duration": 4.8,
      "loop": true
     },
     "takeoff": {
-     "duration": 0.8,
+     "duration": 0.6166666666666667,
      "loop": false
     }
    },
@@ -545,12 +545,12 @@
    "licence": "project-owned original work",
    "materials": 1,
    "notes": "takeoff ends in the first frame of fly, 0.10 m above where it stood",
-   "sha256": "4d14c10aaf993e4150ec1c26137e843b80ee238582362d793612796062fe2a1c",
+   "sha256": "1f96f06e6d434d85e5399c26e139a529e5013495b5de96d93163f56d06be5e4f",
    "speeds": {
     "fly": 11.0
    },
-   "triangles": 689,
-   "vertices": 2067
+   "triangles": 692,
+   "vertices": 2076
   },
   "ribbon_fox": {
    "ankle": {
