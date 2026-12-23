@@ -32,6 +32,7 @@ var vapour := Vapour.new()
 var magic := Magic.new()
 var battle := Battle.new()
 var procession := Procession.new()
+var cavern := Cavern.new()
 var quality := Quality.new()
 var hud := Hud.new()
 var touch := TouchPad.new()
@@ -68,6 +69,7 @@ var _trial := 0
 var _req := 0
 var _frames := 0
 var _seal_near := ""
+var _deep_near := ""
 var _steed_near := {}
 var _residents := {}  # name -> {track, act}
 var _was_mounted := 0
@@ -88,7 +90,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		get_tree().quit(1)
 		return
-	for n: Node in [net, input, sky, fx, sound, creatures, whale, vapour, magic, battle, procession, rig, player, quality]:
+	for n: Node in [net, input, sky, fx, sound, creatures, whale, vapour, magic, battle, procession, cavern, rig, player, quality]:
 		add_child(n)
 	if world.root.has_node("backdrop"):
 		sky.adopt(world)
@@ -109,6 +111,7 @@ func _ready() -> void:
 	chatter.opened.connect(_release_for_ui)
 	chatter.closed.connect(_resume)
 	magic.setup(world, fx, sound)
+	cavern.setup(world, fx, sound)
 	battle.setup(world, fx, sound, creatures)
 	battle.look_of = func(id: int) -> String: return roster[id][1] if roster.has(id) else "scout"
 	creatures.frosted.connect(func(at: Vector3) -> void: fx.puff(at, 3, 0.5, 0.09, Color(0.78, 0.94, 1.0), 0.6, 0.05, 0.8))
@@ -428,6 +431,7 @@ func _on_welcome(m: Dictionary) -> void:
 		sky.squall(Vector2(wall[0], wall[1]), (float(m.tick) - float(wall[2])) * Config.DT)
 	for key: String in m.get("seals", []):
 		magic.open_seal(key, true)
+	cavern.reset(m.get("deep", {}), "sanctuary" in m.get("seals", []))
 	for b: Array in m.get("blooms", []):
 		magic.bloom(int(b[0]), Vector3(b[1], b[2], b[3]), b[4], false)
 	_residents.clear()
@@ -645,8 +649,37 @@ func _on_event(e: Array) -> void:
 				hud.seal_progress(e[2])
 		"opened":
 			magic.open_seal(e[1])
+			if e[1] == "sanctuary":
+				cavern.unlock()
 			hud.toast("The seal gives way")
 			rig.kick(0.3)
+		"pass":
+			_on_pass(int(e[1]), e[2] == 1, float(e[3]))
+		"din":
+			cavern.din = e[1]
+			if cavern.here and cavern.din > 0.12:
+				hud.seal_progress(cavern.din)
+		"ear":
+			var word := cavern.listen(int(e[1]))
+			if word != "":
+				hud.toast(word, 3.5)
+			if cavern.here and cavern.ear == Cavern.Ear.AWAKE:
+				rig.kick(0.6)
+				_buzz(120)
+		"kindle":
+			cavern.kindled(int(e[2]))
+			if cavern.here:
+				hud.toast(tr("%d of %d") % [e[3], Grotto.BOWLS.size()])
+		"snuff":
+			cavern.snuffed(int(e[1]))
+		"hollow":
+			cavern.hollow()
+			if cavern.here:
+				hud.toast("The door is opening. It sleeps on")
+				rig.kick(0.25)
+		"hushed":
+			if int(e[1]) == me:
+				hud.toast("The Still Ones will notice you later from now on", 7.0)
 		"ride":
 			var a: Variant = creatures.animals.get(int(e[2]))
 			if a != null:
@@ -690,12 +723,49 @@ func _on_event(e: Array) -> void:
 			hud.toast(tr("%s made it through") % _name_of(int(e[1])))
 
 
+## Somebody went down into the cave, came up, or was blown back to where they came in.
+func _on_pass(who: int, down: bool, yaw: float) -> void:
+	if who != me:
+		if avatars.has(who):
+			fx.puff(avatars[who].position + Vector3.UP, 24, 3.0, 0.5, Color(0.93, 0.96, 1.0), 0.4, 0.5, 1.2)
+		return
+	input.yaw = yaw
+	input.pitch = -0.04
+	rig.snap()
+	var blown := down and cavern.here
+	veil.color = Color(0.88, 0.95, 1.0, 1.0) if blown else Color(Look.INK, 1.0)
+	create_tween().tween_property(veil, "color:a", 0.0, 1.5).set_trans(Tween.TRANS_SINE).set_delay(0.25)
+	if blown:
+		rig.kick(0.6)
+		sound.ui("veil", 0.0, 0.6)
+	elif down:
+		sound.ui("bell", -8.0, 0.5)
+		hud.arrive("The Serpent's Sanctuary")
+		get_tree().create_timer(2.5).timeout.connect(func() -> void: hud.toast("Walk softly. Something is asleep", 6.0))
+
+
+## Changes the air when the player is somewhere else than a moment ago, and leaves out the valley while nobody can see it.
+func _go_under() -> void:
+	var under := _started and Grotto.below(player.view_position) and cavern.ready_to_enter()
+	if under == sky.under:
+		return
+	if under:
+		sky.underground(Grotto.data().air.merged(Cavern.AIR, true), Grotto.data().shaft.merged({"energy": 0.55}, true), Grotto.AT.y)
+	else:
+		sky.underground({}, {}, 0.0)
+	for n: Node3D in [world.root, creatures, whale, vapour, procession]:
+		n.visible = not under
+	hud.marker = Vector3.INF
+	if not under and world.landmarks.has(case_state.get("marker", "")):
+		hud.marker = world.landmarks[case_state.marker] + Vector3.UP * 5.0
+
+
 func _on_objective(m: Dictionary) -> void:
 	var before: String = case_state.get("stage", "")
 	case_state = m
 	open_spots = m.open
 	hud.set_objective(m.text)
-	hud.marker = world.landmarks[m.marker] + Vector3.UP * 5.0 if m.marker != "" and world.landmarks.has(m.marker) else Vector3.INF
+	hud.marker = world.landmarks[m.marker] + Vector3.UP * 5.0 if m.marker != "" and world.landmarks.has(m.marker) and not sky.under else Vector3.INF
 	magic.light_trail(m.marker)
 	map.goal = world.landmarks[m.marker] if world.landmarks.has(m.marker) else Vector3.INF
 	map.objective = m.text
@@ -750,7 +820,7 @@ func _on_vote(m: Dictionary) -> void:
 
 func _on_refused(code: String) -> void:
 	var text: String = {"locked": "It's dead without the relay running", "range": "Too far away", "too_early": "Not yet", "cooldown": "Your eyes need a moment",
-		"not_yours": "You don't have that", "wary": "It doesn't trust you yet. Come slowly", "mounted": "Get off first"}.get(code, "")
+		"not_yours": "You don't have that", "wary": "It doesn't trust you yet. Come slowly", "mounted": "Get off first", "lamp": "Light your lantern first"}.get(code, "")
 	if text != "":
 		hud.toast(text, 2.0)
 
@@ -959,6 +1029,8 @@ func _process(delta: float) -> void:
 	if _started:
 		procession.update(rig.camera, player.view_position)
 		_mind_the_edge()
+	_go_under()
+	cavern.update(delta, player.view_position if _started else rig.camera.global_position)
 	magic.update(delta, _hand_of, _started and player.motor.flying)
 	_update_suspects(delta)
 	_update_glints()
@@ -1258,6 +1330,7 @@ func _update_hud() -> void:
 	map.mates = hud.mates
 	var near := _nearest_spot()
 	_seal_near = _nearest_seal()
+	_deep_near = cavern.nearest(player.motor.pos) if player.motor.mount == 0 else ""
 	_steed_near = creatures.rideable(player.motor.pos, 4.4) if player.motor.mount == 0 else {}
 	touch.mounted = player.motor.mount != 0
 	hud.prompt = ""
@@ -1269,6 +1342,9 @@ func _update_hud() -> void:
 		hud.prompt_at = avatars[_friend_down].position + Vector3.UP * 0.7
 	elif player.motor.mount != 0:
 		pass
+	elif _deep_near != "":
+		hud.prompt = cavern.prompt_for(_deep_near)
+		hud.prompt_at = Grotto.spots(world)[_deep_near] + Vector3.UP * 0.8
 	elif near != "":
 		hud.prompt = _prompt_for(near)
 		var who := near.trim_prefix("npc_")
@@ -1350,6 +1426,11 @@ func _on_ui(action: StringName) -> void:
 				avatars[me].play_state("revive", 2.5)
 				return
 			if player.motor.mount != 0:
+				return
+			var deep := cavern.nearest(player.motor.pos)
+			if deep != "":
+				avatars[me].shot("interact")
+				_act(deep, cavern.action_for(deep), "")
 				return
 			var key := _nearest_spot()
 			if key == "":
@@ -1556,7 +1637,7 @@ func _update_sound(delta: float) -> void:
 	if case_state.get("relay", false):
 		relay = clampf(1.0 - player.view_position.distance_to(world.landmarks.relay) / 190.0, 0.06, 0.6)
 	sound.update(delta, {
-		"wind": 0.28 if sky.wind.length() < 6.0 else 0.12, "storm": clampf((sky.wind.length() - 5.0) / 9.0, 0.0, 0.55),
+		"wind": 0.10 if sky.under else (0.28 if sky.wind.length() < 6.0 else 0.12), "storm": clampf((sky.wind.length() - 5.0) / 9.0, 0.0, 0.55),
 		"rush": clampf((speed - 10.0) / 18.0, 0.0, 0.6) if m.flying or m.windrun else 0.0,
 		"slide": clampf(speed / 14.0, 0.0, 0.4) if m.sliding and m.grounded else 0.0, "relay_tone": relay,
 		"music_calm": 0.0 if dread or danger > 0.2 else 0.34, "music_dread": 0.42 if dread or danger > 0.2 else 0.0,

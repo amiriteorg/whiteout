@@ -66,6 +66,7 @@ var _drifted := Vector2.ZERO
 var _squall_way := Vector2.RIGHT
 var _squall_age := -1.0  # seconds since it came over the mountains, or -1
 var inside := 0.0  # how deep in a squall the camera is, 0 to 1
+var under := false  # in a cave: its own air, and no weather
 var _posing := false
 var _clock := 0.0
 var _env := Environment.new()
@@ -135,6 +136,8 @@ func change(to: String, at_once := false) -> void:
 	if not MOODS.has(to) or (to == mood and not at_once):
 		return
 	mood = to
+	if under:
+		return  # they will see it when they come up
 	_from = now.duplicate()
 	_t = 1.0 if at_once else 0.0
 	if at_once:
@@ -156,10 +159,34 @@ func pose(on: bool) -> void:
 		now = mine
 
 
+## Down into a place with air of its own, or back up into the weather. `air` and `shaft` as in the layout beside the model.
+func underground(air: Dictionary, shaft: Dictionary, floor_: float) -> void:
+	under = not air.is_empty()
+	_t = 1.0
+	now = MOODS[mood].duplicate()
+	for strip in get_children():
+		if strip is MeshInstance3D:
+			strip.visible = not under
+	if under:
+		now.merge({"ambient": Color(air.ambient), "ambient_energy": air.ambient_energy, "fog": Color(air.fog), "fog_begin": air.fog_begin, "fog_end": air.fog_end,
+			"fog_density": air.fog_density, "toward": 0.0, "mist": air.mist, "mist_top": floor_ + air.mist_top, "clouds": 0.0, "sun": Color(shaft.colour), "sun_energy": shaft.energy,
+			"night": 0.0, "snow": 0.0, "wind": Vector3.ZERO}, true)
+		RenderingServer.global_shader_parameter_set("squall", Vector4(1, 0, -99999.0, 0))
+	_apply()
+
+
 func update(delta: float) -> void:
 	if _posing:
 		return
 	_clock += delta
+	if under:
+		if _squall_age >= 0.0:
+			_squall_age += delta
+		wind = Vector3.ZERO
+		snow = 0.0
+		inside = 0.0
+		RenderingServer.global_shader_parameter_set("air_wind", Vector4(0, 0, 0, 0.16))
+		return
 	if _t < 1.0:
 		_t = minf(_t + delta / CHANGE_TIME, 1.0)
 		var k := smoothstep(0.0, 1.0, _t)
@@ -217,6 +244,8 @@ func _choose_lamps(delta: float, dark: float) -> void:
 
 ## How much a lamp matters now, 0 to 1.
 func darkness() -> float:
+	if under:
+		return 0.2
 	return clampf(maxf(now.night, inside * 0.35), 0.0, 1.0)
 
 

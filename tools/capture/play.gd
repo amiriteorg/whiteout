@@ -82,6 +82,7 @@ func _run() -> void:
 	await _moods()
 	await _fights()
 	await _wilds()
+	await _under()
 	await _scene("body", 0.8, func() -> void: _at_spot("body", 2.4))
 	await _scene("talk", 1.2, func() -> void:
 		room.case._mark("seen:body")
@@ -623,6 +624,55 @@ func _ride(kind: String) -> void:
 	seat.motor.mount = spirit.spec.mount
 	seat.motor.facing = client.input.yaw + PI
 	room.events.append(["ride", 0, spirit.id])
+
+
+## The serpent's cave, from where one comes in to what the door kept.
+func _under() -> void:
+	const DOWN := ["cave_door", "cave_enter", "cave_bridge", "cave_bowl", "cave_listens", "cave_open", "cave_flight"]
+	if not DOWN.any(_wants):
+		return
+	_clear_spirits()
+	room._open_seal("sanctuary")
+	for k in 230:
+		await process_frame
+	var seal: Dictionary = room.world.seals.sanctuary
+	await _scene("cave_door", 1.5, func() -> void:
+		_place(seal.pos + Vector3(sin(seal.yaw), 0.3, cos(seal.yaw)) * 5.0, seal.yaw))
+	_become("Kira")
+	room.vigil.carry(seat, true)
+	await _wait(5.0)
+	var stand := func(at: Vector3, yaw: float) -> void:
+		room.vigil._until = room.tick + 6000
+		seat.motor.pos = Grotto.AT + at
+		seat.motor.vel = Vector3.ZERO
+		seat.motor.facing = yaw + PI
+		client.input.yaw = yaw
+		client.input.pitch = -0.02
+		client.rig.snap()
+	await _scene("cave_enter", 0.5, func() -> void: stand.call(Vector3(-4.6, 2.9, 20.4), -0.12))
+	await _scene("cave_bridge", 1.0, func() -> void:
+		stand.call(Vector3(-9.2, 1.7, -4.2), -0.75)
+		client.input.pitch = 0.08)
+	await _scene("cave_bowl", 2.0, func() -> void:
+		stand.call(Vector3(6.0, 0.8, 5.6), 0.25)
+		await _wait(0.4)
+		print("kindle: '", room.vigil.act(seat, "bowl_2", "kindle"), "'"))
+	await _scene("cave_listens", 2.2, func() -> void:
+		stand.call(Vector3(0.0, 1.6, -11.0), 0.15)
+		client.input.pitch = 0.22
+		room.vigil._until = room.tick)
+	await _scene("cave_open", 7.0, func() -> void:
+		for i: int in [0, 2]:
+			room.vigil.lit.append(i)
+			room.events.append(["kindle", 0, i, 3])
+		room.vigil.open = true
+		room.events.append(["hollow"])
+		stand.call(Vector3(-0.9, 4.0, -17.2), -0.12))
+	await _scene("cave_flight", 1.2, func() -> void:
+		stand.call(Vector3(9.0, 9.0, 14.0), 0.6)
+		_hold(Vector2(0, -1), Config.B_WINGS))
+	room.vigil.carry(seat, false)
+	await _wait(1.0)
 
 
 func _strides(label: String, pace: float, step: int) -> void:

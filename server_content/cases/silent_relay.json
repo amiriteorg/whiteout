@@ -133,6 +133,7 @@
         {"from": 0.0, "to": 0.65, "start": 4.0, "pace": 1.0, "look": "still"}
       ]}
   },
+  "hollow": {"title": "What the door kept", "text": "A small bronze bell, wrapped in seven scarves. On the stone beneath it, in a careful hand: We did not kill it. We sang until it slept, and then we stopped, so that it would have nothing to wake for. Whoever carries this away carries the quiet too. Keep it.\n\nYour own footsteps sound further off than they did."},
   "secrets": [
     {"title": "A chair on the ice", "text": "Somebody carried a kitchen chair out here and set it facing the water. The snow on the seat is thinner than the snow around it."},
     {"title": "Seven knots", "text": "A cord with seven knots, tied round a root. The old people counted the Still Ones every winter. There used to be six."},

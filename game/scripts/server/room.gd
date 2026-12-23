@@ -60,6 +60,8 @@ class Seat:
 	var steed: Spirit  # what this player is riding
 	var thread := ""  # the seal they are holding a thread on
 	var hidden := false  # inside a White Veil
+	var below := false  # in the cave under the sanctuary
+	var hushed := false  # has heard what was kept there: the Still Ones notice them later
 	var lamp := 0  # 0: lit whenever it is dark, 1: lit, 2: put out
 	var pressing := 0
 	var line: Variant = null  # whom the Frostline under way has cut already
@@ -126,6 +128,7 @@ var senses := Senses.new()
 var arms := Arms.new(self)
 var spells := Spells.new(self)
 var company := Company.new(self)
+var vigil := Vigil.new(self)
 var loose: Loose
 var rings: Array[Dictionary] = []  # frost running over the ground: {pos, r, hit}
 
@@ -274,7 +277,7 @@ func welcome(seat: Seat) -> String:
 	return Protocol.encode("welcome", {
 		"wilds": tonight,
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
-		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(),
+		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(),
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
 		"seq": seat.last_queued, "roster": _roster(), "fauna": fauna, "yaw": seat.yaw, "hostiles": hostiles.map(
 			func(h: Hostile) -> Array: return [h.id, h.kind]),
@@ -333,6 +336,7 @@ func _physics_process(_delta: float) -> void:
 	_step_rings()
 	spells.step()
 	loose.step()
+	vigil.step()
 	if tick % ANIMAL_EVERY == 0:
 		_step_animals()
 		_step_squall()
@@ -381,16 +385,20 @@ func _step_seat(seat: Seat) -> void:
 			arms.fire(seat)
 	if fx != 0:
 		events.append(["fx", seat.id, fx])
+		if fx & (PlayerMotor.FX_SPELL_A | PlayerMotor.FX_SPELL_B):
+			vigil.noise(seat, Vigil.SPELL)
+		if fx & PlayerMotor.FX_LAND_HARD:
+			vigil.noise(seat, Vigil.SPELL)
 		if fx & PlayerMotor.FX_SPELL_A:
 			spells.cast(seat, Kit.spell_id(seat.look, false))
 		if fx & PlayerMotor.FX_SPELL_B:
 			spells.cast(seat, Kit.spell_id(seat.look, true))
 	if seat.steed != null and seat.motor.mount == PlayerMotor.NO_MOUNT:
 		_unseat(seat)
-	if seat.motor.pos.y < -30.0 or absf(seat.motor.pos.x) > Wilds.REACH + 90.0 or absf(seat.motor.pos.z) > Wilds.REACH + 90.0:
+	if seat.motor.pos.y < (Grotto.AT.y - 12.0 if seat.below else -30.0) or absf(seat.motor.pos.x) > Wilds.REACH + 90.0 or absf(seat.motor.pos.z) > Wilds.REACH + 90.0:
 		_spawn(seat)
 		events.append(["respawn", seat.id])
-	if tick % 30 == seat.id:
+	if tick % 30 == seat.id and not seat.below:
 		for key: String in world.landmarks:
 			if seat.motor.pos.distance_to(world.landmarks[key]) < 16.0:
 				seat.checkpoint = key
@@ -416,7 +424,7 @@ func _step_hostiles() -> void:
 	for seat in seats:
 		if seat != null and seat.connected:
 			eyes.append(seat)
-			if seat.alive() and not seat.escaped and not seat.hidden and tick >= seat.unseen_until:
+			if seat.alive() and not seat.escaped and not seat.hidden and not seat.below and tick >= seat.unseen_until:
 				targets[seat.id] = seat.motor.pos
 	targets.merge(spells.bait())
 	var views := {}
@@ -544,7 +552,7 @@ func _step_rings() -> void:
 
 
 func lit(seat: Seat) -> bool:
-	return seat.alive() and (seat.lamp == 1 or (seat.lamp == 0 and dark))
+	return seat.alive() and (seat.lamp == 1 or (seat.lamp == 0 and (dark or seat.below)))
 
 
 func in_squall(at: Vector3) -> bool:
@@ -581,7 +589,7 @@ func _step_animals() -> void:
 	senses.hunters.clear()
 	senses.events.clear()
 	for s in seats:
-		if s != null and s.connected:
+		if s != null and s.connected and not s.below:
 			senses.players.append({"id": s.id, "pos": s.motor.pos, "vel": s.motor.vel, "speed": s.motor.vel.length(), "yaw": s.yaw,
 				"hidden": s.hidden, "mount": s.motor.mount})
 	for n in noise:
@@ -595,7 +603,7 @@ func _step_animals() -> void:
 	Hostile.shows.clear()
 	for s in seats:
 		if s != null and s.connected:
-			Hostile.shows[s.id] = SQUALL_SIGHT if in_squall(s.motor.pos) else ((1.5 if lit(s) else 0.6) if dark else 1.0)
+			Hostile.shows[s.id] = (SQUALL_SIGHT if in_squall(s.motor.pos) else ((1.5 if lit(s) else 0.6) if dark else 1.0)) * (0.7 if s.hushed else 1.0)
 	senses.storm = weather in ["storm", "whiteout"]
 	senses.animals = animals
 	senses.index()
@@ -628,6 +636,7 @@ func _step_animals() -> void:
 func _populate_spirits(n: int) -> void:
 	residents.clear()
 	opened.clear()
+	vigil.reset()
 	threads.clear()
 	remembered.clear()
 	secrets.clear()
@@ -797,6 +806,8 @@ func _open_seal(key: String) -> void:
 	opened[key] = true
 	threads.erase(key)
 	events.append(["opened", key])
+	if key == "sanctuary":
+		vigil.unlock()
 	for s in seats:
 		if s != null and s.thread == key:
 			s.thread = ""
@@ -1009,6 +1020,9 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 				seat.thread = target
 				events.append(["thread", seat.id, target])
 			return ""
+	var there := vigil.act(seat, target, action)
+	if there != "?":
+		return there
 	# Everything below happens at a place, so the player has to be there.
 	if not world.spots.has(target):
 		return "unknown"
@@ -1094,6 +1108,8 @@ func _restart() -> void:
 			continue
 		s.checkpoint = "refuge"
 		s.escaped = false
+		s.below = false
+		s.hushed = false
 		s.stats = {"flown": 0.0, "befriended": 0, "downs": 0, "found": 0, "shots": 0, "hits": 0, "falls": 0}
 		s.personal = case.data.personal[(s.id + rng.randi()) % case.data.personal.size()]
 		s.weapon = Weapon.WeaponState.of(s.look)
@@ -1113,6 +1129,8 @@ func _spawn(seat: Seat) -> void:
 		var near: Vector3 = world.landmarks[seat.checkpoint] + Vector3(seat.id * 1.2 - 1.8, 0, 0)
 		var ground := _ground(near + Vector3.UP * 2.0)
 		where = ground if ground != Vector3.INF else near
+	if seat.below:
+		where = Grotto.arrival(seat.id)
 	_unseat(seat)
 	seat.thread = ""
 	var held := seat.motor.held
@@ -1120,7 +1138,10 @@ func _spawn(seat: Seat) -> void:
 	seat.motor.held = held
 	seat.motor.pos = where + Vector3.UP * 0.05
 	seat.motor.facing = at.basis.get_euler().y + PI
-	if seat.checkpoint == "refuge":
+	if seat.below:
+		seat.yaw = 0.0
+		seat.motor.facing = PI
+	elif seat.checkpoint == "refuge":
 		seat.yaw = at.basis.get_euler().y
 	seat.motor.who = seat.look
 	seat.motor.air_jumps = Kit.of(seat.look, "air_jumps")
