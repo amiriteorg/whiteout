@@ -30,6 +30,7 @@ const RIG := "res://assets/models/characters/%s.glb"
 static var _material: Material
 static var _libraries := {}
 
+var wounded := 0.0  # 0 to 1, how badly; it shows in the snow behind them
 var character := ""
 var speed_scale := 1.0
 var pitch := 0.0
@@ -347,7 +348,7 @@ func lantern(delta: float, on: bool, dark: float) -> void:
 		else:
 			_lamp.add_child(_plain_lantern())
 		_flame = OmniLight3D.new()
-		_flame.light_color = Color(1.0, 0.60, 0.27)
+		_flame.light_color = Color(1.0, 0.76, 0.10)
 		_flame.omni_range = 13.0
 		_flame.omni_attenuation = 1.15
 		_flame.light_specular = 0.0

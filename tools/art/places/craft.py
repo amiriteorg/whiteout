@@ -158,7 +158,7 @@ class Shape(Mesh):
         i = self.add_v(p)
         for k, q in (("y", (0, 1, 2, 3)), ("Y", (7, 6, 5, 4)), ("Z", (3, 2, 6, 7)), ("z", (1, 0, 4, 5)), ("X", (2, 1, 5, 6)), ("x", (0, 3, 7, 4))):
             if k not in skip:
-                self.add_f([i + a for a in q], end if end is not None and k in "zZ" else (col[k] if isinstance(col, dict) else col), 0, em)
+                self.add_f([i + a for a in q], end if end is not None and k in "zZ" else (col.get(k, next(iter(col.values()))) if isinstance(col, dict) else col), 0, em)
 
     def timber(self, a, b, w, h, col=WOOD, snow=0.0, ch=.22, up=UP, skip="", tw=0.0):
         """Beam from a to b. ch: chamfer, as a share of the thinner side; the worn edges are lighter. snow: how deep it lies on top."""
@@ -605,7 +605,7 @@ class Shape(Mesh):
         if not self.lod:
             s = min(w * .36, h * .20)
             for k in (1, -1):
-                self.strokes([[(x * s, y * s) for x, y in l] for l in MARKS[mark]], s * .13, mix(P.IVORY, col, .12), R @ (E if k > 0 else rot("y", 180)), put(0, -h * .42, .068 if k > 0 else .012), lift=.004)
+                self.strokes([[(x * s, y * s) for x, y in l] for l in MARKS[mark]], s * .13, mix(P.IVORY, col, .12), R @ (E if k > 0 else rot("y", 180)), put(0, -h * .40, .05 + .022 * h if k > 0 else .0), lift=.004)
 
     def pennant(self, c, L, h, yaw=0, col=RUST):
         """Flag streaming from its pole at c, along local +x."""
@@ -620,18 +620,13 @@ class Shape(Mesh):
     def lantern(self, c, s=1.0, em=1.0):
         """Hangs from c by its ring; the flame's middle is .30 s below."""
         c = np.asarray(c, float)
-        n = 4 if self.lod else 6
+        n = 4 if self.lod else 5
         if not self.lod:
-            self.pole([c, c - UP * .08 * s], .010 * s, IRON, 3)
+            self.pole([c, c - UP * .08 * s], .010 * s, IRON, 3, cap=False)
         y = lambda k: c - UP * k * s
-        self.lathe([(.095 * s, 0, IRON), (.10 * s, .02 * s), (.03 * s, .09 * s, IRON_L), (.012 * s, .12 * s)], n, t=y(.20), col=IRON, cap0=True)
+        self.lathe([(.10 * s, .0, IRON), (.012 * s, .12 * s, IRON_L)], n, t=y(.20), col=IRON, cap0=True, cap1=False)
         self.lathe([(.058 * s, 0, mix(LANTERN, RUST, .2)), (.078 * s, .09 * s, FLAME), (.066 * s, .20 * s, LANTERN)], n, t=y(.40), em=em, shine=.06, cap0=False, cap1=False)
-        self.lathe([(.09 * s, 0), (.095 * s, .035 * s), (.06 * s, .05 * s)], n, t=y(.44), col=IRON)
-        if not self.lod:
-            for a in range(3):
-                t = a * 2 * PI / 3 + .5
-                d = np.array([math.cos(t), 0, math.sin(t)]) * .088 * s
-                self.bar(y(.30) + d, (.012 * s, .21 * s, .012 * s), IRON, skip="yY")
+        self.lathe([(.09 * s, 0), (.095 * s, .045 * s)], n, t=y(.44), col=IRON)
 
 
 def area(p):
@@ -689,7 +684,9 @@ class Place:
 
     def part(self, name, pivot, M=E):
         """A piece of its own, built in the same space; its node stands at pivot (turned by M)."""
-        s = Shape(self.seed + 31 * (len(self.parts) + 1), self.lod)
+        if self.lod:        # from afar it is all one piece
+            return self.m
+        s = Shape(self.seed + 31 * (len(self.parts) + 1))
         self.parts[name] = (s, np.asarray(pivot, float), M)
         return s
 
@@ -756,6 +753,8 @@ class Place:
                 if j != k:
                     occ.merge(o)
             p, n, c, t, _ = m.bake(dist=dist, strength=strength, ground=ground, rays=rays, occ=occ if occ.f else None, colour=hand, floor=floor)
+            dark = (c[:, 0] > .03) & (c[:, 0] < .15) & (c[:, 0] > 2.2 * c[:, 1])      # red paint in deep shade goes brown, never to the red that is kept for blood
+            c[dark, 1] = np.maximum(c[dark, 1], np.maximum(5.2 / 255, c[dark, 0] * .24))
             p, n = (p - piv) @ M, n @ M
             nm = name if k is None else k
             i = g.mesh(nm, p, n, c, t, mat)

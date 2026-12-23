@@ -145,7 +145,7 @@ def main():
     G = {}
     print("1. files, node names, budgets")
     budget = {"falls": 8000, "ice_arch": 5000, "wayside": 16000, "lone": 9000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 64000, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, "pier": 1500, "boat": 1500,
-              **{k: 450 for k in M.TREES}, **{k + "_lod": 90 for k in M.TREES}, **{k: 200 for k in ("rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "fence", "crate", "lantern")},
+              **{k: 450 for k in M.TREES}, **{k + "_lod": 90 for k in M.TREES}, **{k: 450 for k in M.VERGES}, **{k + "_lod": 24 for k in M.VERGES}, **{k: 200 for k in ("rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "fence", "crate", "lantern")},
               "grass_tuft": 24}
     missing = [k for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS + M.ANCIENT if not os.path.exists(os.path.join(models, k + ".glb"))]
     ok(not missing, "all %d contract models exist%s" % (len(M.WORLD) + len(M.STRUCT) + len(M.KIT) + len(M.PROPS) + len(M.ANCIENT), (" missing: %s" % missing) if missing else ""))
@@ -221,6 +221,9 @@ def main():
     ok(1400 <= trees <= 1900, "about 1600 trees (%d)" % trees)
     ok(2600 <= tufts <= 3400, "about 3000 tufts and shrubs (%d)" % tufts)
     ok(all(k in M.KIT for k in n), "every scatter key is a kit model")
+    loose = {k: (len(L["scatter"][k]["items"]), L["scatter"][k]["collider"] is not None) for k in ("crate", "barrel")}
+    ok(all(c >= 5 and solid for c, solid in loose.values()), "crates and barrels are loose scatter items with colliders %s" % loose)
+    ok(len(L["lamps"]["lantern"]) >= 15 and all(len(q) == 5 for q in L["lamps"]["lantern"]), "%d lamps with position, yaw and scale" % len(L["lamps"]["lantern"]))
     off = [(k, i) for k, v in L["scatter"].items() for i in v["items"] if abs(i[1] - surf(i[0], i[2])[0]) > .35]
     ok(not off, "scatter y matches the terrain mesh within 0.35 m %s" % (off[:3] or ""))
 

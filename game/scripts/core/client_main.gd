@@ -62,6 +62,7 @@ var _goal := {}
 var _friend_down := -1
 var hosting := false
 var _kept := 0
+var _trial := 0
 var _req := 0
 var _frames := 0
 var _seal_near := ""
@@ -138,6 +139,8 @@ func _ready() -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if options.has("touch"):
 		input.touch_mode = true
+	if options.has("fps"):
+		Engine.max_fps = int(options.fps)
 	quality.setup(_on_quality)
 	screens.web = OS.has_feature("web")
 	screens.can_host = not screens.web and FileAccess.file_exists(_case_path())
@@ -1029,6 +1032,7 @@ var _drip := {}
 
 ## Someone badly hurt leaves a trail as they go, and it is theirs to be followed by.
 func _bleeding(id: int, at: Vector3, hp: float, who: int) -> void:
+	avatars[id].wounded = clampf(1.0 - hp / (float(Kit.of(who, "hp")) * 0.45), 0.0, 1.0) if hp > 0.0 else 0.0
 	if hp <= 0.0 or hp > float(Kit.of(who, "hp")) * 0.4:
 		return
 	var last: Vector3 = _drip.get(id, Vector3.INF)
@@ -1515,7 +1519,7 @@ func _on_footstep(at: Vector3, running: bool, a: Avatar, mine: bool) -> void:
 	if hit.is_empty():
 		return
 	var ice := (hit.collider as Node).is_in_group(&"ice")
-	fx.print_at(hit.position, hit.normal, a.rotation.y, ice)
+	fx.print_at(hit.position, hit.normal, a.rotation.y, ice, a.wounded if battle.blood > 0 else 0.0)
 	sound.play(("step_ice_%d" % (randi() % 3)) if ice else ("step_snow_%d" % (randi() % 4)), at, (-9.0 if running else -14.0) - (0.0 if mine else 3.0))
 	if running:
 		fx.puff(hit.position, 4, 1.1, 0.13, Color(0.95, 0.94, 0.99), 0.6, 0.08, 0.5)
@@ -1567,6 +1571,24 @@ func _report(delta: float) -> void:
 		print("perf ", JSON.stringify(s))
 	if options.has("keep-perf"):
 		_keep(s)
+	if options.has("trial"):
+		_next_trial()
+
+
+## Leaves one thing out for ten seconds at a time, so a phone's own numbers say what each of them costs.
+func _next_trial() -> void:
+	_trial += 1
+	var out: String = ["nothing", "interface", "shadows", "people", "scenery", "valley"][_trial % 6]
+	for c: Control in [hud, round_map, touch, chatter]:
+		c.visible = out != "interface"
+	sky.sun.shadow_enabled = out != "shadows"
+	for id: int in avatars:
+		avatars[id].visible = out != "people"
+		avatars[id].process_mode = PROCESS_MODE_DISABLED if out == "people" else PROCESS_MODE_INHERIT
+	for node in world.near_nodes + world.grass_nodes:
+		node.visible = out != "scenery"
+	world.root.visible = out != "valley"
+	options["trial"] = out
 
 
 ## For test runs on phones, whose release builds keep print() to themselves: numbers and a picture in the app's own folder.
@@ -1574,7 +1596,7 @@ func _keep(s: Dictionary) -> void:
 	_kept += 1
 	s.merge({"t": Time.get_ticks_msec() / 1000.0, "window": str(DisplayServer.window_get_size()), "safe": str(DisplayServer.get_display_safe_area()),
 		"inset": str(hud.inset), "memory": roundi(OS.get_static_memory_usage() / 1e6), "video": roundi(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1e6),
-		"at": str(player.view_position.round()), "goal": case_state.get("stage", "")})
+		"at": str(player.view_position.round()), "without": options.get("trial", ""), "goal": case_state.get("stage", "")})
 	var file := FileAccess.open("user://perf.jsonl", FileAccess.WRITE if _kept == 1 else FileAccess.READ_WRITE)
 	file.seek_end()
 	file.store_line(JSON.stringify(s))

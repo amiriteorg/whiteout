@@ -108,6 +108,12 @@ static func build(parent: Node, visual: bool) -> World:
 					Lamps.add(world.root, model, one, _item_transform(i), world.lamps)
 				one.free()
 	_far_nodes(world, world.root, far, TREE_NEAR)
+	if visual:
+		for model: String in layout.get("lamps", {}):  # built into the scenery, but they still burn
+			var one: Node3D = (load(MODELS % model) as PackedScene).instantiate()
+			for i: Array in layout.lamps[model]:
+				Lamps.add(world.root, model, one, _item_transform(i), world.lamps)
+			one.free()
 	for key: String in layout.get("seals", {}):
 		var at: Array = layout.seals[key]
 		var door := _place(world.root, "seal_door", Transform3D(Basis(Vector3.UP, at[3]), Vector3(at[0], at[1], at[2])), visual)

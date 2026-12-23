@@ -76,9 +76,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "a12756c9c6f63566647c2702145a967d76da0c2b6d97da2fc1a97b38dee1a75c",
-   "bytes": 1113388,
-   "triangles": 14820,
+   "sha256": "61217907980e94513e0814aabbbb90f24ede2311a97612dea3ee88c6bf4801eb",
+   "bytes": 632588,
+   "triangles": 9325,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
   },
@@ -830,9 +830,9 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "de7189ee770875de72201d087fb80f538f77a8b5b6496c49e1bd7a4222d0a829",
-   "bytes": 15928,
-   "triangles": 203,
+   "sha256": "ea1b810e65c7732285d3935d8c4894d59e0d35949f3265b3bc1c39f500d89f73",
+   "bytes": 17836,
+   "triangles": 189,
    "materials": 1,
    "material_override": "res://assets/materials/grass.tres"
   },
@@ -843,8 +843,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "f7c988d7e82200ffb2665901b79840f4b59f082e4df00d2a5acd48fa2fdd0846",
-   "bytes": 2660,
+   "sha256": "2a529b6be8cc7b50a29b450fab159340f3e144c164b706df0c7ec6445a8b9733",
+   "bytes": 2652,
    "triangles": 24,
    "materials": 1,
    "material_override": "res://assets/materials/grass.tres"
@@ -950,6 +950,110 @@
    "sha256": "59487649062a322b99fae08d3b03e1f502cdc314de786404f6c12fe01bda8fe2",
    "bytes": 6216,
    "triangles": 129,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "verge_a",
+   "path": "game/assets/models/verge_a.glb",
+   "generator": "tools/art/verge.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "919ac6a49c949d06594819e20efbc690af502a5960ad18a20df3792b21daec39",
+   "bytes": 21504,
+   "triangles": 395,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "verge_b",
+   "path": "game/assets/models/verge_b.glb",
+   "generator": "tools/art/verge.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "50ac0e62a9dd81fd3bbc7a0c73aa08ec8a4786db8b532a80f07a6a2d9b02f829",
+   "bytes": 19252,
+   "triangles": 342,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "verge_c",
+   "path": "game/assets/models/verge_c.glb",
+   "generator": "tools/art/verge.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "9a77c38789bd8568d26f0408c1aaaf083a0409821903062644d66841fb48c4af",
+   "bytes": 18908,
+   "triangles": 406,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "verge_d",
+   "path": "game/assets/models/verge_d.glb",
+   "generator": "tools/art/verge.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "e33a612758bf48fe9e37ece5086439ee004d5b9f6fb564dccabaf063df302bd9",
+   "bytes": 17708,
+   "triangles": 370,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "verge_a_lod",
+   "path": "game/assets/models/verge_a_lod.glb",
+   "generator": "tools/art/verge.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "876836144cd13de813ec78cce4c0624bebd961da12f0783a6b6a75f34029ab6c",
+   "bytes": 1768,
+   "triangles": 10,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "verge_b_lod",
+   "path": "game/assets/models/verge_b_lod.glb",
+   "generator": "tools/art/verge.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "200ab1f5fb2f232267581e1d1756832c0a5758198463b62e8cb8d6021948db0b",
+   "bytes": 1508,
+   "triangles": 4,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "verge_c_lod",
+   "path": "game/assets/models/verge_c_lod.glb",
+   "generator": "tools/art/verge.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "1a864d69231077b04226484559a539091561d7c09df7c0a542f2b5d31cbeb4c1",
+   "bytes": 1504,
+   "triangles": 4,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
+   "id": "verge_d_lod",
+   "path": "game/assets/models/verge_d_lod.glb",
+   "generator": "tools/art/verge.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "ef7f346f583aa955b1c1bcd1f2aa174bdb080cac9d27f93471ec52b6e9718904",
+   "bytes": 2392,
+   "triangles": 20,
    "materials": 1,
    "material_override": "res://assets/materials/paint.tres"
   },
@@ -1113,8 +1217,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "4cb561e08923dcea5ce9fc68df904749f97d4f02baf219c5f3ec2c623bf74eb8",
-   "bytes": 4545
+   "sha256": "5bd806ac377444f47e399741c5dcb65902d6ef260c71a72f4395caf0f7eb4227",
+   "bytes": 6683
   },
   {
    "id": "backdrop_gdshader",
@@ -1243,8 +1347,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "f5105fb300e42665d63cf6dc4a1392565fcee48a2d921ca1dd3f08e635cfa194",
-   "bytes": 188828
+   "sha256": "d4ca2ca974e18f7517b20b3c835b9ea0fae7b9f3e972384eb4520145282605c2",
+   "bytes": 223630
   }
  ]
 }

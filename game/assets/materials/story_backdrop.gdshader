@@ -5,6 +5,7 @@ render_mode unshaded, fog_disabled, shadows_disabled;
 // Distant massifs carry baked light and haze in COLOR_0; the story relights them with a tint and a haze veil.
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float veil = 0.0;
+uniform float dusk = 0.0;  // the valley is in shade, but the tips still have the sun
 
 // COLOR_0 is stored linear (glTF); Compatibility shows ALBEDO as it is, so encode once, per vertex.
 vec3 to_screen(vec3 c) {
@@ -25,8 +26,9 @@ void fragment() {
 	vec3 tone = air_tone(way);
 	float turn_ = atan(wpos.x, -wpos.z) / TAU + 0.5;
 	vec3 own = pigment(COLOR.rgb, textureLod(brush, vec2(turn_ * 15.0, wpos.y / 340.0), 0.5), 0.34);
-	own = mix(own, vec3(dot(own, vec3(0.3, 0.59, 0.11))), to_sun_dark.w * 0.8);  // moonlight has no warm side
-	vec3 c = mix(own * tint, tone, veil);
+	own = mix(own, vec3(dot(own, vec3(0.3, 0.59, 0.11))) * vec3(0.86, 0.97, 1.12), to_sun_dark.w * (1.0 - 0.75 * dusk));  // moonlight has no warm side
+	float tip = dusk * smoothstep(0.55, 0.80, own.r) * smoothstep(60.0, 260.0, wpos.y);
+	vec3 c = mix(own * mix(tint, vec3(1.0, 0.72, 0.62), tip), tone, veil * (1.0 - tip * 0.7));
 	c = mix(c, tone, 0.55 * smoothstep(0.13, -0.02, way.y));  // the air is thickest where the mountains stand in it
 	float wall = squall.w > 0.0 ? 1.0 - exp(-squall_path(CAMERA_POSITION_WORLD, wpos, length(wpos - CAMERA_POSITION_WORLD)) * squall.w) : 0.0;
 	ALBEDO = mix(c, mix(tone, vec3(0.80, 0.84, 0.90), 0.45 * (1.0 - to_sun_dark.w)), wall);
