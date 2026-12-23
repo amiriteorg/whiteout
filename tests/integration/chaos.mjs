@@ -6,7 +6,8 @@ import {fileURLToPath} from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const seeds = process.argv.slice(2);
-const suite = seeds[0] === "--wrong-order" ? "wrong_order" : seeds[0] === "--reading" ? "reading" : "chaos";
+const suites = new Map([["--wrong-order", "wrong_order"], ["--reading", "reading"], ["--last-page", "last_page"]]);
+const suite = suites.get(seeds[0]) ?? "chaos";
 if (suite !== "chaos") seeds.shift();
 for (const seed of seeds.length ? seeds : ["77"]) {
   if (!/^\d{1,9}$/.test(seed)) throw Error("Expected numeric seeds");
