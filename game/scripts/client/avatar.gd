@@ -484,7 +484,7 @@ func drive(delta: float, m: Dictionary) -> void:
 	_last_velocity = flat
 	var forward_push := push.dot(Vector3(sin(m.facing), 0, cos(m.facing)))
 	# In the air the wing's own turn decides, so the body never twitches with the hand on the controls.
-	var bank_goal := clampf(m.turn * speed * 0.05, -1.05, 1.05) if m.flying else clampf(turn * speed * 0.012, -0.22, 0.22)
+	var bank_goal := atan(m.turn * speed / PlayerMotor.GRAVITY) * 0.8 if m.flying else clampf(turn * speed * 0.012, -0.22, 0.22)
 	var tilt_goal := clampf(forward_push * 0.006, -0.16, 0.16) + (0.10 if m.windrun else 0.0)
 	if next == "loco" and m.mount == 0:
 		# From the ankles: nothing at a walk, most of it at a sprint.

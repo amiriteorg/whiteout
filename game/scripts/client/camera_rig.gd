@@ -49,13 +49,13 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 	var lift := 0.0
 	if m.mount == PlayerMotor.OWL:
 		want = 11.0 + clampf((speed - 14.0) * 0.12, 0.0, 2.4)
-		fov += clampf((speed - 12.0) * 0.9, 0.0, 18.0)
+		fov += 9.0 * smoothstep(10.0, PlayerMotor.OWL_MAX, speed)
 	elif m.mount == PlayerMotor.ELK:
 		want = 4.2 if aiming else 6.6 + clampf((speed - 8.0) * 0.12, 0.0, 1.0)
 		fov = 46.0 if aiming else FOV + clampf((speed - 8.0) * 1.3, 0.0, 10.0)
 	elif m.flying:
 		want = 7.0 + clampf((speed - 12.0) * 0.14, 0.0, 2.6)
-		fov += clampf((speed - 8.0) * 0.8, 0.0, 16.0)
+		fov += 9.0 * smoothstep(6.0, PlayerMotor.FLY_MAX, speed)
 		lift = 0.0 if aiming else 1.15  # look past the wing, not into it
 	elif aiming:
 		want = 2.35
@@ -66,7 +66,9 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 	_lift = lerpf(_lift, lift, 1.0 - exp(-3.5 * delta))
 	var side := -Config.SHOULDER if input.left_shoulder else Config.SHOULDER
 	_side = lerpf(_side, side * (0.4 if m.flying else 1.0), 1.0 - exp(-10.0 * delta))
-	_fov = lerpf(_fov, fov if not steady else (fov if aiming else FOV), 1.0 - exp(-7.0 * delta))
+	if steady and (m.flying or not aiming):
+		fov = FOV
+	_fov = lerpf(_fov, fov, 1.0 - exp(-7.0 * delta))
 	var basis_ := Basis.from_euler(Vector3(input.pitch, input.yaw, 0))
 	var shoulder := _pivot + basis_.x * _side + Vector3.UP * _lift
 	var back := basis_.z
@@ -79,13 +81,14 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 	var clear: float = space.cast_motion(query)[0]
 	shoulder = _pivot + (shoulder - _pivot) * clear
 	query.transform.origin = shoulder
-	query.motion = back * want
-	var free: float = space.cast_motion(query)[0] * want
-	# Pull in at once so nothing ever cuts through the view, ease back out.
-	_distance = free if free < _distance else lerpf(_distance, free, 1.0 - exp(-5.0 * delta))
+	# Ease both ways, including folding the wings. Only an obstruction can shorten the arm instantly.
+	var arm := lerpf(_distance, want, 1.0 - exp(-5.0 * delta))
+	query.motion = back * arm
+	_distance = space.cast_motion(query)[0] * arm
 	# The horizon tips with the wing, never with the thumb.
-	_roll = lerpf(_roll, clampf(m.turn * speed * 0.013, -0.22, 0.22) if m.flying and not steady else 0.0, 1.0 - exp(-3.0 * delta))
-	_shake = maxf(_shake - delta * 1.8, 0.0)
+	var bank := atan(m.turn * Vector2(m.vel.x, m.vel.z).length() / PlayerMotor.GRAVITY)
+	_roll = 0.0 if steady else lerpf(_roll, bank * 0.09 if m.flying else 0.0, 1.0 - exp(-4.5 * delta))
+	_shake = 0.0 if steady else maxf(_shake - delta * 1.8, 0.0)
 	var jitter := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * _shake * 0.12
 	camera.global_transform = Transform3D(basis_ * Basis(Vector3.BACK, _roll), shoulder + back * _distance + basis_ * jitter)
 	camera.fov = _fov

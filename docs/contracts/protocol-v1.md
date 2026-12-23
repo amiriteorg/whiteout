@@ -26,6 +26,11 @@ Buttons: 1 jump, 2 slide, 4 aim, 8 fire, 16 walk, 32 sprint, 64 reload.
 | `pong` | `n`, `k` |
 | `err` | `code`: `bad_room`, `room_full`, `version`, `bad_join`, `bad_msg`, `replaced`, `rate` |
 
+Movement replay in `s.me` uses zero-based indices. Bit 5 of the flags at index 7 means
+releasing Jump can still shorten this ground jump. Optional index 23 is the remaining
+slide buffer in ticks. Missing bits and fields default to zero. The public player flags
+in `s.p` are unchanged.
+
 Added since, for what hunts the party and for the chests. Who is told is part of the contract:
 | Message | Goes to | Fields |
 |---|---|---|
