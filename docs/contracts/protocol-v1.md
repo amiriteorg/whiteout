@@ -54,8 +54,10 @@ There is no replay on reconnect.
 
 Movement replay in `s.me` uses zero-based indices. Bit 5 of the flags at index 7 means
 releasing Jump can still shorten this ground jump. Optional index 23 is the remaining
-slide buffer in ticks. Missing bits and fields default to zero. The public player flags
-in `s.p` are unchanged.
+slide buffer in ticks. Missing bits and fields default to zero. For wing effects, bits 6–9
+at index 7 and bits 19–22 of public player flags (`s.p` row index 9) carry the same
+clearance (0 for no spray, otherwise 1 plus the number of 20 cm steps above the surface).
+Bit 10 in the private flags and bit 23 in public flags show a landing flare.
 
 Team abilities use the existing Jump, Slide and spell inputs. The server checks both seats on
 each command. Optional `s.me[24]` is the movement aid for replay (0 or absent for none, 1 for

@@ -39,6 +39,7 @@ func _run() -> void:
 	lake = room._ground(room.world.landmarks.lake + Vector3.UP * 6.0)
 	await _boost()
 	await _wake()
+	await _low_pass()
 	await _cloak(false)
 	await _cloak(true)
 	await _alone()
@@ -58,12 +59,12 @@ func _receive(seat: Room.Seat, text: String) -> void:
 				cloaks.append(e)
 
 
-func _ticks(n: int, first := 0, second := 0) -> void:
+func _ticks(n: int, first := 0, second := 0, move := Vector2.ZERO) -> void:
 	for i in n:
 		for seat: Room.Seat in [kira, silva]:
 			if seat.connected:
 				var buttons := first if seat == kira else second
-				room.commands(seat, [[seat.last_queued + 1, Vector2.ZERO, 0.0, -0.12, buttons]], room.tick)
+				room.commands(seat, [[seat.last_queued + 1, move, 0.0, -0.12, buttons]], room.tick)
 		await physics_frame
 
 
@@ -156,6 +157,24 @@ func _wake() -> void:
 	check(room.spells.assist(kira) == PlayerMotor.Aid.NONE, "both wings must be open")
 
 
+func _low_pass() -> void:
+	await _place()
+	kira.motor.pos = lake + Vector3.UP * 1.3
+	kira.motor.grounded = false
+	kira.motor.flying = true
+	kira.motor.vel = Vector3(0, -PlayerMotor._sink(kira.motor), -24)
+	await _ticks(6)
+	var mine := PlayerMotor.MotorState.unpack(latest[kira.id].me)
+	var bits := int(latest[silva.id].p[kira.id][9])
+	check(mine.skim > 0 and bits >> 19 & 15 == mine.skim, "both clients see the same clearance for the lake spray")
+	await _ticks(6, 0, 0, Vector2.DOWN)
+	bits = int(latest[silva.id].p[kira.id][9])
+	check(bits >> 23 & 1 and PlayerMotor.MotorState.unpack(latest[kira.id].me).flaring, "a friend sees the flare as soon as the stick comes back")
+	await _ticks(150, 0, 0, Vector2.DOWN)
+	bits = int(latest[silva.id].p[kira.id][9])
+	check(kira.motor.grounded and bits >> 19 & 31 == 0, "landing clears the spray and the flare")
+
+
 func _cloak(air_first: bool) -> void:
 	room.spells.clear()
 	room.veils.clear()
@@ -219,12 +238,24 @@ func _hints() -> void:
 func _effects() -> void:
 	var magic := Magic.new()
 	var fx := Fx.new()
+	var sound := Sound.new()
 	root.add_child(magic)
 	root.add_child(fx)
-	magic.setup(room.world, fx, null)
+	root.add_child(sound)
+	magic.setup(room.world, fx, sound)
+	var at := lake + Vector3.UP
+	magic.skim(kira.id, at, Vector3.FORWARD * 24, 6, 0)
+	check(fx._next_clod == 2 and fx._clods[0].direction.x < 0 and fx._clods[1].direction.x > 0 and absf(fx._clods[0].position.y - lake.y) < 0.1,
+		"the spray fans outward from the surface on both sides")
+	magic.skim(kira.id, at + Vector3.FORWARD, Vector3.FORWARD * 24, 6, 0)
+	check(fx._next_clod == 2 and sound._next == 1, "rendering an extra frame does not repeat the spray or sound")
+	magic.skim(silva.id, at, Vector3.FORWARD * 24, 6, 0)
+	check(fx._next_clod == 4 and sound._next == 1, "a close friend has a separate wake without doubling the sound")
+	sound._voices[0].stop()
 	magic.snowcloak(lake, Spells.AIR_RADIUS, Spells.AIR_HEIGHT, 0.1)
 	check(magic._cloaks.size() == 1, "the paired wind has its own visible column")
 	await _ticks(15)
 	check(magic._cloaks.is_empty(), "the extra column fades out")
 	magic.free()
 	fx.free()
+	sound.free()

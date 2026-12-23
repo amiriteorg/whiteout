@@ -23,6 +23,8 @@ var _air_shown := 0.38
 var _fixed := 0  # columns that stay put
 var _offered := {}  # last tick each opportunity was available
 var _cloaks: Array[Node3D] = []
+var _skims := {}  # player id -> last pair of plumes
+var _spray_sound := 0.0
 
 
 func setup(built: WorldBuilder.World, effects: Fx, sounds: Sound) -> void:
@@ -52,6 +54,8 @@ func setup(built: WorldBuilder.World, effects: Fx, sounds: Sound) -> void:
 
 func reset() -> void:
 	_offered.clear()
+	_skims.clear()
+	_spray_sound = 0.0
 	for column in _cloaks:
 		column.queue_free()
 	_cloaks.clear()
@@ -108,6 +112,26 @@ func _drop_bloom(id: int, loud: bool) -> void:
 	b.node.queue_free()
 	b.body.queue_free()
 	blooms.erase(id)
+
+
+## Two fans splay out from under the wing tips. Space pairs by distance, independent of frame rate.
+func skim(id: int, at: Vector3, velocity: Vector3, clearance: int, night: float) -> void:
+	if clearance == 0:
+		_skims.erase(id)
+		return
+	if _skims.has(id):
+		if at.distance_squared_to(_skims[id]) < 2.2 * 2.2:
+			return
+	elif _spray_sound <= 0.0:
+		sound.play("slide", at, -3.0, 1.35)
+		_spray_sound = 0.75
+	_skims[id] = at
+	var forward := Vector3(velocity.x, 0, velocity.z).normalized()
+	var surface := at - Vector3.UP * ((clearance - 1) * PlayerMotor.SKIM_STEP)
+	var weight := lerpf(1.0, 2.1, smoothstep(16.0, 30.0, velocity.length()))
+	for side: float in [-1.0, 1.0]:
+		var out := forward.cross(Vector3.UP) * side
+		fx.spray(surface + out * 0.85, out * 1.7 - forward * 0.65, weight, night)
 
 
 # --- White Veil ---------------------------------------------------------------------------------------------------
@@ -397,6 +421,7 @@ func light_trail(landmark: String) -> void:
 
 ## `hands`: player id -> world position of the hand that holds a thread.
 func update(delta: float, hands: Callable, flying: bool) -> void:
+	_spray_sound = maxf(0.0, _spray_sound - delta)
 	# Someone in the air needs to find the lift; someone on the ground only a hint of it.
 	_air_shown = move_toward(_air_shown, 1.0 if flying else 0.38, delta * 0.8)
 	for node in _air:

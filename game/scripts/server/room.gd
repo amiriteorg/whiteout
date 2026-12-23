@@ -1402,7 +1402,7 @@ func _snapshot() -> void:
 			| int(s.buttons & (Config.B_AIM | Config.B_FIRE) != 0) << 3 | int(not s.alive()) << 4 \
 			| int(not s.connected) << 5 | int(s.weapon.reload > 0) << 6 | int(m.flying) << 7 | int(m.windrun) << 8 \
 			| int(m.dash > 0) << 9 | s.weapon.slot << 10 | int(s.reviving >= 0) << 11 | int(s.escaped) << 12 | m.mount << 13 | int(s.hidden) << 15 | int(s.thread != "") << 16 \
-			| int(s.weapon.blocking()) << 17 | int(lit(s)) << 18
+			| int(s.weapon.blocking()) << 17 | int(lit(s)) << 18 | m.wing_flags() << 19
 		players.append([s.id, _r(m.pos.x), _r(m.pos.y), _r(m.pos.z), _r(m.vel.x), _r(m.vel.y), _r(m.vel.z), _r(m.facing),
 			_r(s.pitch), bits, s.hp, s.weapon.id(), snappedf(s.weapon.drawn(), 0.01), _r(m.turn)])
 	# Pack a visible creature only once, while keeping each player's view and private fields separate.

@@ -93,6 +93,7 @@ const FLAP_LIFT := 7.5
 const FLAP_THRUST := 4.5
 const FLAP_TICKS := 16  # a beat pushes for this long instead of kicking once
 const CUSHION := 5.0  # metres over the ground in which a wing floats
+const SKIM_STEP := 0.2  # resolution of the clearance sent to friends, in metres
 const LIFT_MAX := 11.0
 const UPDRAFT_LIFT := 9.0
 const CEILING := 135.0
@@ -136,6 +137,8 @@ class MotorState:
 	var air_jumps := 1
 	var dash := 0  # > 0 while dashing, < 0 while cooling down
 	var flying := false
+	var skim := 0  # zero for no spray, otherwise 1 + clearance in SKIM_STEP units
+	var flaring := false
 	var windrun := false
 	var lift := 0.0
 	var mount := NO_MOUNT
@@ -147,12 +150,15 @@ class MotorState:
 	var charms := 0  # relics carried, as Kit.RELICS counts them
 	var stun := 0  # ticks of being thrown about: hardly any grip or steering
 
+	func wing_flags() -> int:
+		return skim | int(flaring) << 4
+
 	func pack() -> Array:
 		return [
 			snappedf(pos.x, 0.0001), snappedf(pos.y, 0.0001), snappedf(pos.z, 0.0001),
 			snappedf(vel.x, 0.0001), snappedf(vel.y, 0.0001), snappedf(vel.z, 0.0001),
 			snappedf(facing, 0.0001),
-			int(grounded) | int(on_ice) << 1 | int(sliding) << 2 | int(flying) << 3 | int(windrun) << 4 | int(can_shorten) << 5,
+			int(grounded) | int(on_ice) << 1 | int(sliding) << 2 | int(flying) << 3 | int(windrun) << 4 | int(can_shorten) << 5 | wing_flags() << 6,
 			coyote, jump_buffer, held, snappedf(breath, 0.001), air_jumps, dash, snappedf(lift, 0.0001), mount, cast,
 			who, snappedf(turn, 0.0001), snappedf(tip, 0.0001), flap, stun, charms, slide_buffer, aid,
 		]
@@ -171,6 +177,8 @@ class MotorState:
 		s.flying = f & 8 != 0
 		s.windrun = f & 16 != 0
 		s.can_shorten = f & 32 != 0
+		s.skim = f >> 6 & 15
+		s.flaring = f >> 10 & 1 != 0
 		s.held = int(a[10])
 		s.breath = a[11]
 		s.air_jumps = int(a[12])
@@ -230,6 +238,9 @@ static func make_body() -> CharacterBody3D:
 ## Must run inside a physics frame: move_and_slide takes its delta from there. Returns FX_* bits.
 static func step(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float, pitch: float, buttons: int) -> int:
 	var fx := _advance(body, s, move, yaw, pitch, buttons)
+	if not s.flying or s.mount:
+		s.skim = 0
+		s.flaring = false
 	s.settle()
 	return fx
 
@@ -612,11 +623,19 @@ static func _fly(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float
 		PhysicsRayQueryParameters3D.create(s.pos + Vector3.UP * 0.5, s.pos + Vector3.DOWN * CUSHION, Config.LAYER_WORLD))
 	var height := CUSHION if under.is_empty() else clampf(s.pos.y - under.position.y, 0.0, CUSHION)
 	var flare := smoothstep(0.3, 1.0, move.y) * (1.0 - smoothstep(3.0, CUSHION, height))
+	s.flaring = flare > 0.3
 	# The camera looks slightly down at rest, so level flight sits a little below the view centre.
 	var angle := clampf(pitch + 0.12, -1.1, 0.75)
-	var goal := Aim.direction(yaw - move.x * 0.75, lerpf(angle, maxf(angle, -0.07), flare))
+	# The fast wing bites and rounds out a dive. As braking takes the speed away the nose settles again.
+	var round_out := lerpf(-0.035, 0.09, smoothstep(8.0, 23.0, speed))
+	var goal := Aim.direction(yaw - move.x * 0.75, lerpf(angle, maxf(angle, round_out), flare))
 	var limit := lerpf(FLY_TURN, 2.15, smoothstep(FLY_CRUISE, FLY_MAX, speed))
 	heading = _swing(s, heading, goal, limit * (0.35 if s.stun > 0 else 1.0))
+	# A shallow, fast pass traps air under both wings. Reuse the landing probe, even for the spray.
+	var skim := 0.0
+	if height < 2.4 and speed > 16.0 and under.normal.y > 0.85:
+		skim = smoothstep(16.0, 24.0, speed) * (1.0 - smoothstep(0.6, 2.4, height)) * (1.0 - smoothstep(0.12, 0.4, absf(heading.y)))
+	s.skim = 1 + roundi(height / SKIM_STEP) if skim > 0.08 else 0
 	speed -= (heading.y + was_down) * 0.5 * FLY_GRAVITY * Config.DT
 	var cruise: float = FLY_CRUISE * float(Kit.of(s.who, "glide"))
 	# A friend's wake pays for drag and banking. Climbing and flaring still spend speed.
@@ -637,7 +656,8 @@ static func _fly(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float
 			target = maxf(target, sink * (1.0 - slow) - 5.0 * slow)
 		if height < CUSHION and heading.y > -0.45:
 			# Leave a little sink even at ground level so the wing settles instead of hovering.
-			target = maxf(target, sink * (0.75 - 0.55 * flare) * (1.0 - height / CUSHION))
+			var cushion := (0.75 - 0.55 * flare) * (1.0 - height / CUSHION)
+			target = maxf(target, sink * lerpf(cushion, 0.95, skim * (1.0 - flare)))
 		s.lift = _ease(s.lift, target, 5.5 if target > s.lift else 1.9)
 	if s.pos.y > CEILING:
 		s.lift = minf(s.lift, _ease(s.lift, -2.0, 2.0))
