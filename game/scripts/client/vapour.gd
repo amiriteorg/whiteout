@@ -2,7 +2,7 @@ class_name Vapour
 extends Node3D
 ## Smoke over the roofs where somebody keeps a fire, and banks of cloud under the peaks. Drawn only; nothing collides with it.
 
-const STACKS := {"lodge": Vector3(-3.4, 8.0, -0.9), "cabin": Vector3(2.1, 6.9, -1.3), "storage_office": Vector3(-2.4, 6.0, -0.8), "hamlet_house_a": Vector3(1.4, 6.4, -1.0), "hamlet_house_b": Vector3(1.9, 6.1, -0.7)}
+const STACKS := {"lodge": Vector3(-3.4, 9.1, -0.9), "cabin": Vector3(2.1, 6.9, -1.3), "storage_office": Vector3(-2.4, 6.0, -0.8), "hamlet_house_a": Vector3(1.4, 6.4, -1.0), "hamlet_house_b": Vector3(1.9, 6.1, -0.7)}
 ## [foot, width, height, heap in the cloudscape]
 const BANKS := [[Vector3(-360, 30, -620), 420.0, 92.0, 0], [Vector3(-90, 58, -560), 360.0, 74.0, 1], [Vector3(210, 52, -600), 440.0, 96.0, 2], [Vector3(470, 40, -330), 380.0, 84.0, 3],
 	[Vector3(-520, 34, -250), 400.0, 86.0, 4], [Vector3(520, 36, 120), 420.0, 84.0, 0], [Vector3(-480, 36, 260), 420.0, 90.0, 2], [Vector3(60, 40, 560), 460.0, 90.0, 3]]

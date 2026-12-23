@@ -20,7 +20,7 @@ const CLIPS := {
 	Animal.State.DIVE: "dive", Animal.State.HIDDEN: "idle", Animal.State.RIDDEN: "idle",
 }
 const FALLBACK := {"graze": "sniff", "howl": "idle", "look": "bend", "bend": "idle", "sniff": "idle", "walk": "hop", "hop": "idle", "vanish": "fade", "fade": "idle",
-	"growl": "idle", "block": "stand", "stamp": "idle", "prowl": "walk", "crouch": "idle", "perch": "idle", "dive": "soar", "glide": "fly", "soar": "fly", "leap": "jump",
+	"growl": "idle", "block": "stand", "stamp": "idle", "prowl": "stalk", "stalk": "walk", "crouch": "idle", "perch": "idle", "dive": "soar", "glide": "fly", "soar": "fly", "leap": "jump",
 	"jump": "run", "bow": "idle", "rise": "stand", "slam": "block", "rubble": "stand"}
 const ONCE := ["look", "jump", "land", "bow", "rear", "ruffle", "takeoff", "turn", "beckon", "vanish", "leap", "open", "fade", "bend", "rise", "block", "slam",
 	"settle", "breach", "howl", "stamp", "hop", "bite"]
@@ -77,7 +77,7 @@ func _add_animal(id: int, kind: String) -> void:
 	var spec: Dictionary = Spirit.KINDS.get(kind, Animal.SPECS.get(kind, {}))
 	var skeletons := node.find_children("*", "Skeleton3D", true, false)
 	var footing: Footing = null
-	if not skeletons.is_empty() and not kind in ["raven", "eagle", "manta", "serpent", "wisp", "ptarmigan"]:
+	if not skeletons.is_empty() and not kind in ["raven", "eagle", "manta", "serpent", "wisp", "ptarmigan", "snowy_owl"]:
 		footing = Footing.attach(skeletons[0], node, spec.get("size", 1.0))
 	animals[id] = {"id": id, "kind": kind, "track": Track.new(), "node": node, "anim": anim, "clip": "", "footing": footing, "spec": spec, "tilt": 0.0, "bank": 0.0,
 		"state": -1, "rider": -1}
@@ -183,7 +183,7 @@ func _update_animal(a: Dictionary, delta: float, tick: float, eye: Vector3) -> v
 	_play(a, CLIPS[state], speed)
 	var tilt := 0.0
 	var bank := 0.0
-	if a.kind in ["manta", "owl"] and speed > 3.0:
+	if a.kind in ["manta", "owl", "snowy_owl"] and speed > 3.0:
 		tilt = clampf(-atan2(now[3].y, speed), -0.6, 0.6)
 		bank = clampf(-turn * 2.4, -0.7, 0.7)
 	elif a.footing != null and distance < IK_RANGE * 2.0 and not state in [Animal.State.FLY, Animal.State.PERCH]:
@@ -215,12 +215,14 @@ func _slope(node: Node3D, size: float) -> float:
 func _play(a: Dictionary, clip: String, speed: float, blend := 0.25) -> void:
 	while not a.anim.has_animation(clip) and FALLBACK.has(clip):
 		clip = FALLBACK[clip]
+	if not a.anim.has_animation(clip) and a.anim.has_animation("perch"):
+		clip = "perch"  # a bird that only sits or flies
 	if clip != a.clip and a.anim.has_animation(clip):
 		a.clip = clip
 		a.anim.play(clip, blend)
 	var pace := 1.0
-	if clip in ["walk", "run", "prowl"] and a.spec.has("walk"):
-		pace = clampf(speed / maxf(a.spec.run if clip == "run" else a.spec.walk, 0.1), 0.45, 1.6)
+	if clip in ["walk", "run", "prowl", "stalk"] and a.spec.has("walk"):
+		pace = clampf(speed / maxf(a.spec.run if clip == "run" else (0.7 if clip == "stalk" else a.spec.walk), 0.1), 0.45, 1.6)
 	a.anim.speed_scale = pace
 
 

@@ -552,7 +552,8 @@ func _wilds() -> void:
 				client.input.pitch = -0.02)
 	# Every creature in the valley's own light, posed on the client so none of them has to be waited for.
 	for pose: Array in [["elk", "idle", 5.5, 0.9], ["ribbon_fox", "walk", 4.0, 1.2], ["lynx", "prowl", 4.5, 1.1], ["spirit_wolf", "howl", 5.0, 0.8], ["guardian", "stand", 9.0, 0.3],
-			["guardian_sleeping", "rubble", 7.0, 0.3], ["branchwalker", "stand", 13.0, 0.4], ["serpent", "breach", 16.0, 1.2], ["manta", "glide", 16.0, 0.6], ["wisp", "drift", 3.0, 0.0], ["owl", "perch", 5.0, 0.5]]:
+			["guardian_sleeping", "rubble", 7.0, 0.3], ["branchwalker", "stand", 13.0, 0.4], ["serpent", "breach", 16.0, 1.2], ["manta", "glide", 16.0, 0.6], ["wisp", "drift", 3.0, 0.0], ["owl", "perch", 5.0, 0.5],
+			["snow_leopard", "stalk", 3.6, 1.1], ["stoat", "look", 1.7, 0.7], ["snowy_owl", "perch", 2.4, 0.5], ["wolf", "growl", 3.6, 0.9], ["reindeer", "look", 4.6, 1.0], ["raven", "idle", 1.6, 0.8], ["musk_ox", "idle", 4.6, 0.8]]:
 		await _scene("beast_" + pose[0], 1.1, func() -> void:
 			_put("lake", Vector3(66, 0, 34), 0.8)
 			await _wait(0.2)

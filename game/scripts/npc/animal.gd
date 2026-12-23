@@ -8,16 +8,25 @@ enum State { IDLE, GRAZE, WALK, RUN, LOOK, FLY, SOAR, PERCH, HOWL, BOW, CROUCH, 
 	VANISH, DRIFT, GLIDE, RIDDEN, STAMP, GROWL, HIDDEN, DIVE }
 
 const SPECS := {
-	"reindeer": {"walk": 1.3, "run": 8.5, "fear": 11.0, "calm": 7.0, "herd": 14.0, "size": 1.0, "prey_of": ["wolf"]},
+	"reindeer": {"walk": 1.3, "run": 8.5, "fear": 11.0, "calm": 7.0, "herd": 14.0, "size": 1.0, "prey_of": ["wolf", "snow_leopard"]},
 	"fox": {"walk": 1.5, "run": 7.5, "fear": 6.0, "calm": 4.0, "herd": 0.0, "size": 0.4, "hunts": ["hare", "ptarmigan"]},
-	"hare": {"walk": 1.0, "run": 9.0, "fear": 9.0, "calm": 3.0, "herd": 0.0, "size": 0.3, "prey_of": ["wolf", "fox"]},
+	"hare": {"walk": 1.0, "run": 9.0, "fear": 9.0, "calm": 3.0, "herd": 0.0, "size": 0.3, "prey_of": ["wolf", "fox", "snow_leopard"]},
 	"wolf": {"walk": 1.6, "run": 8.0, "fear": 5.0, "calm": 5.0, "herd": 12.0, "size": 0.7, "hunts": ["hare", "reindeer"]},
 	"raven": {"walk": 0.4, "run": 9.0, "fear": 8.0, "calm": 14.0, "herd": 18.0, "size": 0.2, "wings": true},
-	"ptarmigan": {"walk": 0.5, "run": 8.0, "fear": 5.0, "calm": 9.0, "herd": 5.0, "size": 0.2, "wings": true, "prey_of": ["fox"]},
+	"ptarmigan": {"walk": 0.5, "run": 8.0, "fear": 5.0, "calm": 9.0, "herd": 5.0, "size": 0.2, "wings": true, "prey_of": ["fox", "snow_leopard"]},
 	"musk_ox": {"walk": 1.2, "run": 6.0, "fear": 7.0, "calm": 12.0, "herd": 9.0, "size": 1.2, "stands": true, "prey_of": ["wolf"]},
+	"snow_leopard": {"walk": 1.05, "run": 7.5, "stalk": 1.1, "fear": 5.0, "calm": 9.0, "herd": 0.0, "size": 0.7, "growls": 9.0, "hunts": ["hare", "ptarmigan", "reindeer"]},
+	"stoat": {"walk": 0.55, "run": 3.6, "fear": 4.0, "calm": 2.5, "herd": 0.0, "size": 0.15, "rears": true, "prey_of": ["fox"]},
+	"snowy_owl": {"walk": 0.4, "run": 8.0, "fear": 9.0, "calm": 26.0, "herd": 0.0, "size": 0.3, "wings": true, "roosts": true},
 	"eagle": {"walk": 9.0, "run": 12.0, "fear": 0.0, "calm": 0.0, "herd": 0.0, "size": 0.4},
 }
 const STEP := Senses.STEP
+## Who lives in the valley besides those the map itself puts down: [x, height to look down from, z, radius].
+const RESIDENTS := {
+	"stoat": [[22, 40, 104, 12.0], [-74, 40, 96, 12.0], [96, 24, -40, 14.0]],
+	"snowy_owl": [[-96, 40, 40, 18.0], [60, 40, 120, 18.0]],
+	"snow_leopard": [[130, 50, -96, 26.0]],
+}
 
 var id := 0
 var kind := ""
@@ -90,7 +99,7 @@ func think(s: Senses) -> void:
 		&"hunt": 0.0,
 		&"graze": hunger * 0.75,
 		&"rest": tired * 0.8,
-		&"wander": 0.30 + 0.1 * bold,
+		&"wander": 0.30 + 0.1 * bold if not spec.get("roosts", false) else (0.6 if s.night and tired < 0.1 else 0.0),
 		&"howl": 0.42 if kind == "wolf" and s.night and _rng.randf() < 0.02 else 0.0,
 	}
 	if spec.herd > 0.0 and not kin.is_empty():
@@ -111,7 +120,7 @@ func think(s: Senses) -> void:
 		if quarry == null or quarry.pos.distance_to(pos) > 60.0:
 			quarry = _pick_quarry(s)
 		if quarry != null:
-			scores[&"hunt"] = hunger * (1.05 if s.night else 0.7)
+			scores[&"hunt"] = hunger * (1.05 if s.night or spec.has("stalk") else 0.7)
 	scores[doing] = scores.get(doing, 0.0) + (0.22 if timer > 0.0 else 0.0)  # it finishes what it started
 	var best := doing
 	for what: StringName in scores:
@@ -162,6 +171,8 @@ func _feel(s: Senses) -> Vector3:
 			worst = h.pos
 	for other: String in spec.get("prey_of", []):
 		for a in s.around(pos, 20.0):
+			if a.state == State.PROWL and pos.distance_to(a.pos) > 8.0:
+				continue  # belly to the snow: it isn't seen until it is close
 			if a.kind == other and a.doing == &"hunt" and a.quarry == self or a.kind == other and pos.distance_to(a.pos) < 7.0 * (1.0 + spec.size):
 				var f := 1.0 - pos.distance_to(a.pos) / 30.0
 				if f > level:
@@ -209,7 +220,7 @@ func _begin(what: StringName, s: Senses, danger: Vector3) -> void:
 			goal = _gather_at + _near(4.0)
 			timer = 12.0
 		&"hunt":
-			timer = 9.0
+			timer = 9.0 if not spec.has("stalk") else 40.0  # patience
 		&"graze":
 			state = State.GRAZE
 			timer = _rng.randf_range(4.0, 11.0)
@@ -230,13 +241,15 @@ func _begin(what: StringName, s: Senses, danger: Vector3) -> void:
 				if goal.distance_to(place[0]) < 18.0:
 					goal = home + _near(radius)  # it remembers what happened there
 			timer = 20.0
+			if spec.get("roosts", false):
+				state = State.FLY  # from one lookout to the next, never on foot
 
 
 func _act(s: Senses, danger: Vector3, watcher: Dictionary) -> void:
 	match doing:
 		&"flee":
-			_travel(s, spec.run, false)
-			if pos.distance_to(goal) < 1.5:
+			_travel(s, spec.run, state == State.FLY)  # what has wings takes off
+			if state != State.FLY and pos.distance_to(goal) < 1.5:
 				timer = 0.0
 				tired = minf(tired + 0.1, 1.0)
 		&"stand":
@@ -247,6 +260,10 @@ func _act(s: Senses, danger: Vector3, watcher: Dictionary) -> void:
 		&"watch":
 			state = State.LOOK
 			if not watcher.is_empty():
+				if pos.distance_to(watcher.pos) < spec.get("growls", 0.0) and _trust(watcher.id) < 0.5:
+					state = State.GROWL
+				elif spec.get("rears", false):
+					state = State.STAND  # up on its hind legs, to see over the snow
 				_turn_to(watcher.pos - pos, 1.4)
 				if _trust(watcher.id) > 0.6 and pos.distance_to(watcher.pos) > 4.5 and watcher.speed < 1.0:
 					goal = watcher.pos  # curiosity wins
@@ -258,7 +275,9 @@ func _act(s: Senses, danger: Vector3, watcher: Dictionary) -> void:
 				return
 			goal = quarry.pos
 			var d := pos.distance_to(goal)
-			_travel(s, spec.walk * 1.2 if d > 18.0 else spec.run, false)
+			_travel(s, spec.get("stalk", spec.walk * 1.2) if d > (9.0 if spec.has("stalk") else 18.0) else spec.run, false)
+			if spec.has("stalk") and state == State.WALK:
+				state = State.PROWL
 			if d < 1.6:
 				# Never shown: the prey bolts clear at the last moment and the hunter gives up, out of breath.
 				quarry._begin(&"flee", s, pos)
@@ -273,8 +292,8 @@ func _act(s: Senses, danger: Vector3, watcher: Dictionary) -> void:
 		&"howl":
 			pass
 		_:
-			_travel(s, spec.walk * (1.6 if doing == &"gather" else 1.0), false)
-			if pos.distance_to(goal) < 1.5:
+			_travel(s, spec.run if state == State.FLY else spec.walk * (1.6 if doing == &"gather" else 1.0), state == State.FLY)
+			if state != State.FLY and pos.distance_to(goal) < 1.5:
 				timer = 0.0
 
 

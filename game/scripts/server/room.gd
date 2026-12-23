@@ -211,6 +211,10 @@ func _populate() -> void:
 			for k in {"reindeer": 6, "musk_ox": 5, "ptarmigan": 5, "wolf": 3}.get(kind, 1):
 				animals.append(Animal.new(n, kind, area, rng))
 				n += 1
+	for kind: String in Animal.RESIDENTS:
+		for area: Array in Animal.RESIDENTS[kind]:
+			animals.append(Animal.new(n, kind, area, rng))
+			n += 1
 	_populate_spirits(n)
 
 
