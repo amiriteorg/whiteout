@@ -4,7 +4,7 @@ import os
 from chars import export, xf
 from .kit import Clean
 export.GEN = "WHITEOUT tools/art/creatures"
-CREATURES = "elk owl ribbon_fox wisp manta moth lynx spirit_wolf guardian branchwalker serpent musk_ox ptarmigan".split()
+CREATURES = "elk owl ribbon_fox wisp manta moth lynx spirit_wolf guardian branchwalker serpent musk_ox ptarmigan cloud_whale".split()
 
 
 def build(name, out):

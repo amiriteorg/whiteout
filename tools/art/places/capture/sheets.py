@@ -153,7 +153,16 @@ def sanctuary():
     sheet("sanctuary", sh, "3x", [1000, 600])
 
 
-SHEETS = {"relics": relics, "hall": hall, "line": line, "drowned": drowned, "rest": rest, "sanctuary": sanctuary}
+def whale():
+    """The cloud whale over the valley and close to; one stroke of its swim below."""
+    W = lambda pos=(0, 60, 0), yaw=0, t=0: dict(model=os.path.join(spec.ROOT, "game/assets/models/creatures/cloud_whale.glb"), pos=list(pos), yaw=yaw, lamps=False, clip="swim", time=t)
+    sh = [dict(mood=m, items=[W((12, 62, -120), y, t), person((-1.6, 0, -2), 172, "runa")], cam=cam((0, 1.8, 4), (12, 34, -90), 64)) for m, y, t in (("clear", 70, 0), ("dusk", 80, 3), ("night", 250, 8))]
+    sh += [dict(mood="clear", ground="none", far=False, items=[W()], cam=c) for c in (cam((85, 55, 85), (0, 60, 2), 32), cam((22, 63, 62), (4, 61, 28), 45), cam((60, 115, 30), (0, 60, 0), 40), cam((4, 54, 140), (0, 60, 0), 24), cam((30, 18, 60), (2, 60, 8), 60), cam((30, 75, -70), (0, 64, -30), 50))]
+    sh += [dict(mood="clear", ground="none", far=False, items=[W(t=t)], cam=cam((150, 62, 0), (0, 60, -2), 34)) for t in (1, 5, 9)]
+    sheet("cloud-whale", sh, "3x", [1000, 560])
+
+
+SHEETS = {"whale": whale, "relics": relics, "hall": hall, "line": line, "drowned": drowned, "rest": rest, "sanctuary": sanctuary}
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for w in sys.argv[1:] or SHEETS:

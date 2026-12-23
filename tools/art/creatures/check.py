@@ -35,6 +35,7 @@ C = {
     "spirit_wolf": (2500, "idle walk run growl", "howl fade", {"walk": 1.8, "run": 9.5}, {}, "quad", ["neck", "head"], ("withers", 1.3)),
     "moth": (60, "", "", {}, {}, None, [], ("span", .16)),
     "musk_ox": (2500, "idle graze walk run", "look stamp", {"walk": 1.2, "run": 6.0}, {}, "quad", ["neck", "head"], ("withers", 1.4)),
+    "cloud_whale": (6000, "swim", "", {}, {"swim": 12.0}, None, ["body", "neck", "head"] + n_("spine_%d", 5) + ["%s_%s_%d" % (a, k, i) for a, m in (("fin", 3), ("fluke", 2)) for k in "lr" for i in range(1, m + 1)], ("length", 90.0)),
     "ptarmigan": (700, "idle fly", "hop takeoff", {}, {}, "two", ["neck", "head"], ("height", .3)),
 }
 CT = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
