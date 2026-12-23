@@ -1077,6 +1077,7 @@ func _close(fields: Dictionary) -> void:
 			"done": done, "title": s.personal.title if done else ""})
 	fields["party"] = party
 	fields["night"] = case.night(fields)
+	_last_page = fields
 	_broadcast_as("end", fields)
 
 
@@ -1124,6 +1125,8 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 		return ""
 	if company.lobby or tick < seat.watching_until:
 		return "too_early"
+	if action == "vote":  # lying in the snow takes nobody's say away
+		return case.vote(seat.id, arg == "yes")
 	if not seat.alive():
 		return "downed"
 	match action:
