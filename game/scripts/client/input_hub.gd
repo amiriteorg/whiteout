@@ -17,6 +17,7 @@ const PAD := {
 }
 const PAD_UI := {JOY_BUTTON_DPAD_UP: &"sight", JOY_BUTTON_DPAD_LEFT: &"ping_danger", JOY_BUTTON_DPAD_RIGHT: &"ping_gather", JOY_BUTTON_RIGHT_STICK: &"ping_look",
 	JOY_BUTTON_BACK: &"pages", JOY_BUTTON_START: &"menu"}
+const FLICK := 0.9  # how much further a quick swipe turns than a slow one of the same length
 const LIE_DOWN := 0.5  # seconds of holding what lights the lantern
 const DEAD_ZONE := 0.18
 const POINT_HOLD := 0.28
@@ -57,6 +58,7 @@ var _held := 0
 var _latched := 0  # presses shorter than a tick still count
 var _mouse_fire := 0
 var _jump := {}  # {held, flew, done} while a controller's jump is down
+var _swipe := 0.0  # how fast the thumb goes, in units a second
 var _lamp := -1.0  # seconds its lantern button has been down, or -1
 
 
@@ -277,7 +279,10 @@ func _process(delta: float) -> void:
 		if _lamp >= LIE_DOWN and _lamp - delta < LIE_DOWN:
 			_latched |= Config.B_ANGEL
 	if touch != null:
-		look(touch.take_look() * touch_speed * drag * (0.55 if touch.buttons & Config.B_AIM else 1.0))
+		var swiped := touch.take_look()
+		_swipe = lerpf(_swipe, swiped.length() / maxf(delta, 0.001), 0.5)
+		var flick := 1.0 + FLICK * smoothstep(450.0, 1500.0, _swipe) if touch.buttons & Config.B_AIM == 0 else 0.55
+		look(swiped * touch_speed * drag * flick)
 	move = stick.limit_length()
 
 
@@ -292,7 +297,7 @@ func take_buttons() -> int:
 	var out := _buttons_now() | _latched
 	if touch != null:
 		out |= touch.take_taps()
-		if touch.stick.length() > 0.96:
+		if touch.sprinting:
 			out |= Config.B_SPRINT
 	_latched = 0
 	if left_shoulder:

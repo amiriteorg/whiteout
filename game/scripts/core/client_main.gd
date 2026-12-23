@@ -184,6 +184,7 @@ func _ready() -> void:
 	creatures.stepped.connect(_on_tread)
 	input.ui_action.connect(_on_ui)
 	touch.ui_action.connect(_on_ui)
+	touch.pressed.connect(_buzz.bind(9))
 	hud.ui_action.connect(_on_ui)
 	screens.act.connect(_act)
 	screens.closed.connect(func() -> void:

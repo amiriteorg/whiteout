@@ -3,21 +3,26 @@ extends Control
 ## Multitouch controls. Each finger belongs to whatever it first touched until it lifts, so nothing sticks or swaps.
 
 signal ui_action(action: StringName)
+signal pressed  # a finger has found a button
 
 const STICK_RADIUS := 76.0
 const HIT_MARGIN := 4.0
+const NEAR_MISS := 13.0  # a thumb this far past the rim still meant the nearest button
+const DEAD := 0.10  # of the stick's radius
+const SPRINT_FROM := 0.96  # pushed this far it is a sprint
+const SPRINT_TO := 0.82  # until it comes back to here, so that a thumb at the rim doesn't stutter
 
 # name, offset from the bottom-right corner, radius, button bit (0 = interface action)
 const BUTTONS := [
-	[&"fire", Vector2(-105, -140), 61.0, Config.B_FIRE],
-	[&"jump", Vector2(-223, -72), 48.0, Config.B_JUMP],
-	[&"dash", Vector2(-237, -184), 41.0, Config.B_DASH],
-	[&"aim", Vector2(-130, -258), 38.0, Config.B_AIM],
+	[&"fire", Vector2(-105, -140), 64.0, Config.B_FIRE],
+	[&"jump", Vector2(-223, -72), 52.0, Config.B_JUMP],
+	[&"dash", Vector2(-237, -184), 44.0, Config.B_DASH],
+	[&"aim", Vector2(-133, -262), 42.0, Config.B_AIM],
 	[&"slide", Vector2(-334, -60), 35.0, Config.B_SLIDE],
-	[&"swap", Vector2(-43, -250), 35.0, Config.B_SWAP],
-	[&"spell_a", Vector2(-335, -151), 37.0, Config.B_SPELL_A],
-	[&"spell_b", Vector2(-334, -241), 37.0, Config.B_SPELL_B],
-	[&"tools", Vector2(-229, -283), 37.0, 0],
+	[&"swap", Vector2(-43, -256), 37.0, Config.B_SWAP],
+	[&"spell_a", Vector2(-338, -150), 42.0, Config.B_SPELL_A],
+	[&"spell_b", Vector2(-334, -246), 42.0, Config.B_SPELL_B],
+	[&"tools", Vector2(-232, -288), 40.0, 0],
 ]
 ## One button for what isn't a matter of a split second: a tap is Echo Sight, holding it opens the rest around it.
 const HOLD := 0.28  # seconds
@@ -26,7 +31,11 @@ const NAMES := {&"lantern": ["lantern", "Lantern"], &"angel": ["angel", "Snow an
 const OPEN := 0.30  # seconds of holding jump in the air until the wings are out
 const FOLD := 0.55  # and in flight until they are put away
 
-var stick := Vector2.ZERO
+var stick := Vector2.ZERO:
+	set(v):
+		stick = v
+		sprinting = v.length() > (SPRINT_TO if sprinting else SPRINT_FROM)
+var sprinting := false
 var buttons := 0
 var inset := Vector4.ZERO:
 	get: return inset / scale.x
@@ -136,9 +145,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if off.length() > STICK_RADIUS * 1.25:  # the base follows a thumb that wanders
 				f.origin = at - off.normalized() * STICK_RADIUS * 1.25
 				off = at - f.origin
-			stick = (off / STICK_RADIUS).limit_length()
-			if stick.length() < 0.14:
-				stick = Vector2.ZERO
+			var far := minf(off.length() / STICK_RADIUS, 1.0)
+			stick = off.normalized() * maxf(far - DEAD, 0.0) / (1.0 - DEAD)  # from nothing, without a jump
 		elif f.kind == "look" or (f.name == &"fire" and not _looking()):
 			_look += (at - f.last) * scale.x  # only fire doubles as look, to keep tracking a target
 		f.last = at
@@ -146,7 +154,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_button(at: Vector2) -> bool:
-	return BUTTONS.any(func(b: Array) -> bool: return _available(b[0]) and at.distance_to(centre(b)) < b[2] + HIT_MARGIN)
+	return not _meant(at).is_empty()
+
+
+## The button under a finger, or the nearest one it only just missed.
+func _meant(at: Vector2) -> Array:
+	var best := []
+	var least := NEAR_MISS
+	for b: Array in BUTTONS:
+		var past: float = at.distance_to(centre(b)) - b[2]
+		if _available(b[0]) and past < least:
+			least = past
+			best = b
+	return best
 
 
 func _looking() -> bool:
@@ -160,20 +180,22 @@ func _begin(index: int, at: Vector2) -> void:
 	for f: Dictionary in _fingers.values():
 		if f.kind == "tools" and f.held >= HOLD and _side(at).x > size.x * 0.42:
 			return
-	for b: Array in BUTTONS:
-		if _available(b[0]) and at.distance_to(centre(b)) < b[2] + HIT_MARGIN:
-			for f: Dictionary in _fingers.values():
-				if f.name == b[0]:
-					return
-			if b[0] == &"tools":
-				_fingers[index] = {"kind": "tools", "origin": centre(b), "last": at, "bit": 0, "name": b[0], "held": 0.0}
+	var b := _meant(at)
+	if not b.is_empty():
+		for f: Dictionary in _fingers.values():
+			if f.name == b[0]:
 				return
-			if b[0] == &"aim" and aim_toggle:
-				_aim_on = not _aim_on
-			_fingers[index] = {"kind": "button", "origin": at, "last": at, "bit": b[3], "name": b[0], "held": 0.0, "flew": flying, "done": false}
-			_taps |= b[3] if b[0] != &"aim" else 0
-			_refresh()
+		if b[0] == &"tools":
+			pressed.emit()
+			_fingers[index] = {"kind": "tools", "origin": centre(b), "last": at, "bit": 0, "name": b[0], "held": 0.0}
 			return
+		if b[0] == &"aim" and aim_toggle:
+			_aim_on = not _aim_on
+		pressed.emit()
+		_fingers[index] = {"kind": "button", "origin": at, "last": at, "bit": b[3], "name": b[0], "held": 0.0, "flew": flying, "done": false}
+		_taps |= b[3] if b[0] != &"aim" else 0
+		_refresh()
+		return
 	if _side(at).x < size.x * 0.42:
 		for f: Dictionary in _fingers.values():
 			if f.kind == "stick":
@@ -277,7 +299,7 @@ func _draw() -> void:
 			continue
 		var down: bool = b[3] != 0 and buttons & b[3] != 0
 		var at := centre(b)
-		var r: float = b[2]
+		var r: float = b[2] * (0.94 if down else 1.0)
 		if b[0] in [&"spell_a", &"spell_b"]:
 			Hud.spell(self, at, r, who, b[0] == &"spell_b", cast, cast_of, breath, 1.0, down)
 			continue

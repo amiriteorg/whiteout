@@ -224,9 +224,29 @@ func _run() -> void:
 	hud.prompt = ""
 	hub.yaw = 0.0
 	_finger(3, world)
-	_drag(3, world + Vector2(100, 0))
-	hub._process(0.016)
-	_check(is_equal_approx(hub.yaw, -0.52), "100 units of thumb travel turns about thirty degrees")
+	for i in 20:
+		_drag(3, world + Vector2(5 * (i + 1), 0))
+		hub._process(0.016)
+	_check(absf(hub.yaw + 0.52) < 0.001, "100 units of thumb travel turns about thirty degrees")
+	hub.release_all()
+	hub.yaw = 0.0
+	_finger(3, world)
+	for i in 4:
+		_drag(3, world + Vector2(25 * (i + 1), 0))
+		hub._process(0.016)
+	_check(hub.yaw < -0.70 and hub.yaw > -1.0, "the same in a flick turns further")
+	hub.release_all()
+	_finger(1, _at(&"jump") + Vector2(0, 52 + 9))
+	_check(hub.take_buttons() == Config.B_JUMP, "a thumb that just misses a button still meant it")
+	hub.release_all()
+	_finger(0, stick)
+	_drag(0, stick + Vector2(0, -TouchPad.STICK_RADIUS * 0.12))
+	_check(pad.stick.length() > 0.0 and pad.stick.length() < 0.05, "the stick begins from nothing, without a jump")
+	_drag(0, stick + Vector2(0, -TouchPad.STICK_RADIUS))
+	_drag(0, stick + Vector2(0, -TouchPad.STICK_RADIUS * 0.9))
+	_check(hub.take_buttons() == Config.B_SPRINT, "a sprint holds while the thumb is near the rim")
+	_drag(0, stick + Vector2(0, -TouchPad.STICK_RADIUS * 0.7))
+	_check(hub.take_buttons() == 0, "and ends when it comes back")
 	hub.release_all()
 	_layout(Vector2(1303.333, 600), Vector4(85, 0, 85, 29), 440)
 	_layout(Vector2(1280, 960), Vector4(0, 23, 0, 19), 1032)
