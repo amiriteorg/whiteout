@@ -22,7 +22,7 @@ const PEOPLE: Array[Dictionary] = [
 		"breath": 1.35, "ledge": 1.1, "sight": 2.0},
 	{"name": "Boden", "model": "courier", "hp": 130, "weapons": [5, 3], "rolls": [4, 0, 2, 0], "spells": ["bloom", "thunder"],
 		"sprint": 0.96, "slide": 0.55, "push": 0.0},
-	{"name": "Silva", "model": "ranger", "hp": 100, "weapons": [1, 2], "rolls": [1, 1, 0, 4], "spells": ["wolf", "updraft"],
+	{"name": "Silva", "model": "ranger", "hp": 100, "weapons": [1, 0], "rolls": [1, 1, 0, 4], "spells": ["wolf", "updraft"],
 		"sink": 0.6, "glide": 1.12, "tame": true},
 ]
 

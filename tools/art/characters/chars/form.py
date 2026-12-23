@@ -55,6 +55,51 @@ def tube(m, st, col, w, n=12, cap0=False, cap1=False, pw=2.3, capcol=None):
     return R
 
 
+def patch(m, src, c, d, up, hw, hh, col, th=.012, nu=3, nv=5):
+    """A pocket or patch sewn onto src: a small grid is laid on its faces along the direction d and takes their weights, so it goes wherever the cloth goes.
+    c: a point outside, d: towards the cloth, up: the patch's long axis, hw and hh its half sizes."""
+    c, d, up = (np.asarray(v, float) for v in (c, d, up))
+    d = d / np.linalg.norm(d)
+    sx = np.cross(up, d)
+    sx = sx / np.linalg.norm(sx)
+    up = np.cross(d, sx)
+    T = [(ix[0], ix[i], ix[i + 1]) for ix, _, _, _ in src.f for i in range(1, len(ix) - 1)]
+    A = np.array([[src.v[i] for i in t] for t in T], float)
+    e1, e2 = A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]
+    h = np.cross(d, e2)
+    det = (e1 * h).sum(1)
+    det = np.where(np.abs(det) < 1e-12, 1e-12, det)
+    P, W = [], []
+    for i in range(nu):
+        for j in range(nv):
+            o = c + sx * hw * (2 * i / (nu - 1) - 1) + up * hh * (2 * j / (nv - 1) - 1)
+            s = o - A[:, 0]
+            u = (s * h).sum(1) / det
+            q = np.cross(s, e1)
+            v, t = q @ d / det, (e2 * q).sum(1) / det
+            ok = (u > -1e-6) & (v > -1e-6) & (u + v < 1 + 1e-6)
+            k = int(np.where(ok, t, 9e9).argmin())
+            assert ok[k], "patch misses the cloth"
+            P.append(o + d * t[k])
+            w = {}
+            for a, i_ in zip((1 - u[k] - v[k], u[k], v[k]), T[k]):
+                for b, x in src.w[i_].items():
+                    w[b] = w.get(b, 0) + max(a, 0) * x
+            W.append(w)
+    P = np.array(P).reshape(nu, nv, 3)
+    rim = [(i, 0) for i in range(nu)] + [(nu - 1, j) for j in range(1, nv)] + [(i, nv - 1) for i in range(nu - 2, -1, -1)] + [(0, j) for j in range(nv - 2, 0, -1)]
+    mid = P[nu // 2, nv // 2]
+    e = Sculpt()
+    ring_ = lambda k, o: np.array([mid + (P[i, j] - mid) * k - d * o for i, j in rim])
+    near = lambda p: W[int(np.linalg.norm(P.reshape(-1, 3) - np.asarray(p), axis=1).argmin())]
+    R = [ring_(1.03, -.004), ring_(1.03, th * .6), ring_(.94, th)]
+    e.shell(R, lambda i, j: dk(col, .10) if i == 0 else col, near)
+    top = [P[i, j] - d * th for i in range(1, nu - 1) for j in range(1, nv - 1)]
+    e.shell([R[2], np.repeat([np.mean(top, 0)], len(rim), 0)], col, near)
+    m.add(e)
+    return m
+
+
 class Skirt:
     """The skirt of a coat: one cloth from front edge to front edge, hung on the six skirt chains. X, F, B: tables [(height, half width / front / back)];
     hem(azimuth) and edges(height) -> (right edge, left edge) in degrees say where it ends; azimuth 0 is the front, + her left."""
@@ -191,6 +236,25 @@ def cowl(S, secs, col, lining, w, sub=2, seed=.4):
     m = Sculpt()
     m.shell(R[::-1], lambda i, j: col if i < 3 else lining, w)
     S.add(soft.grade(planes(m, .06, 3, seed, 1.0, .030), .88, 1.05))
+
+
+def wrench(S, a, b, r, col, w, face=(0, 0, 1), th=.016, jaw=False):
+    """A big spanner from a (the plain end) to b (the ring, its middle). r: outer radius of the ring. jaw: the ring is open at the far side."""
+    a, b, face = (np.asarray(q, float) for q in (a, b, face))
+    y = xf.unit(b - a)
+    x = xf.unit(np.cross(y, face))
+    z = np.cross(x, y)
+    P = lambda u, v, k: a + x * u + y * v + z * k
+    L = np.linalg.norm(b - a)
+    m = Sculpt()
+    m.shell([np.array([P(sx * r * k, v, sz * t) for sx, sz in ((1, 1), (-1, 1), (-1, -1), (1, -1))]) for v, k, t in ((0, .42, th * .4), (L * .45, .34, th * .4), (L - r * .72, .52, th * .5))], col, w, True, True)
+    n = 12
+    span = np.linspace(-math.pi / 2 + (0 if not jaw else .0), 2 * math.pi - math.pi / 2, n + 1)
+    if jaw:
+        span = np.linspace(math.pi / 2 + .62, math.pi / 2 + 2 * math.pi - .62, n + 1)
+    R = [np.array([P(math.cos(t) * q, L + math.sin(t) * q, k) for q, k in ((r, th * .5), (r, -th * .5), (r * .52, -th * .5), (r * .52, th * .5))]) for t in span]
+    m.shell(R, col, w, jaw, jaw)
+    S.add(soft.bevel(m, .0025, 45, .20))
 
 
 def end(S, rows, wid, col, w, face, th=.014, fold=.006, slit=.05, seed=0.0, lo=.86):

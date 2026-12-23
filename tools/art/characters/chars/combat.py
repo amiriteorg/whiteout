@@ -104,7 +104,8 @@ def upper(rig, st, B, add, keyed):
     d_ = xf.unit([.30, -.48, .82])                                # where the crossbow looks while it is spanned
     dh = xf.unit(np.cross(d_, [1.0, 0, .0]) * [1, 1, 1])
     dh = dh if dh[1] > 0 else -dh
-    lap = m(-.165 - .03 * big, -.020 - .03 * big, .130 + .03 * big)
+    wide = float(np.clip((rig.J["upper_arm_l"][0] - .18) / .09, 0, 1.1))           # broad shoulders: the left one comes further round, or the hand does not get across
+    lap = m(-.165 + .030 * wide - .03 * big, -.020 - .03 * big, .130 + .03 * big)
     pull = dict(h=(-1, .0, .0), e=(0, -.10, 1.0))
     belt = m(.200 + .03 * big, -.190 - .05 * big, .060)
     st_o = lambda t: (-.004, W.XB_Y + .004, float(W.xb_string(t)))
@@ -113,9 +114,9 @@ def upper(rig, st, B, add, keyed):
          (.14, dict(at("r", g0 + m(.004, .020, -.010), up, be), **twist(-24, 5), **{"grip_l.on": 1})),
          (.34, dict(at("r", lap + m(0, .012, .004), dh, d_), **twist(-22, 19), **{"gaze.pitch": 30, "gaze.roll": 2, "gaze.yaw": 4, "arm_r.shfwd": 4, "arm_r.pout": 1.0, "arm_r.pback": 1.0, "arm_r.shup": 2})),
          (.44, dict(at("r", lap, dh, d_), **twist(-28, 26), **{"gaze.pitch": 33, "arm_l.shfwd": 26, "arm_l.shup": -4})),
-         (.62, dict(at("r", lap + m(0, -.012, .006), dh, d_), **twist(-16, 23), **{"arm_l.shfwd": 10})),
-         (.86, dict(at("r", lap + m(0, .010, -.002), dh, d_), **twist(-3, 2, -4), **{"arm_l.shfwd": -10, "arm_l.shup": 14, "gaze.pitch": 30, "neck.pitch": 10})),
-         (.93, dict(twist(-2, 1, -4), **{"arm_l.shup": 14, "arm_l.shfwd": -10})),
+         (.62, dict(at("r", lap + m(0, -.012, .006), dh, d_), **twist(-16 - 8 * wide, 23), **{"arm_l.shfwd": 10})),
+         (.86, dict(at("r", lap + m(0, .010, -.002), dh, d_), **twist(-3 - 17 * wide, 2 + 6 * wide, -4), **{"arm_l.shfwd": -10 + 16 * wide, "arm_l.shup": 14 - 8 * wide, "gaze.pitch": 30, "neck.pitch": 10})),
+         (.93, dict(twist(-2 - 17 * wide, 1 + 6 * wide, -4), **{"arm_l.shup": 14 - 8 * wide, "arm_l.shfwd": -10 + 16 * wide})),
          (1.12, dict(at("r", lap + m(-.004, .020, .010), dh, d_), **twist(8, 12, 4), **{"arm_l.shup": 0, "arm_l.shfwd": -10, "gaze.pitch": 26, "gaze.yaw": 10})),
          (1.34, dict(at("r", lap + m(0, .030, .014), dh, d_), **twist(-8, 14), **{"arm_l.shfwd": 10, "gaze.pitch": 30, "gaze.yaw": 2, "neck.pitch": 8})),
          (1.44, dict(at("r", lap + m(0, .032, .014), dh, d_), **twist(-10, 13))),

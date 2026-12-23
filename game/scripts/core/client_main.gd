@@ -665,6 +665,8 @@ func _on_event(e: Array) -> void:
 			trove.opened(e[1])
 		"relic":
 			trove.emptied(e[4], int(e[5]) == 1)
+			if avatars.has(int(e[1])) and trove.chests.has(e[4]):
+				_pack("res://assets/models/relics/%s.glb" % e[2], trove.chests[e[4]].pos + Vector3.UP * 0.45, int(e[1]))
 			var found: String = tr(Kit.RELICS[e[2]].name)
 			if int(e[1]) == me:
 				var now := hud.relics.duplicate()
@@ -818,6 +820,29 @@ func _on_objective(m: Dictionary) -> void:
 		sound.ui("wake", -2.0)
 
 
+## What somebody finds goes into their rucksack, and everybody sees it go. Without a model it is a folded paper.
+func _pack(model: String, from: Vector3, who: int) -> void:
+	var thing := Node3D.new()
+	if model != "":
+		var inside: Node3D = (load(model) as PackedScene).instantiate()
+		thing.add_child(inside)
+		WorldBuilder.paint(inside, model.get_file().get_basename())
+	else:
+		var paper := MeshInstance3D.new()
+		var sheet := BoxMesh.new()
+		sheet.size = Vector3(0.17, 0.012, 0.23)
+		paper.mesh = sheet
+		var ink := StandardMaterial3D.new()
+		ink.albedo_color = Color("e9dcc0")
+		ink.roughness = 1.0
+		paper.material_override = ink
+		thing.add_child(paper)
+	add_child(thing)
+	thing.global_position = from
+	thing.rotation = Vector3(0.7, avatars[who].rotation.y, 0)
+	avatars[who].put_away(thing)
+
+
 func _on_fact(m: Dictionary) -> void:
 	var known: bool = screens.facts.has(m.id) and not screens.facts[m.id].shared
 	var fresh := screens.add_fact(m)
@@ -825,6 +850,8 @@ func _on_fact(m: Dictionary) -> void:
 	_refresh_props()
 	if not _started:
 		return
+	if fresh and avatars.has(int(m.finder)):
+		_pack("", avatars[int(m.finder)].global_position + Basis(Vector3.UP, avatars[int(m.finder)].rotation.y) * Vector3(0, 0.75, 0.55), int(m.finder))
 	if fresh and int(m.finder) == me and Time.get_ticks_msec() - _boot_ms > 0 and _recent_act("examine", "ask"):
 		_release_for_ui()
 		screens.read(m.title, m.text, m.category, "" if m.shared else m.id)
@@ -1505,7 +1532,10 @@ func _on_ui(action: StringName) -> void:
 			_act("self", "sight", "")
 		&"notebook":
 			_release_for_ui()
+			screens.weapons = player.weapon.ids
+			screens.look = player.motor.who
 			screens.notebook()
+			sound.ui("draw", -14.0, 0.7)
 		&"menu":
 			_release_for_ui()
 			screens.others = {}

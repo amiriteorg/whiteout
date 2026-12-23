@@ -51,7 +51,8 @@ var weapons := {}  # id in Weapon.KINDS -> [node in the right hand, node on the 
 var _hands: Array[BoneAttachment3D] = []
 var _held := -1
 var _back: BoneAttachment3D
-var holster: Holster
+var holster: Holster  # on the back
+var hip: Holster  # the sidearm
 var _spare := -1  # the other weapon: it stays on the back while this one is used
 var _out := 0.0  # seconds until the weapon goes back
 var _stowed := 1.0  # 0 in the hand, 1 on the back
@@ -237,8 +238,22 @@ func _attach_gear() -> void:
 	_back = back
 	holster = Holster.new()
 	holster.back = back
-	holster.shape = _shape_of_pack()
+	holster.shape = _shape_of("back", ["chest", "spine", "back_socket"], skeleton.get_bone_global_rest(skeleton.find_bone("back_socket")).origin, Basis.IDENTITY)
 	holster.snapped.connect(_on_snapped)
+	var belt := BoneAttachment3D.new()
+	skeleton.add_child(belt)
+	belt.bone_name = "hips"
+	var rest := skeleton.get_bone_global_rest(skeleton.find_bone("hips"))
+	var thigh := skeleton.get_bone_global_rest(skeleton.find_bone("upper_leg_r")).origin
+	var side := Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), Vector3(thigh.x, lerpf(rest.origin.y, thigh.y, 0.6), thigh.z - 0.01))
+	hip = Holster.new()
+	hip.back = Node3D.new()
+	belt.add_child(hip.back)
+	hip.back.transform = rest.affine_inverse() * side
+	hip.lies = Holster.AT_HIP
+	hip.over = Vector3(0, 0.05, -0.14)
+	hip.shape = _shape_of("hip", ["hips", "spine", "upper_leg_r", "skirt_r_1", "skirt_br_1", "skirt_fr_1", "coat_r_1"], side.origin, side.basis)
+	hip.snapped.connect(_on_snapped)
 	if ResourceLoader.exists(RIG % "wings"):
 		wings = (load(RIG % "wings") as PackedScene).instantiate()
 		back.add_child(wings)
@@ -254,7 +269,7 @@ func _attach_gear() -> void:
 func _make(id: int) -> Array:
 	if not weapons.has(id):
 		var kind: Dictionary = Weapon.KINDS[id]
-		weapons[id] = [_tool(kind.model, 1 if _left(id) else 0, kind.how), _tool(kind.off, 1, "off") if kind.has("off") else null]
+		weapons[id] = [_tool(kind.model, 1 if _left(id) else 0, kind.how, kind.get("small", 1.0)), _tool(kind.off, 1, "off") if kind.has("off") else null]
 	return weapons[id]
 
 
@@ -279,36 +294,39 @@ func _take(id: int, spare: int) -> void:
 				continue
 			part.visible = other == id or other == spare
 			if first or other != id:
-				holster.stow(part, 0.0, first or other != spare)
+				_catch(part).stow(part, 0.0, first or other != spare)
 	_out = 0.0 if first else KEEP_OUT
 	_stowed = 1.0
 
 
-## Only what is fixed to the trunk counts: a scarf hangs further out, and moves.
-func _shape_of_pack() -> Dictionary:
-	var at := skeleton.get_bone_global_rest(skeleton.find_bone("back_socket")).origin
-	if _packs.has(character):
-		return _packs[character]
+## How far whatever is worn reaches out around a catch at `at`, whose -Z points away from the body. A scarf hangs further out, but it moves.
+func _shape_of(where: String, fixed: Array, at: Vector3, basis_: Basis) -> Dictionary:
+	var key := character + where
+	if _packs.has(key):
+		return _packs[key]
 	var out := {}
+	var into := Transform3D(basis_, at).affine_inverse()
 	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		var trunk := {}
 		for i in mesh.skin.get_bind_count() if mesh.skin != null else 0:
 			var bone := String(mesh.skin.get_bind_name(i))
 			if bone == "":
 				bone = skeleton.get_bone_name(mesh.skin.get_bind_bone(i))
-			if bone in ["chest", "spine", "back_socket"]:
+			if bone in fixed:
 				trunk[i] = true
 		var parts := mesh.mesh.surface_get_arrays(0)
 		var points: PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
 		var bones: PackedInt32Array = parts[Mesh.ARRAY_BONES]
 		var each := bones.size() / maxi(points.size(), 1)
 		for i in points.size():
-			var v := points[i]
-			if v.z < at.z + 0.1 and absf(v.x) < 0.45 and absf(v.y - at.y) < 0.6 and trunk.has(bones[i * each]):
-				var here := Vector2i(roundi((v.x - at.x) / Holster.CELL), roundi((v.y - at.y) / Holster.CELL))
+			if not trunk.has(bones[i * each]):
+				continue
+			var v := into * points[i]
+			if v.z < 0.1 and absf(v.x) < 0.45 and absf(v.y) < 0.6:
+				var here := Vector2i(roundi(v.x / Holster.CELL), roundi(v.y / Holster.CELL))
 				for near: Vector2i in [here, here + Vector2i.LEFT, here + Vector2i.RIGHT, here + Vector2i.UP, here + Vector2i.DOWN]:
-					out[near] = minf(out.get(near, INF), v.z - at.z)
-	_packs[character] = out
+					out[near] = minf(out.get(near, INF), v.z)
+	_packs[key] = out
 	return out
 
 
@@ -321,14 +339,41 @@ func _carry(delta: float, busy: bool) -> void:
 		for part: Variant in weapons[_held]:
 			if part == null:
 				continue
+			var catch_ := _catch(part)
+			var side := 1 if part.get_meta("hand") == _hands[1] else 0
 			if _out > 0.0:
-				if holster.on_back(part):
-					footing.reach_back(1 if part.get_meta("hand") == _hands[1] else 0, 0.0)
-				holster.draw(part)
-			elif not holster.on_back(part):
-				footing.reach_back(1 if part.get_meta("hand") == _hands[1] else 0, REACH_BACK)
-				holster.stow(part, REACH_BACK)
+				if catch_.on_back(part):
+					footing.reach_back(side, 0.0, catch_ == hip)
+				catch_.draw(part)
+			elif not catch_.on_back(part):
+				footing.reach_back(side, REACH_BACK, catch_ == hip)
+				catch_.stow(part, REACH_BACK)
 	holster.step(delta)
+	hip.step(delta)
+
+
+## Into the rucksack with it: `node` is drawn over the shoulder and gone, and one feels the pack take it.
+func put_away(node: Node3D) -> void:
+	if _back == null:
+		node.queue_free()
+		return
+	node.reparent(_back, true)
+	var from := node.transform
+	var tween := node.create_tween()
+	tween.tween_method(func(t: float) -> void:
+		var u := t * t * (3.0 - 2.0 * t)
+		var top := Vector3(0, 0.12, -0.12)
+		var half := (from.origin + top) * 0.5 + Vector3(0, 0.55, 0.1)
+		node.transform = Transform3D(from.basis * Basis(Vector3.UP, u * 5.0).scaled(Vector3.ONE * lerpf(1.0, 0.35, u * u)), from.origin.lerp(half, u).lerp(half.lerp(top, u), u)), 0.0, 1.0, 0.55)
+	tween.tween_callback(func() -> void:
+		_on_snapped(node.global_position, true)
+		node.queue_free())
+	footing.reach_back(0, 0.35)
+
+
+## A sidearm hangs at the hip, anything else on the back.
+func _catch(part: Node3D) -> Holster:
+	return hip if part.has_meta("size") else holster
 
 
 ## In the hand at once: somebody just used it.
@@ -338,7 +383,7 @@ func _at_hand() -> void:
 		_stowed = 0.0
 		for part: Variant in weapons[_held]:
 			if part != null:
-				holster.draw(part, true)
+				_catch(part).draw(part, true)
 
 
 ## One feels it arrive: a knock between the shoulders, or the weight in the palm.
@@ -347,14 +392,17 @@ func _on_snapped(at: Vector3, on_back: bool) -> void:
 	snapped.emit(at, on_back)
 
 
-func _tool(model: String, side: int, how: String) -> Node3D:
+func _tool(model: String, side: int, how: String, size := 1.0) -> Node3D:
 	var path := RIG % model
 	if not ResourceLoader.exists(path):
 		return null
 	var node: Node3D = (load(path) as PackedScene).instantiate()
 	_hands[side].add_child(node)
 	node.set_meta("hand", _hands[side])
-	holster.add(node, _hands[side], how)
+	if size != 1.0:
+		node.set_meta("size", size)
+		node.scale = Vector3.ONE * size
+	_catch(node).add(node, _hands[side], how)
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = _material
 	return node
