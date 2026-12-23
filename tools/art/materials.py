@@ -17,6 +17,7 @@ FOG = (0.800, 0.730, 0.870)
 MATERIALS = {
     # name: (shader, uniforms)
     "paint": ("painterly", {}),
+    "far": ("foliage", {}),  # trees in the distance, leaves and all
     "snow_terrain": ("painterly", {"ramp_lo": 0.20, "ramp_hi": 0.37, "baked_sun": 1.0, "bounce": 0.10, "drift_tone": 0.55, "dab": 0.12}),
     "character": ("figure", {}),  # needs the rounded normals of soften.py
     "spruce": ("painterly", {"sway": 0.0012, "sway_speed": 0.9}),
