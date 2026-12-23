@@ -256,6 +256,8 @@ def talk(P, N, face, k, off, edges=None, skin=True):
     a, b = line[0, 0], line[-1, 0]
     c, half = (a + b) / 2, (b - a) / 2
     s = np.interp(x, line[:, 0], line[:, 1]) - y            # how far under the mouth
+    over = s <= np.where(skin, 1e-4, m.get("beard", 0) * k)
+    over &= True if edges is None else ~edges[2]
     s = s - np.where(skin, 0, m.get("beard", 0) * k)                       # the moustache hangs lower than the lip behind it
     s = s + .0005 * k if edges is None else np.where(edges[1], -1, np.where(edges[2], np.maximum(s, 1e-5), np.where(s < 1e-5, -1, s)))
     ease = lambda v, lo, hi: (lambda q: q * q * (3 - 2 * q))(np.clip((v - lo) / (hi - lo), 0, 1))
@@ -265,6 +267,8 @@ def talk(P, N, face, k, off, edges=None, skin=True):
     w = np.where(s > 0, lip * (1 - q) + jaw * q, 0) * ease(z, chin[2] - .055 * k, chin[2] - .015 * k)
     D = np.zeros_like(P)
     D[:, 1], D[:, 2] = -m["open"] * k * w, -m["open"] * k * w * .25
+    if "upper" in m:                                 # and the moustache goes up a little, most in the middle, with nothing left of it at the nose
+        D[:, 1] += np.where(over, m["upper"] * k * lip * (1 - ease(-s, .004 * k, .028 * k)) * ease(z, chin[2] - .055 * k, chin[2] - .015 * k), 0)
     if edges is not None:                            # the edges the scan left ragged run along the painted line when they part
         rag = edges[1] | edges[2]
         D[rag, 1] += ((np.interp(x, *(np.array(m["line"]) * k - off[:2]).T) - y) * np.clip(2 * lip, 0, 1))[rag]

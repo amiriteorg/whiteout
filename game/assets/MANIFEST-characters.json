@@ -4364,8 +4364,8 @@
    "vertices": 1777
   },
   "soren": {
-   "bones": 42,
-   "bytes": 1853348,
+   "bones": 63,
+   "bytes": 1775724,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -4521,9 +4521,13 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "28626ad94b76221068c07426f325029c6ba5fbd98954108cb00e62fd8ac30b11",
-   "triangles": 8212,
-   "vertices": 19952
+   "sha256": "4ff52346ef68b10a7b47453e831ad4dd2f4f755de8603afc561e362387f03268",
+   "shapes": [
+    "blink",
+    "talk"
+   ],
+   "triangles": 11797,
+   "vertices": 10059
   },
   "tor": {
    "bones": 63,
