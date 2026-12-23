@@ -1011,7 +1011,8 @@ func _mount(seat: Seat, target: String) -> String:
 
 ## Mounting cannot move a player across a wall or leave them inside the saddle's surroundings.
 func _fits_beside(seat: Seat, at: Vector3) -> bool:
-	var destination := Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.05)
+	# A step above the snow: closer than this, any slope over thirty degrees would count as a wall.
+	var destination := Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.25)
 	if seat.body.test_move(destination, Vector3.ZERO, null, 0.001, true):
 		return false
 	var chest := Vector3.UP * 0.8

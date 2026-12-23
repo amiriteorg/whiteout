@@ -46,8 +46,28 @@ func _run() -> void:
 				_fail("wolf beyond cover", near, wolf)
 	if walls < 30:
 		_fail("insufficient wall pairs", Vector3.ZERO, Vector3.ZERO)
+	_hillsides(rng)
 	print("PASS" if failures.is_empty() else "FAIL", " ", walls, " walls, failures ", failures)
 	quit(0 if failures.is_empty() else 1)
+
+
+## A steep slope in the open is no wall: nearly everybody standing on one can still climb into the saddle.
+func _hillsides(rng: RandomNumberGenerator) -> void:
+	var tried := 0
+	var refused := 0
+	for i in 4000:
+		var top := Vector3(rng.randf_range(-190, 200), 90, rng.randf_range(-190, 190))
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * 95, Config.LAYER_WORLD))
+		if hit.is_empty() or not "terrain" in str(hit.collider.get_path()):
+			continue
+		if hit.normal.y > cos(deg_to_rad(30)) or hit.normal.y < cos(deg_to_rad(45)):
+			continue
+		tried += 1
+		seat.motor.pos = hit.position
+		if not room._fits_beside(seat, hit.position):
+			refused += 1
+	if tried < 50 or refused > tried * 0.1:
+		_fail("refused %d of %d open hillsides" % [refused, tried], Vector3.ZERO, Vector3.ZERO)
 
 
 func _fits(at: Vector3) -> bool:
