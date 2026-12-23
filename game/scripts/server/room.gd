@@ -62,6 +62,7 @@ class Seat:
 	var sight_ready := 0
 	var escaped := false
 	var personal := {}
+	var orm := {}  # stage -> number of hints heard, plus the tales this traveller asked for
 	var steed: Spirit  # what this player is riding
 	var thread := ""  # the seal they are holding a thread on
 	var hidden := false  # inside a White Veil

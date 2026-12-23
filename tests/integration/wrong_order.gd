@@ -7,6 +7,7 @@ func _evening() -> String:
 	for story in ["borrowed_light", "silent_relay"]:
 		var second: bool = story == "borrowed_light"
 		await _begin(story)
+		await _ask_orm()
 		for stage: Dictionary in room.case.data.stages:
 			phase = story + "/" + stage.id
 			await _stage(stage.id)
@@ -148,3 +149,27 @@ func _act(a: App, target: String, verb: String, arg := "") -> void:
 		_fail("finishing lobby chat skipped the guest's opening")
 		return
 	await _until(func() -> bool: return guest.opening.elapsed > 0.8, "chat transition")
+
+
+func _ask_orm() -> void:
+	var orm := room.guide
+	var guide: Dictionary = room.case.data.guide
+	var stage := room.case.stage_id()
+	var words: Dictionary = guide.stages[stage]
+	orm.step()
+	orm.pos = orm._post(words)
+	orm.here = true
+	orm._spoken = false
+	for i in [1, 2]:
+		var a := apps[i]
+		_near(a, orm.pos)
+		await _act(a, Wayfarer.KEY, "talk")
+		if a.screens.history.back()[1] != words.text:
+			_fail("Orm skipped the first greeting for seat %d in %s" % [i, stage])
+			return
+		for j in (3 if i == 1 else 1):
+			await _act(a, Wayfarer.KEY, "ask", "help")
+			if a.screens.history.back()[1] != words.help[j].text:
+				_fail("Orm skipped a hint for seat %d in %s" % [i, stage])
+				return
+		_close(a)
