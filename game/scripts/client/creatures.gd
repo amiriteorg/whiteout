@@ -127,6 +127,7 @@ func _turn_head(h: Dictionary, delta: float, yaw: float) -> bool:
 
 func update(delta: float, tick: float, eye: Vector3, watcher := Vector3.INF) -> void:
 	_watcher = watcher
+	_tick = tick
 	_heeds = maxf(_heeds - delta, 0.0)
 	for id: int in hostiles:
 		_update_hostile(id, hostiles[id], delta, tick, eye)
@@ -189,6 +190,7 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 		avatar.pose(delta, now[1], "search" if state == Hostile.State.SEARCH else ("listen" if state == Hostile.State.STILL and id % 3 == 0 else "idle_look" if state == Hostile.State.RECOVER else "idle"))
 
 
+var _tick := 0.0
 var _watcher := Vector3.INF  # the local player's head: what curious animals look at
 
 
@@ -292,6 +294,10 @@ func release(rider: int) -> void:
 			a.track.samples.clear()
 
 
+			if not last.is_empty():
+				a.track.push(maxf(last[0], _tick - 8.0), a.node.position, a.node.rotation.y, last[3])
+			if a.footing != null:
+				a.footing.grounded = true
 ## A ridden animal goes exactly where its rider's motor goes.
 func carry(a: Dictionary, delta: float, at: Vector3, vel: Vector3, facing: float, grounded: bool, flying: bool) -> void:
 	var node: Node3D = a.node
