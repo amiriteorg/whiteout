@@ -53,9 +53,9 @@ def tuck(z0, z1, y, k=.80):
     return f
 
 
-def hide(S, form, tris, res, paint, dense=None, sole=.018, crisp=.35, relax=6, sink=None, light=.30):
+def hide(S, form, tris, res, paint, dense=None, sole=.018, crisp=.35, relax=6, sink=None, light=.30, step=None, long_=False):
     """The one continuous skin. The soles are pressed flat onto the ground and belong to the foot alone."""
-    V, T = form.skin(tris, res, dense, relax)
+    V, T = form.skin(tris, res, dense, relax, long_)
     H = form.scale
     feet = np.concatenate([[(m.n[2] - m.n[5], m.n[2] + m.n[5])] for m in form.p if m.leg and m.egg]) if any(m.leg and m.egg for m in form.p) else []
     low = V[:, 1] < sole * H
@@ -68,7 +68,7 @@ def hide(S, form, tris, res, paint, dense=None, sole=.018, crisp=.35, relax=6, s
     for i in np.nonzero(V[:, 1] == 0)[0]:
         e = min((m for m in form.p if m.leg and m.egg), key=lambda m: abs(m.n[2] - V[i, 2]))
         W[i] = {"%s_foot_%s" % (e.leg, "l" if V[i, 0] > 0 else "r"): 1.0}
-    dress(S, form, V, T, paint, crisp, lambda _: W, light=light)
+    dress(S, form, V, T, paint, crisp, lambda _: W, light=light, step=step)
     return Net(V, T)
 
 
@@ -169,17 +169,17 @@ def ring(r, k=8, sy=1.0, ph=0.0):
     return [(np.cos(x) * r, np.sin(x) * r * sy) for x in a]
 
 
-def eyes(S, net, at, n, half, high, slant, iris, rim, w=None, pupil=lin("#121015"), glint=lin("#F6F2EC"), em=0.0, round_=.62, lid=.55, gaze=(0, 0), tail=0.0, catch=.17, sink=.35, slit=1.0, brow=1.38, shape=None):
+def eyes(S, net, at, n, half, high, slant, iris, rim, w=None, pupil=lin("#121015"), glint=lin("#F6F2EC"), em=0.0, round_=.62, lid=.55, gaze=(0, 0), tail=0.0, catch=.17, sink=.35, slit=1.0, brow=1.38, shape=None, front=False):
     """An almond with a dark rim, a flat card on the skin. at, n: the left eye's place and the way it looks; half, high: half its length and height, slant: degrees the
     outer corner stands higher; round_: the iris as a share of the half length; lid: how much of it the upper lid leaves open; tail: how far the rim is drawn out behind;
-    sink: how deep the card lies in the skin (0: over its highest place, 1: at its middle); slit: width of the pupil against its height."""
+    front: at is the place seen from the front, else seen along n. sink: how deep the card lies in the skin (0: over its highest place, 1: at its middle); slit: width of the pupil against its height."""
     w = w or {"head": 1.0}
     shape = shape or [(1.0 + tail, .05), (.50, .80), (-.30, .90), (-1.0, -.12), (-.40, -.74), (.50, -.70)]
     for s in (1, -1):
         M = Q([s, 1.0, 1.0])
         nn = xf.unit(Q(n, float) * M)
         c = Q(at, float) * M
-        h = net.ray(c + nn * half * 8, -nn)
+        h = net.ray(c + Q([0, 0, half * 12]), Q([0, 0, -1.0])) if front else net.ray(c + nn * half * 8, -nn)
         c = c if h is None else h[0]
         out = xf.unit(np.cross([0, 1.0, 0], nn)) * s                       # towards the outer corner
         a = np.radians(slant)
@@ -279,40 +279,63 @@ def toes(S, form, col, claw=None, n=4, high=.80, w=.84, gap=.12, reach=1.0, claw
                 _face(S, j2, q, [((0, 1, 2), claw)], Q([0, 0, 1.0]))
 
 
-def paws(S, form, col, sole, slit, n=4, high=1.8, band=.19, w=1.0, dark=None, heel=1.3):
-    """Whole paws over the masses called front_paw and hind_paw: a rounded block in few planes, a dark sole, and slits between the n toes.
-    high: height of the instep in half heights of the mass; band: height of the sole. The masses are drawn in, so that the leg's skin ends inside."""
+def paws(S, form, col, sole, n=4, high=1.8, band=.16, w=1.0, heel=1.25, gap=.16, claw=None, dark=.30):
+    """Paws over the masses called front_paw and hind_paw: a broad instep, and in front of it n toes with a gap between them that one can see.
+    high: height of the instep in half heights of the mass; band: height of the dark sole; gap: share of a toe's width. The masses are drawn in, so that the
+    leg's skin ends inside."""
     for e in ("front", "hind"):
         m = next(m for m in form.p if m.name == e + "_paw")
         x0, y0, z0, rx, ry, rz = m.n
         t, lo = ry * high, ry * band
-        rows = [(1.00, .42, .74), (.72, .78, .96), (.10, 1.00, 1.0), (-.72 * heel, 1.06, .86), (-.98 * heel, .80, .62)]          # z, height, width
+        rows = [(.60, .56, .80), (.05, .98, .96), (-.98 * heel, .80, .66)]                               # the instep: z, height, width
         for k, s in (("l", 1), ("r", -1)):
             b = {"%s_foot_%s" % (e, k): 1.0}
-            R = []
-            for z, h, q in rows:
-                a = rx * w * q
-                z = z0 + z * rz
-                half = [(0, t * h), (a * .62, t * h * .92), (a, max(t * h * .52, lo * 1.3)), (a, lo), (a * .97, 0), (0, 0)]
-                R.append([(x, y, z) for x, y in half])
+            R = [[(0, t * h, z0 + z * rz), (rx * w * q * .66, t * h * .95, z0 + z * rz), (rx * w * q, lo, z0 + z * rz), (rx * w * q * .97, 0, z0 + z * rz), (0, 0, z0 + z * rz)] for z, h, q in rows]
             P = Sculpt()
-            low = lo * 1.02
-            loft(P, R, lambda V, N: np.where((V[:, 1] < low)[:, None], sole, np.where((N[:, 1] > .3)[:, None], lt(col, .05), col)), b, crisp=1.0, rear=True)
+            loft(P, R, lambda V, N: np.where((V[:, 1] < lo * 1.02)[:, None], sole, col), b, crisp=1.0, rear=True)
+            for i in range(n):
+                u = (i + .5) / n * 2 - 1
+                a = rx * w / n * (1 - gap)
+                x, zf = u * rx * w * .98, z0 + rz * (1.0 - .16 * u * u)
+                f = lambda z, y, q, c: Q([[c - a * q, 0, z], [c - a * q * .70, y, z], [c + a * q * .70, y, z], [c + a * q, 0, z]])
+                V = np.concatenate([f(z0 + rz * .12, t * .80, .95, x * .82), f(z0 + rz * .66, t * .66, 1.0, x), f(zf, t * .30, .80, x)])
+                i0 = P.add_v(V, b)
+                m_ = Q([x, t * .2, z0 + rz * .4])
+                for q in (0, 4):
+                    for g, c in ((0, dk(col, dark)), (1, lt(col, .07)), (2, dk(col, dark))):
+                        F = (q + g, q + g + 1, q + g + 5, q + g + 4)
+                        _face(P, i0, V, [(F, c)], V[list(F)].mean(0) - m_)
+                _face(P, i0, V, [((8, 9, 10, 11), dk(col, .10))], Q([0, 0, 1.0]))
+                if claw is not None:
+                    c = Q([x, 0, zf])
+                    V = Q([[-a * .30, t * .20, .0], [a * .30, t * .20, .0], [0, t * .02, rz * .13]]) + c
+                    _face(P, P.add_v(V, b), V, [((0, 1, 2), claw)], Q([0, .7, .7]))
             S.add(P, None, Q([s * x0, 0, 0]))
-            net = Net(P.v, [tuple(f[0]) for f in P.f])
-            for i in range(1, n):
-                x = (i / n * 2 - 1) * rx * w * .74
-                wd = rx * .085
-                pts = [(x - wd, lo, 0), (x + wd, lo, 0), (x + wd * .8, t * .44, 0), (x - wd * .8, t * .44, 0), (x * 1.12, t * .80, 0)]
-                V = []
-                for j, (a, y, _) in enumerate(pts):
-                    d = Q([0, 0, -1.0]) if j < 2 else xf.unit(Q([0, -.7, -1.0]))
-                    q = net.ray(Q([a, y, z0 + rz]) - d * rz * 2 + (Q([0, 0, -.02 * rz]) if j < 2 else 0), d)
-                    V.append((q[0] if q else Q([a, y, z0 + rz])) + Q([0, .010, .022]) * rx)
-                V = Q(V) + [s * x0, 0, 0]
-                i0 = S.add_v(V, b)
-                _face(S, i0, V, [((0, 1, 2, 3), slit), ((3, 2, 4), slit)], Q([0, .5, 1.0]))
-        m.n[3:] *= .80, .80, .82
+        m.n[3:] *= .62, .74, .70
+
+
+def hooves(S, form, col, top, cleft, high=2.0, claws=True, spread=1.0):
+    """Cloven hooves over the masses called front_paw and hind_paw (drawn in afterwards): a dark wedge, a cleft in front, two dewclaws behind."""
+    for e in ("front", "hind"):
+        m = next(m for m in form.p if m.name == e + "_paw")
+        x0, y0, z0, rx, ry, rz = m.n
+        t = ry * high
+        for k, s in (("l", 1), ("r", -1)):
+            b = {"%s_foot_%s" % (e, k): 1.0}
+            R = [[(0, t * h, z0 + a * rz), (rx * q * .72, t * h * .96, z0 + a * rz), (rx * q * spread, 0, z0 + g * rz), (0, 0, z0 + g * rz)] for a, g, h, q in ((.70, 1.0, .34, .72), (.20, .45, .86, 1.0), (-.55, -.75, 1.0, .92))]
+            P = Sculpt()
+            loft(P, R, lambda V, N: np.where((N[:, 1] > .45)[:, None], top, col), b, crisp=1.0, rear=True)
+            S.add(P, None, Q([s * x0, 0, 0]))
+            c = Q([s * x0, 0, z0])
+            wd = rx * .09
+            V = Q([[-wd, 0, rz * 1.02], [wd, 0, rz * 1.02], [wd, t * .36, rz * .73], [-wd, t * .36, rz * .73], [0, t * .87, rz * .22]]) + c
+            _face(S, S.add_v(V, b), V, [((0, 1, 2, 3), cleft), ((3, 2, 4), cleft)], Q([0, .6, 1.0]))
+            for q in (1, -1) if claws else ():
+                V = Q([[q * rx * .15, t * 1.35, -rz * .55], [q * rx * .75, t * 1.30, -rz * .50], [q * rx * .45, t * .72, -rz * 1.12], [q * rx * .45, t * .85, -rz * .55]]) + c
+                i = S.add_v(V, b)
+                _face(S, i, V, [((0, 1, 2), col)], Q([0, .2, -1.0]))
+                _face(S, i, V, [((1, 3, 2), col)], Q([1.0 * q, 0, .2]))
+        m.n[3:] *= .72, .85, .70
 
 
 def lock(S, form, net, root, tip, wide, col, side=True, w=None, tipcol=None, ridge=.13, back=None, sink=.10, wideat=.40, both=True, lift=.02, lay_=.0, dark=None, blunt=.0):
@@ -361,6 +384,98 @@ def lock(S, form, net, root, tip, wide, col, side=True, w=None, tipcol=None, rid
             S.add_f([i + x for x in (f if ok else f[::-1])], list(cs if ok else cs[::-1]))
         if back:
             _face(S, i, v, [((1, 3, 4), dk(tc, .30)), ((0, 1, 3), dk(col, .35))], -n)
+
+
+def flip(w):
+    """Weights of the right side for those of the left."""
+    return {q[:-2] + ("_r" if q.endswith("_l") else "_l") if q[-2:] in ("_l", "_r") else q: x for q, x in w.items()}
+
+
+def wedge(S, form, net, root, tip, wide, col, view=True, thick=.016, roof=.10, lift=.030, at=.40, rootw=.62, w=None, both=True, ridge=.05, skew=0.0, light=.09, edge=.55, lead=None, far=.05, free=False):
+    """One lock of fur as a closed wedge: a broad root that lies under the next lock, two flat planes on top, a thick edge that reaches down to the skin, a free
+    pointed tip. root, tip: places in metres, or (y, z) seen from the side (view True) / (x, y) seen from the front (view False) / along a direction; then the
+    skin is looked up there and the tip stands off it by `lift` (shares of the height, like thick). roof: how far the two flanks fall off from the ridge (share
+    of the width). skew: moves the ridge towards the upper flank. lead: which way the lock looks, instead of the skin's own normal. far: how far the skin may lie
+    from the straight way between root and tip and still carry the lock. free: root and
+    tip are taken as given and the skin is not asked. The left lock is made; the right one is its mirror image."""
+    H = form.scale
+    d = Q([1.0, 0, 0]) if view is True else Q([0, 0, 1.0]) if view is False else xf.unit(Q(view, float))
+    full = lambda q: Q(q, float) if len(q) == 3 else Q([0, q[0], q[1]], float) if view is True else Q([q[0], q[1], 0], float)
+    th = thick * H
+
+    def see(q):
+        h = net.ray(q + d * H, -d)
+        return h if h is not None else net.near(q)
+    if free:
+        far, p, n, e = 0.0, Q(root, float), d, Q(tip, float)
+    else:
+        p, n = see(full(root))
+    if free:
+        pass
+    elif len(tip) == 3:
+        e = Q(tip, float)
+    else:
+        e, n2 = see(full(tip))
+        n = xf.unit(n + n2)
+        e = e + n * lift * H
+    if not both:
+        n[0] = 0.0
+    if lead is not None:
+        n = xf.unit(Q(lead, float))
+    L = np.linalg.norm(e - p)
+    t = (e - p) / L
+    n = xf.unit(n - t * (n @ t))
+    g = np.cross(t, n)
+    g = g if g[1] > 1e-6 or abs(g[1]) < 1e-6 and g[0] > 0 else -g                                          # g points up: the upper flank
+
+    def deep(q):                                                                                            # height of the skin over q along n
+        h = net.ray(q + n * far * H, -n)
+        return -far * H if h is None else float(np.clip((h[0] - q) @ n, -far * H, far * H))
+    m = p + (e - p) * at
+    mr = m + g * skew * wide
+    k = max(deep(mr), -.2 * th) + th + ridge * wide
+    A, B = m + g * wide / 2, m - g * wide / 2
+    fl = lambda q: float(np.clip(deep(q) + .5 * th, k - (ridge + roof * 1.6) * wide, k - ridge * wide * .5))
+    ka, kb = (k - (ridge + roof) * wide,) * 2 if free else (fl(A), fl(B))
+    if not both:
+        ka = kb = min(ka, kb)
+    r0 = lambda q: q + n * (min(deep(q), .3 * th) + .1 * th)
+    A0, B0 = r0(p + g * wide * rootw / 2), r0(p - g * wide * rootw / 2)
+    A1, B1 = A + n * ka, B + n * kb
+    dn = lambda q, z: q + n * (min(deep(q), z - th) - .25 * th)
+    A2, B2 = dn(A - g * wide * .10, ka), dn(B + g * wide * .10, kb)
+    V = Q([A0, B0, A1, mr + n * k, B1, e, A2, B2])
+    ww = form.weights(p[None])[0] if w is None else w
+    hi, lo = np.clip(col * (1 + light), 0, 1), col * (1 - light * 1.4)
+    dim = lambda c: c * .80
+    F = (((0, 2, 3), (dim(hi), hi, hi), n), ((0, 3, 1), (dim(hi), (hi + lo) / 2, dim(lo)), n), ((1, 3, 4), (dim(lo), lo, lo), n), ((2, 5, 3), (hi, hi, hi), n), ((3, 5, 4), (lo, lo, lo), n),
+         ((0, 6, 2), (lo * edge * 1.3,) * 3, g), ((2, 6, 5), (lo * edge * 1.3,) * 3, g), ((1, 4, 7), (lo * edge,) * 3, -g), ((4, 5, 7), (lo * edge,) * 3, -g), ((6, 7, 5), (lo * edge,) * 3, -n))
+    for s in (1, -1) if both else (1,):
+        P = V * [s, 1.0, 1.0]
+        i = S.add_v(P, ww if s > 0 else flip(ww))
+        for f, c, o in F:
+            q = P[list(f)]
+            ok = np.cross(q[1] - q[0], q[2] - q[0]) @ (o * [s, 1.0, 1.0]) > 0
+            S.add_f([i + x for x in (f if ok else f[::-1])], list(c if ok else c[::-1]))
+
+
+def brow(S, net, pts, col, under, drop=.010, w=None):
+    """A heavy plane over the eye. pts: (x, y) of its lower edge from the bridge outwards, then of its upper edge back again, seen from the front, metres; four in all.
+    Its lower edge stands out by drop and throws the eye into shade."""
+    for s in (1, -1):
+        P = []
+        for i, (x, y) in enumerate(pts):
+            h = net.ray(Q([s * x, y, 9.0]), Q([0, 0, -1.0])) or net.near(Q([s * x, y, P[0][2] if P else 0.0]))
+            P.append(h[0] + h[1] * (drop if i < 2 else drop * .12))
+        back = [P[0] - Q([0, .1, 1.0]) * drop * 1.6, P[1] - Q([s * .3, .1, 1.0]) * drop * 1.6]
+        V = P + back
+        i0 = S.add_v(V, w or {"head": 1.0})
+        o = np.cross(P[1] - P[0], P[3] - P[0])
+        o = o if o[2] > 0 else -o
+        _face(S, i0, V, [((0, 1, 2, 3), col)], o)
+        _face(S, i0, V, [((0, 4, 5, 1), under)], Q([0, -1.0, .3]))
+        _face(S, i0, V, [((1, 5, 2), dk(col, .2))], Q([s, 0, 0]))
+        _face(S, i0, V, [((0, 3, 4), dk(col, .1))], Q([-s, 0, .2]))
 
 
 def nose(S, c, wide, high, deep, col, w=None, tilt=0.0, wet=None):
