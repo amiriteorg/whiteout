@@ -6,7 +6,7 @@ class_name Weapon
 ##      "bolt"   one press, one bolt in the air
 ##      "melee"  a chain of three swings; aim raises the guard, and a blow out of the guard is its own (`counter`); one from high up is a dive
 
-## `small` is a sidearm: that much of its full size, and it hangs at the hip. Everybody has one weapon on the back and one there; the rest is in the rucksack.
+## `small` is a sidearm: that much of its full size, and it hangs at the hip; in the hand it is `held`, or full size. Everybody has one weapon on the back and one there; the rest is in the rucksack.
 const KINDS := [
 	{"name": "Gust launcher", "model": "launcher", "small": 0.66, "how": "hit", "mag": 14, "cooldown": 10, "reload": 66, "damage": 16, "range": 45.0,
 		"spread": 0.030, "auto": true, "push": 4.5, "poise": 8, "kick": 0.10, "climb": 0.009},
@@ -23,7 +23,7 @@ const KINDS := [
 		"push": 3.5, "poise": 38, "kick": 0.16, "climb": 0.0, "auto": true, "spread": 0.0},
 	{"name": "Bell mace and shield", "model": "bell_mace", "off": "shield", "how": "melee", "mag": 0, "cooldown": 28, "reload": 0, "damage": 28, "last": 46, "range": 2.6, "pace": 1.0, "counter": BASH,
 		"push": 4.5, "poise": 52, "kick": 0.18, "climb": 0.0, "auto": true, "spread": 0.0},
-	{"name": "Short sword", "model": "short_sword", "small": 0.74, "how": "melee", "mag": 0, "cooldown": 19, "reload": 0, "damage": 24, "last": 40, "range": 2.5, "pace": 0.72,
+	{"name": "Short sword", "model": "short_sword", "small": 0.74, "held": 0.8, "how": "melee", "mag": 0, "cooldown": 19, "reload": 0, "damage": 24, "last": 40, "range": 2.5, "pace": 0.72,
 		"counter": THRUST, "push": 2.2, "poise": 24, "kick": 0.12, "climb": 0.0, "auto": true, "spread": 0.0},
 ]
 ## Everything an arm can do with something that is swung. `land`: ticks from the press until it arrives, as the clip shows it; the weapon's `pace`
@@ -159,7 +159,7 @@ static func step(w: WeaponState, buttons: int, can_fire: bool, aloft := false) -
 				w.draw = 1  # a tap that came too soon goes off when the hand is ready
 			elif not buttons & Config.B_FIRE and w.draw > 0:
 				# A tap is a quick weak shot; a full draw is worth more than its share.
-				w.power = pow(float(w.draw) / kind.charge, 1.3)
+				w.power = strength(w.drawn())
 				w.draw = 0
 				w.eager = 0
 				w.cooldown = kind.cooldown
@@ -234,6 +234,17 @@ static func covers(kind: Dictionary) -> bool:
 
 
 ## How fast the thing leaves, for whatever flies.
+## What a string drawn that far gives the shot.
+static func strength(drawn: float) -> float:
+	return pow(drawn, 1.3)
+
+
+## How far below the line of sight a shot let go now would be after `far` metres.
+static func falls(kind: Dictionary, drawn: float, far: float) -> float:
+	var time := far / speed(kind, strength(drawn))
+	return 0.5 * kind.drop * time * time
+
+
 static func speed(kind: Dictionary, power: float) -> float:
 	return lerpf(kind.slowest, kind.speed, power)
 

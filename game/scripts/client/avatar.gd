@@ -13,6 +13,7 @@ const STATES := ["loco", "idle", "idle_look", "jump", "double_jump", "fall", "sl
 	"revive", "victory", "land_hard", "ride", "ride_fast", "cast_hold", "mount", "mantle", "slam", "stagger", "knockdown", "crouch", "lunge", "cut_b", "fan", "ground_slam", "horn", "sidestep", "stalk",
 	"chase", "search", "listen", "wake", "cut_a", "get_up", "sidestep_l", "sidestep_r", "plunge", "plunge_land"]
 ## What the arms hold ready, by weapon, and what they do once. All of it runs through one blend each, whichever clip is picked.
+const STOOD := ["bow_draw"]  # not played: stood at the point the weapon is at (Workings)
 const HOLDS := ["aim_idle", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready", "shield_up", "bow_draw", "staff_charge", "lantern", "sword_ready", "sword_guard"]
 const ACTS := ["fire", "reload", "interact", "cast", "veil", "bow_loose", "crossbow_fire", "crossbow_reload", "staff_bolt", "staff_orb", "axe_a", "axe_b", "axe_c", "shield_hit",
 	"shield_parry", "slam", "call", "plant", "shield_bash", "sword_a", "sword_b", "sword_c", "sword_thrust", "sword_parry"]
@@ -62,6 +63,7 @@ var has := {}
 var tree: AnimationTree
 var wings: Node3D
 var weapons := {}  # id in Weapon.KINDS -> [node in the right hand, node on the left or null]
+var works := {}  # id -> Workings, for those with something on them that moves
 var _hands: Array[BoneAttachment3D] = []
 var _held := -1
 var _back: BoneAttachment3D
@@ -71,6 +73,9 @@ var _spare := -1  # the other weapon: it stays on the back while this one is use
 var _out := 0.0  # seconds until the weapon goes back
 var _stowed := 1.0  # 0 in the hand, 1 on the back
 var _holding := ""
+var _loads := false
+var _pulls := false
+var _bow_time := 0.0  # how long the clip of the hand on the string is
 var muzzle := Vector3.ZERO
 var state := ""
 var frozen := false
@@ -208,6 +213,7 @@ func _clip(clip: String) -> AnimationNodeAnimation:
 
 
 func _build_tree(player: AnimationPlayer) -> void:
+	_bow_time = player.get_animation("bow_draw").length if has.has("bow_draw") else 0.0
 	var graph := AnimationNodeBlendTree.new()
 	var loco := AnimationNodeBlendSpace2D.new()
 	loco.min_space = Vector2(-7, -7)
@@ -300,7 +306,12 @@ func _pick(graph: AnimationNodeBlendTree, name_: String, clips: Array, fade: flo
 		pick.set_input_name(i, clips[i])
 		pick.set_input_reset(i, not clips[i].ends_with("_aim"))
 		graph.add_node("%s_%s" % [name_, clips[i]], _clip(clips[i]))
-		graph.connect_node(name_, i, "%s_%s" % [name_, clips[i]])
+		if clips[i] in STOOD:
+			graph.add_node("seek_" + clips[i], AnimationNodeTimeSeek.new())
+			graph.connect_node("seek_" + clips[i], 0, "%s_%s" % [name_, clips[i]])
+			graph.connect_node(name_, i, "seek_" + clips[i])
+		else:
+			graph.connect_node(name_, i, "%s_%s" % [name_, clips[i]])
 
 
 func _upper_tracks(player: AnimationPlayer) -> Array[NodePath]:
@@ -357,7 +368,11 @@ func _attach_gear() -> void:
 func _make(id: int) -> Array:
 	if not weapons.has(id):
 		var kind: Dictionary = Weapon.KINDS[id]
-		weapons[id] = [_tool(kind.model, 1 if _left(id) else 0, kind.how, kind.get("small", 1.0)), _tool(kind.off, 1, "off") if kind.has("off") else null]
+		weapons[id] = [_tool(kind.model, 1 if _left(id) else 0, kind.how, kind.get("small", 1.0), kind.get("held", 1.0)), _tool(kind.off, 1, "off") if kind.has("off") else null]
+		if weapons[id][0] != null:
+			var moving := Workings.of(weapons[id][0], kind, _hands[0 if _left(id) else 1], _worn if _worn != null else _material)
+			if moving != null:
+				works[id] = moving
 	return weapons[id]
 
 
@@ -480,7 +495,8 @@ func _on_snapped(at: Vector3, on_back: bool) -> void:
 	snapped.emit(at, on_back)
 
 
-func _tool(model: String, side: int, how: String, size := 1.0) -> Node3D:
+## `size` on the catch, `held` in the hand: a sidearm that fits a hip would be lost between two fists.
+func _tool(model: String, side: int, how: String, size := 1.0, held := 1.0) -> Node3D:
 	var path := RIG % model
 	if not ResourceLoader.exists(path):
 		return null
@@ -489,7 +505,8 @@ func _tool(model: String, side: int, how: String, size := 1.0) -> Node3D:
 	node.set_meta("hand", _hands[side])
 	if size != 1.0:
 		node.set_meta("size", size)
-		node.scale = Vector3.ONE * size
+		node.set_meta("held", held)
+		node.scale = Vector3.ONE * held
 	_catch(node).add(node, _hands[side], how)
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = _worn if _worn != null else _material
@@ -578,6 +595,21 @@ func drive(delta: float, m: Dictionary) -> void:
 		hold = "shield_up" if Weapon.covers(kind) else "sword_guard"
 	elif m.drawn > 0.02 and has.has("bow_draw"):
 		hold = "bow_draw" if hold == "bow_aim" else "staff_charge"
+	if m.reload and not _loads:
+		var own: String = kind.model + "_reload"
+		shot(own if has.has(own) else ("rifle_reload" if kind.model == "longbow_rifle" and has.has("rifle_reload") else "reload"))
+		if works.has(m.weapon):
+			works[m.weapon].loads()
+	_loads = m.reload
+	if kind.get("shaft") == "arrow" and m.drawn > 0.02 and not _pulls:
+		tree.set("parameters/act/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)  # the hand is on the string again
+	_pulls = m.drawn > 0.02
+	for id: int in works:
+		works[id].step(delta, m.drawn if id == m.weapon else 0.0, m.aiming and id == m.weapon, m.reload and id == m.weapon, id == _held and _stowed < 0.5)
+	if hold == "bow_aim" and has.has("bow_draw"):
+		hold = "bow_draw"  # the hand is where the string is
+	if hold == "bow_draw" and works.has(m.weapon):
+		tree.set("parameters/seek_bow_draw/seek_request", works[m.weapon].arms * _bow_time)
 	if hold != _holding:
 		_holding = hold
 		tree.set("parameters/hold/transition_request", hold)
@@ -830,6 +862,8 @@ func turned(in_time: bool) -> void:
 func attack(id: int, step := 0, power := 1.0) -> void:
 	_at_hand()
 	var kind: Dictionary = Weapon.KINDS[id]
+	if works.has(id):
+		works[id].loosed()
 	if kind.how == "melee":
 		blows += 1
 		blow = step
@@ -848,7 +882,7 @@ func attack(id: int, step := 0, power := 1.0) -> void:
 			var clip: String = Weapon.BLOWS[step].clip
 			shot({"bash": "shield_bash", "thrust": "sword_thrust"}.get(clip, ("axe_" if Weapon.covers(kind) else "sword_") + clip))
 		_:
-			shot("fire")
+			shot("rifle_cycle" if kind.model == "longbow_rifle" and has.has("rifle_cycle") else "fire")
 
 
 ## A swing seen from outside: with whatever blade or bell is in the hand.

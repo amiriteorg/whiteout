@@ -16,6 +16,7 @@ var bound := -1  # while a wound is open: how far it has been bound, in fifths
 var full := 100
 var breath := 100.0
 var weapon := Weapon.WeaponState.new()
+var lands := Vector3.INF  # where the arrow on the string would strike
 var who := -1
 var cast := 0  # ticks until the next spell
 var cast_of := 1  # ticks the last one costs
@@ -734,6 +735,12 @@ func _reticle(c: Vector2) -> void:
 	if drawn > 0.0:
 		draw_arc(c, 21.0, -PI * 0.5, -PI * 0.5 + TAU * drawn, 40, Color(Look.INK, 0.6), 6.0, true)
 		draw_arc(c, 21.0, -PI * 0.5, -PI * 0.5 + TAU * drawn, 40, Look.AMBER if drawn >= 1.0 else Look.IVORY, 3.0, true)
+		var low := _see(lands) if lands != Vector3.INF else Vector2.INF
+		if low != Vector2.INF and low.y - c.y > 6.0:
+			# Not enough yet for what is under the cross: this is as far up as it would come.
+			for wide: Array in [[5.0, Color(Look.INK, 0.6)], [2.5, Look.AMBER]]:
+				draw_line(low + Vector2(-7, 0), low + Vector2(7, 0), wide[1], wide[0], true)
+			draw_line(c + Vector2(0, 26), low, Color(Look.AMBER, 0.35), 1.5, true)
 	if _hit > 0.0:
 		var h := Color("ff8a70") if _hit_last else (Look.AMBER.lightened(0.2) if _hit_heavy else Look.IVORY)
 		var out := 5.0 * (1.0 - _hit / _hit_long) if _hit_last else 0.0

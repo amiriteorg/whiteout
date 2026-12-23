@@ -126,15 +126,15 @@ func _let_go(node: Node3D, to: Node3D) -> void:
 func _home(node: Node3D, to: Node3D, at: Transform3D) -> void:
 	if node.get_parent() != to:
 		node.reparent(to, false)
-	node.transform = at * _scaled(node)
+	node.transform = at * _scaled(node, to != back)
 
 
-func _size(node: Node3D) -> float:
-	return node.get_meta("size", 1.0)
+func _size(node: Node3D, in_hand := false) -> float:
+	return node.get_meta("held" if in_hand else "size", 1.0)
 
 
-func _scaled(node: Node3D) -> Transform3D:
-	return Transform3D(Basis.from_scale(Vector3.ONE * _size(node)), Vector3.ZERO)
+func _scaled(node: Node3D, in_hand := false) -> Transform3D:
+	return Transform3D(Basis.from_scale(Vector3.ONE * _size(node, in_hand)), Vector3.ZERO)
 
 
 ## Over the shoulder, not through it. A magnet pulls harder the nearer it is, so most of the way is covered in the last moment.
@@ -151,7 +151,8 @@ func _fly(node: Node3D, p: Dictionary) -> void:
 		half += node.get_parent().global_basis.orthonormalized().inverse() * (back.global_basis.orthonormalized() * Vector3(0, over.y, 0))
 	var at := from.origin.lerp(half, u).lerp(half.lerp(to.origin, u), u)
 	var turn := from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), smoothstep(0.0, 1.0, minf(u * 1.25, 1.0)))
-	node.transform = Transform3D(Basis(turn).scaled(Vector3.ONE * _size(node)), at) if t < 1.0 else to * _scaled(node)
+	var size := lerpf(_size(node, to_back), _size(node, not to_back), u)
+	node.transform = Transform3D(Basis(turn).scaled(Vector3.ONE * size), at) if t < 1.0 else to * _scaled(node, not to_back)
 
 
 ## Each lies against what is already there and touches it; two long ones cross.
@@ -211,6 +212,8 @@ func _points(node: Node3D) -> PackedVector3Array:
 		return node.get_meta("points")
 	var seen := {}
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		if mesh.has_meta(&"loose"):
+			continue
 		var at := mesh.transform
 		var up := mesh.get_parent() as Node3D
 		while up != null and up != node:
@@ -237,6 +240,8 @@ func _room(node: Node3D) -> AABB:
 	var room := AABB()
 	var first := true
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		if mesh.has_meta(&"loose"):
+			continue
 		var at := mesh.transform
 		var up := mesh.get_parent() as Node3D
 		while up != null and up != node:

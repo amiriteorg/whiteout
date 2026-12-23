@@ -1753,7 +1753,6 @@ func _update_avatars(delta: float) -> void:
 			"windrun": m.windrun, "dash": m.dash > 0, "aiming": input.aiming(), "downed": player.downed, "pitch": input.pitch, "flaring": m.flaring,
 			"weapon": player.weapon.id(), "spare": player.weapon.ids[1 - player.weapon.slot], "drawn": player.weapon.drawn(), "guard": player.weapon.blocking(), "reload": player.weapon.reload > 0, "mount": m.mount, "thread": magic.threading(me) != "", "talking": _talking != ""})
 		if player.weapon.reload > 0 and _reloading == 0:
-			a.shot("crossbow_reload" if player.weapon.id() == 3 else "reload")
 			sound.play("reload", a.position, -6.0)
 		_reloading = player.weapon.reload
 		if player.weapon.drawn() > 0.0 and not _drawing:
@@ -1870,6 +1869,19 @@ func _creature_sound(id: int, clip: String, volume: float, reach: float) -> void
 				_buzz(60)
 
 
+## Where the arrow on the string would strike if it were let go now, or INF: the further something is, the further the string has to come back.
+func _lands() -> Vector3:
+	var kind := player.weapon.kind()
+	if player.weapon.draw == 0 or kind.get("drop", 0.0) == 0.0:
+		return Vector3.INF
+	var dir := Aim.direction(input.yaw, input.pitch)
+	var from := rig.camera.global_position
+	from += dir * maxf((player.view_position + Vector3.UP * Aim.pivot_height(player.motor.mount) - from).dot(dir), 0.0)
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * kind.range, Config.LAYER_WORLD))
+	var far := minf(from.distance_to(hit.position) if not hit.is_empty() else INF, creatures.first_on(from, dir))
+	return from + dir * far + Vector3.DOWN * Weapon.falls(kind, player.weapon.drawn(), far) if far < kind.range else Vector3.INF
+
+
 func _aim_assist(delta: float) -> void:
 	hud.on_target = false
 	input.drag = 1.0
@@ -1919,6 +1931,7 @@ func _update_hud() -> void:
 	var m := player.motor
 	hud.breath = m.breath
 	hud.weapon = player.weapon
+	hud.lands = _lands()
 	hud.aiming = input.aiming()
 	hud.who = m.who
 	if m.cast > _last_cast:

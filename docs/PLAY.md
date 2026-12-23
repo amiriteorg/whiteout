@@ -60,6 +60,7 @@ In the lobby, a phone that falls asleep gets its place and hero back for a minut
 - **Fight up close.** Hold fire for three blows; the third, from above, is the heaviest. Push the stick forward to step into them. Raise the guard at the last moment to turn a blow away. Strike while the guard is up: a shield knocks them off their feet, and the sword reaches further. After a blow you turned away with either, the next one lands harder.
 - **Come down on them.** With an axe, mace or sword in hand, fire while high in the air or gliding to dive at the ground. The further you fall, the harder it lands on everything around you.
 - **Shoot in short bursts.** The gust launcher's first shot goes exactly where you point; hold on and the crosshair opens up. Firing also breaks off a reload while something is still loaded.
+- **Draw the bow as far as the shot needs.** The longer you hold, the further the string comes back, and the faster, flatter and harder the arrow flies. The amber mark under the crosshair is where it would land if you let go now.
 - **Look at the ones that stand still.** They move when nobody does.
 - **Don't wander off alone after dark.** If you must, watch what the animals do.
 - If you bleed, stand still and bind it, or let a friend do it faster.

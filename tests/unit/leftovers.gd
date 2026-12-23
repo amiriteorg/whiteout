@@ -188,9 +188,8 @@ func _arrow() -> void:
 	var bone := body.skeleton.find_bone("hand_r")
 	var hand := func() -> Vector3: return (body.skeleton.global_transform * body.skeleton.get_bone_global_pose(bone)).origin
 	var arrow := Node3D.new()
-	var trail := Node3D.new()
+	var trail := battle.fx.lend(Color.WHITE)
 	battle.add_child(arrow)
-	battle.add_child(trail)
 	battle._bolts[9] = {"node": arrow, "trail": trail, "vel": Vector3(0, 0, 30), "shaft": "arrow", "power": 1.0, "mine": false}
 	var at: Vector3 = hand.call()
 	battle.ended(["bolt_end", 9, 2, at.x, at.y, at.z, 5])
