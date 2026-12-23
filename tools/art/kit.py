@@ -11,31 +11,63 @@ import verge as VG
 GEN = "tools/art/kit.py"
 
 
-def birch(seed, H, lean, fork):
-    """Slender pale trunk with dark scars, bare branches with snow on top."""
+GOLD = [P.lin(c) for c in ("#EDB545", "#E0A030", "#D48E28", "#C87820")]
+BIRCH_MOSS = P.lin("#7D7F3E")
+
+
+def leaf(m, p, d, s, rnd, col):
+    """One faceted leaf, a rhomb. Shown from one side, so its facing is left to chance."""
+    d = np.asarray(d, float) / np.linalg.norm(d)
+    w = np.cross(d, [rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)])
+    w *= s * .40 / (np.linalg.norm(w) + 1e-9)
+    p = np.asarray(p, float)
+    q = m.add_v([p, p + d * s * .45 + w, p + d * s, p + d * s * .45 - w])
+    m.add_f([q, q + 1, q + 2, q + 3], col, 0)
+
+
+def spray(m, c, r, rnd, n=7, warm=.3):
+    """A tuft of leaves that radiate from one point, drooping: gold on top, burnt orange toward the bottom. Drawn from both sides by its material."""
+    c = np.asarray(c, float)
+    t0 = rnd.uniform(0, 6.28)
+    for i in range(n):
+        a = t0 + 2.4 * i
+        d = np.array([math.cos(a), .75 - 1.6 * (i + .5) / n + rnd.uniform(-.2, .2), math.sin(a)])
+        d /= np.linalg.norm(d)
+        w = np.cross(d, [rnd.uniform(-.5, .5), 1, rnd.uniform(-.5, .5)])
+        w /= np.linalg.norm(w) + 1e-9
+        L = r * rnd.uniform(.80, 1.25)
+        p = c + d * r * .12
+        q = m.add_v([p, p + d * L * .50 + w * L * .42, p + d * L + [0, -.12 * L, 0], p + d * L * .50 - w * L * .42])
+        k = min(max(warm + .45 * (i / n) + rnd.uniform(-.25, .25), 0), .999)
+        m.add_f([q, q + 1, q + 2, q + 3], GOLD[int(k * 4)], 0)
+
+
+def birch_line(H, lean, ang, u):
+    """The trunk's axis at height u (0 to 1), shared by the tree and its far version."""
+    return np.array([lean * u ** 1.5 * math.cos(ang) + .05 * math.sin(u * 7), -.2 + (H + .2) * u, lean * u ** 1.5 * math.sin(ang)])
+
+
+def birch(seed, H, lean, fork, sprays=17, leaves=4):
+    """Golden birch: a thick white trunk with broad torn patches, moss at its foot, sprays of golden leaves along the boughs, a few loose ones falling."""
     rnd = random.Random(seed)
     m = Mesh()
-    pts, rad = [], []
-    N = 7
+    n = 5
     ang = rnd.random() * 6.28
-    for i in range(N):
-        u = i / (N - 1)
-        pts.append([lean * u ** 1.5 * math.cos(ang) + .05 * math.sin(u * 7), -.2 + (H + .2) * u, lean * u ** 1.5 * math.sin(ang)])
-        rad.append(.155 * (H / 6) * (1 - u) ** .8 + .018)
-    cols = [P.mix(P.BIRCH_MARK, P.BIRCH, .35)] + [P.BIRCH] * (N - 3) + [P.mix(P.BIRCH, P.TWIG, .5), P.TWIG]
-    n = 6
-    bases = m.tube(pts, rad, cols, n, cap0=False, cap1=False)
+    us = [0, .10, .30, .54, .78, 1.0]
+    pts = [birch_line(H, lean, ang, u) for u in us]
+    R = .205 * (H / 6) ** .9
+    rad = [R * 1.32, R * 1.0, R * .86, R * .62, R * .34, .02]
+    cols = [P.mix(BIRCH_MOSS, P.BIRCH_MARK, .35), P.BIRCH, P.BIRCH, P.BIRCH, P.mix(P.BIRCH, P.TWIG, .35), P.TWIG]
+    m.tube(pts, rad, cols, n, cap0=False, cap1=False)
+    axis = lambda u: birch_line(H, lean, ang, u)
+    thick = lambda u: float(np.interp(u, us, rad))
     # torn bark: broad dark patches that wrap half round the trunk, thickest near the ground
-    for k in range(7):
-        u = .02 + .60 * (k / 6) ** 1.15 + rnd.uniform(-.02, .02)
-        u = max(u, .03)
-        i = min(int(u * (N - 1)), N - 2)
-        f = u * (N - 1) - i
-        c = np.array(pts[i]) * (1 - f) + np.array(pts[i + 1]) * f
-        r = (rad[i] * (1 - f) + rad[i + 1] * f) * 1.05
+    for k in range(5):
+        u = max(.05 + .60 * (k / 4) ** 1.15 + rnd.uniform(-.02, .02), .05)
+        c, r = axis(u), thick(u) * 1.05
         a = k * 2.1 + rnd.uniform(-.5, .5)
         w = rnd.uniform(.8, 1.4) * (1.15 - .5 * u)
-        h = H * rnd.uniform(.022, .044) * (1.35 - 1.2 * u) * (1.5 if k < 2 else 1)
+        h = H * rnd.uniform(.022, .044) * (1.35 - 1.2 * u) * (1.4 if k < 2 else 1)
         up, dn = [.10, rnd.uniform(.5, 1.0), rnd.uniform(.7, 1.2), .15], [.12, rnd.uniform(.6, 1.2), rnd.uniform(.3, .9), .10]
         an = [a - w, a - w * .30, a + w * .35, a + w]
         lo_ = m.add_v([c + [math.cos(t) * r, -h * d, math.sin(t) * r] for t, d in zip(an, dn)])
@@ -43,35 +75,47 @@ def birch(seed, H, lean, fork):
         col = P.mix(P.BIRCH_MARK, P.TWIG, rnd.uniform(0, .35))
         for q in range(3):
             m.add_f([lo_ + q, hi_ + q, hi_ + q + 1, lo_ + q + 1], col, 0)
-
-    def branch(p, d, L, r, depth):
-        d = d / np.linalg.norm(d)
-        q = p + d * L * .5 + np.array([0, L * .06, 0])
-        e = p + d * L + np.array([0, L * .24, 0])
-        m.tube([p, q, e], [r, r * .7, r * .25], [P.mix(P.BIRCH, P.TWIG, .75), P.TWIG, P.TWIG], 3, cap0=False, cap1=False)
-        if r > .022 and abs(d[1]) < .75:
-            # snow lying on the bough
-            s = np.cross(d, [0, 1, 0])
-            s /= np.linalg.norm(s)
-            up = np.array([0, r * 1.5, 0])
-            b = m.add_v([p + d * L * .12 + s * r, p + d * L * .12 - s * r, q - s * r * .8, q + s * r * .8, (p + q) / 2 + up * 1.35 + d * .02])
-            for i, j in ((0, 1), (1, 2), (2, 3), (3, 0)):
-                m.add_f([b + i, b + 4, b + j][::-1], P.SNOW, 0)
-        if depth:
-            for s in range(2):
-                f = rnd.uniform(.35, .85)
-                base = p * (1 - f) + e * f
-                nd = d + np.array([rnd.uniform(-.8, .8), rnd.uniform(.1, .7), rnd.uniform(-.8, .8)])
-                branch(base, nd, L * rnd.uniform(.35, .55), r * .5, depth - 1)
+    # roots that spread under the snow, mossy on their backs
+    for i in range(4):
+        a = i * 1.571 + rnd.uniform(-.3, .3)
+        d = np.array([math.cos(a), 0, math.sin(a)])
+        BO.spike(m, d * R * .7 + [0, .24, 0], d * R * rnd.uniform(3.0, 4.2) + [0, -.16, 0], R * .42, P.mix(BIRCH_MOSS, P.BIRCH_MARK, rnd.uniform(0, .5)), P.mix(BIRCH_MOSS, GOLD[3], .3))
+    twigs = []
     for k in range(fork):
-        u = .36 + .56 * k / (fork - 1)
-        i = min(int(u * (N - 1)), N - 2)
-        f = u * (N - 1) - i
-        c = np.array(pts[i]) * (1 - f) + np.array(pts[i + 1]) * f
+        u = .40 + .54 * k / (fork - 1)
+        c = axis(u)
         a = k * 2.4 + rnd.uniform(-.4, .4)
-        L = H * (.30 - .17 * u) * rnd.uniform(.85, 1.2)
-        branch(c, np.array([math.cos(a), rnd.uniform(.35, .75), math.sin(a)]), L, .038 * (1.15 - u) * H / 6 + .006, 1)
-    return m, dict(dist=.6, strength=.55, ground=0.0)
+        L = H * (.36 - .20 * u) * rnd.uniform(.85, 1.15)
+        d = np.array([math.cos(a), rnd.uniform(.45, .85), math.sin(a)])
+        d /= np.linalg.norm(d)
+        r = thick(u) * .34 + .008
+        q = c + d * L * .55
+        e = q + (d * [1, .55, 1] + [rnd.uniform(-.2, .2), 0, rnd.uniform(-.2, .2)]) * L * .45
+        m.tube([c, q], [r, r * .6], [P.mix(P.BIRCH, P.TWIG, .6), P.TWIG], 3, cap0=False, cap1=False)
+        BO.spike(m, q, e, r * .6, P.TWIG)
+        twigs += [(q, e, 1.0)]
+        for s in range(2):
+            f = c + (q - c) * rnd.uniform(.45, 1.0)
+            t = f + (d * .5 + [rnd.uniform(-.8, .8), rnd.uniform(.0, .55), rnd.uniform(-.8, .8)]) * L * rnd.uniform(.40, .55)
+            BO.spike(m, f, t, r * .42, P.TWIG)
+            twigs += [(f, t, .8)]
+    twigs.append((axis(.80), axis(1.0), .8))
+    for i in range(sprays):
+        a_, b_, k = twigs[(i * 7 + 3 * (i // len(twigs))) % len(twigs)]
+        c = a_ + (b_ - a_) * (rnd.uniform(.86, 1.02) if i < len(twigs) else rnd.uniform(.35, .7))
+        spray(m, c, H * rnd.uniform(.058, .080) * (1.2 - .35 * c[1] / H), rnd, 6, rnd.uniform(-.05, .45))
+    for i in range(leaves):
+        a_, b_, k = twigs[(i * 5) % len(twigs)]
+        leaf(m, b_ + [rnd.uniform(-.7, .7), rnd.uniform(-2.2, -.3), rnd.uniform(-.7, .7)], (rnd.uniform(-1, 1), rnd.uniform(-1.0, .3), rnd.uniform(-1, 1)), .24, rnd, GOLD[i % 4])
+    # what has fallen lies round the foot
+    for i in range(7):
+        a, r = i * 2.4 + rnd.uniform(-.4, .4), rnd.uniform(.45, 1.35)
+        s, t = rnd.uniform(.13, .20), rnd.uniform(0, 6.28)
+        c = np.array([math.cos(a) * r, .05, math.sin(a) * r])
+        x, z = np.array([math.cos(t), rnd.uniform(-.15, .15), math.sin(t)]) * s, np.array([-math.sin(t), rnd.uniform(-.15, .15), math.cos(t)]) * s * .75
+        q = m.add_v([c - x, c + z, c + x, c - z])
+        m.add_f([q, q + 1, q + 2, q + 3], P.mix(GOLD[2 + i % 2], P.lin("#A85C22"), rnd.random() * .5), 0)
+    return m, dict(dist=.6, strength=.35, ground=0.0)
 
 
 def hull_rock(seed, size, npts, snow_line=.62, sink=.2):
@@ -206,23 +250,23 @@ def lantern():
 
 
 def birch_lod(H, lean, seed):
+    """From 62 m: the white stem and a scatter of gold."""
     rnd = random.Random(seed)
     m = Mesh()
-    ang = rnd.random() * 6.28
-    d = np.array([math.cos(ang), 0, math.sin(ang)]) * lean
-    r = .15 * H / 6
-    m.loft([ring((0, -.2, 0), r, r, 3), ring(d * .35 + [0, H * .5, 0], r * .6, r * .6, 3), ring(d + [0, H, 0], .02, .02, 3)],
-           [P.mix(P.BIRCH, P.BIRCH_MARK, .3), P.BIRCH, P.TWIG], cap0=False, cap1=False)
-    for k in range(9):
-        u = .36 + .55 * k / 8
-        c = d * u ** 1.5 + np.array([0, H * u, 0])
-        a = k * 2.4
-        L = H * (.33 - .18 * u)
-        e = c + np.array([math.cos(a) * L, L * .75, math.sin(a) * L])
-        w = np.array([-math.sin(a), 0, math.cos(a)]) * .035
-        q = m.add_v([c - w, c + w, e, (c + e) / 2 + np.array([math.sin(a) * L * .4, L * .35, -math.cos(a) * L * .4])])
-        m.add_f([q, q + 1, q + 2], P.TWIG, 0)
-        m.add_f([q + 1, q, q + 3], P.TWIG, 0)
+    ang = rnd.random() * 6.28          # the same first draw as birch(), so it leans the same way
+    r = .205 * (H / 6) ** .9
+    c = [birch_line(H, lean, ang, u) for u in (0, 1.0)]
+    m.loft([ring(c[0], r * 1.05, r * 1.05, 3), ring(c[1], r * .16, r * .16, 3)], [P.BIRCH, P.mix(P.BIRCH, P.TWIG, .5)], cap0=False, cap1=False)
+    for k in range(24):          # one triangle to a leaf: from here only their number and colour count
+        u = .44 + .56 * k / 23
+        a = k * 2.4 + .6
+        L = H * (.36 - .28 * u) * rnd.uniform(.45, 1.1)
+        p = birch_line(H, lean, ang, u) + np.array([math.cos(a) * L, L * rnd.uniform(.2, .7), math.sin(a) * L])
+        d = np.array([rnd.uniform(-1, 1), rnd.uniform(-.5, .5), rnd.uniform(-1, 1)])
+        d *= H * rnd.uniform(.085, .115) / np.linalg.norm(d)
+        w = np.cross(d, [rnd.uniform(-.6, .6), 1, rnd.uniform(-.6, .6)]) * .55
+        q = m.add_v([p - w, p + w, p + d])
+        m.add_f([q, q + 1, q + 2], GOLD[min(int(rnd.random() ** 1.3 * 4), 3)], 0)
     return m, dict(ao=False)
 
 
@@ -397,9 +441,9 @@ def crystal_prism():
 KIT = {
     **VG.MODELS,
     "spruce_a": BO.spruce_asym, "spruce_b": BO.spruce_laden, "spruce_c": BO.fir,
-    "birch_a": lambda: birch(4, 8.8, .9, 8),
-    "birch_b": lambda: birch(9, 7.2, -.8, 7),
-    "birch_c": lambda: birch(14, 5.2, 1.0, 6),
+    "birch_a": lambda: birch(4, 8.8, .9, 8, 18),
+    "birch_b": lambda: birch(9, 7.2, -.8, 7, 19),
+    "birch_c": lambda: birch(14, 5.2, 1.0, 6, 20),
     "spruce_a_lod": lambda: BO.conifer_lod(11.0, 2.6, 6, .15, (.9, .1), (-.7, 0), .9, 3), "spruce_b_lod": lambda: BO.conifer_lod(9.0, 2.5, 6, .13, (.2, .1), snow=1.0, seed=5),
     "spruce_c_lod": lambda: BO.conifer_lod(10.5, 1.8, 8, .12, snow=.8, seed=8, n=3),
     "birch_a_lod": lambda: birch_lod(8.8, .9, 4), "birch_b_lod": lambda: birch_lod(7.2, -.8, 9), "birch_c_lod": lambda: birch_lod(5.2, 1.0, 14),
