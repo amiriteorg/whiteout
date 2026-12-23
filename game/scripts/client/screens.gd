@@ -440,6 +440,8 @@ func _face(model: String, r: float) -> Control:
 ## `said` is shared with the line of chat during play: [name, words, private].
 var said: Array[Array] = []
 var relics: Array = []
+var weapons: Array = [2, 0]
+var look := 0  # which of Kit.PEOPLE
 
 
 func refresh_said() -> void:
@@ -542,9 +544,48 @@ func _relic_card(id: String, pick: Callable) -> Button:
 	return b
 
 
-## What you carry, at the top of the notebook.
+## What you carry, at the top of the rucksack: a weapon on the back, a small one at the hip, two spells in the hands. The rest is in here.
+func _worn() -> Control:
+	var row := Look.row(14)
+	for i in 4:
+		var one := Look.column(4)
+		one.custom_minimum_size.x = 186
+		one.size_flags_horizontal = SIZE_EXPAND_FILL
+		var word := ""
+		if i < 2:
+			var kind: Dictionary = Weapon.KINDS[weapons[i]]
+			var face := TextureRect.new()
+			face.texture = Look.gear(kind.model)
+			face.custom_minimum_size = Vector2(96, 96)
+			face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			one.add_child(face)
+			word = kind.name
+		else:
+			var spell := Kit.spell_id(look, i == 3)
+			var ring := Look.icon(StringName(spell), 44, Color("bfe6ff"))
+			ring.custom_minimum_size = Vector2(96, 96)
+			one.add_child(ring)
+			word = Kit.SPELLS[spell].name
+		var place := Look.label(["On your back", "At your hip", "Magic", "Magic"][i], Look.sans, 13, Look.AMBER)
+		place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		one.add_child(place)
+		var name_ := Look.label(word, Look.serif, 20, Look.IVORY)
+		name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		one.add_child(name_)
+		row.add_child(one)
+	return row
+
+
+## Three pockets for what the chests give up. An empty one shows that there is room.
 func _carried() -> Control:
 	var row := Look.row(22)
+	for i in maxi(Kit.CARRIED - relics.size(), 0):
+		var pocket := Panel.new()
+		pocket.custom_minimum_size = Vector2(52, 52)
+		pocket.size_flags_vertical = SIZE_SHRINK_BEGIN
+		pocket.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.25), 10, Vector2.ZERO, Color(Look.IVORY, 0.18)))
+		row.add_child(pocket)
 	for id: String in relics:
 		var one := Look.row(10)
 		var face := TextureRect.new()
@@ -557,6 +598,7 @@ func _carried() -> Control:
 		text.add_child(Look.paragraph(Kit.RELICS[id].text, Look.sans, 13, Color(Look.IVORY, 0.85), 180))
 		one.add_child(text)
 		row.add_child(one)
+		row.move_child(one, relics.find(id))
 	return row
 
 
@@ -685,7 +727,7 @@ func notebook() -> void:
 	var sheet := Look.sheet(Vector2(34, 26))
 	var col := Look.column(14)
 	sheet.add_child(col)
-	var head := _head("What we know")
+	var head := _head("Rucksack")
 	var past := _round(&"chat", func() -> void: _show_history("notebook"))
 	past.tooltip_text = "What has been said"
 	head.add_child(past)
@@ -698,9 +740,10 @@ func notebook() -> void:
 	var list := Look.column(18)
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
 	scroll.add_child(list)
-	if not relics.is_empty():
-		list.add_child(_carried())
-		list.add_child(Look.rule(Color(Look.IVORY, 0.12)))
+	list.add_child(_worn())
+	list.add_child(_carried())
+	list.add_child(Look.rule(Color(Look.IVORY, 0.12)))
+	list.add_child(Look.label("What we know", Look.serif, 25, Look.IVORY))
 	if facts.is_empty():
 		list.add_child(Look.paragraph("Nothing yet. Evidence you find is kept here. Only you can see it until you show the others.", Look.sans, 18, Look.IVORY, 760))
 	for i in range(fact_order.size() - 1, -1, -1):

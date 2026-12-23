@@ -1,11 +1,12 @@
 class_name Holster
 extends RefCounted
-## The steel catch on somebody's back, and what hangs on it. A weapon that is let go near it is pulled in: slowly at first, then all at
+## The steel catch on somebody's back, or the one at the hip, and what hangs on it. A weapon that is let go near it is pulled in: slowly at first, then all at
 ## once, and it knocks against the pack when it arrives. From then on it rides there: it leans after every start, stop and turn, and settles.
 
 signal snapped(at: Vector3, on_back: bool)
 
 const TO_BACK := 0.20
+const GRIP := 0.09  # the handle behind a shield goes between the straps, not on top of them
 const TO_HAND := 0.13
 ## How a weapon lies on the back: what turns its flat side to the pack, and how far it leans. The second one leans the other way.
 static var LIES := {"hit": [Basis(Vector3.UP, PI / 2) * Basis(Vector3.RIGHT, -PI / 2), 0.62], "bolt": [Basis(Vector3.RIGHT, -PI / 2), 0.5],
@@ -13,7 +14,12 @@ static var LIES := {"hit": [Basis(Vector3.UP, PI / 2) * Basis(Vector3.RIGHT, -PI
 const CELL := 0.04  # how finely the shape of the pack is known
 const SAG := [-0.32, -0.24, -0.16, -0.08, 0.0, 0.08, 0.16, 0.24, 0.32]  # how far a weapon may tip to lie along the pack
 
-var back: Node3D
+## The same at the hip: barrel down, grip to the rear, flat against the thigh.
+static var AT_HIP := {"hit": [Basis(Vector3.BACK, Vector3.LEFT, Vector3.DOWN), -0.12], "bolt": [Basis(Vector3.LEFT, Vector3.FORWARD, Vector3.DOWN), -0.25]}
+
+var back: Node3D  # the catch itself; its -Z points away from the body
+var lies := LIES
+var over := Vector3(0, 0.22, -0.16)  # the way round the body on the way there
 var shape := {}  # cell -> how far the pack reaches behind the catch there
 var _fitted := {}  # what lies on the back, in order -> where each of them lies
 var _pieces := {}  # node -> {hand, how, rest, way: 0 in the hand, 1 on the back, goal, wait, from, roll, spin}
@@ -92,7 +98,7 @@ func step(delta: float) -> void:
 			p.spin += (-p.roll * 170.0 - p.spin * 11.0 - _pull.x * 0.55 - _pull.y * 0.35 * lean) * delta
 			p.roll = clampf(p.roll + p.spin * delta, -0.20, 0.20)
 			var lift := absf(p.roll) * 0.05
-			node.transform = Transform3D(Basis(Vector3.BACK, p.roll), Vector3(0, 0, -lift)) * p.rest
+			node.transform = Transform3D(Basis(Vector3.BACK, p.roll), Vector3(0, 0, -lift)) * p.rest * _scaled(node)
 
 
 ## How the back is being thrown about, in its own frame.
@@ -117,7 +123,15 @@ func _let_go(node: Node3D, to: Node3D) -> void:
 func _home(node: Node3D, to: Node3D, at: Transform3D) -> void:
 	if node.get_parent() != to:
 		node.reparent(to, false)
-	node.transform = at
+	node.transform = at * _scaled(node)
+
+
+func _size(node: Node3D) -> float:
+	return node.get_meta("size", 1.0)
+
+
+func _scaled(node: Node3D) -> Transform3D:
+	return Transform3D(Basis.from_scale(Vector3.ONE * _size(node)), Vector3.ZERO)
 
 
 ## Over the shoulder, not through it. A magnet pulls harder the nearer it is, so most of the way is covered in the last moment.
@@ -127,14 +141,14 @@ func _fly(node: Node3D, p: Dictionary) -> void:
 	var u := pow(t, 2.2)
 	var from: Transform3D = p.from
 	var to: Transform3D = p.rest if to_back else Transform3D.IDENTITY
-	var over := (from.origin + to.origin) * 0.5
+	var half := (from.origin + to.origin) * 0.5
 	if to_back:
-		over = over + Vector3(0, 0.22, -0.16)
+		half += over
 	else:
-		over = over + node.get_parent().global_basis.orthonormalized().inverse() * (back.global_basis.orthonormalized() * Vector3(0, 0.24, 0))
-	var at := from.origin.lerp(over, u).lerp(over.lerp(to.origin, u), u)
+		half += node.get_parent().global_basis.orthonormalized().inverse() * (back.global_basis.orthonormalized() * Vector3(0, over.y, 0))
+	var at := from.origin.lerp(half, u).lerp(half.lerp(to.origin, u), u)
 	var turn := from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), smoothstep(0.0, 1.0, minf(u * 1.25, 1.0)))
-	node.transform = Transform3D(Basis(turn), at) if t < 1.0 else to
+	node.transform = Transform3D(Basis(turn).scaled(Vector3.ONE * _size(node)), at) if t < 1.0 else to * _scaled(node)
 
 
 ## Each lies against what is already there and touches it; two long ones cross.
@@ -147,7 +161,7 @@ func _arrange() -> void:
 		var side := 1.0
 		var rests: Array[Transform3D] = []
 		for node in _order:
-			var lie: Array = LIES[_pieces[node].how]
+			var lie: Array = lies[_pieces[node].how]
 			var best := Transform3D.IDENTITY
 			var closest := INF
 			for sag: float in SAG if not shape.is_empty() else [0.0]:
@@ -170,7 +184,7 @@ func _arrange() -> void:
 				var air := (mean / maxi(over, 1) - gap) + absf(sag) * 0.04
 				if air < closest:
 					closest = air
-					best = Transform3D(turn, at.origin + Vector3(0, 0, gap - 0.004))
+					best = Transform3D(turn, at.origin + Vector3(0, 0, gap - 0.004 + (GRIP if _pieces[node].how == "off" else 0.0)))
 			rests.append(best)
 			for v in _points(node):
 				var w := best * v
@@ -202,6 +216,7 @@ func _points(node: Node3D) -> PackedVector3Array:
 				var n := maxi(ceili(a.distance_to(b) / CELL), 1)
 				for j in n:
 					var v := a.lerp(b, float(j) / n)
+					v *= _size(node)
 					seen[Vector3i((v / 0.02).round())] = v
 	var out := PackedVector3Array(seen.values())
 	node.set_meta("points", out)
@@ -221,5 +236,6 @@ func _room(node: Node3D) -> AABB:
 			up = up.get_parent() as Node3D
 		room = at * mesh.get_aabb() if first else room.merge(at * mesh.get_aabb())
 		first = false
+	room = AABB(room.position * _size(node), room.size * _size(node))
 	node.set_meta("room", room)
 	return room

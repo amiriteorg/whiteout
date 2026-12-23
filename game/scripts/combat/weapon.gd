@@ -6,14 +6,15 @@ class_name Weapon
 ##      "bolt"   one press, one bolt in the air
 ##      "melee"  a chain of three swings; aim raises the shield
 
+## `small` is a sidearm: that much of its full size, and it hangs at the hip. Everybody has one weapon on the back and one there; the rest is in the rucksack.
 const KINDS := [
-	{"name": "Gust launcher", "model": "launcher", "how": "hit", "mag": 14, "cooldown": 10, "reload": 66, "damage": 16, "range": 45.0,
+	{"name": "Gust launcher", "model": "launcher", "small": 0.66, "how": "hit", "mag": 14, "cooldown": 10, "reload": 66, "damage": 16, "range": 45.0,
 		"spread": 0.012, "auto": true, "push": 4.5, "poise": 8, "kick": 0.12, "climb": 0.004},
 	{"name": "Long rifle", "model": "longbow_rifle", "how": "hit", "mag": 5, "cooldown": 52, "reload": 100, "damage": 65, "range": 170.0,
 		"spread": 0.0, "auto": false, "push": 3.0, "poise": 40, "kick": 0.42, "climb": 0.035},
 	{"name": "Short bow", "model": "short_bow", "how": "draw", "mag": 0, "cooldown": 16, "reload": 0, "damage": 62, "least": 18, "charge": 40, "range": 120.0,
 		"speed": 60.0, "slowest": 34.0, "drop": 9.8, "push": 1.5, "poise": 26, "kick": 0.12, "climb": 0.0, "auto": false, "spread": 0.0, "shaft": "arrow"},
-	{"name": "Crossbow", "model": "crossbow", "how": "bolt", "mag": 1, "cooldown": 20, "reload": 108, "damage": 95, "range": 160.0,
+	{"name": "Crossbow", "model": "crossbow", "small": 0.62, "how": "bolt", "mag": 1, "cooldown": 20, "reload": 108, "damage": 95, "range": 160.0,
 		"speed": 78.0, "slowest": 78.0, "drop": 6.0, "push": 5.0, "poise": 80, "pierce": 1, "kick": 0.36, "climb": 0.02, "auto": false, "spread": 0.0, "shaft": "bolt"},
 	{"name": "Frost staff", "model": "frost_staff", "how": "draw", "mag": 0, "cooldown": 20, "reload": 0, "damage": 55, "least": 18, "charge": 52, "range": 70.0,
 		"speed": 24.0, "slowest": 40.0, "drop": 0.0, "push": 2.0, "poise": 14, "slow": 150, "blast": 3.5, "kick": 0.1, "climb": 0.0, "auto": false, "spread": 0.0,

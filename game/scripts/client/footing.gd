@@ -35,6 +35,7 @@ var _gaze_on := 0.0
 var _arms := [[], []]  # right, left: [upper, lower, hand]
 var _reach := [0.0, 0.0]  # seconds each arm still reaches over its shoulder
 var _reached := [0.0, 0.0]  # how far it is there
+var _low := [false, false]  # to the hip instead
 
 
 static func attach(skeleton: Skeleton3D, owner_node: Node3D, scale_: float) -> Footing:
@@ -125,26 +126,28 @@ func _process_modification_with_delta(delta: float) -> void:
 		_reach[side] = maxf(_reach[side] - delta, 0.0)
 		_reached[side] = move_toward(_reached[side], 1.0 if _reach[side] > 0.0 else 0.0, delta * (9.0 if _reach[side] > 0.0 else 4.5))
 		if _reached[side] > 0.01 and _arms[side].size() == 3:
-			_over_shoulder(s, _arms[side], -1.0 if side == 0 else 1.0, smoothstep(0.0, 1.0, _reached[side]))
+			_over_shoulder(s, _arms[side], -1.0 if side == 0 else 1.0, smoothstep(0.0, 1.0, _reached[side]), _low[side])
 
 
 ## Hand `side` (0 right, 1 left) goes to the catch between the shoulders and is back after `seconds` and a little.
-func reach_back(side: int, seconds: float) -> void:
+func reach_back(side: int, seconds: float, hip := false) -> void:
 	_reach[side] = seconds + 0.1
+	_low[side] = hip
 
 
-## Elbow up and forward, hand behind the neck: the way anybody reaches for what is on their back.
-func _over_shoulder(s: Skeleton3D, arm: Array, out: float, on: float) -> void:
+## Elbow up and forward, hand behind the neck: the way anybody reaches for what is on their back. Or elbow back, hand on the hip.
+func _over_shoulder(s: Skeleton3D, arm: Array, out: float, on: float, hip: bool) -> void:
 	var a := s.get_bone_global_pose(arm[0])
 	var b := s.get_bone_global_pose(arm[1])
 	var c := s.get_bone_global_pose(arm[2])
 	var upper := a.origin.distance_to(b.origin)
 	var lower := b.origin.distance_to(c.origin)
-	var there := a.origin + Vector3(-out * 0.04, 0.55, -0.42) * upper
-	var to := c.origin.lerp(there, on) + Vector3(out * 0.5, 0.3, 0.9) * upper * 0.7 * sin(on * PI) - a.origin
+	var there := a.origin + (Vector3(out * 0.35, -1.35, -0.25) if hip else Vector3(-out * 0.04, 0.55, -0.42)) * upper
+	var round_ := Vector3(out * 0.5, 0.0, 0.2) if hip else Vector3(out * 0.5, 0.3, 0.9)
+	var to := c.origin.lerp(there, on) + round_ * upper * 0.7 * sin(on * PI) - a.origin
 	var length := clampf(to.length(), absf(upper - lower) + 0.01, (upper + lower) * 0.995)
 	var dir := to.normalized()
-	var pole := (b.origin - a.origin - dir * (b.origin - a.origin).dot(dir)).normalized().lerp(Vector3(out * 0.45, 0.75, 0.6).normalized(), on)
+	var pole := (b.origin - a.origin - dir * (b.origin - a.origin).dot(dir)).normalized().lerp((Vector3(out * 0.5, 0.0, -1.0) if hip else Vector3(out * 0.45, 0.75, 0.6)).normalized(), on)
 	pole = (pole - dir * pole.dot(dir)).normalized()
 	if pole == Vector3.ZERO:
 		return

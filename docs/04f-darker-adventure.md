@@ -41,3 +41,12 @@ So the order is: looks before systems.
   faster the nearer it is, knocks once and rides there, swaying about the catch. Drawing is the same pull into the palm.
 - Both weapons are always carried where one can see them, laid against the measured shape of the pack so that they touch it. The shield goes outermost.
 - Nothing floats: whatever is worn ends in something that holds it. `tests/unit/holster.gd` checks the weapons.
+
+### What one carries (owner, the same night)
+
+> and maybe make sure that the backpacks they have on are used, and characters shouldnt have a ridiculous amount of weapons on their back, their
+> primary and a sidearm/and their special magical ability, erverything else "goes in the rucksack"
+
+- One weapon on the back, one small one at the right hip (`small` in `Weapon.KINDS`), two spells. Nothing else is worn on the outside.
+- Relics and evidence go into the rucksack where everybody can see it (`Avatar.put_away`), and the notebook is now the rucksack: what is worn on top,
+  three pockets for relics, then what we know.
