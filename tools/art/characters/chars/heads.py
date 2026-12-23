@@ -415,6 +415,9 @@ def head(S, rig, F, skin, blush, brow, eye, H=.24, lash=None, neck=.050, neckcol
     if F["ear"] > 0:
         for s in (1, -1):
             _ear(h, F, skin, blush, s)
+    if "warp" in F:          # (height of the eyes, stretch below them, stretch above): a long face under a low skull
+        k, a, b = F["warp"]
+        h.v = [np.array([v[0], v[1] * a if v[1] < k else k * a + (v[1] - k) * b, v[2]]) for v in h.v]
     h.v = [v * H for v in h.v]
     S.add(h, t=o)
     nj = rig.J["neck"]
@@ -425,18 +428,18 @@ def head(S, rig, F, skin, blush, brow, eye, H=.24, lash=None, neck=.050, neckcol
 
 
 # ------------------------------------------------------------------ the four who play
-KIRA = dict(lid=.18, cheek=.345, temple=.334, jaw=.246, jawy=.185, chin=.088, chinz=-.002, mouthw=.196, bone=.272, boney=.375, fore=.264, simple=1,
-            ex=.156, ey=.448, ew=.204, eh=.106, etilt=.08, iris=1.06, lash=.55, flick=.7, glint=1.35, by=.548, bl=.170, bt=.042, btilt=.006, bx=.064, barch=.012, bend=.60,
+KIRA = dict(lid=.12, cheek=.350, temple=.334, jaw=.246, jawy=.185, chin=.088, chinz=-.002, mouthw=.196, bone=.272, boney=.375, fore=.264, simple=1,
+            ex=.156, ey=.448, ew=.216, eh=.122, etilt=.08, iris=1.06, lash=.55, flick=.7, glint=1.35, by=.548, bl=.170, bt=.042, btilt=.006, bx=.064, barch=.012, bend=.60,
             ntop=.460, ny=.312, nl=.078, nw=.036, nb=.021, nup=.012, my=.186, mw=.068, mup=.009, lip=.30, liph=.020, blush=.40, nose_blush=.44, freckles=0, ear=.430, eary=.320, earup=-1, earback=.46, earh=1.0)
 ELI = dict(simple=1, cheek=.316, temple=.320, jaw=.222, jawy=.190, chin=.098, chinz=.004, mouthw=.180, bone=.248, boney=.385, fore=.252, hollow=.004,
-           ex=.154, ey=.500, ew=.196, eh=.098, etilt=.05, lid=.20, iris=1.06, lash=.50, flick=.3, glint=1.35, by=.590, bl=.190, bt=.046, btilt=.004, bx=.062, barch=.012, bend=.62,
+           ex=.154, ey=.500, ew=.204, eh=.108, etilt=.05, lid=.15, iris=1.06, lash=.50, flick=.3, glint=1.35, by=.590, bl=.190, bt=.046, btilt=.004, bx=.062, barch=.012, bend=.62,
            ntop=.520, ny=.335, nl=.070, nw=.040, nb=.024, nup=.006, my=.182, mw=.074, mup=.008, lip=.16, liph=.020, blush=.24, nose_blush=.32, ear=.455, earup=-5, earback=.50, earh=1.12)
-BODEN = dict(simple=1, cheek=.364, temple=.346, jaw=.330, jawy=.115, chin=.180, chinz=.014, mouthw=.258, bone=.292, boney=.395, fore=.286, ridge=.018, socket=.024, back=.44,
-             ex=.150, ey=.478, ew=.146, eh=.070, etilt=-.02, lid=.26, iris=1.0, lash=.7, flick=.1, by=.530, bl=.232, bt=.078, btilt=.034, bx=.042, barch=.006, bend=.62,
-             ntop=.505, ny=.318, nl=.112, nw=.070, nb=.040, bump=.05, my=.172, mw=.084, mup=-.008, lip=.14, blush=.18, nose_blush=.34, ear=.40, earup=10, earback=.50, earh=1.05)
-SILVA = dict(cheek=.330, temple=.320, jaw=.238, jawy=.205, chin=.106, chinz=.004, mouthw=.205, bone=.266, boney=.420, fore=.246, hollow=.018,
-             ex=.146, ey=.480, ew=.158, eh=.078, etilt=.18, lid=.14, lash=1.1, flick=1.3, by=.57, bl=.208, bt=.05, btilt=.044, bx=.060, barch=.022, bend=.30,
-             ntop=.500, ny=.330, nl=.092, nw=.044, nb=.019, my=.182, mw=.078, mup=.002, lip=.66, liph=.034, blush=.34, nose_blush=.36, ear=.56, earup=8, earback=.38, earh=.92)
+BODEN = dict(simple=1, warp=(.478, 1.13, .72), cheek=.372, temple=.352, jaw=.330, jawy=.115, chin=.170, chinz=.010, mouthw=.250, bone=.286, boney=.395, fore=.290, ridge=.016, socket=.022, back=.44,
+             ex=.158, ey=.482, ew=.152, eh=.094, etilt=-.03, lid=.14, iris=1.10, lash=.6, flick=.1, glint=1.2, by=.545, bl=.240, bt=.090, btilt=.010, bx=.038, barch=.012, bend=.66,
+             ntop=.510, ny=.335, nl=.134, nw=.074, nb=.042, bump=.04, my=.170, mw=.080, mup=-.006, lip=.16, blush=.34, nose_blush=.60, ear=.400, eary=.355, earup=9, earback=.50, earh=1.05)
+SILVA = dict(simple=1, warp=(.478, 1.15, .865), cheek=.338, temple=.334, jaw=.226, jawy=.205, chin=.082, chinz=.002, mouthw=.176, bone=.250, boney=.395, fore=.250, hollow=.006,
+             ex=.166, ey=.478, ew=.194, eh=.096, etilt=.12, lid=.20, iris=1.10, lash=.70, flick=1.0, glint=1.3, by=.588, bl=.215, bt=.044, btilt=.006, bx=.066, barch=.018, bend=.40,
+             ntop=.500, ny=.310, nl=.086, nw=.038, nb=.020, nup=.006, my=.178, mw=.072, mup=.005, lip=.36, liph=.024, blush=.30, nose_blush=.38, ear=.66, eary=.255, earup=9, earback=.62, earh=.86)
 # ------------------------------------------------------------------ the people of the valley
 IVAR = dict(cheek=.332, temple=.330, jaw=.262, jawy=.18, chin=.120, chinz=.010, mouthw=.205, bone=.262, boney=.405, fore=.262, hollow=.026, ridge=.022, socket=.028, age=1.0,
             ex=.146, ey=.478, ew=.156, eh=.080, etilt=-.10, lid=.14, lash=.7, flick=.0, bag=1, by=.560, bl=.235, bt=.070, btilt=-.075, bx=.048, barch=.014, bend=.75,

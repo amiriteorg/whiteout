@@ -428,6 +428,20 @@ def knapsack(S, c, size, col, lid, clasp, w, leather, pockets=True, xs=.27, M=No
     S.add(m, M, c, w)
 
 
+def catch(S, p, root, col, w, r=.026, pad=None):
+    """The steel plate a weapon snaps to: p is the middle of its outer face (the back socket), root the depth z it is bolted to. An eight-sided plate on a short block, a sunk ring."""
+    p = np.asarray(p, float)
+    a = (np.arange(8) + .5) * math.pi / 4
+    ring = lambda k, z: np.stack([p[0] + np.cos(a) * r * k, p[1] + np.sin(a) * r * k, np.full(8, z)], 1)
+    z = p[2]
+    m = Sculpt()
+    m.shell([ring(.70, root), ring(.62, z + .010)], pad if pad is not None else dk(col, .45), w)
+    q = Sculpt()
+    q.shell([ring(.60, z + .010), ring(1.0, z + .009), ring(1.0, z + .001), ring(.70, z), ring(.62, z + .003), ring(.34, z + .003), ring(.28, z)], lambda i, j: dk(col, .30) if i in (3, 4) else col, w, True, True)
+    m.add(bevel(q, .0014, 50, .20))
+    S.add(m)
+
+
 def bedroll(S, c, r, hl, col, leather, w, xs=(-.42, .42), n=9):
     """A tight roll in nine long planes, the winding seen at its ends, two broad straps."""
     c = np.asarray(c, float)

@@ -241,12 +241,12 @@ def make(rig, st):
                 cyaw=11, lean=4, clean=3, roll=5.5, arm=(2, 30), elbow=(30, 14), abd=9, track=.45, hcross=5)
     walk.update(g.get("walk", {}))
     add("walk", gait(rig, st, 2.8, G(.60), .50, base=gb, **walk), "const")
-    run = dict(stance=((0, 7), (.14, 0), (.42, -5), (1, -58)), lift=(.34, .34, .06), fsw=-95, bob=-.066, sway=.024, hyaw=14, cyaw=17, lean=9,
-               clean=7, roll=6.5, arm=(4, 44), elbow=(78, 24), abd=12, track=.6, hcross=12, mid=-.03)
+    run = dict(stance=((0, 7), (.14, 0), (.42, -5), (1, -58)), lift=(.34, .34, .06), fsw=-95, bob=-.066, sway=.024, hyaw=14, cyaw=17, lean=6,
+               clean=3, roll=6.5, arm=(4, 44), elbow=(78, 24), abd=12, track=.6, hcross=12, mid=-.075)
     run.update(g.get("run", {}))
     add("run", gait(rig, st, 4.7, G(.533), .28, base=dict(gb, **{"h.y": -.055}), **run), "const")
-    spr = dict(stance=((0, -6), (.2, -5), (.45, -14), (1, -64)), lift=(.46, .46, .06), fsw=-112, bob=-.060, sway=.012, hyaw=16, cyaw=18, lean=16,
-               clean=11, roll=5, arm=(6, 62), elbow=(88, 26), abd=10, track=.75, hcross=14, mid=-.06)
+    spr = dict(stance=((0, -6), (.2, -5), (.45, -14), (1, -64)), lift=(.46, .46, .06), fsw=-112, bob=-.060, sway=.012, hyaw=16, cyaw=18, lean=10.5,
+               clean=5, roll=5, arm=(6, 62), elbow=(88, 26), abd=10, track=.75, hcross=14, mid=-.12)
     spr.update(g.get("sprint", {}))
     add("sprint", gait(rig, st, 6.5, G(.467), .215, base=dict(gb, **{"h.y": -.06}), **spr), "const")
     add("walk_back", gait(rig, st, 2.6, R(.533), .50, heading=180, base=dict(gb, **{"h.y": -.05}),
