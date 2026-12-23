@@ -21,7 +21,6 @@ var _stands := {}  # spot -> a place on foot from which it can be touched
 var _seq := {}
 var _paths := {}
 var _stuck := {}
-var _careful := {}  # seat id -> tick until which it cuts no corners
 var _last := {}
 var _capsule := CapsuleShape3D.new()
 
@@ -164,8 +163,7 @@ func _walk(seat: Room.Seat, to: Vector3) -> void:
 	var path: PackedVector3Array = _paths.get(seat.id, PackedVector3Array())
 	if path.is_empty() or path[0].distance_to(pos) > 6.0:
 		path = nav.get_point_path(nav.get_closest_point(pos), nav.get_closest_point(to))
-	var cut := 0.2 if ticks < int(_careful.get(seat.id, 0)) else 0.7
-	while path.size() > 1 and Vector2(path[0].x - pos.x, path[0].z - pos.z).length() < cut:
+	while path.size() > 1 and Vector2(path[0].x - pos.x, path[0].z - pos.z).length() < 0.7:
 		path.remove_at(0)
 	_paths[seat.id] = path
 	if path.is_empty():
@@ -182,7 +180,6 @@ func _walk(seat: Room.Seat, to: Vector3) -> void:
 	if _stuck[seat.id] > 240:
 		_paths.erase(seat.id)
 		_stuck[seat.id] = 0
-		_careful[seat.id] = ticks + 600
 	_send(seat, Vector2(0, -1), yaw, 0.0, buttons)
 
 
@@ -300,6 +297,8 @@ func _flood(from: Vector3) -> void:
 				var up := Vector3.UP * 0.75
 				if not space.intersect_ray(PhysicsRayQueryParameters3D.create(here + up, there + up, Config.LAYER_WORLD)).is_empty():
 					continue
+				if not _fits(space, (here + there) * 0.5):  # two free cells with a post between them are not a way through
+					continue
 				var key := _key(there)
 				if not cells.has(key):
 					next.append(_add(there))
@@ -317,11 +316,15 @@ func _stand(space: PhysicsDirectSpaceState3D, x: int, z: int, y: float) -> Vecto
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * 2.8, Config.LAYER_WORLD))
 	if hit.is_empty() or hit.normal.y < cos(PlayerMotor.FLOOR_ANGLE):
 		return Vector3.INF
+	return hit.position if _fits(space, hit.position) else Vector3.INF
+
+
+func _fits(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _capsule
 	q.collision_mask = Config.LAYER_WORLD
-	q.transform.origin = hit.position + Vector3.UP * (STEP_CLEAR + _capsule.height * 0.5)
-	return hit.position if space.intersect_shape(q, 1).is_empty() else Vector3.INF
+	q.transform.origin = at + Vector3.UP * (STEP_CLEAR + _capsule.height * 0.5)
+	return space.intersect_shape(q, 1).is_empty()
 
 
 func _key(at: Vector3) -> Vector3i:
