@@ -446,7 +446,8 @@ def lock(S, form, net, root, tip, wide, col, side=True, w=None, tipcol=None, rid
 
 def flip(w):
     """Weights of the right side for those of the left."""
-    return {q[:-2] + ("_r" if q.endswith("_l") else "_l") if q[-2:] in ("_l", "_r") else q: x for q, x in w.items()}
+    o = {"l": "r", "r": "l"}
+    return {"_".join(o.get(a, a) for a in q.split("_")): x for q, x in w.items()}
 
 
 def wedge(S, form, net, root, tip, wide, col, view=True, thick=.016, roof=.10, lift=.030, at=.40, rootw=.62, w=None, both=True, ridge=.05, skew=0.0, light=.09, edge=.55, lead=None, far=.05, free=False, out=False):
