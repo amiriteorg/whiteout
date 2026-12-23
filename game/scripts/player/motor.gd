@@ -199,6 +199,9 @@ class MotorState:
 		s.slide_buffer = int(a[23]) if a.size() > 23 else 0
 		s.aid = int(a[24]) as Aid if a.size() > 24 else Aid.NONE
 		s.tailwind = int(a[25]) if a.size() > 25 else 0
+		# The wire carries decimals. Restore the exact same Vector3 rounding as the
+		# live tick, or a single float bit can change the next contact on a seam.
+		s.settle()
 		return s
 
 	## What a tick leaves behind is exactly what a snapshot can carry. Otherwise whoever is corrected starts again from rounded numbers,

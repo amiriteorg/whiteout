@@ -58,7 +58,7 @@ static func rise(new_id: int, at: Vector3, facing: float) -> Listener:
 	shape.position.y = TALL * 0.5
 	h.add_child(shape)
 	h.collision_layer = Config.LAYER_NPCS
-	h.collision_mask = Config.LAYER_WORLD
+	h.collision_mask = Config.LAYER_WORLD | Config.LAYER_NPCS
 	h.floor_max_angle = PlayerMotor.FLOOR_ANGLE
 	h.floor_snap_length = 0.5
 	return h

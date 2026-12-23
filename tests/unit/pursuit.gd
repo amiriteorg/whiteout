@@ -206,3 +206,38 @@ func _fight() -> void:
 	room.spells._run_wolf(wolf)
 	if a.hp != hp:
 		_fail("bite through wall", near, far)
+	# A friend's thunder pushes the enemy into cover. It leaves the player alone.
+	b.position = centre + Vector3.RIGHT * 1.8
+	a.position = near + Vector3.RIGHT * 0.3
+	a.velocity = Vector3.ZERO
+	var before := a.position
+	seat.motor.pos = centre
+	var friend: Room.Seat = room.join("Kira", "", 0).seat
+	friend.motor.pos = near
+	var hp_before := friend.hp
+	room.spells.cast(seat, "thunder")
+	for i in 30:
+		await physics_frame
+		a.tick({}, i, out)
+		if a.position.x < 93.15 or a.position.y < 2.1:
+			_fail("thunder through wall or floor", before, a.position)
+			break
+	if a.hp >= hp or a.position.x > before.x - 0.1:
+		_fail("no thunder knockback", before, a.position)
+	if friend.motor.vel != Vector3.ZERO or friend.hp != hp_before or friend.motor.pos != near:
+		_fail("thunder hit a friend", near, friend.motor.pos)
+	# The First hears past a sleeping Still One on the lake.
+	var first := room.first.body
+	var origin := first.position
+	b.position = origin + Vector3.RIGHT * 3.0
+	first._enter(Hostile.State.AWAKE)
+	first.throw_cooldown = 10.0
+	first.mind(origin + Vector3.RIGHT * 8.0, 100.0)
+	for i in 120:
+		await physics_frame
+		first.tick({}, i, out)
+		if first.position.distance_to(b.position) < Listener.GIRTH + Hostile.RADIUS - 0.025:
+			_fail("First through sentinel", first.position, b.position)
+			break
+	if first.position.distance_to(origin) < 1.0:
+		_fail("First did not approach", origin, first.position)
