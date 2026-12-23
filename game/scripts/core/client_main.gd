@@ -2158,7 +2158,7 @@ func _report(delta: float) -> void:
 	s["others"] = avatars.keys().filter(func(id: int) -> bool: return id != me).map(func(id: int) -> Array: return [id, avatars[id].character, str(avatars[id].position.round())])
 	if options.has("print-perf"):
 		print("perf ", JSON.stringify(s))
-	if options.has("keep-perf"):
+	if options.has("keep-perf") or OS.has_feature("mobile"):  # one short line every ten seconds, of this game only, and it stays on the phone
 		_keep(s)
 	if options.has("trial"):
 		_next_trial()
@@ -2190,7 +2190,8 @@ func _keep(s: Dictionary) -> void:
 	file.seek_end()
 	file.store_line(JSON.stringify(s))
 	file.close()
-	get_viewport().get_texture().get_image().save_jpg("user://shot_%02d.jpg" % (_kept % 60), 0.85)
+	if options.has("keep-perf"):
+		get_viewport().get_texture().get_image().save_jpg("user://shot_%02d.jpg" % (_kept % 60), 0.85)
 
 
 func _update_safe_area() -> void:
