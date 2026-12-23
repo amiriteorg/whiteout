@@ -56,6 +56,8 @@ func _run() -> void:
 	await _new_room()
 	await _choice_with_nobody_there()
 	await _new_room()
+	_only_there()
+	await _new_room()
 	await _again()
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
@@ -90,6 +92,17 @@ func _choice_with_nobody_there() -> void:
 		room.join(s.name, s.token, s.look)
 	await _ticks(30)
 	check(room.ended, "the last page still comes when they are back")
+
+
+## The lift is started at the lift and the accusation made at the board, wherever else somebody stands.
+func _only_there() -> void:
+	room.case.stage = room.case.data.stages.find_custom(func(s: Dictionary) -> bool: return s.id == "pass")
+	_at(party[0], "clue_cabin")
+	check(room._act(party[0], "clue_cabin", "winch", "") == "unknown" and room.case.stage_id() == "pass", "the lift doesn't start from the lodge")
+	for action: String in ["board", "propose"]:
+		check(room._act(party[0], "clue_cabin", action, "mira|diversion|e01") == "unknown", "no %s away from the board" % action)
+	_at(party[0], "lift")
+	check(room._act(party[0], "lift", "winch", "") == "" and room.case.stage_id() == "hold", "it does at the lift")
 
 
 func _again() -> void:

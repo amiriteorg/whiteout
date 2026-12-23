@@ -10,6 +10,7 @@ const NEUTRAL_AFTER := 15  # ticks without a command before the server steps the
 const DOWNED_TICKS := 14 * Config.TICK_RATE
 const REVIVE_TICKS := 150
 const INTERACT_RANGE := 3.0
+const ONLY_AT := {"winch": "lift", "board": "board", "propose": "board"}  # what can only be done at one place
 const SIGHT_COOLDOWN := 9 * Config.TICK_RATE
 const SIGHT_RANGE := 60.0
 const COLD := 6  # what open water takes, this often
@@ -1325,6 +1326,8 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 	for r in residents:
 		if r.key == target:
 			place = r.pos
+	if ONLY_AT.get(action, target) != target:
+		return "unknown"
 	if seat.motor.mount != 0:
 		return "mounted"
 	if not WorldBuilder.can_reach(get_world_3d().direct_space_state, seat.motor.pos, place, INTERACT_RANGE):
