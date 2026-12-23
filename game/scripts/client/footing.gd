@@ -32,6 +32,7 @@ var _hips := -1
 var _necks: Array[int] = []
 var _back: Array[int] = []
 var _drop := 0.0
+var _pitch := 0.0  # four legs: how far the trunk tips forward, radians
 var _on := 0.0
 var _look := Vector2.ZERO
 var _gaze_on := 0.0
@@ -176,7 +177,9 @@ func _plant(s: Skeleton3D, delta: float) -> void:
 	var scale_ := frame.basis.get_scale().y
 	var ease_ := 1.0 - exp(-18.0 * delta)
 	var lowest := 0.0
+	var feet: Array[Vector3] = []
 	for leg in _legs:
+		feet.append(s.get_bone_global_pose(leg[2]).origin)
 		var at := frame * s.get_bone_global_pose(leg[2]).origin
 		var above: float = (at - floor_.origin).dot(floor_.basis.y.normalized())
 		var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * (REACH * size + 0.3), at + Vector3.DOWN * (above + REACH * size), Config.LAYER_WORLD)
@@ -187,16 +190,37 @@ func _plant(s: Skeleton3D, delta: float) -> void:
 			leg[4] = (leg[4] as Vector3).lerp(hit.normal, ease_).normalized()
 		leg[3] = lerpf(leg[3], want, ease_)
 		lowest = minf(lowest, leg[3])
-	# The body sinks until the lowest foot can stand; the others bend.
+	# The body sinks until the lowest foot can stand; the others bend. On four legs each end does that by itself, and the back follows the slope.
+	var tips := 0.0
+	if _legs.size() == 4:
+		lowest = minf(_legs[2][3], _legs[3][3])
+		var apart := absf(feet[0].z + feet[1].z - feet[2].z - feet[3].z) * 0.5 * scale_
+		tips = clampf(atan2(lowest - minf(_legs[0][3], _legs[1][3]), maxf(apart, 0.1)), -0.5, 0.5)
 	_drop = lerpf(_drop, lowest, ease_)
+	_pitch = lerpf(_pitch, tips, ease_)
 	var up := inverse.basis * Vector3.UP * scale_
 	up = up.normalized() / scale_
 	if _hips >= 0:
 		var pose := s.get_bone_global_pose(_hips)
 		pose.origin += up * _drop * _on
+		pose.basis = Basis(Vector3.RIGHT, _pitch * _on) * pose.basis
 		s.set_bone_global_pose(_hips, pose)
-	for leg in _legs:
-		_bend(s, leg, up * (leg[3] - _drop) * _on)
+		if absf(_pitch) > 0.01:
+			# No leg longer than it is: whatever one still lacks, the whole body comes down.
+			var lacks := 0.0
+			for i in _legs.size():
+				var from := s.get_bone_global_pose(_legs[i][0]).origin
+				var knee := s.get_bone_global_pose(_legs[i][1]).origin
+				var length := (from.distance_to(knee) + knee.distance_to(s.get_bone_global_pose(_legs[i][2]).origin)) * 0.995
+				var to: Vector3 = feet[i] + up * _legs[i][3] * _on - from
+				var down: float = -to.dot(up.normalized())
+				lacks = maxf(lacks, down - sqrt(maxf(length * length - (to.length_squared() - down * down), 0.0)))
+			pose.origin -= up.normalized() * lacks
+			s.set_bone_global_pose(_hips, pose)
+			if not _necks.is_empty():
+				_turn(s, _necks[0], Vector2(_pitch * _on * -0.7, 0.0))
+	for i in _legs.size():
+		_bend(s, _legs[i], feet[i] + up * _legs[i][3] * _on - s.get_bone_global_pose(_legs[i][2]).origin)
 
 
 ## The hips work under a blow: what is above them keeps its direction and the ankles keep their place, so only the legs and the waist show it.
