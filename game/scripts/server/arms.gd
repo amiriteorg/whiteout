@@ -143,6 +143,8 @@ func step() -> void:
 		bolts.erase(b)
 		if b.kind.has("blast") and b.power > 0.5:
 			burst(b.pos, b.kind.blast, b.amount, b.kind.push * 2.5, 60.0, b.owner, b.kind.get("slow", 0))
+			if end == 1:
+				room.caller.struck(wall.collider, b.amount)
 		elif end == 1 and wall.collider is RigidBody3D:
 			(wall.collider as RigidBody3D).apply_impulse(dir * b.kind.push * 6.0, b.pos - wall.collider.global_position)
 		elif end == 1:

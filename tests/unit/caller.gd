@@ -178,12 +178,28 @@ func _ways_out(c: Caller) -> void:
 	await _shut(c)
 	var body: Object = c.ring.body
 	room.noise.clear()
-	c.struck(body, Caller.ICE - 1)
-	check(not c.ring.is_empty() and not room.noise.is_empty(), "blows can be heard, and it holds a long time")
+	c.struck(body, 5000)
+	check(not c.ring.is_empty() and not room.noise.is_empty(), "blows can be heard, and no single one breaks it")
+	c.ring.hits = Caller.ICE - 1
+	c.ring.soak = Caller.GIVES_MOST
 	c.struck(room.world.root, 500)
 	check(not c.ring.is_empty(), "hitting something else is no use")
 	c.struck(body, 1)
 	check(c.ring.is_empty(), "but in the end it breaks")
+	# With whatever they carry, used as hard as it can be.
+	var own: Array = one.weapon.ids.duplicate()
+	for id in Weapon.KINDS.size():
+		await _shut(c)
+		one.weapon.carry([id, id])
+		var began := room.tick
+		while not c.ring.is_empty() and room.tick - began < 60 * Config.TICK_RATE:
+			var hold := one.weapon.drawn() < 1.0 if one.weapon.kind().how == "draw" else room.tick % 3 > 0
+			_walk(one, Vector2(0, -1), 1, Config.B_FIRE if hold else 0)
+			await physics_frame
+		var took := (room.tick - began) / float(Config.TICK_RATE)
+		check(c.ring.is_empty() and took > 25.0 and took < 45.0, "%s breaks it from inside (%.0f s)" % [Weapon.KINDS[id].name, took])
+		c._drop_ring()
+	one.weapon.carry(own)
 	# A hearth.
 	await _shut(c)
 	room.spells.hearths.append({"pos": c.ring.pos + Vector3(2, 0, 0), "until": room.tick + Caller.THAW + 60})
