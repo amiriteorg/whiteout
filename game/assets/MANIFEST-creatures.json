@@ -262,7 +262,7 @@
     "hind_foot_l": 0.13
    },
    "bones": 33,
-   "bytes": 846176,
+   "bytes": 846160,
    "chains": {
     "tail": [
      "tail_1",
@@ -319,10 +319,10 @@
    "provenance": "tools/art/creatures/adopted/lynx.provenance.json",
    "seat": [
     0.0,
-    1.14,
+    1.2,
     -0.12
    ],
-   "sha256": "98981d03776f65220ccbd0824d878ebeb67bb0f1b07bba83fe3b95d38a65fe30",
+   "sha256": "b4980ecc71966fbd3567ddec199d1b91eb17a473c5cc586bd9ac810fa013d9d6",
    "speeds": {
     "prowl": 1.8,
     "run": 11.0
@@ -863,7 +863,7 @@
     "hind_foot_l": 0.115
    },
    "bones": 32,
-   "bytes": 789292,
+   "bytes": 789304,
    "chains": {
     "tail": [
      "tail_1",
@@ -916,10 +916,10 @@
    "provenance": "tools/art/creatures/adopted/spirit_wolf.provenance.json",
    "seat": [
     0.0,
-    1.32,
+    1.39,
     -0.2
    ],
-   "sha256": "5025484c0ceabc5a7377e1869187ebfa0e76738b024fdea20a480559187e985f",
+   "sha256": "9505a37cec60119f964f498626e9ba6b153771bb4848b059fe8d3a1f3585a97e",
    "speeds": {
     "run": 9.5,
     "walk": 1.8

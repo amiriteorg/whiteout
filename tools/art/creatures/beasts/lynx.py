@@ -64,4 +64,4 @@ def build():
     return sk, S, C, dict(prowl=1.8, run=11.0)
 
 
-SPEC = dict(height=1.1, budget=7000, seat=(0, 1.14, -.12), loops=["idle", "crouch", "prowl", "run"], notes="leap starts and ends in the crouch, body stays over the root: move the root about 6 m between 0.30 and 0.84 s")
+SPEC = dict(height=1.1, budget=7000, seat=(0, 1.20, -.12), loops=["idle", "crouch", "prowl", "run"], notes="leap starts and ends in the crouch, body stays over the root: move the root about 6 m between 0.30 and 0.84 s")

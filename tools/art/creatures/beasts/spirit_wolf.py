@@ -58,4 +58,4 @@ def build():
 
 
 GLOW = .55
-SPEC = dict(height=1.3, budget=7000, seat=(0, 1.32, -.20), loops=["idle", "walk", "run", "growl"], notes="fade ends with the hips bone scaled to 0.01, blown up and back; spawn snow over the last half")
+SPEC = dict(height=1.3, budget=7000, seat=(0, 1.39, -.20), loops=["idle", "walk", "run", "growl"], notes="fade ends with the hips bone scaled to 0.01, blown up and back; spawn snow over the last half")
