@@ -356,6 +356,7 @@ func _attach_gear() -> void:
 	belt.add_child(hip.back)
 	hip.back.transform = rest.affine_inverse() * side
 	hip.lies = Holster.AT_HIP
+	hip.tuck = Holster.TUCK
 	hip.over = Vector3(0, 0.05, -0.14)
 	hip.shape = _shape_of("hip", ["hips", "spine", "upper_leg_r", "skirt_r_1", "skirt_br_1", "skirt_fr_1", "coat_r_1"], side.origin, side.basis)
 	hip.snapped.connect(_on_snapped)

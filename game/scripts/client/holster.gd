@@ -9,6 +9,7 @@ const TO_BACK := 0.20
 const GRIP := 0.07  # the handle behind a shield goes between the straps, not on top of them
 const FOLDS := 0.5  # and folds down against it there: half as deep
 const TO_HAND := 0.13
+const TUCK := 0.024  # deeper at the hip: a coat hangs closer to the leg when it is worn than as it was cut
 ## How a weapon lies on the back: what turns its flat side to the pack, and how far it leans. The second one leans the other way.
 static var LIES := {"hit": [Basis(Vector3.UP, PI / 2) * Basis(Vector3.RIGHT, -PI / 2), 0.62], "bolt": [Basis(Vector3.RIGHT, -PI / 2), 0.5],
 	"draw": [Basis(Vector3.UP, PI / 2), 0.55], "melee": [Basis.IDENTITY, 0.7], "off": [Basis(Vector3.UP, PI / 2), 0.0]}
@@ -22,6 +23,7 @@ static var AT_HIP := {"hit": [Basis(Vector3.BACK, Vector3.LEFT, Vector3.DOWN), -
 
 var back: Node3D  # the catch itself; its -Z points away from the body
 var lies := LIES
+var tuck := 0.0
 var over := Vector3(0, 0.22, -0.16)  # the way round the body on the way there
 var shape := {}  # cell -> how far the pack reaches behind the catch there
 var _fitted := {}  # what lies on the back, in order -> where each of them lies
@@ -190,7 +192,7 @@ func _arrange() -> void:
 				var air := (mean / maxi(over, 1) - gap) + absf(sag) * 0.04
 				if air < closest:
 					closest = air
-					best = Transform3D(turn, at.origin + Vector3(0, 0, gap - 0.004 + (GRIP if _pieces[node].how == "off" else 0.0)))
+					best = Transform3D(turn, at.origin + Vector3(0, 0, gap - 0.004 + tuck + (GRIP if _pieces[node].how == "off" else 0.0)))
 			rests.append(best)
 			for v in _points(node):
 				var w := best * v
