@@ -7,8 +7,8 @@ const MOODS := {
 		"zenith": Color(0.50, 0.58, 0.84), "body": Color(0.69, 0.67, 0.86), "band": Color(0.96, 0.76, 0.74), "band_sun": Color(1.0, 0.80, 0.62),
 		"ground": Color(0.66, 0.67, 0.84), "cloud_lit": Color(1.0, 0.83, 0.76), "cloud_shade": Color(0.76, 0.66, 0.82), "sun_col": Color(1.0, 0.91, 0.76),
 		"heaps": 1.0, "cloud_amount": 0.55, "glow": 1.0, "night": 0.0, "aurora": 0.0,
-		"sun": Color(1.00, 0.76, 0.17), "sun_energy": 0.186, "ambient": Color(0.560, 0.610, 0.845), "ambient_energy": 1.0,
-		"fog": Color(0.62, 0.65, 0.86), "fog_begin": 40.0, "fog_end": 1700.0, "fog_density": 0.72, "toward": 0.30, "mist": 0.0032, "mist_top": 4.0, "clouds": 0.55, "snow": 0.22, "wind": Vector3(1.6, 0, 0.6)},
+		"sun": Color(1.00, 0.76, 0.17), "sun_energy": 0.186, "ambient": Color(0.520, 0.590, 0.850), "ambient_energy": 1.0,
+		"fog": Color(0.56, 0.62, 0.86), "fog_begin": 70.0, "fog_end": 2100.0, "fog_density": 0.60, "toward": 0.30, "mist": 0.0032, "mist_top": 4.0, "clouds": 0.55, "snow": 0.22, "wind": Vector3(1.6, 0, 0.6)},
 	"haze": {
 		"zenith": Color(0.60, 0.62, 0.84), "body": Color(0.80, 0.70, 0.84), "band": Color(1.0, 0.70, 0.64), "band_sun": Color(1.0, 0.77, 0.58),
 		"ground": Color(0.74, 0.69, 0.83), "cloud_lit": Color(1.0, 0.76, 0.70), "cloud_shade": Color(0.76, 0.60, 0.77), "sun_col": Color(1.0, 0.91, 0.74),
@@ -19,8 +19,8 @@ const MOODS := {
 		"zenith": Color(0.23, 0.29, 0.52), "body": Color(0.33, 0.38, 0.61), "band": Color(0.55, 0.48, 0.66), "band_sun": Color(0.82, 0.55, 0.60),
 		"ground": Color(0.33, 0.37, 0.55), "cloud_lit": Color(0.86, 0.55, 0.60), "cloud_shade": Color(0.38, 0.38, 0.60), "sun_col": Color(1.0, 0.76, 0.60),
 		"heaps": 0.8, "cloud_amount": 0.8, "glow": 0.7, "night": 0.35, "aurora": 0.10,
-		"sun": Color(0.80, 0.56, 0.52), "sun_energy": 0.050, "ambient": Color(0.420, 0.480, 0.730), "ambient_energy": 0.88,
-		"fog": Color(0.375, 0.420, 0.620), "fog_begin": 30.0, "fog_end": 1300.0, "fog_density": 0.76, "toward": 0.28, "mist": 0.013, "mist_top": 6.0, "clouds": 0.3, "snow": 0.4, "wind": Vector3(2.8, 0, 1.2)},
+		"sun": Color(0.74, 0.55, 0.58), "sun_energy": 0.030, "ambient": Color(0.370, 0.470, 0.740), "ambient_energy": 0.88,
+		"fog": Color(0.300, 0.380, 0.600), "fog_begin": 50.0, "fog_end": 1600.0, "fog_density": 0.66, "toward": 0.28, "mist": 0.009, "mist_top": 6.0, "clouds": 0.3, "snow": 0.4, "wind": Vector3(2.8, 0, 1.2)},
 	"night": {
 		"zenith": Color(0.035, 0.070, 0.165), "body": Color(0.075, 0.140, 0.270), "band": Color(0.150, 0.250, 0.385), "band_sun": Color(0.300, 0.400, 0.520),
 		"ground": Color(0.110, 0.170, 0.270), "cloud_lit": Color(0.26, 0.36, 0.48), "cloud_shade": Color(0.09, 0.145, 0.24), "sun_col": Color(0.95, 0.97, 1.0),

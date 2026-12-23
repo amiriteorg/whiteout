@@ -40,6 +40,19 @@ func _run() -> void:
 	await _scene("run", 1.2, func() -> void:
 		_put("lake", Vector3(60, 0, 30), 2.4)
 		_hold(Vector2(0, -1), Config.B_SPRINT))
+	if _wants("spray"):
+		for on_elk: bool in [false, true]:
+			_put("lake", Vector3(66, 0, 34), 1.2)
+			if on_elk:
+				_become("Silva")
+				client.sky.change("dusk", true)
+				_ride("elk")
+			_hold(Vector2(-1, 0.25), Config.B_SPRINT)
+			await _wait(1.3)
+			for k in 4:
+				await _wait(0.12)
+				await _shot("spray_%s%d" % ["elk" if on_elk else "", k])
+		client.sky.change("clear", true)
 	await _scene("windrun", 0.9, func() -> void:
 		_put("lake", Vector3(66, 0, 34), 1.2)
 		client.input.press(Config.B_DASH)

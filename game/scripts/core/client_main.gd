@@ -1115,6 +1115,15 @@ func _seat(a: Avatar, id: int, mount: int, delta: float, at: Vector3, vel: Vecto
 		return
 	a.steed = steed.node
 	creatures.carry(steed, delta, at, vel, facing, grounded, flying)
+	var pace := Vector2(vel.x, vel.z).length()
+	if grounded and not flying and pace > 5.0 and at.distance_to(rig.camera.global_position) < 60.0:
+		var gone: float = a.get_meta(&"gone", 0.0) + pace * delta
+		if gone > 1.5:
+			gone = 0.0
+			var ahead := Vector3(sin(facing), 0, cos(facing))
+			var side := ahead.cross(Vector3.UP) * randf_range(-0.35, 0.35)
+			fx.spray(at + ahead * (0.8 if randf() < 0.5 else -0.8) + side, (side * 2.0 - ahead).normalized(), clampf(pace / 5.5, 1.0, 2.8), sky.darkness())
+		a.set_meta(&"gone", gone)
 
 
 var _edge_told := false
@@ -1527,7 +1536,11 @@ func _on_footstep(at: Vector3, running: bool, a: Avatar, mine: bool) -> void:
 	fx.print_at(hit.position, hit.normal, a.rotation.y, ice, a.wounded if battle.blood > 0 else 0.0)
 	sound.play(("step_ice_%d" % (randi() % 3)) if ice else ("step_snow_%d" % (randi() % 4)), at, (-9.0 if running else -14.0) - (0.0 if mine else 3.0))
 	if running:
-		fx.puff(hit.position, 4, 1.1, 0.13, Color(0.95, 0.94, 0.99), 0.6, 0.08, 0.5)
+		var back := -Vector3(sin(a.rotation.y), 0, cos(a.rotation.y))
+		if ice:
+			fx.puff(hit.position, 4, 1.1, 0.13, Color(0.95, 0.94, 0.99), 0.6, 0.08, 0.5)
+		else:
+			fx.spray(hit.position + back * 0.12, back, 1.0, sky.darkness())
 
 
 func _update_sound(delta: float) -> void:

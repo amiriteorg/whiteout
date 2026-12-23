@@ -533,7 +533,7 @@ func _words() -> void:
 		var at := Vector2(size.x * 0.5, size.y * 0.27)
 		var said := tr(_banner).to_upper()
 		var w := Look.spaced().get_string_size(said, 0, -1, 40).x
-		_band(at + Vector2(0, -12), w + 320, 74, a * 0.8)
+		_band(at + Vector2(0, -12), w + 260, 66, a * 0.45)
 		_centred(at, said, Look.spaced(), 40, Color(Look.IVORY, a))
 		var line := (w * 0.5 + 40) * minf(_banner_age / 1.2, 1.0)
 		draw_line(at + Vector2(-line, 16), at + Vector2(line, 16), Color(Look.AMBER, a * 0.8), 1.2, true)
@@ -584,7 +584,7 @@ func _band(c: Vector2, width: float, tall: float, a: float) -> void:
 ## Shade that comes in from the left edge of the screen.
 func _band_from(at: Vector2, width: float, tall: float, a: float) -> void:
 	var area := Vector2(width * 1.75, tall * 1.9)
-	Look.smoke(self, Rect2(at + Vector2(-width * 0.62, -area.y * 0.5), area), Look.solid(0.66) * a)
+	Look.smoke(self, Rect2(at + Vector2(-width * 0.62, -area.y * 0.5), area), Look.solid(0.50) * a)
 
 
 func _segments(at: Vector2, width: float, n: int, tall: float, amount: float, colour: Color, a: float) -> void:

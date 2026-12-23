@@ -13,7 +13,7 @@ static func bearing(at: Vector3, to: Vector3) -> float:
 ## `marks`: [{"at" degrees, "kind" &"goal"|&"mate"|&"ping"|&"clue"|&"air", "colour", "icon"?}]
 static func draw(on: CanvasItem, c: Vector2, width: float, heading: float, marks: Array[Dictionary], alpha: float) -> void:
 	var half := width * 0.5
-	Look.smoke(on, Rect2(c + Vector2(-half - 90.0, -44), Vector2(width + 180.0, 104)), Look.solid(0.55) * alpha)
+	Look.smoke(on, Rect2(c + Vector2(-half - 90.0, -44), Vector2(width + 180.0, 104)), Look.solid(0.30) * alpha)
 	for side: float in [-1.0, 1.0]:
 		on.draw_polygon(PackedVector2Array([c, c + Vector2(side * half, 0), c + Vector2(side * half, 1.5), c + Vector2(0, 1.5)]),
 			PackedColorArray([Color(Look.IVORY, alpha * 0.8), Color(Look.IVORY, 0), Color(Look.IVORY, 0), Color(Look.IVORY, alpha * 0.8)]))

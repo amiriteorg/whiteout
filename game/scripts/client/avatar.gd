@@ -478,7 +478,7 @@ func lantern(delta: float, on: bool, dark: float) -> void:
 	_lamp.global_transform = Transform3D(Basis.from_euler(Vector3(_swing.y, rotation.y, -_swing.x)), hips + beside + Vector3.UP * 0.02)
 	_flame.global_position = hips + beside * 2.2 + Vector3.UP * 0.35
 	var t := Time.get_ticks_msec() * 0.001 + float(get_instance_id() % 97)
-	_flame.light_energy = lerpf(_flame.light_energy, lerpf(0.10, 0.62, dark) * (1.0 + 0.05 * sin(t * 9.0) + 0.04 * sin(t * 23.0)), 1.0 - exp(-6.0 * delta))
+	_flame.light_energy = lerpf(_flame.light_energy, lerpf(0.12, 0.85, smoothstep(0.0, 0.5, dark)) * (1.0 + 0.05 * sin(t * 9.0) + 0.04 * sin(t * 23.0)), 1.0 - exp(-6.0 * delta))
 
 
 ## Four panes in an iron frame, for as long as there is no better one.
