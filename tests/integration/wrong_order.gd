@@ -7,6 +7,7 @@ func _evening() -> String:
 	for story in ["borrowed_light", "silent_relay"]:
 		var second: bool = story == "borrowed_light"
 		await _begin(story)
+		await _ask_orm()
 		for stage: Dictionary in room.case.data.stages:
 			phase = story + "/" + stage.id
 			await _stage(stage.id)
@@ -18,6 +19,16 @@ func _evening() -> String:
 		if room._last_page.outcome != "solved":
 			_fail("wrong outcome")
 		await _replay()
+		for a in apps:
+			if a.screens.catalogue.selected != ("silent_relay" if second else "borrowed_light"):
+				_fail("wrong replay selection")
+			if not a._ways.is_empty() or not a.hud.relics.is_empty() or not a.screens.facts.is_empty() or not a.screens.history.is_empty():
+				_fail("old game carried over ways=%d relics=%d notes=%d history=%d" % [a._ways.size(), a.hud.relics.size(), a.screens.facts.size(), a.screens.history.size()])
+		# Change the suggested story, then let the next _begin pick the other one.
+		await _act(apps[0], "self", "story", story)
+		await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.screens.catalogue.selected == story), "host switched story")
+		if apps[1].map.found.has("pass") or apps[1].map._known(room.world.landmarks["pass"]):
+			_fail("exploration carried into the next game")
 	return "wrong order, both cases solved"
 
 
@@ -71,3 +82,94 @@ func _lost_votes(second: bool) -> void:
 	await _resume_socket(a)
 	if not room.case.proposal.is_empty() or room.case.wrong != 2:
 		_fail("unattended ballot after the proposer left")
+
+
+func _treasure() -> void:
+	await super()
+	var a := apps[1]
+	var id := "b14" if room.case.data.id == "borrowed_light" else "m01"
+	await _act(a, "self", "way", "90,90")
+	await _visit(a, room.case.data.facts[id].spot, "examine")
+	await _until(func() -> bool: return not a.hud.relics.is_empty() and a._ways.has(a.me), "carrying a relic and waypoint")
+	var notes := a.screens.facts.duplicate(true)
+	var goal := a._goal.duplicate()
+	var relics := a.hud.relics.duplicate()
+	var way: Vector3 = a._ways[a.me]
+	var history := a.screens.history.duplicate(true)
+	if notes.size() < 3 or notes[id].shared or goal.is_empty():
+		_fail("missing mixed journal or personal goal")
+	# Discover somewhere far away, then disconnect elsewhere. The marker alone
+	# cannot tell us whether exploration survived the socket break.
+	var pass_at: Vector3 = a.world.landmarks["pass"]
+	a.map.see(pass_at, false)
+	a.map.arrive(pass_at)
+	if not a.map.found.has("pass") or not a.map._known(pass_at):
+		_fail("missing explored pass before disconnect")
+	a.hud._toasts.clear()
+	await _resume_socket(a)
+	await _until(func() -> bool: return a.hud.goal != "" and a.screens.facts == notes, "restored notes and goal")
+	if goal != a._goal or relics != a.hud.relics or relics != a.screens.relics or a._ways.get(a.me) != way or a.screens.history != history:
+		_fail("reconnect changed goal=%s relics=%s journal=%s waypoint=%s history=%s" % [goal != a._goal, relics != a.hud.relics, relics != a.screens.relics, a._ways.get(a.me) != way, a.screens.history != history] + " notices=" + str(a.hud._toasts))
+	for other in apps:
+		if other != a and other.screens.facts.has(id):
+			_fail("reserved clue leaked on a socket drop")
+	if not a.map.found.has("pass") or not a.map._known(pass_at):
+		_fail("reconnect erased discovered landmarks or map fog")
+	if a.screens.current == "read" or a.hud._toasts.any(func(t: Array) -> bool: return t[0].contains("showed you")):
+		_fail("restored facts played as new discoveries " + str(a.hud._toasts) + " screen=" + a.screens.current)
+		return
+	await _act(a, "fact", "share", id)
+	await _until(func() -> bool: return apps[0].hud._toasts.any(func(t: Array) -> bool: return t[0].contains("showed you") and t[0].contains(notes[id].title)), "live share still announces")
+
+
+func _act(a: App, target: String, verb: String, arg := "") -> void:
+	if verb != "begin":
+		await super(a, target, verb, arg)
+		return
+	var guest := apps[3]
+	var view := guest.get_viewport()
+	var edit: LineEdit = guest.screens._root.find_children("*", "LineEdit", true, false)[0]
+	edit.grab_focus()
+	edit.text = "Wait for m"
+	if view.gui_get_focus_owner() != edit:
+		_fail("lobby chat is not focused")
+	await super(a, target, verb, arg)
+	await _until(func() -> bool: return guest.opening.visible, "opening during chat")
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_E
+	key.unicode = "e".unicode_at(0)
+	view.push_input(key, true)
+	var enter := InputEventKey.new()
+	enter.pressed = true
+	enter.keycode = KEY_ENTER
+	view.push_input(enter, true)
+	await _wait(5)
+	if not guest.opening.visible or room.seats[guest.me].watching_until <= room.tick:
+		_fail("finishing lobby chat skipped the guest's opening")
+		return
+	await _until(func() -> bool: return guest.opening.elapsed > 0.8, "chat transition")
+
+
+func _ask_orm() -> void:
+	var orm := room.guide
+	var guide: Dictionary = room.case.data.guide
+	var stage := room.case.stage_id()
+	var words: Dictionary = guide.stages[stage]
+	orm.step()
+	orm.pos = orm._post(words)
+	orm.here = true
+	orm._spoken = false
+	for i in [1, 2]:
+		var a := apps[i]
+		_near(a, orm.pos)
+		await _act(a, Wayfarer.KEY, "talk")
+		if a.screens.history.back()[1] != words.text:
+			_fail("Orm skipped the first greeting for seat %d in %s" % [i, stage])
+			return
+		for j in (3 if i == 1 else 1):
+			await _act(a, Wayfarer.KEY, "ask", "help")
+			if a.screens.history.back()[1] != words.help[j].text:
+				_fail("Orm skipped a hint for seat %d in %s" % [i, stage])
+				return
+		_close(a)

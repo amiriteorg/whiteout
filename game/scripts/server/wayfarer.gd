@@ -16,8 +16,6 @@ var yaw := 0.0
 var _stage := ""
 var _arrives := 0
 var _spoken := false  # since he last turned up
-var _met := {}  # stage -> he has said his piece there
-var _asked := {}  # stage or tale -> how often
 var _progress := -1
 var _nudge_at := 0
 
@@ -31,8 +29,9 @@ func reset() -> void:
 	_stage = ""
 	_arrives = room.tick + 2 * Config.TICK_RATE
 	_spoken = false
-	_met.clear()
-	_asked.clear()
+	for seat in room.seats:
+		if seat != null:
+			seat.orm.clear()
 	_progress = -1
 	_nudge_at = 0
 
@@ -163,23 +162,25 @@ func act(seat: Room.Seat, action: String, arg: String) -> String:
 	if not WorldBuilder.can_reach(room.get_world_3d().direct_space_state, seat.motor.pos, pos, Room.INTERACT_RANGE):
 		return "range"
 	var guide := _script()
-	var words: Dictionary = guide.stages.get(room.case.stage_id(), {})
+	var stage := room.case.stage_id()
+	var words: Dictionary = guide.stages.get(stage, {})
 	_spoken = true
 	match action:
 		"talk":
-			var first: bool = not words.is_empty() and not _met.has(_stage)
-			_met[_stage] = true
+			var first: bool = not words.is_empty() and not seat.orm.has(stage)
+			if first:
+				seat.orm[stage] = 0
 			_say(seat, words.text if first else guide.again.text)
 			return ""
 		"ask":
 			if arg == "help" and not words.is_empty():
-				var level := mini(_asked.get(_stage, 0), words.help.size() - 1)
-				_asked[_stage] = level + 1
+				var level := mini(seat.orm.get(stage, 0), words.help.size() - 1)
+				seat.orm[stage] = level + 1
 				_say(seat, words.help[level].text)
 				return ""
 			for t: Dictionary in guide.tales:
 				if t.id == arg and _known(t):
-					_asked[t.id] = 1
+					seat.orm["tale:" + t.id] = true
 					_say(seat, t.text)
 					return ""
 	return "unknown"
@@ -204,10 +205,11 @@ func _known(tale: Dictionary) -> bool:
 func _say(seat: Room.Seat, text: String) -> void:
 	var guide := _script()
 	var topics := []
-	if guide.stages.has(_stage):
-		var level := mini(_asked.get(_stage, 0), guide.asks.size() - 1)
+	var stage := room.case.stage_id()
+	if guide.stages.has(stage):
+		var level := mini(seat.orm.get(stage, 0), guide.asks.size() - 1)
 		topics.append(["help", guide.asks[level].label, false])
 	for t: Dictionary in guide.tales:
 		if _known(t):
-			topics.append([t.id, t.label, _asked.has(t.id)])
+			topics.append([t.id, t.label, seat.orm.has("tale:" + t.id)])
 	room.tell(seat, "dlg", {"npc": "orm", "name": guide.name.title, "text": text, "topics": topics})

@@ -26,6 +26,10 @@ Buttons: 1 jump, 2 slide, 4 aim, 8 fire, 16 walk, 32 sprint, 64 reload.
 | `pong` | `n`, `k` |
 | `err` | `code`: `bad_room`, `room_full`, `version`, `bad_join`, `bad_msg`, `replaced`, `rate` |
 
+Optional `welcome.resumed` is true when the host reattached a reserved seat.
+The live client can keep its explored map for that seat in the same valley.
+A new game sends false. Older hosts omitting it start with a blank map.
+
 The optional `welcome.story` identifies this room’s current case. The baseline
 and each change include a separate `stories` message with `selected` and
 `cards: [{id, title, text}]` in the recipient’s language. The lobby seat list
