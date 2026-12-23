@@ -871,6 +871,14 @@ static func _guard(body: CharacterBody3D, start: Vector3) -> Vector3:
 				return contact.normal
 	query.transform.origin = centre
 	if not space.intersect_shape(query, 1).is_empty():
+		# A wing already brushing a wall can slip deeper in a single tick.
+		# Let it keep descending along the face if the entire slide is clear.
+		if not contact.is_empty() and travel.dot(contact.normal) < 0.0:
+			var along: Vector3 = start + travel.slide(contact.normal) + contact.normal * 0.025
+			query.transform.origin = along.snappedf(0.0001) + up
+			if _clear_path(space, centre, query):
+				body.global_position = along
+				return contact.normal
 		return Vector3.ZERO  # leave recovery from an existing overlap to move_and_slide
 	var clear := start
 	var blocked := start + travel
