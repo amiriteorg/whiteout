@@ -41,6 +41,7 @@ func _run() -> void:
 	await _feet()
 	await _double()
 	await _ghost()
+	await _company()
 	await _thread()
 	await _arrow()
 	await _mount()
@@ -146,6 +147,24 @@ func _ghost() -> void:
 
 
 ## Whoever leaves for good while they hold a thread takes it with them.
+## The man and the dog of the memory in the woods, as the case tells it.
+func _company() -> void:
+	world.memories["walk"] = [[0.0, 0.0, 0.0], [0.0, 0.0, 10.0], [9.0, 0.0, 10.0]]
+	magic.echo("walk", [{"from": 0.0, "to": 1.0, "start": 0.0, "pace": 1.0, "look": "person"}, {"from": 0.03, "to": 1.0, "start": 0.6, "pace": 1.0, "look": "dog"}])
+	var pair: Array = magic._ghosts.slice(-2).map(func(g: Dictionary) -> Node3D: return g.node)
+	var near := INF
+	var step := 0.0
+	for i in 60 * 22:
+		var was: Vector3 = pair[1].position
+		await physics_frame
+		magic.update(1.0 / 60.0, func(_id: int) -> Vector3: return Vector3.ONE, false)
+		if pair.any(func(n: Node3D) -> bool: return not is_instance_valid(n) or n.is_queued_for_deletion()):
+			break
+		near = minf(near, pair[0].position.distance_to(pair[1].position))
+		step = maxf(step, was.distance_to(pair[1].position))
+	check(near > 0.6 and step < 0.1, "a dog in a memory walks beside its man, not inside them (never nearer than %.2f m, no step over %.2f m)" % [near, step])
+
+
 func _thread() -> void:
 	world.seals["door"] = {"pos": Vector3(0, 2, -9), "open": 0.0}
 	magic.thread(2, "door")
