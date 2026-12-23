@@ -1,0 +1,63 @@
+{
+  "ankle": {
+    "front_foot_l": 0.0627,
+    "hind_foot_l": 0.0627
+  },
+  "attribution": "Owner-supplied snow leopard turnaround, sheet F20E9BAD-314B-48B6-8375-529E87308349, used for visual direction. All geometry, colours and animation generated in the project.",
+  "blender": "5.2.1 LTS",
+  "bones": 28,
+  "build": "blender -b --python-exit-code 1 -P tools/art/creatures/build.py -- --only snow_leopard --out assets",
+  "bytes": 1136244,
+  "chains": {
+    "tail": [
+      "tail_1",
+      "tail_2",
+      "tail_3"
+    ]
+  },
+  "clips": {
+    "idle": {
+      "duration": 4.8,
+      "loop": true
+    },
+    "jump": {
+      "duration": 0.85,
+      "loop": false
+    },
+    "look": {
+      "duration": 2.2,
+      "loop": false
+    },
+    "run": {
+      "duration": 0.36666666666666664,
+      "loop": true,
+      "speed": 7.5
+    },
+    "walk": {
+      "duration": 0.7,
+      "loop": true,
+      "speed": 1.05
+    }
+  },
+  "creator": "WHITEOUT creature art, procedurally authored with Codex",
+  "external_sources": [],
+  "face_axis": "+Z",
+  "file": "snow_leopard.glb",
+  "generator": "tools/art/creatures/build.py",
+  "height": 0.64,
+  "id": "snow_leopard",
+  "import_fps": 60,
+  "kind": "creature",
+  "licence": "project-owned original work",
+  "materials": 1,
+  "notes": "Height measured at the shoulder. +Y up, +Z forward. Linear COLOR_0 with ambient occlusion, bind-pose projected TEXCOORD_0. Use a vertex-colour material. Set loops on import. Speeds are in metres per second. The stationary root leaves travel to the controller. Jump height is animated on the hips.",
+  "sha256": "e3c974ce09b932a1c7ccf65ad8d06fafcc096c7190c3044115819f756cd0dc56",
+  "source": "tools/art/creatures/beasts/snow_leopard.py",
+  "speeds": {
+    "run": 7.5,
+    "walk": 1.05
+  },
+  "triangles": 5984,
+  "units": "metres",
+  "vertices": 17952
+}
