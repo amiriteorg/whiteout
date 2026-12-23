@@ -298,7 +298,7 @@
   },
   "courier": {
    "bones": 63,
-   "bytes": 3798144,
+   "bytes": 3800044,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -555,7 +555,24 @@
     },
     "revive": {
      "duration": 1.2,
-     "loop": true
+     "loop": true,
+     "patient": {
+      "at": [
+       -0.2,
+       0.74
+      ],
+      "chest": [
+       0.135,
+       0.61,
+       0.665
+      ],
+      "shoulder": [
+       0.055,
+       0.82,
+       0.615
+      ],
+      "yaw": 90
+     }
     },
     "ride": {
      "duration": 1.2,
@@ -793,7 +810,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/courier.provenance.json",
-   "sha256": "daafe6c6d7e96f74b151229b838a81c239bcef7b8f93ba11e106b5b0eee6686e",
+   "sha256": "2a36b34b89b9e56ff7253996bf29067fd3036ea7fc5a4a31852714623eae0ff8",
    "shapes": [
     "blink",
     "talk"
@@ -880,7 +897,7 @@
   },
   "edda": {
    "bones": 42,
-   "bytes": 2452488,
+   "bytes": 2454388,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1133,7 +1150,24 @@
     },
     "revive": {
      "duration": 1.2,
-     "loop": true
+     "loop": true,
+     "patient": {
+      "at": [
+       -0.2,
+       0.74
+      ],
+      "chest": [
+       0.135,
+       0.61,
+       0.665
+      ],
+      "shoulder": [
+       0.055,
+       0.82,
+       0.615
+      ],
+      "yaw": 90
+     }
     },
     "ride": {
      "duration": 1.2,
@@ -1355,7 +1389,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "5fbd751b56654a4333b89626ef350dd77e4f6cc81a2f9a47fc8e90f262915158",
+   "sha256": "76c0eef1ed14920738dbccf610506d1915407aa134464245563527b6bdfe7768",
    "triangles": 5980,
    "vertices": 14052
   },
@@ -1415,7 +1449,7 @@
   },
   "freya": {
    "bones": 69,
-   "bytes": 3890096,
+   "bytes": 3891996,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1672,7 +1706,24 @@
     },
     "revive": {
      "duration": 1.2,
-     "loop": true
+     "loop": true,
+     "patient": {
+      "at": [
+       -0.2,
+       0.74
+      ],
+      "chest": [
+       0.135,
+       0.61,
+       0.665
+      ],
+      "shoulder": [
+       0.055,
+       0.82,
+       0.615
+      ],
+      "yaw": 90
+     }
     },
     "ride": {
      "duration": 1.2,
@@ -1910,7 +1961,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/freya.provenance.json",
-   "sha256": "9b932f4c70aeeb77e0eb55f3c0e960e7151194ea2c2af19c9198b0a96c90639d",
+   "sha256": "eb300c45db4d21a00a818cf22211abe7789156200f16b7e3fca600c2a3baf7e9",
    "shapes": [
     "blink",
     "talk"
@@ -2630,7 +2681,7 @@
   },
   "ranger": {
    "bones": 69,
-   "bytes": 4041856,
+   "bytes": 4043760,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -2887,7 +2938,24 @@
     },
     "revive": {
      "duration": 1.2,
-     "loop": true
+     "loop": true,
+     "patient": {
+      "at": [
+       -0.2,
+       0.74
+      ],
+      "chest": [
+       0.135,
+       0.61,
+       0.665
+      ],
+      "shoulder": [
+       0.055,
+       0.82,
+       0.615
+      ],
+      "yaw": 90
+     }
     },
     "ride": {
      "duration": 1.2,
@@ -3125,7 +3193,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/ranger.provenance.json",
-   "sha256": "9341a2cb622a4b8d61702a840aed91fddbd1215d488ba52cd046defe3bc562dd",
+   "sha256": "e2224da8315cc4f1c41481241c655273ef9c0865d4f7165480e7d659e70a350a",
    "shapes": [
     "blink",
     "talk"
@@ -3450,7 +3518,7 @@
   },
   "scout": {
    "bones": 69,
-   "bytes": 3926012,
+   "bytes": 3927916,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -3707,7 +3775,24 @@
     },
     "revive": {
      "duration": 1.2,
-     "loop": true
+     "loop": true,
+     "patient": {
+      "at": [
+       -0.2,
+       0.74
+      ],
+      "chest": [
+       0.135,
+       0.61,
+       0.665
+      ],
+      "shoulder": [
+       0.055,
+       0.82,
+       0.615
+      ],
+      "yaw": 90
+     }
     },
     "ride": {
      "duration": 1.2,
@@ -3945,7 +4030,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/scout.provenance.json",
-   "sha256": "b74f0f04bb8a7b725eef3abc19d9e7a9404924deadfe1c7214002c5f92d40b02",
+   "sha256": "786eb6023be963985060a061925ce68191815d9bfd20e7810569e271367a1ff5",
    "shapes": [
     "blink",
     "talk"
@@ -4417,7 +4502,7 @@
   },
   "tor": {
    "bones": 42,
-   "bytes": 2321336,
+   "bytes": 2323244,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -4670,7 +4755,24 @@
     },
     "revive": {
      "duration": 1.2,
-     "loop": true
+     "loop": true,
+     "patient": {
+      "at": [
+       -0.2,
+       0.74
+      ],
+      "chest": [
+       0.135,
+       0.61,
+       0.665
+      ],
+      "shoulder": [
+       0.055,
+       0.82,
+       0.615
+      ],
+      "yaw": 90
+     }
     },
     "ride": {
      "duration": 1.2,
@@ -4892,13 +4994,13 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "c413235b4e0f612f12ccb4388852ff2fd60f0cbb465f2b845207417669669fba",
+   "sha256": "3e40683d45dae4f4f33d28258237184dd6e126ecafba89daa6f711f647ea995f",
    "triangles": 5628,
    "vertices": 12647
   },
   "tracker": {
    "bones": 69,
-   "bytes": 3838348,
+   "bytes": 3840252,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -5155,7 +5257,24 @@
     },
     "revive": {
      "duration": 1.2,
-     "loop": true
+     "loop": true,
+     "patient": {
+      "at": [
+       -0.2,
+       0.74
+      ],
+      "chest": [
+       0.135,
+       0.61,
+       0.665
+      ],
+      "shoulder": [
+       0.055,
+       0.82,
+       0.615
+      ],
+      "yaw": 90
+     }
     },
     "ride": {
      "duration": 1.2,
@@ -5393,7 +5512,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/tracker.provenance.json",
-   "sha256": "116ef20b2d18ff6c2d21f2c64767ea58455dbb623c3551cd38bbd8fea716d4ad",
+   "sha256": "9edc75a4522caf72124e1eae824ed7bb19a1061ec7a7629db9d6f5e347c69cdf",
    "shapes": [
     "blink",
     "talk"
@@ -5907,7 +6026,7 @@
   "flight": "glide_l, glide_r, glide_dive and glide_flare blend with glide; they bank and pitch the chest and so the wings on back_socket by themselves: about 25 degrees of bank, 47 nose down, 14 nose up. Do not add the same turn to the model",
   "gather": "staff_gather goes evenly from the first frame of staff_aim to the first frame of staff_charge: stand it at the share of the charge that is gathered, then play staff_charge as long as it is held",
   "guns": "rifle_cycle, rifle_reload and launcher_reload start and end in the first frame of aim_idle and run in step with the weapon's own clips: rifle_cycle with longbow_rifle/cycle (from the shot on, in place of fire: its first 0.18 s are the kick), rifle_reload with longbow_rifle/reload, launcher_reload with launcher/reload; launcher/fire goes with fire. In the two rifle clips hand_socket_r leaves the hand and stays with the rifle, so its position is animated as well: lay the clips over the legs with that track, and hang nothing else on the socket meanwhile. Weapon and body are at scale 1",
-  "hands": "short_bow, shield and lantern go on hand_socket_l, everything else on hand_socket_r; arrow and bolt go on the bone `string` of their weapon",
+  "hands": "What each of the five and Edda and Tor do with empty hands: cast, interact and call use the left one, open, since a weapon stays in the right; plant lays both palms on the snow from place to 0.1 s after it, to either side of what is put down; revive holds a friend who plays downed: patient is where that friend's root is from the helper's (metres to the left and ahead) and how far it is turned to the left (degrees), and the spots on shoulder and chest the hands lie on; short people take the upper arm. It is measured for a friend of the helper's own size",
   "hang": "a set of wings goes on back_socket; in hang, glide and flap the fists are 0.27 m to each side, 0.60 up and 0.34 forward of it, chest axes",
   "lantern": "lantern.glb hangs along -X, because the back of the left hand is up in the clip `lantern`; turn it 90 degrees about Z to stand it upright in the world. All of it hangs on the bone swing, which turns about the bail: play its clip swing in step with lantern, or drive the bone so that its -X stays plumb while the bearer runs. Flame is the place for the light and follows the bone",
   "lid": "chest: turn the node Lid by up to -100 degrees about X to open it. How it is shut: show one of the nodes Ice, Lock, Runes and Hum and hide the others; they lie on the shut lid, so hide the last one too when it opens",

@@ -35,7 +35,7 @@ def build(name, out, only=None):
         if "more" in st:                      # the hostiles bring clips and loose parts of their own
             st["more"](rig, S, st, cl, only)
         info = export.skinned(path, name, S, rig, {k: dict(t=c["t"], rot=c["rot"], pos=dict({"hips": c["hips"]}, **c.get("pos", {})), scale=c.get("scale", {})) for k, c in cl.items()}, thin=trail.posed(rig.d.get("trails", ())))
-        info["clips"] = _info(cl, clips.GROUND_SPEED, dict(combat.EVENTS, **feats.EVENTS, **elder.EVENTS, **works.EVENTS), feats.PATHS)
+        info["clips"] = _info(cl, clips.GROUND_SPEED, dict(combat.EVENTS, **feats.EVENTS, **elder.EVENTS, **works.EVENTS), feats.PATHS if st.get("glider") else {})
         info["report"] = {k: {a: round(float(b), 4) for a, b in c["rep"].items()} for k, c in cl.items()}
         info["kind"] = "person"
     elif name in wingsets.ALL:

@@ -103,6 +103,15 @@ def measures(folder):
     return {a: v if a in PLAIN else grown(v) for a, v in js.items()}
 
 
+def mouth(folder):
+    """Height and depth of the lips, from the face that faces.py moves."""
+    p = os.path.join(folder, "face.json")
+    if not os.path.exists(p):
+        return None
+    m = json.load(open(p))["mouth"]
+    return float(np.mean([y for _, y in m["line"]])), m["chin"][2] + .012
+
+
 def white_spot(pic, uv, tri, side=2048):
     """Paints a white square where no triangle of the figure looks at the picture; what we build ourselves is coloured by its corners and reads that.
     Returns (picture bytes, mime type, uv of the spot)."""
@@ -502,6 +511,7 @@ def adopt(name, st, wear=None, sim=None, **more):
              (heel, ball, toe, js.get("toe_y", .012)), tuple(cth), sc, belt, hem, js.get("coat_r", float(sk.X(hem))), js.get("body_r", .12),
              **dict(dict(coat_open=1, twist=1, hand_s=hs, headz=float(J["head"][2]), calm=.30, thin=.022, trails=sk.trails() + [a_, b_] + locks + [wander.lamp_trail(hk, .56)], thigh_r=.088, shin_r=.078), **more))
     rig = Human(d)
+    rig.mouth = mouth(folder)
 
     # ---------------- who goes with what, where the mesh stands
     gw = soft.coat_w(rig, garment_w(rig, belt - .03, hem, split=True), belt, js.get("coat_leg", .30))

@@ -437,12 +437,39 @@ def feats(name, g):
     low = min(world(g, g.clip("plant")[1], clip["plant"]["events"]["place"], "hand_socket_" + k)[1] for k in "lr")
     if low > .2:
         bad("%s/plant: hands stay %.2f m above the ground" % (name, low))
+    palm = lambda f, k: f(g.id["hand_socket_" + k]) @ np.array([.022 if k == "r" else -.022, 0, .01, 1.0])      # its skin, and which way it looks
+    down = lambda f, k: f(g.id["hand_socket_" + k])[1, 0] * (-1 if k == "r" else 1)
+    F = [pose(g, g.clip("plant")[1], t) for t in np.arange(.30, .401, 1 / 60)]
+    q = np.array([[palm(f, k)[1] for k in "lr"] for f in F])
+    flat = min(down(f, k) for f in F for k in "lr")
+    if q.min() < -.012 or q.max() > .020 or flat < .95:
+        bad("%s/plant: the palms are %.0f to %.0f mm above the snow and %.0f degrees askew while they lie on it" % (name, q.min() * 1000, q.max() * 1000, np.degrees(np.arccos(np.clip(flat, -1, 1)))))
+    # the friend on the ground: one hand on the near shoulder (short arms: as low as the upper arm), the other under the chest, all the way round
+    held, pt = 0.0, clip["revive"]["patient"]
+    for t in np.linspace(0, 1.2, 25):
+        f = pose(g, g.clip("revive")[1], t)
+        a, b = palm(f, "r")[:3] - pt["shoulder"], palm(f, "l")[:3] - pt["chest"]
+        a[1] = max(a[1], 0) if a[1] > 0 else min(a[1] + .10, 0)
+        held = max(held, np.linalg.norm(a) * 1000, np.linalg.norm(b) * 1000)
+    if held > TOUCH:
+        bad("%s/revive: a hand is %.0f mm from the friend it holds" % (name, held))
+    # the call: the hollow of the hand beside the mouth, never on it
+    n_ = g.j["meshes"][0].get("extras", {}).get("targetNames", [])
+    if "mouth" in n_:
+        dp = g.acc(pr[0]["targets"][n_.index("mouth")]["POSITION"])
+        w = np.linalg.norm(dp, axis=1)
+        sk = g.j["skins"][0]
+        ib = g.acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)[sk["joints"].index(g.id["head"])]
+        f = pose(g, g.clip("call")[1], clip["call"]["events"]["voice"])
+        m = (np.linalg.inv(f(g.id["head"]) @ ib) @ palm(f, "l"))[:3] - (at["POSITION"] * w[:, None]).sum(0) / w.sum()
+        if not .03 < m[0] < .09 or np.linalg.norm(m) > .10:
+            bad("%s/call: the hand is %.0f mm beside the mouth and %.0f mm from it" % (name, m[0] * 1000, np.linalg.norm(m) * 1000))
     # banked to the side the name says
     for c, s in (("glide_l", 1), ("glide_r", -1)):
         b = -s * np.degrees(np.arcsin(pose(g, g.clip(c)[1], 0)(g.id["chest"])[1, 0]))
         if not 15 < b < 35:
             bad("%s/%s: banks %.0f degrees" % (name, c, b))
-    return "leap %.2f m, ledge: hands %.0f mm, feet %.0f mm, lid %.0f mm" % (air, drift, deep * 1000, off * 1000)
+    return "leap %.2f m, ledge: hands %.0f mm, feet %.0f mm, lid %.0f mm, friend %.0f mm" % (air, drift, deep * 1000, off * 1000, held)
 
 
 def free(name, g):

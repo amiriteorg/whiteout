@@ -19,7 +19,7 @@ Conventions, same for both sides so poses mirror by swapping _l and _r:
                   the shield looks and the fist stays in line with the forearm. cx/cy/cz: what touches the target, in socket axes (SEAT)
                  gun=1 reads grip.o, h and e in the axes of the two-handed weapon (gun.w) instead: a hand that works a part of it. When the right one
                  does, hand_socket_r stays with the weapon and not with the hand, so the weapon does not follow it to the bolt
- fing_l/r.curl    0 the open hand as sculpted, 1 a fist
+ fing_l/r.curl    0 the open hand as sculpted, 1 a fist, down to -.25 for one spread flat
  cloth.calm       0..1, how much of the body's own jerks the cloth is spared (it is carried along instead of whipped)
  cloth.heavy      0..1, a plait or scarf end goes down and up with the back in a deep bow, as if it lay on it, and is not thrown over the head
 """
@@ -211,7 +211,7 @@ def evaluate(rig, P, fps=30.0, loop=False, T=None, chains=None, autodrop=True):
         G["hand_socket_" + k] = G["hand_" + k]
         if k == "r" and "grip_r.gun" in P:
             G["hand_socket_r"], X["hand_socket_r"] = Gg @ rig.R["hand_socket_r"].T, gp
-        c = np.clip(P.g("fing_%s.curl" % k) + .75 * P.g("bar.w") + (.85 if k == "r" else .35) * gw * (1 - P.g("grip_%s.gun" % k)), 0, 1)
+        c = np.clip(P.g("fing_%s.curl" % k) + .75 * P.g("bar.w") + (.85 if k == "r" else .35) * gw * (1 - P.g("grip_%s.gun" % k)), -.25, 1)
         Ar = rig.A[k]
         joint("finger_%s_1" % k, "hand_" + k)
         G["finger_%s_1" % k] = G["hand_" + k] @ Ar @ xf.rz(-s * 52 * c) @ Ar.T
