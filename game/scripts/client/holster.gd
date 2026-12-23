@@ -15,7 +15,9 @@ const CELL := 0.04  # how finely the shape of the pack is known
 const SAG := [-0.32, -0.24, -0.16, -0.08, 0.0, 0.08, 0.16, 0.24, 0.32]  # how far a weapon may tip to lie along the pack
 
 ## The same at the hip: barrel down, grip to the rear, flat against the thigh.
-static var AT_HIP := {"hit": [Basis(Vector3.BACK, Vector3.LEFT, Vector3.DOWN), -0.12], "bolt": [Basis(Vector3.LEFT, Vector3.FORWARD, Vector3.DOWN), -0.25]}
+## A blade hangs lower and points down behind the leg, where the knee doesn't go: the hilt is what the hand finds at the belt.
+static var AT_HIP := {"hit": [Basis(Vector3.BACK, Vector3.LEFT, Vector3.DOWN), -0.12], "bolt": [Basis(Vector3.LEFT, Vector3.FORWARD, Vector3.DOWN), -0.25],
+	"melee": [Basis(Vector3.BACK, Vector3.DOWN, Vector3.RIGHT), 0.62, Vector3(0.10, -0.10, 0)]}
 
 var back: Node3D  # the catch itself; its -Z points away from the body
 var lies := LIES
@@ -167,7 +169,7 @@ func _arrange() -> void:
 			var closest := INF
 			for sag: float in SAG if not shape.is_empty() else [0.0]:
 				var turn: Basis = Basis(Vector3.RIGHT, sag) * Basis(Vector3.BACK, lie[1] * side) * (lie[0] as Basis)
-				var at := Transform3D(turn, Vector3(0, -0.04, 0) - turn * _room(node).get_center())
+				var at := Transform3D(turn, Vector3(0, -0.04, 0) + (lie[2] if lie.size() > 2 else Vector3.ZERO) - turn * _room(node).get_center())
 				var gap := INF
 				var mean := 0.0
 				var over := 0

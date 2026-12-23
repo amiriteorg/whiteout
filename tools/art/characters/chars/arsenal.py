@@ -29,6 +29,7 @@ STAFF_LOW = -.34                # the left fist on the frost staff, metres down 
 SHIELD_C = np.array([.098, .0, -.150])          # middle of the shield's back in the axes of hand_socket_l
 AXE_HEAD = np.array([.012, .375, .065])         # the middle of the edge
 MACE_HEAD = np.array([.012, .40, -.012])
+SWORD_GUARD, SWORD_TIP = .098, .605             # where the short sword's edge begins and ends, metres up from the fist; the game draws the sword at 0.8 of this
 
 
 def bow_nock(t):
@@ -307,6 +308,83 @@ def blade(S, prof, th, col, edge, bev):
     S._outward(s0)
 
 
+def mark(S, a, b, wa, wb, n, col):
+    """A cut, a seam or a spot of wear: a sliver from a to b that lies on whatever is under it and looks along n."""
+    a, b, n = np.asarray(a, float), np.asarray(b, float), xf.unit(np.asarray(n, float))
+    s = xf.unit(np.cross(b - a, n)) / 2
+    q = [a + s * wa, a - s * wa, b - s * wb, b + s * wb] if wb > 0 else [a + s * wa, a - s * wa, b]
+    i0 = S.add_v(q)
+    f = [i0 + k for k in range(len(q))]
+    S.add_f(f if np.cross(q[1] - q[0], q[2] - q[0]) @ n > 0 else f[::-1], col)
+
+
+def lacing(S, a, b, r, col, turns_=3, w=.0034, n=6):
+    """A cord crossed over a wrapped grip, once each way."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    for s in (1, -1):
+        k = turns_ * n
+        S.pole([a + (b - a) * i / k + np.array([math.sin(s * i * 2 * math.pi / n), 0, math.cos(s * i * 2 * math.pi / n)]) * r for i in range(k + 1)], [w] * (k + 1), col, 3)
+
+
+def short_sword():
+    """Kira's: a short broad blade out of some older winter. A deep fuller, a plain bar of iron for a guard, leather gone dark, a pommel worn round;
+    frost has got into the metal under the guard and never left."""
+    S = Sculpt()
+    x, z = SEAT[0], SEAT[2]
+    g, e = SWORD_GUARD, SWORD_TIP
+    # (height, half width, half thickness, half width of the fuller, its depth 0..1): nearly parallel, a little waist, and a point that comes late
+    st = [(g - .012, .0385, .0072, .0115, 0), (g + .010, .0385, .0072, .0115, .65), (g + .070, .0372, .0069, .0110, .65), (g + .150, .0358, .0066, .0104, .65), (g + .240, .0352, .0062, .0096, .65), (g + .318, .0360, .0058, .0078, .60), (g + .365, .0360, .0054, .0050, 0), (g + .428, .0305, .0047, .0030, 0),
+          (e - .026, .0155, .0032, .0012, 0)]
+    nick = {(3, 0): -.0024, (5, 0): -.0032, (4, 6): .0028}                  # the edge has met other edges
+    rings = []
+    for i, (y, w, t, f, d) in enumerate(st):
+        bev = w - .0112 if i < 7 else w * .52
+        q = [(0, w), (t, bev), (t, f), (t * (1 - d) + .0008, 0), (t, -f), (t, -bev), (0, -w), (-t, -bev), (-t, -f), (-t * (1 - d) - .0008, 0), (-t, f), (-t, bev)]
+        rings.append(np.array([[x + a, y + (.0016 if k in (0, 6) else 0) * (i % 2), z + b + nick.get((i, k), 0)] for k, (a, b) in enumerate(q)]))
+    COLD, RUSTY = mix(FROST, PALE, .35), mix(STEEL_D, lin("#7A4A33"), .45)
+
+    def tone(i, j):
+        if j in (0, 5, 6, 11):
+            return FROST if i == 0 else (lt(PALE, .10) if (i + j) % 4 else PALE)       # the ground edge catches the light
+        if j in (2, 3, 8, 9):
+            return COLD if i == 0 else mix(mix(STEEL, STEEL_D, .45), ICE_, (.50, .30, .14, 0, 0)[i - 1]) if i < 6 else lt(STEEL, .10)
+        return mix(STEEL, FROST, .55) if i == 0 else mix(lt(STEEL, .20 if (i + (j > 5)) % 2 else .09), FROST, (.22, .10)[i - 1] if i < 3 else 0)
+    S.shell(rings, tone, None, True, False)
+    b0 = len(S.v) - 12
+    p = S.add_v([[x, e, z + .0015]])
+    c0 = np.array([x, e - .02, z])
+    for k in range(12):
+        f = [b0 + k, b0 + (k + 1) % 12, p]
+        m = np.cross(S.v[f[1]] - S.v[f[0]], S.v[f[2]] - S.v[f[0]])
+        S.add_f(f if m @ (np.mean([S.v[i] for i in f], 0) - c0) > 0 else f[::-1], PALE if k in (0, 5, 6, 11) else lt(STEEL, .18))
+    for s in (1, -1):                    # old cuts, a bloom of rust, and rime creeping out of the guard
+        n = (s, 0, 0)
+        X = x + s * .0074
+        mark(S, (X, g + .160, z + .0235), (X - s * .0004, g + .196, z + .0125), .0032, 0, n, PALE)
+        mark(S, (X - s * .0006, g + .275, z - .0225), (X - s * .0008, g + .236, z - .0118), .0030, 0, n, PALE)
+        mark(S, (X - s * .0012, g + .345, z + .0220), (X - s * .0016, g + .395, z + .0040), .0034, 0, n, PALE)
+        mark(S, (X, g + .078, z - .0205), (X - s * .0002, g + .116, z - .0180), .0075, .0035, n, RUSTY)
+        for zz, l in ((.0205, .062), (.0150, .040), (-.0165, .052), (-.0220, .030)):
+            mark(S, (X + s * .0002, g + .006, z + zz), (X + s * .0001, g + .006 + l, z + zz * .94), .0065, 0, n, FROST)
+    # guard: one bar, thicker at the ends, hammered flat where the blade goes in
+    G = [(-.074, .0085, .0095), (-.066, .0105, .0120), (-.030, .0082, .0092), (0, .0120, .0100), (.030, .0082, .0092), (.066, .0105, .0120), (.074, .0085, .0095)]
+    S.shell([np.array([[x + a * u, g - .014 - .0035 * abs(zz) / .07 * 2 + b * v, z + zz] for u, v in ((1, .45), (.5, 1), (-.5, 1), (-1, .45), (-1, -.45), (-.5, -1), (.5, -1), (1, -.45))]) for zz, a, b in G],
+            lambda i, j: IRON if j == 1 or i in (0, 5) and j in (0, 2) else (IRON_D if j in (0, 2, 7) else dk(IRON_D, .18)), None, True, True, capcol=IRON)
+    S.pole([(x, g - .034, z), (x, g - .022, z)], [.0195, .0215], BRASS, 8, flat=.86, up=(1, 0, 0))
+    # grip: leather over a swelling core, a cord laid over it, two brass collars
+    H = [(-.094, .0165), (-.075, .0182), (-.050, .0172), (-.022, .0190), (.006, .0194), (.034, .0176), (.066, .0168)]
+    S.shell([np.array([[x + math.sin((k + .5) * math.pi / 4) * r * .86, y, z + math.cos((k + .5) * math.pi / 4) * r] for k in range(8)]) for y, r in H], lambda i, j: HIDE_D if (i + j // 2) % 2 else dk(HIDE_D, .12), None, True, True)
+    lacing(S, (x, -.088, z), (x, .060, z), .0178, lin("#8A6A4C"), 2, .0026, 6)
+    S.pole([(x, -.106, z), (x, -.092, z)], [.0200, .0188], BRASS, 8, flat=.88, up=(1, 0, 0))
+    # pommel: a flattened nut, its corners gone, with the end of the tang riveted over
+    S.shell([np.array([[x + math.sin((k + .5) * math.pi / 4) * r * .72, y, z + math.cos((k + .5) * math.pi / 4) * r] for k in range(8)]) for y, r in ((-.104, .0150), (-.113, .0270), (-.128, .0300), (-.143, .0255), (-.152, .0130))],
+            lambda i, j: (IRON_D, IRON, IRON_D, mix(IRON_D, RUSTY, .5))[i] if j % 3 else lt(IRON, .08), None, True, True, capcol=IRON_D)
+    S.pole([(x, -.150, z), (x, -.1575, z)], [.0070, .0050], PALE, 6)
+    for s in (1, -1):                    # a coin of old brass let into each cheek
+        S.pole([(x + s * .0195, -.128, z), (x + s * .0228, -.128, z)], [.0115, .0095], BRASS, 6, up=(0, 1, 0))
+    return S, [("Edge", (x, e, z)), ("Guard", (x, g, z))]
+
+
 def axe():
     """Boden's axe: a bearded blade on a bent ash haft, a square poll behind."""
     S = Sculpt()
@@ -337,6 +415,24 @@ def axe():
             f = [i0, i0 + 1, i0 + 2, i0 + 3]
             S.add_f(f if nr[0] * s > 0 else f[::-1], BRASS)
     S.pole([(x, -.150, z - .012), (x + .012, -.200, z - .020), (x + .004, -.245, z - .016)], [.0035, .0035, .0035], EMBER, 4)      # wrist cord
+    # what one sees with it held up to the eye: iron tongues down the haft with their rivets, a cord over the leather, a bright line round the eye, and an edge that has been used
+    lacing(S, (x, -.108, z - .002), (x, .058, z + .001), .0176, lin("#8A6A4C"), 2, .0026)
+    for s in (1, -1):
+        S.block((x + s * .0150, .292, z + .002), (.0050, .105, .0160), IRON_D, None, .0015)
+        for y in (.262, .312):
+            S.pole([(x + s * .0170, y, z + .002), (x + s * .0200, y, z + .002)], [.0050, .0036], PALE, 5, up=(0, 1, 0))
+        for zz in (.0215, -.0215):
+            mark(S, (x + s * .0205, .347, z + zz * .72), (x + s * .0205, .404, z + zz * .72), .0026, .0026, (s, 0, 0), IRON)
+        X = x + s * .0090
+        mark(S, (X, .310, zb + .083), (X, .336, zb + .060), .0040, 0, (s, 0, 0), PALE)
+        mark(S, (X, .424, zb + .080), (X, .402, zb + .066), .0036, 0, (s, 0, 0), PALE)
+        mark(S, (X, .368, zb + .092), (X, .352, zb + .074), .0030, 0, (s, 0, 0), PALE)
+        mark(S, (X, .300, zb + .066), (X, .284, zb + .076), .0070, .0030, (s, 0, 0), dk(STEEL_D, .1))
+        for y0, y1, zz in ((.120, .215, .006), (.150, .250, -.004)):          # the grain of the ash, opened by years
+            mark(S, (x + s * .0126, y0, z + zz + .003), (x + s * .0126, y1, z + zz + .004), .0024, 0, (s, 0, 0), WOOD_D)
+    S.block((x, .440, z - .002), (.006, .016, .022), IRON, None, .001)                     # the wedge in the end grain
+    for q in ((.352, -.0675), (.392, -.0675)):                                                    # a poll that has driven tent pegs
+        mark(S, (x - .012, q[0], z + q[1]), (x + .010, q[0] + .010, z + q[1]), .0050, .0020, (0, 0, -1), PALE)
     return S, [("Edge", tuple(AXE_HEAD + [0, -.01, .055]))]
 
 
@@ -408,10 +504,32 @@ def shield():
         t = 2 * math.pi * (i + .5) / 8
         S.block(c + [dome(R) + .019, math.cos(t) * (R - .017), math.sin(t) * (R - .017)], (.008, .013, .013), PALE)
     # behind: a batten, the strap over the forearm, the bar in the fist
-    S.block(c + [-.012 + dome(.12), .150, 0], (.016, .034, .56), WOOD_D, None, .003)
-    S.block(c + [-.012 + dome(.12), -.150, 0], (.016, .034, .56), WOOD_D, None, .003)
+    for y in (.150, -.150):              # bent to the bowl: a straight one would come out at the front
+        zs = (-.28, -.15, 0, .15, .28)
+        S.shell([np.array([[c[0] + dome(math.hypot(y, zz)) + u - .003, c[1] + y + v * .017 * (.8 if abs(zz) > .2 else 1), c[2] + zz] for u, v in ((0, 1), (0, -1), (-.015, -.85), (-.015, .85))]) for zz in zs], WOOD_D, None, True, True)
+        for zz in (-.23, .23):
+            S.pole([c + [dome(math.hypot(y, zz)) - .016, y, zz], c + [dome(math.hypot(y, zz)) - .023, y, zz]], [.0085, .0060], IRON, 5, up=(0, 1, 0))
     gx, gz = -SEAT[0], SEAT[2]
     S.pole([(c[0] + .036, .158, gz), (gx + .030, .108, gz), (gx, .060, gz), (gx, -.060, gz), (gx + .030, -.108, gz), (c[0] + .036, -.158, gz)], [.010, .011, .013, .013, .011, .010], HIDE_D, 6, up=(1, 0, 0))
+    # wear: seams between the planks, cuts that went through the paint to pale wood, iron clamps over the rim, a bright edge round the boss
+    on = lambda y, z, lift=.0132: c + [dome(math.hypot(y, z)) + lift, y, z]
+    lie = lambda y, z: xf.unit(np.array([1.0, .104 * y / R ** 2, .104 * z / R ** 2]))
+    for z in (-.225, -.125, -.030, .060, .155, .250):
+        h = math.sqrt((R - .034) ** 2 - z * z)
+        ys = np.linspace(-h, h, 5)
+        for y0, y1 in zip(ys[:-1], ys[1:]):
+            mark(S, on(y0, z), on(y1, z), .0042, .0042, lie((y0 + y1) / 2, z), dk(SPRUCE_D, .25))
+    raw = lin("#B08A63")
+    for y0, z0, y1, z1, w in ((.215, .115, .120, .200, .011), (.060, -.255, .150, -.205, .010), (-.080, .230, -.150, .120, .012), (-.250, -.060, -.215, .045, .009), (.250, -.090, .205, -.130, .012), (-.095, -.130, -.130, -.205, .008)):
+        mark(S, on(y0, z0, .0150), on((y0 + y1) / 2, (z0 + z1) / 2, .0150), w * .5, w, lie(y0, z0), raw)
+        mark(S, on((y0 + y1) / 2, (z0 + z1) / 2, .0150), on(y1, z1, .0150), w, 0, lie(y1, z1), raw)
+    for t in (45, 135, 225, 315):
+        d = np.array([0, math.cos(math.radians(t)), math.sin(math.radians(t))])
+        q = np.array([0, -d[2], d[1]])
+        S.shell([np.array([c + d * r + q * h_ * (1 if k in (0, 1) else -1) + [o + (.005 if k in (1, 2) else 0), 0, 0] for k in range(4)]) for r, o, h_ in ((R - .062, .020, .013), (R - .028, .024, .017), (R + .006, .012, .017))], lambda i, j: (STEEL, lt(STEEL, .12))[i] if j == 1 else STEEL_D, None, True, True)
+        S.pole([c + d * (R - .046) + [.026, 0, 0], c + d * (R - .046) + [.031, 0, 0]], [.0065, .0045], PALE, 5, up=(0, 1, 0))
+    S.shell([b(.0885, .0605), b(.0925, .0665), b(.0865, .0712)], [IRON, PALE], None, False, False)
+    mark(S, c + [.0905, .040, .038], c + [.0800, .058, .018], .006, 0, (1, .4, .3), PALE)
     zc = -.235
     arc = [(c[0] + .036, .152), (.050, .118), (-.040, .104), (-.088, .050), (-.092, -.045), (-.044, -.102), (.050, -.118), (c[0] + .036, -.152)]
     S.pole([(x, y, zc) for x, y in arc], [(.024, .0045)] * 8, HIDE, 4, up=(0, 0, 1))
@@ -440,6 +558,25 @@ def bell_mace():
         q = np.array([[x, y, z] + d * r for y, r in ((.268, .024), (.290, .056), (.330, .078), (.400, .088), (.452, .108), (.474, .118), (.470, .098), (.420, .068), (.340, .056))])
         w = np.array([d[2], 0, -d[0]])
         S.prism(q - w * .0065, w, .013, IRON)
+        for y, r in ((.436, .1005),):                       # riveted through, and worn bright where they strike
+            S.pole([np.array([x, y, z]) + d * r, np.array([x, y, z]) + d * (r + .0045)], [.0062, .0042], PALE, 5, up=(0, 1, 0))
+        mark(S, np.array([x, .456, z]) + d * .1115, np.array([x, .474, z]) + d * .1190, .009, .012, d + [0, .1, 0], PALE)
+    # what one sees near: a cast band of points round the waist, green where water has stood, dents in the lip, a cord over the grip
+    at = lambda y, r, k, u=.5: np.array([math.sin((k + u + .5) * 2 * math.pi / n) * r + x, y, math.cos((k + u + .5) * 2 * math.pi / n) * r + z])
+    side = lambda k, u=.5: np.array([math.sin((k + u + .5) * 2 * math.pi / n), -.12, math.cos((k + u + .5) * 2 * math.pi / n)])
+    GREEN = lin("#5F8A78")
+    for k in range(n):
+        mark(S, at(.372, .0665, k), at(.412, .0722, k), .020, 0, side(k), lt(BRONZE, .16))
+        if k % 3 == 1:
+            mark(S, at(.455, .0905, k, .35), at(.424, .0745, k, .45), .013, 0, side(k), GREEN)
+            mark(S, at(.330, .0615, k, .6), at(.302, .0535, k, .55), .010, 0, side(k), GREEN)
+        if k % 4 == 0:
+            mark(S, at(.4872, .1062, k, .3), at(.4772, .1052, k, .55), .010, .003, side(k) * [1, 0, 1], dk(BRONZE_D, .2))
+    lacing(S, (x, -.108, z), (x, .072, z), .0178, lin("#B9A6A0"), 2, .0026, 5)
+    S.pole([(x, .120, z), (x, .128, z)], [.0190] * 2, IRON_D, 8)
+    for y0, y1, a in ((.140, .215, 40), (.165, .238, 170), (.135, .200, 285)):
+        d = np.array([math.sin(math.radians(a)), 0, math.cos(math.radians(a))])
+        mark(S, np.array([x, y0, z]) + d * .0154, np.array([x, y1, z]) + d * .0163, .0040, 0, d, lt(WOOD_D, .25))
     return S, [("Bell", (x, .47, z))]
 
 
@@ -749,5 +886,5 @@ def lantern():
     return sk, S, cl, [("Flame", "swing", tuple(M @ np.array([0, -.236, 0])))]
 
 
-STATIC = {"arrow": arrow, "bolt": bolt, "frost_staff": frost_staff, "axe": axe, "shield": shield, "bell_mace": bell_mace}
+STATIC = {"arrow": arrow, "bolt": bolt, "frost_staff": frost_staff, "axe": axe, "shield": shield, "bell_mace": bell_mace, "short_sword": short_sword}
 SKINNED = {"short_bow": short_bow, "crossbow": crossbow, "lamp_staff": lamp_staff, "lantern": lantern}

@@ -194,7 +194,7 @@
   },
   "axe": {
    "bones": 0,
-   "bytes": 49808,
+   "bytes": 88104,
    "creator": "WHITEOUT character_art (procedural, no external sources)",
    "file": "models/characters/axe.glb",
    "generator": "tools/art/characters/build.py",
@@ -209,13 +209,13 @@
      0.12
     ]
    },
-   "sha256": "6e76e28b5629671bdce9c271f060b27e5cb0868f381ba83fe558a9bdf6eddd79",
-   "triangles": 644,
-   "vertices": 1238
+   "sha256": "d650a0e51dcf0f4d22204894dfb202310859ee5dea59f4964481a0e93bb828c1",
+   "triangles": 1062,
+   "vertices": 2232
   },
   "bell_mace": {
    "bones": 0,
-   "bytes": 67532,
+   "bytes": 91480,
    "creator": "WHITEOUT character_art (procedural, no external sources)",
    "file": "models/characters/bell_mace.glb",
    "generator": "tools/art/characters/build.py",
@@ -230,9 +230,9 @@
      -0.012
     ]
    },
-   "sha256": "5dd8d84b3bae8cd7527a98e92c5c82489c5976db7476eb70f0a576209366e072",
-   "triangles": 872,
-   "vertices": 1660
+   "sha256": "7d63dd8957ba06b519265e5f3756d8b0a5f404c614252fe0e1b72d4f65524c56",
+   "triangles": 1125,
+   "vertices": 2281
   },
   "bolt": {
    "bones": 0,
@@ -3649,7 +3649,7 @@
   },
   "shield": {
    "bones": 0,
-   "bytes": 60764,
+   "bytes": 81448,
    "creator": "WHITEOUT character_art (procedural, no external sources)",
    "file": "models/characters/shield.glb",
    "generator": "tools/art/characters/build.py",
@@ -3658,9 +3658,9 @@
    "licence": "project-owned original work",
    "materials": 1,
    "nodes": {},
-   "sha256": "9917a635abbc6f5835303e015359bed761f0f30cd66e170b3b775b5fd71dc36c",
-   "triangles": 764,
-   "vertices": 1524
+   "sha256": "8ac5a59a63fefddcdc2adb27896f1e6a662b2652d5811c9b25099624fbdee7cc",
+   "triangles": 1031,
+   "vertices": 2054
   },
   "short_bow": {
    "bones": 4,
@@ -3682,6 +3682,32 @@
    "sha256": "3b774032c582e08b556f343dc25264ed32a4a4aaa6c8acee127affa083346852",
    "triangles": 710,
    "vertices": 1468
+  },
+  "short_sword": {
+   "bones": 0,
+   "bytes": 70148,
+   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "file": "models/characters/short_sword.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "short_sword",
+   "kind": "weapon",
+   "licence": "project-owned original work",
+   "materials": 1,
+   "nodes": {
+    "Edge": [
+     0.012,
+     0.605,
+     -0.012
+    ],
+    "Guard": [
+     0.012,
+     0.098,
+     -0.012
+    ]
+   },
+   "sha256": "99ce4048027a6b4887b54e37377b0f35ca97225ff352fa856a77f1d3449c736b",
+   "triangles": 788,
+   "vertices": 1777
   },
   "soren": {
    "bones": 42,

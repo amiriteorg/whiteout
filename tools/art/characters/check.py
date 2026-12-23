@@ -51,6 +51,7 @@ SHUT = "Ice Lock Runes Hum".split()                     # how a chest is shut: t
 ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axis, metres
     "short_bow": (1200, [], ["limb_u", "limb_l", "string"], {"draw": .65}, None), "arrow": (1200, ["Tip"], [], {}, (2, .75)), "crossbow": (1200, ["Muzzle"], ["arm_l", "arm_r", "string"], {"reload": 1.8}, None),
     "bolt": (1200, ["Tip"], [], {}, (2, .40)), "frost_staff": (1200, ["Muzzle"], [], {}, (1, 1.70)), "axe": (1200, ["Edge"], [], {}, None), "shield": (1200, [], [], {}, (1, .75)), "bell_mace": (1200, ["Bell"], [], {}, None),
+    "short_sword": (1200, ["Edge", "Guard"], [], {}, None),
     "lamp_staff": (1200, ["Flame"], ["stone"], {}, None),
     "lantern": (1200, ["Flame"], ["swing"], {"swing": 2.4}, None), "chest": (1700, ["Lid"] + SHUT, [], {}, None)}
 PAINTED = ["scout", "tracker", "freya", "courier", "ranger", "orm"]                                     # who wears a picture of their own (chars/adopt.py)

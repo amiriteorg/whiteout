@@ -77,12 +77,14 @@ def held(clip, t, who=""):
         return [R("crossbow", clip="reload", time=k, attach=[dict(model=ch("bolt"), bone="string")] if b else [])]
     if p == "staff":
         return [R("frost_staff")]
-    if p in ("axe", "shield") or clip == "slam":
+    if p == "sword" or clip == "plunge" and who == "scout":
+        return [R("short_sword", scale=.8)]
+    if p in ("axe", "shield", "plunge") or clip == "slam":
         return [R("axe"), L_("shield")]
     return []
 
 
-LOOPS = set("glide_l glide_r glide_dive glide_flare lantern lean sit_fire bow_aim crossbow_aim staff_aim staff_charge axe_ready shield_up idle idle_look walk run sprint walk_back strafe_l strafe_r fall slide glide aim_idle talk talk_b sit downed revive dead graze sniff growl fly soar ride ride_fast hang cast_hold".split())
+LOOPS = set("glide_l glide_r glide_dive glide_flare lantern lean sit_fire bow_aim crossbow_aim staff_aim staff_charge axe_ready shield_up sword_ready sword_guard idle idle_look walk run sprint walk_back strafe_l strafe_r fall slide glide aim_idle talk talk_b sit downed revive dead graze sniff growl fly soar ride ride_fast hang cast_hold".split())
 shots = []
 for s in SETS:
     if s == "lineup":
@@ -113,13 +115,13 @@ for s in SETS:
             g = {"reindeer": 2.6, "wolf": 2.0, "fox": 1.1, "hare": .8, "raven": 1.5, "eagle": 3.0}[a]
             shots.append(sheet(a, clip, OUT + "/%s_%s_%s.png" % (a, clip, view), view, path=wl, gap=g, cy=g * (.33 if a not in ("raven", "eagle") else .18), size=(2000, 300)))
     elif s == "arms":                    # every new weapon and prop: the side, and three quarters from behind
-        A = [("short_bow", 1.25, "draw"), ("crossbow", .85, "reload"), ("frost_staff", 1.8, ""), ("axe", .8, ""), ("shield", .95, ""), ("bell_mace", .8, ""), ("lamp_staff", 2.1, ""), ("arrow", .8, ""), ("bolt", .45, "")]
+        A = [("short_bow", 1.25, "draw"), ("crossbow", .85, "reload"), ("frost_staff", 1.8, ""), ("axe", .8, ""), ("shield", .95, ""), ("bell_mace", .8, ""), ("short_sword", .9, ""), ("lamp_staff", 2.1, ""), ("arrow", .8, ""), ("bolt", .45, "")]
         for a, sc, cl in [x for x in A if os.path.exists(ch(x[0]))]:
             t = {"draw": (0, .65), "reload": (0, 1.8)}.get(cl, (0,))
             it = []
             for i, (yw, tt) in enumerate([(90, 0), (35, 0), (215, t[-1]), (270, t[-1])]):
                 it.append(dict(model=ch(a), pos=[(i - 1.5) * sc * .95, 0, 0], yaw=yw, clip=cl, time=tt))
-            y = {"frost_staff": 0, "lamp_staff": -.12, "axe": .14, "bell_mace": .16}.get(a, 0)
+            y = {"frost_staff": 0, "lamp_staff": -.12, "axe": .14, "bell_mace": .16, "short_sword": .24}.get(a, 0)
             shots.append(dict(out=OUT + "/arm_%s.png" % a, size=(1500, 420), ground=False, items=it, cam=dict(pos=[0, y + .6 * sc, 5], target=[0, y, 0], ortho=sc * 1.09)))
         it = [dict(model=ch("chest"), pos=[-1.5, 0, 0], yaw=25, show=""), dict(model=ch("chest"), pos=[0, 0, 0], yaw=25, show="", turn=dict(node="Lid", x=-100)), dict(model=ch("chest"), pos=[1.5, 0, 0], yaw=200, show="")]
         shut = [dict(model=ch("chest"), pos=[(i - 1.5) * 1.25, 0, 0], yaw=18, show=n) for i, n in enumerate(("Ice", "Lock", "Runes", "Hum"))]

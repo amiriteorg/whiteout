@@ -86,6 +86,7 @@ func attach(n: Node3D, a: Dictionary) -> void:
 	paint(m)
 	stage.add_child(m)
 	m.global_transform = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(a.bone))
+	m.scale *= float(a.get("scale", 1))      # a sidearm is held smaller than it was made
 	pose(m, a.get("clip", ""), float(a.get("time", 0)))
 	for b in a.get("attach", []):          # an arrow on the string of the bow
 		attach(m, b)
