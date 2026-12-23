@@ -28,6 +28,7 @@ const INSTEAD := {"idle_free": "idle", "walk_free": "walk", "run_free": "run", "
 	"stalk": "walk", "chase": "run", "search": "idle_look", "listen": "idle", "wake": "idle", "cut_a": "strike", "get_up": "idle", "sidestep_l": "strafe_l", "sidestep_r": "strafe_r"}
 ## A weapon nobody uses goes on the back after this many seconds, and both arms are free to swing.
 const KEEP_OUT := 4.0
+const RISING := 0.6  # seconds to get up from being down
 const REACH_BACK := 0.17  # seconds until the hand is over the shoulder and lets go
 ## How far each leans into a run, and how loosely the trunk follows the hips.
 const CARRIAGE := {"scout": Vector2(0.20, 1.2), "tracker": Vector2(0.17, 1.0), "courier": Vector2(0.19, 0.7), "ranger": Vector2(0.14, 0.8), "freya": Vector2(0.17, 1.0)}
@@ -72,6 +73,7 @@ var _wing_anim: AnimationPlayer
 var _flight_pose := Vector2.ZERO
 var _has_flight_poses := false
 var _aim_weight := 0.0
+var _change: AnimationNodeTransition
 var _worn: Material  # see `wear`
 var _loco := Vector2.ZERO
 var _idles := 1.0  # how many times longer the idle is than one cycle of the walk
@@ -210,7 +212,7 @@ func _build_tree(player: AnimationPlayer) -> void:
 	graph.connect_node("pace", 0, "arms")
 
 	var pick := AnimationNodeTransition.new()
-	pick.xfade_time = 0.13
+	_change = pick
 	var states: Array = STATES + (["lean", "lift_lamp"] if has.has("lift_lamp") else [])
 	pick.input_count = states.size()
 	graph.add_node("state", pick)
@@ -733,6 +735,7 @@ func play_state(next: String, hold := 0.0) -> void:
 	if hold > 0.0:
 		_hold = hold
 	if next != state or hold > 0.0:
+		_change.xfade_time = RISING if state == "downed" else 0.13
 		state = next
 		tree.set("parameters/state/transition_request", next)
 
