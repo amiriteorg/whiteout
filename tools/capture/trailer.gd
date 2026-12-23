@@ -105,6 +105,8 @@ func _gather(at: Vector3, yaw: float, up := 4.0, wide := 1.9) -> void:
 
 func _clear_foes() -> void:
 	for h in room.hostiles:
+		if h == room.first.body:
+			continue
 		h.global_position += Vector3(0, 0, 900)
 		h.home = h.global_position
 
@@ -180,7 +182,7 @@ func _fight() -> void:
 		room.seats[i].hp = 100000
 		moving[i] = [yaw, -0.02, Config.B_AIM, Vector2.ZERO]
 	await _open(func(t: float) -> Array:
-		return [at - way * (3.4 - t * 0.25) + side * (3.6 - t * 0.8) + Vector3.UP * 1.25, at + way * 4.5 + Vector3.UP * 1.25, 52.0])
+		return [at + way * (1.2 + t * 0.5) + side * (7.2 - t * 0.5) + Vector3.UP * 1.0, at + way * (3.2 + t * 0.2) + Vector3.UP * 1.25, 50.0])
 	for k in 9:
 		for i in 5:
 			var from := room.seats[i].motor.pos
@@ -194,7 +196,7 @@ func _fight() -> void:
 			# Round to the other side of it for the second half.
 			lens.t = 0.0
 			lens.shot = func(t: float) -> Array:
-				return [at + way * (8.6 - t * 0.3) - side * (3.8 - t * 0.5) + Vector3.UP * 0.9, at + way * 2.2 + Vector3.UP * 1.3, 50.0]
+				return [at + way * (7.4 - t * 0.4) - side * (3.0 - t * 0.6) + Vector3.UP * 0.9, at + Vector3.UP * 1.3, 46.0]
 		await _wait(0.5)
 	for s: Room.Seat in room.seats:
 		s.hp = s.full()

@@ -1286,6 +1286,8 @@ func _restart() -> void:
 		s.escaped = false
 		s.below = false
 		s.hushed = false
+		s.darkened = 0
+		s.reviving = -1
 		s.stats = {"flown": 0.0, "befriended": 0, "downs": 0, "found": 0, "shots": 0, "hits": 0, "falls": 0}
 		s.personal = case.data.personal[(s.id + rng.randi()) % case.data.personal.size()]
 		s.weapon = Weapon.WeaponState.of(s.look)
