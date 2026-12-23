@@ -2,7 +2,7 @@ class_name Kinship
 extends RefCounted
 ## What somebody sees and hears of the creatures that are their friends, or might be. The host decides all of it.
 
-const NAMES := {"elk": "the elk", "owl": "the owl", "spirit_wolf": "the winter wolf", "bear": "the bear", "lynx": "the lynx", "manta": "the sky ray", "guardian": "the guardian",
+const NAMES := {"elk": "the elk", "owl": "the owl", "spirit_wolf": "the winter wolf", "bear": "the bear", "lynx": "the lynx", "manta": "the sky manta", "guardian": "the stone guardian",
 	"wolf": "the wolf", "snow_leopard": "the snow leopard", "reindeer": "the reindeer", "musk_ox": "the musk ox"}
 const VOICES := {"elk": ["elk", 1.0], "owl": ["owl", 1.0], "spirit_wolf": ["growl", 1.1], "bear": ["growl", 0.6], "lynx": ["growl", 1.6], "manta": ["manta", 1.2], "guardian": ["stone", 0.9],
 	"wolf": ["growl", 1.3], "snow_leopard": ["growl", 1.5], "reindeer": ["elk", 1.5], "musk_ox": ["elk", 0.6]}
