@@ -155,7 +155,7 @@ func columns() -> Array[Array]:
 func shoot(from: Vector3, muzzle: Vector3, dir: Vector3, id: int, power: float) -> void:
 	var kind: Dictionary = Weapon.KINDS[id]
 	var b := _bolt(kind, from, dir * Weapon.speed(kind, power), power, true)
-	b["offset"] = muzzle - from  # leaves the string, not the camera's line, and joins the true path within a few metres
+	b["offset"] = Aim.muzzle(get_world_3d().direct_space_state, from, muzzle) - from  # leaves the string, not the camera's line, and joins the true path within a few metres
 	_mine.append(b)
 
 
@@ -288,16 +288,16 @@ func _fly(b: Dictionary, delta: float) -> bool:
 	b.vel.y -= b.drop * delta
 	var step: Vector3 = b.vel * delta
 	var before: Vector3 = b.pos
-	if b.mine:
-		# It has struck something here before the host says so: hold it there until the word comes.
-		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(before, before + step, Config.LAYER_WORLD))
-		var target := creatures.first_hit(before, step)
-		if not hit.is_empty() or target < 1.0:
-			b.pos = hit.position if not hit.is_empty() and (target >= 1.0 or before.distance_to(hit.position) < step.length() * target) else before + step * target
-			b.wait = 0.0
-			b["gone"] = true
-			_place(b, before)
-			return true
+	# Stop at cover even while another player's impact event is still on the wire.
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(before, before + step, Config.LAYER_WORLD))
+	var target := creatures.first_hit(before, step) if b.mine else 1.0
+	if not hit.is_empty() or target < 1.0:
+		b.pos = hit.position if not hit.is_empty() and (target >= 1.0 or before.distance_to(hit.position) < step.length() * target) else before + step * target
+		b.wait = 0.0
+		b["gone"] = true
+		b.offset = Vector3.ZERO
+		_place(b, before)
+		return true
 	b.pos = before + step
 	_place(b, before)
 	return b.life > 0.0
@@ -305,7 +305,7 @@ func _fly(b: Dictionary, delta: float) -> bool:
 
 func _place(b: Dictionary, _before: Vector3) -> void:
 	var off: Vector3 = b.offset * clampf(1.0 - b.age * 7.0, 0.0, 1.0)
-	b.node.global_position = b.pos + off
+	b.node.global_position = b.pos if off.is_zero_approx() else Aim.muzzle(get_world_3d().direct_space_state, b.pos, b.pos + off)
 	_point(b.node, b.vel.normalized())
 	if b.shaft == "frost":
 		b.node.rotate_object_local(Vector3.BACK, b.age * 9.0)
