@@ -74,6 +74,12 @@ func _run() -> void:
 		_near_enemy("sentinel", 6.0)
 		room.hostiles[0].wake()
 		_hold(Vector2.ZERO, Config.B_AIM | Config.B_FIRE))
+	for light: String in ["dusk", "night"]:
+		await _scene("still_" + light, 1.0, func() -> void:
+			client.sky.change(light, true)
+			seat.lamp = 1
+			_near_enemy("sentinel", 4.2)
+			_hold(Vector2.ZERO, Config.B_AIM))
 	await _scene("warden", 1.3, func() -> void: _near_enemy("warden", 14.0))
 	await _scene("wolves", 0.8, func() -> void: _near_animal("wolf", 9.0))
 	await _scene("reindeer", 0.8, func() -> void: _near_animal("reindeer", 12.0))

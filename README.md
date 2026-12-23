@@ -6,7 +6,7 @@ A winter murder mystery you play with friends. An expedition leader is dead in a
 four people knows why. Explore on foot or on the wind, follow tracks, fight what waits in the trees, compare evidence
 and name the killer.
 
-Third person, 1 to 4 players, built in Godot 4.8 for desktop and phone browsers with an authoritative server.
+Third person, 1 to 5 players, built in Godot 4.8 for desktop and phone browsers with an authoritative server.
 
 **Status: in development.** See `docs/gates/` for what has been measured and what hasn't.
 

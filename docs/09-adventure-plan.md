@@ -134,7 +134,8 @@ Every hit does something you can see: chips and dust from stone, powder from sno
 
 ## 6. Enemies
 
-They're people who were asked to stand still. They should look like it when they move.
+They're people who were asked to stand still. They should look like it when they move. The Sentinel's body (`tools/art/listener`): a listener frozen where
+it stood, jaw fallen open, chest forced apart round red ice, long torn ears, fingers that go on as icicles, stiff rags and a rust sash.
 
 - **Sentinel.** Held by your eyes. Finds its way round buildings instead of into them. Works with others: one stands where you can see it
   while the rest go round. *Attacks:* a single heavy cut; a lunge from 6 m if you turn your back; when awake, a two-cut combination and a

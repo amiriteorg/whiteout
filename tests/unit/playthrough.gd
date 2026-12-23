@@ -1,6 +1,6 @@
 extends SceneTree
 ## Plays the whole case against the real room server logic, on foot, in the real valley:
-##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/playthrough.gd [-- --party=1..4]
+##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/playthrough.gd [-- --party=1..5]
 ##
 ## A walkable grid is flooded from the spawn with the player's own capsule. Everything the case needs has to be in it,
 ## then scripted rangers walk there, fight what gets in the way and finish the story through the public actions only.
@@ -39,7 +39,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _run() -> void:
-	var party := clampi(int(Args.parse().get("party", "1")), 1, 4)
+	var party := clampi(int(Args.parse().get("party", "1")), 1, 5)
 	room = Room.new()
 	room.case_path = ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json")
 	room.send.connect(_on_send)
