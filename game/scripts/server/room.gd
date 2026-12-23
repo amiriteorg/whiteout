@@ -1301,6 +1301,7 @@ func _restart() -> void:
 		if s == null:
 			continue
 		s.checkpoint = "refuge"
+		s.way = Vector3.INF
 		s.escaped = false
 		s.below = false
 		s.hushed = false

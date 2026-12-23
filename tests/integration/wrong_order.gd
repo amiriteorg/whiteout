@@ -18,6 +18,14 @@ func _evening() -> String:
 		if room._last_page.outcome != "solved":
 			_fail("wrong outcome")
 		await _replay()
+		for a in apps:
+			if a.screens.catalogue.selected != ("silent_relay" if second else "borrowed_light"):
+				_fail("wrong replay selection")
+			if not a._ways.is_empty() or not a.hud.relics.is_empty() or not a.screens.facts.is_empty() or not a.screens.history.is_empty():
+				_fail("old game carried over ways=%d relics=%d notes=%d history=%d" % [a._ways.size(), a.hud.relics.size(), a.screens.facts.size(), a.screens.history.size()])
+		# Change the suggested story, then let the next _begin pick the other one.
+		await _act(apps[0], "self", "story", story)
+		await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.screens.catalogue.selected == story), "host switched story")
 		if apps[1].map.found.has("pass") or apps[1].map._known(room.world.landmarks["pass"]):
 			_fail("exploration carried into the next game")
 	return "wrong order, both cases solved"
