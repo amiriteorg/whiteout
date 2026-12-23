@@ -14,6 +14,8 @@ enum { AWAY, WATCHING, CALLING, COMING }
 const FIRST := 240 * Config.TICK_RATE  # nobody is troubled before this
 const REST := 150 * Config.TICK_RATE
 const REST_MORE := 90 * Config.TICK_RATE
+const BREATHER := 12 * Config.TICK_RATE  # after a blow
+const CROWDED := 35.0  # metres to anything awake
 const ALONE := 22.0  # this far from everybody else is alone
 const HELP := 11.0  # a friend this near and it lets go
 const STEPS := [52.0, 38.0, 27.0]  # where it stands, each time they have looked at it
@@ -96,6 +98,14 @@ func _may() -> bool:
 	return not room.ended and room.first.state == First.QUIET and not room.case.stage_id() in ["hold", "leave"]
 
 
+## One fear at a time: it doesn't come for somebody who is being fought over already.
+func _quiet(seat: Room.Seat) -> bool:
+	if seat.hurt_at > 0 and room.tick - seat.hurt_at < BREATHER:
+		return false
+	return not room.hostiles.any(func(h: Hostile) -> bool:
+		return h.awake and h.state != Hostile.State.DOWN and h.global_position.distance_to(seat.motor.pos) < CROWDED)
+
+
 func _fit(seat: Room.Seat) -> bool:
 	return seat != null and seat.connected and seat.alive() and not seat.below and not seat.escaped
 
@@ -113,7 +123,7 @@ func _begin() -> void:
 	var worst := ALONE
 	prey = -1
 	for s in room.seats:
-		if _fit(s) and s.motor.mount == PlayerMotor.NO_MOUNT and s.motor.grounded:
+		if _fit(s) and s.motor.mount == PlayerMotor.NO_MOUNT and s.motor.grounded and _quiet(s):
 			var far := company_of(s)
 			if far > worst:
 				worst = far

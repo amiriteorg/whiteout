@@ -343,6 +343,24 @@ func _their_attacks() -> void:
 				close = close or absf(ring.r - 5.0) < 1.6
 			await _ticks(1, Vector2.ZERO, Config.B_JUMP if jump and close else 0)
 		check((seat.hp == 90) == jump, "a ring of frost %s" % ("passes under a jump" if jump else "throws whoever stands on the ground"))
+	_clear()
+	_put(seat, _open)
+	seat.hp = 90
+	w = _foe("warden", 5.0)
+	w._called = true
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Config.LAYER_WORLD
+	var slab := CollisionShape3D.new()
+	slab.shape = BoxShape3D.new()
+	slab.shape.size = Vector3(8, 6, 1)
+	wall.add_child(slab)
+	room.add_child(wall)
+	room.rings.append({"pos": seat.motor.pos + Vector3(0, 0, -9), "r": 0.6, "hit": {}, "damage": 26})
+	wall.global_position = seat.motor.pos + Vector3(0, 0, -5.2)
+	w.damage(9999, -1)
+	await _ticks(80)
+	check(seat.hp == 90, "and breaks on a wall")
+	wall.free()
 	# The horn
 	_clear()
 	w = _foe("warden", 12.0)

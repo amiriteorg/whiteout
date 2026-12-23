@@ -774,6 +774,8 @@ func _step_rings() -> void:
 			var to: Vector3 = s.motor.pos - ring.pos
 			if absf(Vector2(to.x, to.z).length() - ring.r) < 0.45 and absf(to.y) < 2.5 and s.motor.grounded:
 				ring.hit[s.id] = true
+				if senses.blocked(ring.pos + Vector3.UP * 0.7, s.motor.pos + Vector3.UP * 0.7):
+					continue  # it runs along the snow and breaks on a wall
 				_hurt(s, ring.damage, ring.pos, Vector3(to.x, 0, to.z).normalized() * 5.0 + Vector3.UP * 4.0)
 
 
@@ -1584,7 +1586,7 @@ func _snapshot() -> void:
 			if p.distance_to(here[i].motor.pos) < reach:
 				if row.is_empty():
 					row = [h.id, _r(p.x), _r(p.y), _r(p.z), _r(h.yaw), h.state, int(100.0 * h.hp / h.full),
-						int(h.observed and h.state == Hostile.State.STALK) | int(h.chill > 0) << 1]
+						int(h.observed and (h.state == Hostile.State.STALK or (h.state == Hostile.State.SEARCH and h._shy()))) | int(h.chill > 0) << 1]
 				npcs[i].append(row)
 	if wildlife:
 		for a in animals:
