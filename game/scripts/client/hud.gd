@@ -340,7 +340,8 @@ func _vitals() -> void:
 	var y := at.y
 	var weak := hp * 100 < full * 35
 	if life > 0.0 or wind > 0.0:
-		_band(Vector2(x + (26 + heart_w + 34 + breath_w) * 0.5, y), 150 + heart_w + breath_w, 34, maxf(life, wind))
+		for bar: Array in [[x + 13 + heart_w * 0.5, heart_w, life], [x + 43 + heart_w + breath_w * 0.5, breath_w, wind]]:
+			_band(Vector2(bar[0], y), bar[1] + 110, 26, bar[2] * 0.62)
 	if life > 0.0:
 		Icons.heart(self, Vector2(x + 9, y), 9, Color(Look.BLOOD, life))
 		_segments(Vector2(x + 26, y - 4), heart_w, 5, 9.0, float(hp) / full, Color(Look.BLOOD.lightened(0.12) if weak else Look.BLOOD, 1), life)

@@ -280,6 +280,10 @@ func _vistas() -> void:
 			create_timer(1.6).timeout.connect(lens.queue_free)
 			for layer in client.find_children("*", "CanvasLayer", true, false):
 				layer.visible = false)
+	# How the four move: one row a person, a frame every STEP ticks. Start Godot with --fixed-fps 60, or the photographs steal time from the stride.
+	for gait: Array in [["walk", 2.8, 5], ["run", 4.7, 4], ["sprint", 6.5, 4]]:
+		if _wants("stride_" + gait[0]):
+			await _strides(gait[0], gait[1], gait[2])
 	# Walk on, then look back at what was left in the snow.
 	for hurt: bool in [false, true]:
 		await _scene("vista_trail_" + ("red" if hurt else "clean"), 0.5, func() -> void:
@@ -606,6 +610,55 @@ func _ride(kind: String) -> void:
 	seat.motor.mount = spirit.spec.mount
 	seat.motor.facing = client.input.yaw + PI
 	room.events.append(["ride", 0, spirit.id])
+
+
+func _strides(label: String, pace: float, step: int) -> void:
+	const SHOTS := 9
+	_become("Kira")
+	client.sky.change("clear", true)
+	var spot := room._ground(room.world.landmarks["lake"] + Vector3(40, 6, 30))
+	_place(spot + Vector3(40, 12, 40), 0.0)
+	for layer in client.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+	var sun: Vector3 = (client.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).global_basis.z
+	var front := Vector3(sun.x, 0, sun.z).normalized().rotated(Vector3.UP, 0.5)
+	var ahead := front.cross(Vector3.UP)
+	var lens := Camera3D.new()
+	lens.fov = 24.0
+	client.add_child(lens)
+	lens.make_current()
+	var sheet: Image
+	var row := 0
+	for who: Dictionary in Kit.PEOPLE.slice(0, 4):
+		var a := Avatar.create(who.model, true)
+		client.add_child(a)
+		var walked := -pace * 1.2
+		var taken := 0
+		var tick := 0
+		while taken < SHOTS:
+			await process_frame
+			walked += pace / 60.0
+			tick += 1
+			var under := room._ground(spot + ahead * walked + Vector3.UP * 4.0)
+			a.position = under if under != Vector3.INF else spot + ahead * walked
+			var facts := Avatar.motion(ahead * pace, atan2(ahead.x, ahead.z))
+			facts.weapon = who.weapons[0]
+			a.drive(1.0 / 60.0, facts)
+			lens.global_position = a.position + front * 6.4 + Vector3.UP * 1.0
+			lens.look_at(a.position + Vector3.UP * 0.98)
+			if tick > 90 and tick % step == 0:
+				await RenderingServer.frame_post_draw
+				var shot := root.get_texture().get_image()
+				var tall := shot.get_height()
+				var cut := Vector2i(int(tall * 0.62), int(tall * 0.92))
+				if sheet == null:
+					sheet = Image.create(cut.x * SHOTS, cut.y * 4, false, shot.get_format())
+				sheet.blit_rect(shot, Rect2i((shot.get_width() - cut.x) / 2, tall - cut.y, cut.x, cut.y), Vector2i(cut.x * taken, cut.y * row))
+				taken += 1
+		a.queue_free()
+		row += 1
+	sheet.save_png(out.path_join("play_stride_%s.png" % label))
+	lens.queue_free()
 
 
 func _wants(label: String) -> bool:
