@@ -828,11 +828,8 @@ func _on_event(e: Array) -> void:
 		"block":
 			var who := int(e[1])
 			if avatars.has(who):
-				var at: Vector3 = avatars[who].position + Vector3(sin(avatars[who].rotation.y), 1.2, cos(avatars[who].rotation.y)) * Vector3(0.7, 1, 0.7)
 				avatars[who].turned(e[2] == 1)
-				battle.break_up(at, [Battle.ICE, Battle.STONE], 6, 4.0, 0.06)
-				fx.ring(at, 1.2 if e[2] == 1 else 0.7, Color(1.0, 0.9, 0.7), 0.25)
-				sound.play("parry" if e[2] == 1 else "block", at, 2.0)
+				battle.turned(avatars[who], e[2] == 1)
 			if who == me:
 				rig.kick(0.3)
 				_buzz(25)
@@ -864,16 +861,16 @@ func _on_event(e: Array) -> void:
 				rig.snap()
 		"npc_down":
 			if int(e[2]) == me:
-				hud.hit_marker(false, true)
+				_confirm(false, true)
 			var h: Variant = creatures.hostiles.get(int(e[1]))
 			if h != null:
 				var at: Vector3 = h.avatar.position
 				if e.size() > 6 and int(e[6]) >= 0:
-					sound.play("hit_stone", at, 3.0, 0.75)
+					_blade_hit(int(e[6]), at)
 					if int(e[6]) == me:
 						_felt(h, true)
-				fx.puff(at + Vector3.UP, 30, 4.5, 0.42, Color(0.93, 0.93, 1.0), 0.4, 0.5, 1.1)
 				var away := Vector3(e[3], e[4], e[5]) if e.size() > 5 else Vector3.ZERO
+				battle.felled(at, away, e.size() > 6 and int(e[6]) >= 0)
 				if h.kind == "drifter":  # nothing in it to break: it comes apart into cloth and cold
 					fx.puff(at + Vector3.UP * 1.4, 40, 5.0, 0.5, Color(0.22, 0.23, 0.32), 0.5, 0.9, 1.4)
 					battle.break_up(at + Vector3.UP * 1.4, [Battle.CLOTH, Battle.CLOTH, Battle.ICE], 14, 5.0, 0.14, away)
@@ -890,41 +887,41 @@ func _on_event(e: Array) -> void:
 			var h: Variant = creatures.hostiles.get(int(e[1]))
 			if h != null and e.size() > 6:
 				var at := Vector3(e[3], e[4], e[5])
-				battle.chip(at, (at - h.avatar.position).normalized() * Vector3(1, 0.2, 1), int(e[2]))
+				var blade := int(e[7]) if e.size() > 7 else -1
+				battle.wounded(at, blade, _where(blade) if blade >= 0 else Vector3.ZERO, int(e[2]), int(e[6]) == 1)
 				h.avatar.shot("hit")
-				if e.size() > 7 and int(e[7]) >= 0:
-					sound.play("hit_stone", at, 3.0, 0.75)
-					if int(e[7]) == me:
-						hud.hit_marker(int(e[6]) == 1)
+				if blade >= 0:
+					_blade_hit(blade, at)
+					if blade == me:
+						_confirm(int(e[6]) == 1)
 						_felt(h, int(e[6]) == 1)
 				elif battle.passes(at):
-					hud.hit_marker(false)
+					_confirm(false)
 		"swing":
+			battle.swung(int(e[1]), int(e[2]))
 			if int(e[1]) != me and avatars.has(int(e[1])):
 				avatars[int(e[1])].swing(int(e[2]))
-				sound.play("swing", _where(int(e[1])), -2.0)
+				var arm := _armed(int(e[1]))
+				_weapon_sound(arm if Weapon.KINDS[arm].how == "melee" else 5, _where(int(e[1])), 0.0, -3.0, int(e[2]))  # they may have changed over since
 		"plunged":
 			var at := _where(int(e[1]))
-			fx.ring(at + Vector3.UP * 0.1, e[2], Color(0.93, 0.97, 1.0, 0.8), 0.35)
-			fx.puff(at, 40, 6.5, 0.5, Color(0.95, 0.94, 0.99), 0.35, 0.5, 1.0)
-			battle.break_up(at, [Battle.SNOW, Battle.STONE], 12, 6.0, 0.09, Vector3.UP * 2.0, 5.0)
-			sound.play("stone", at, 5.0, 0.8)
+			battle.crash(at, e[2])
 			if int(e[1]) == me:
 				rig.kick(0.55)
 				_buzz(60)
 			elif at.distance_to(player.view_position) < 14.0:
 				rig.kick(0.2)
 		"chip":
-			battle.break_up(Vector3(e[1], e[2], e[3]), [Battle.STONE, Battle.SNOW], 5, 3.0, 0.06)
-			sound.play("thunk", Vector3(e[1], e[2], e[3]), -2.0, 0.8)
+			battle.scraped(Vector3(e[1], e[2], e[3]), avatars)
 		"loose":
 			battle.loosed(e)
 			if int(e[1]) != me and avatars.has(int(e[1])) and int(e[3]) >= 0:
 				avatars[int(e[1])].attack(int(e[3]), 0, e[10])
+				fx.muzzle(int(e[3]), avatars[int(e[1])].muzzle_position(), Vector3(e[7], e[8], e[9]).normalized(), e[10])
 				_weapon_sound(int(e[3]), Vector3(e[4], e[5], e[6]), e[10], -3.0)
 		"bolt_end":
 			if battle.ended(e) and int(e[2]) == 2 and int(e[6]) >= 0:
-				hud.hit_marker(false)
+				_confirm(false)
 		"ring":
 			battle.wave(Vector3(e[1], e[2], e[3]))
 			if Vector3(e[1], e[2], e[3]).distance_to(player.view_position) < 25.0:
@@ -1290,15 +1287,28 @@ func _on_shot(who: int, end: Vector3, hit: int, id: int) -> void:
 			avatars[who].attack(id)
 			_weapon_sound(id, from, 1.0, 0.0)
 			fx.tracer(from, end, id == 1)
-	if hit == 1:
-		fx.puff(end, 9, 3.0, 0.16, Color(0.95, 0.95, 1.0), 0.6)
-		battle.break_up(end, [Battle.SNOW, Battle.STONE], 3, 3.0, 0.05, Vector3.ZERO, 4.0)
-		if id == 1:
-			battle.mark(end, 0.7, 1)
-	elif hit >= 2:
+			fx.muzzle(id, from, from.direction_to(end), 1.0)
+	battle.shot_landed(from, end, hit, id)
+	if hit >= 2:
 		sound.play("hit_stone", end, 2.0, 1.25 if hit == 3 else 1.0)
 		if who == me:
-			hud.hit_marker(hit == 3)
+			_confirm(hit == 3)
+
+
+## What one's own hits look and sound like at the edge of sight: a mark and a tick, lower for one that fell.
+func _confirm(head: bool, kill := false) -> void:
+	hud.hit_marker(head, kill)
+	sound.ui("tick_kill" if kill else "tick_hit", -7.0 if kill else -11.0, randf_range(0.96, 1.04) * (1.3 if head else 1.0))
+
+
+## Which weapon somebody has in the hand.
+func _armed(id: int) -> int:
+	return player.weapon.id() if id == me else (int(states[id][11]) if states.has(id) else 5)
+
+
+func _blade_hit(who: int, at: Vector3) -> void:
+	var bash: bool = battle._moves.get(who, 0) == Weapon.BASH
+	sound.play("bash" if bash else "hit_stone", at, 3.0, 1.0 if bash else [0.8, 0.66, 0.98][clampi(_armed(who) - 5, 0, 2)])
 
 
 ## Your own blade went in: both stand still for a moment, and the hand feels it.
@@ -1314,8 +1324,11 @@ func _felt(h: Dictionary, hard: bool) -> void:
 		h.avatar.catch_for(pause)
 
 
-func _weapon_sound(id: int, at: Vector3, power: float, volume: float) -> void:
-	var clip: String = "swing" if Weapon.KINDS[id].how == "melee" else ["shot_burst", "shot_rifle", "bow", "crossbow", "staff"][id]
+func _weapon_sound(id: int, at: Vector3, power: float, volume: float, move := 0) -> void:
+	if Weapon.KINDS[id].how == "melee":
+		sound.play(["swing_axe", "swing_mace", "swing_sword"][clampi(id - 5, 0, 2)] + ("_heavy" if move in [Weapon.OVERHEAD, Weapon.PLUNGE] else ""), at, volume - 1.0, 1.15 if move == Weapon.THRUST else (0.85 if move == Weapon.BASH else 1.0))
+		return
+	var clip: String = ["shot_burst", "shot_rifle", "bow", "crossbow", "staff"][id]
 	sound.play(clip, at, volume + (6.0 if id == 1 else 0.0), lerpf(1.25, 0.9, power) if id in [2, 4] else 1.0)
 
 
@@ -1445,7 +1458,7 @@ func _on_local_shot(from: Vector3, dir: Vector3, id: int, power: float) -> void:
 	rig.kick(kind.kick * lerpf(0.5, 1.0, power))
 	if kind.kick > 0.3:
 		_buzz(25)
-	_weapon_sound(id, player.view_position + Vector3.UP, power, 0.0)
+	_weapon_sound(id, player.view_position + Vector3.UP, power, 0.0, player.weapon.move)
 	if kind.climb > 0.0:
 		recoil.kick(kind.climb, kind.climb * 0.35 * (1.0 if player.weapon.shots * 5 % 7 > 2 else -1.0))
 	if not avatars.has(me):
@@ -1461,12 +1474,13 @@ func _on_local_shot(from: Vector3, dir: Vector3, id: int, power: float) -> void:
 			var far: float = minf(from.distance_to(hit.position) if not hit.is_empty() else kind.range, creatures.first_on(from, dir))
 			muzzle = Aim.muzzle(get_world_3d().direct_space_state, from, muzzle)
 			fx.tracer(muzzle, from + dir * far, id == 1)
-			fx.puff(muzzle, 4, 1.2, 0.1, Color(1.0, 0.9, 0.78), 0.2, 0.05, 0.35)
+			fx.muzzle(id, muzzle, dir, 1.0)
 		"melee":
 			if player.weapon.move <= Weapon.OVERHEAD:
 				fx.slash(player.view_position + Vector3.UP * 1.15, input.yaw, player.weapon.move)
 		_:
 			battle.shoot(from, muzzle, dir, id, power)
+			fx.muzzle(id, muzzle, dir, power)
 
 
 func _physics_process(_delta: float) -> void:
@@ -1528,6 +1542,7 @@ func _process(delta: float) -> void:
 
 	sky.update(delta)
 	fx.weather(delta, sky.wind, sky.snow)
+	fx.night = sky.darkness()
 	fx.shelter(world.rooms, rig.camera.global_position)
 	fx.update(delta)
 	if _started and player.ready_to_play:
@@ -1742,6 +1757,8 @@ func _update_avatars(delta: float) -> void:
 		if player.weapon.drawn() > 0.0 and not _drawing:
 			sound.play("draw" if player.weapon.id() == 2 else "thread", a.position + Vector3.UP, -8.0, 1.0 if player.weapon.id() == 2 else 1.8)
 		_drawing = player.weapon.drawn() > 0.0
+		if _drawing and player.weapon.id() == 4:
+			battle.charge(me, a.muzzle_position(), player.weapon.drawn())
 		_bleeding(me, a.position, hud.hp, m.who)
 		a.lantern(delta, states.has(me) and int(states[me][9]) >> 18 & 1 != 0, sky.darkness())
 		_breathe(a, delta, m.vel.length())
@@ -1766,6 +1783,8 @@ func _update_avatars(delta: float) -> void:
 			"windrun": bits & 256 != 0, "dash": bits & 512 != 0, "aiming": bits & 8 != 0, "downed": bits & 16 != 0, "pitch": now[2][1],
 			"weapon": now[2][3], "drawn": now[2][4], "turn": now[2][5], "guard": bits >> 17 & 1 != 0, "reload": bits & 64 != 0, "mount": bits >> 13 & 3,
 			"thread": bits >> 16 & 1 != 0, "flaring": bits >> 23 & 1 != 0})
+		if now[2][4] > 0.0 and now[2][3] == 4 and a.visible:
+			battle.charge(id, a.muzzle_position(), now[2][4])
 		a.lantern(delta, bits >> 18 & 1 != 0, sky.darkness())
 		_breathe(a, delta, now[2][0].length())
 		if bits & 1:

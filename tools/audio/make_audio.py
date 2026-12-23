@@ -205,7 +205,7 @@ def main():
     save("bow", mix(env(sweep(190, 120, 0.4), 0.001, 0.05), gain(env(band(noise(s(0.4)), 900, 5200), 0.004, 0.05), 0.7)), 0.6)
     save("crossbow", reverb(mix(env(sweep(120, 70, 0.5), 0.001, 0.05), env(band(noise(s(0.3)), 700, 6000), 0.001, 0.03), [0.0] * s(0.03) + gain(env(band(noise(s(0.3)), 2000, 6000), 0.001, 0.012), 0.8)), 0.4, 0.2), 0.8)
     save("staff", reverb(mix(env(sweep(900, 300, 0.5), 0.004, 0.09), gain(env(highpass(noise(s(0.5)), 3000), 0.01, 0.08), 0.5), gain(env(sweep(1760, 1700, 0.6), 0.001, 0.12), 0.3)), 0.8, 0.4), 0.6)
-    save("swing", env(lowpass(noise(s(0.4)), lambda t: 350 + 3000 * math.exp(-((t - 0.11) * 14) ** 2)), 0.05, 0.08), 0.6)
+    noise(s(0.4))  # one swing for every weapon was here; the draw stays, so that everything after it comes out as it always did
     save("thunk", env(mix(sweep(230, 110, 0.25), gain(band(noise(s(0.2)), 700, 3200), 0.6)), 0.001, 0.035), 0.65)
     save("block", mix(env(sweep(320, 170, 0.35), 0.001, 0.06), gain(env(band(noise(s(0.3)), 500, 2600), 0.001, 0.04), 0.8)), 0.75)
     save("parry", reverb(mix(bell([(1046, 1), (1567, 0.6), (2637, 0.4), (3951, 0.2)], 0.35, 1.0), env(highpass(noise(s(0.2)), 3000), 0.001, 0.02)), 1.0, 0.4), 0.6)
@@ -275,6 +275,57 @@ def main():
         thud = env(mix(sweep(150 + 18 * i, 92 + 8 * i, 0.22), gain(band(noise(s(0.22)), 180, 900 + 140 * i), 0.8)), 0.003, 0.035)
         heel = env(band(noise(s(0.05)), 900, 2600), 0.001, 0.008)
         save(f"step_wood_{i}", mix(thud, gain(heel, 0.35), [0.0] * s(0.05) + gain(env(sweep(236 + 30 * i, 205, 0.15), 0.004, 0.03), 0.22)), 0.6)
+
+    fighting(s, bell)
+
+
+def fighting(s, bell):
+    """What strikes and what is struck. Everything comes in two or three takes (Sound.TAKE): the same make, other grains, a few per cent apart."""
+    def takes(name, count, make, peak):
+        for i in range(count):
+            save(name + (f"_take{i + 1}" if i else ""), make(i, 1 + (0, 0.07, -0.06)[i]), peak)
+
+    def after(t, x):
+        return [0.0] * s(t) + x
+
+    def ring(freqs, decay, dur):  # struck solids: partials that aren't whole multiples, the high ones gone first
+        return bell(freqs, decay, dur)
+
+    def grit(dur, lo, hi, decay, share=1.0):
+        return env(band([v * (1 if rng.random() < share else 0.08) for v in noise(s(dur))], lo, hi), 0.0008, decay)
+
+    def air(dur, low, high, peak_at, sharp):  # an edge going by: noise that opens and closes again
+        n = noise(s(dur))
+        body = lowpass(lowpass(n, lambda t: low + high * math.exp(-((t - peak_at) * sharp) ** 2)), 7000)
+        return [v * math.exp(-((i / RATE - peak_at) * sharp * 0.72) ** 2) for i, v in enumerate(body)]
+    # Thin and quick; broad with a flutter in it; heavy, low, with the bell in its head just stirring.
+    takes("swing_sword", 3, lambda i, k: mix(air(0.26, 900 * k, 5200, 0.09, 21), gain(air(0.26, 3000, 3000, 0.10, 26), 0.35)), 0.42)
+    takes("swing_sword_heavy", 2, lambda i, k: mix(air(0.40, 600 * k, 4300, 0.17, 12), gain(air(0.40, 2600, 3200, 0.18, 16), 0.3)), 0.52)
+    takes("swing_axe", 3, lambda i, k: [v * (0.8 + 0.2 * math.sin(2 * math.pi * 34 * k * j / RATE)) for j, v in enumerate(air(0.34, 330 * k, 2300, 0.12, 14))], 0.52)
+    takes("swing_axe_heavy", 2, lambda i, k: [v * (0.75 + 0.25 * math.sin(2 * math.pi * 26 * k * j / RATE)) for j, v in enumerate(air(0.52, 230 * k, 1900, 0.22, 8.5))], 0.62)
+    takes("swing_mace", 3, lambda i, k: mix(air(0.40, 190 * k, 1200, 0.15, 11), gain(env(ring([(523 * k, 1), (1190 * k, 0.4)], 0.12, 0.40), 0.10, 0.12), 0.035)), 0.55)
+    takes("swing_mace_heavy", 2, lambda i, k: mix(air(0.58, 140 * k, 1000, 0.25, 7.5), gain(env(ring([(415 * k, 1), (988 * k, 0.4)], 0.2, 0.58), 0.18, 0.16), 0.05)), 0.65)
+
+    takes("hit_snow", 3, lambda i, k: mix(grit(0.26, 500 * k, 3400, 0.045, 0.3), gain(env(lowpass(noise(s(0.26)), 230 * k), 0.003, 0.05), 2.4)), 0.55)
+    takes("hit_ice", 3, lambda i, k: mix(grit(0.16, 2600, 8000, 0.012), gain(ring([(1730 * k, 1), (2890 * k, 0.8), (4270 * k, 0.55), (6110 * k, 0.3)], 0.055, 0.34), 0.30), *[after(0.045 + 0.05 * j * rng.uniform(0.6, 1.3), gain(ring([(rng.uniform(3000, 6200), 1)], 0.03, 0.12), 0.13)) for j in range(4)]), 0.55)
+    takes("hit_wood", 3, lambda i, k: mix(env(sweep(300 * k, 165 * k, 0.24), 0.0008, 0.030), gain(ring([(412 * k, 1), (905 * k, 0.5)], 0.035, 0.24), 0.45), grit(0.05, 900, 4200, 0.007), after(0.02, gain(grit(0.14, 1300, 5200, 0.03, 0.05), 0.9))), 0.62)
+    takes("hit_rock", 3, lambda i, k: mix(grit(0.10, 1100, 6500, 0.010), gain(ring([(980 * k, 1), (1640 * k, 0.6), (2410 * k, 0.35)], 0.022, 0.2), 0.55), after(0.05, gain(grit(0.24, 700, 3600, 0.055, 0.035), 1.1))), 0.60)
+    takes("hit_iron", 3, lambda i, k: mix(grit(0.05, 2200, 8000, 0.005), gain(ring([(612 * k, 0.7), (1371 * k, 1), (2239 * k, 0.8), (3517 * k, 0.45), (5230 * k, 0.2)], 0.24, 0.62), 0.42)), 0.50)
+    # One of the Still Ones: the first take is older than this and made above.
+    def still(k):
+        return mix(grit(0.10, 900, 5200, 0.014), gain(env(sweep(700 * k, 400 * k, 0.32), 0.0008, 0.045), 0.6), gain(env(sweep(150 * k, 78, 0.32), 0.001, 0.05), 0.7), after(0.035, gain(grit(0.26, 1500, 6000, 0.06, 0.05), 0.8)))
+    save("hit_stone_take2", still(1.06), 0.7)
+    save("hit_stone_take3", still(0.93), 0.7)
+    takes("crack", 2, lambda i, k: mix(*[after(0.035 * j * rng.uniform(0.7, 1.4), gain(grit(0.08, 500 + 260 * j, 5200, 0.012), 1.0 - 0.14 * j)) for j in range(5)], gain(env(sweep(190 * k, 62, 0.5), 0.001, 0.09), 1.1), after(0.18, gain(grit(0.34, 700, 3800, 0.09, 0.03), 1.3))), 0.72)
+
+    takes("bash", 2, lambda i, k: mix(gain(env(sweep(210 * k, 74 * k, 0.4), 0.001, 0.075), 1.3), env(band(noise(s(0.2)), 260, 1800), 0.001, 0.03), gain(ring([(338 * k, 1), (721 * k, 0.5)], 0.06, 0.4), 0.35)), 0.78)
+    takes("plunge", 2, lambda i, k: mix(gain(env(sweep(128 * k, 34, 0.85, 0.5), 0.001, 0.17), 1.7), env(lowpass(noise(s(0.85)), lambda t: 3200 * math.exp(-t * 9) + 180), 0.002, 0.12), after(0.06, gain(grit(0.7, 600, 3600, 0.16, 0.06), 1.0))), 0.88)
+    # In time: high, clean and long. Late: a dull board, and nothing after it.
+    for i, k in enumerate((1.06, 0.95)):
+        save(f"parry_take{i + 2}", reverb(mix(bell([(1046 * k, 1), (1567 * k, 0.6), (2637 * k, 0.45), (3951 * k, 0.25)], 0.35, 0.8), env(highpass(noise(s(0.2)), 3000), 0.001, 0.02)), 0.5, 0.35), 0.6)
+        save(f"block_take{i + 2}", mix(env(sweep(300 * k, 150 * k, 0.32), 0.001, 0.05), gain(env(band(noise(s(0.24)), 420, 2100), 0.001, 0.035), 0.8), after(0.03, gain(grit(0.16, 900, 3600, 0.035, 0.05), 0.7))), 0.75)
+    save("tick_hit", mix(ring([(1865, 1), (3730, 0.25)], 0.022, 0.07), gain(grit(0.02, 3000, 9000, 0.002), 0.5)), 0.4)
+    save("tick_kill", mix(ring([(622, 1), (1244, 0.35)], 0.075, 0.26), after(0.055, gain(ring([(415, 1), (830, 0.3)], 0.10, 0.24), 0.9)), gain(grit(0.02, 1500, 6000, 0.003), 0.5)), 0.5)
 
 
 if __name__ == "__main__":

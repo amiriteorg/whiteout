@@ -5,6 +5,7 @@ extends Node3D
 
 const SHARDS := 220
 const STAINS := 180
+const HOLES := 60  # what shots and blades leave in things, apart from the rest so that a long burst doesn't wipe the blood away
 const CHUNKS := 60
 const STUCK := 28
 const BLOOD := Color("8e202d")
@@ -15,6 +16,24 @@ const CLOTH := Color("2b3040")
 const SNOW := Color("ece8e0")
 const WOOD := Color("7a5a41")
 const FROST := Color(0.55, 0.9, 1.0)
+const SPLIT := Color("c9a273")  # wood that has not seen the light before
+const GOLD := Color(1.0, 0.84, 0.50)  # steel turned in time, and the blow that answers it
+const COLD := Color(0.70, 0.93, 1.0)
+const POWDER := Color(0.93, 0.95, 1.0, 0.95)
+
+## What there is to strike.
+enum Stuff {SNOW, ICE, WOOD, ROCK, IRON}
+## The bodies in the valley are named after the model they belong to. Whatever isn't here is stone.
+const MADE_OF := {
+	"Lodge": Stuff.WOOD, "Cabin": Stuff.WOOD, "StorageOffice": Stuff.WOOD, "HamletHouse": Stuff.WOOD, "Pier": Stuff.WOOD, "Boat": Stuff.WOOD, "Trestle": Stuff.WOOD,
+	"RelayStation": Stuff.WOOD, "ScatterColliders": Stuff.WOOD, "RelayMast": Stuff.IRON, "Grille": Stuff.IRON, "Fall": Stuff.ICE, "Floes": Stuff.ICE, "Heaps": Stuff.SNOW,
+}
+const PLACES_OF := {
+	"stable": Stuff.WOOD, "fishing_hut": Stuff.WOOD, "dock": Stuff.WOOD, "watchtower": Stuff.WOOD, "footbridge": Stuff.WOOD, "cable_station": Stuff.WOOD, "chapel": Stuff.WOOD,
+	"carriage": Stuff.WOOD, "signal_box": Stuff.WOOD, "drowned_house": Stuff.WOOD, "cable_car": Stuff.IRON, "locomotive": Stuff.IRON, "pylon": Stuff.IRON, "rail": Stuff.IRON, "street_lamp": Stuff.IRON,
+}
+const HOLE := {Stuff.SNOW: 3, Stuff.WOOD: 4, Stuff.ROCK: 5, Stuff.IRON: 6, Stuff.ICE: 1}
+const HEARD := {Stuff.SNOW: "hit_snow", Stuff.ICE: "hit_ice", Stuff.WOOD: "hit_wood", Stuff.ROCK: "hit_rock", Stuff.IRON: "hit_iron"}
 
 var blood := 2:  # 2 full, 1 less, 0 none: dark ice and powder instead
 	set(value):
@@ -37,6 +56,7 @@ var _next_shard := 0
 var _stains: MultiMesh
 var _stain_paint: ShaderMaterial
 var _next_stain := 0
+var _next_hole := 0
 var _bloody: PackedByteArray  # which stains are blood
 var _loose: Array[Dictionary] = []
 var _chunks: Array[Dictionary] = []
@@ -48,6 +68,11 @@ var _air: Array[Array] = []  # [pos, radius, height, seconds left, node]
 var _ghost := {}
 var _paint: Material
 var _rng := RandomNumberGenerator.new()
+var _moves := {}  # player id -> which of Weapon.BLOWS they are in the middle of
+var _shot_way := Vector3.FORWARD  # where the last shot that hit something was going
+var _charges := {}  # player id -> {multi, node, core, on, spin}
+var _look := PhysicsRayQueryParameters3D.new()
+static var _mapped := {}  # mesh -> the same with somewhere to put cracks
 
 
 func setup(built: WorldBuilder.World, effects: Fx, sounds: Sound, beasts: Creatures) -> void:
@@ -56,6 +81,7 @@ func setup(built: WorldBuilder.World, effects: Fx, sounds: Sound, beasts: Creatu
 	sound = sounds
 	creatures = beasts
 	_paint = load("res://assets/materials/paint.tres")
+	_look.collision_mask = Config.LAYER_WORLD
 	_shards = MultiMesh.new()
 	_shards.transform_format = MultiMesh.TRANSFORM_3D
 	_shards.use_colors = true
@@ -71,9 +97,9 @@ func setup(built: WorldBuilder.World, effects: Fx, sounds: Sound, beasts: Creatu
 	var flat := PlaneMesh.new()
 	flat.size = Vector2(2, 2)
 	_stains.mesh = flat
-	_stains.instance_count = STAINS
-	_bloody.resize(STAINS)
-	for i in STAINS:
+	_stains.instance_count = STAINS + HOLES
+	_bloody.resize(STAINS + HOLES)
+	for i in STAINS + HOLES:
 		_stains.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.0001), Vector3(0, -500, 0)))
 	_stain_paint = ShaderMaterial.new()
 	_stain_paint.shader = load("res://assets/materials/stain.gdshader")
@@ -140,9 +166,15 @@ func reset(moved: Array) -> void:
 	for w in _waves:
 		w.node.queue_free()
 	_waves.clear()
-	for i in STAINS:
+	for i in STAINS + HOLES:
 		_lift(i)
 	_sweep()
+	_moves.clear()
+	for c: Dictionary in _charges.values():
+		c.node.queue_free()
+	_charges.clear()
+	for h: Dictionary in creatures.hostiles.values():
+		_map(h)
 	fx.clear()
 	for l in _loose:
 		l.node.transform = l.home
@@ -180,15 +212,16 @@ func loosed(e: Array) -> void:
 	_bolts[int(e[2])] = _bolt(kind, Vector3(e[4], e[5], e[6]), Vector3(e[7], e[8], e[9]), e[10], false)
 
 
+## Every kind of thing in the air leaves its own colour behind it.
+const TRAIL := {"arrow": Color(1.0, 0.90, 0.66), "bolt": Color(1.0, 0.70, 0.40), "frost": Color(0.46, 0.88, 1.0), "lance": Color(0.62, 0.86, 1.0)}
+const TAIL := {"arrow": 0.20, "bolt": 0.18, "frost": 0.24}  # seconds of flight that can still be seen
+
+
 func _bolt(kind: Dictionary, from: Vector3, vel: Vector3, power: float, mine: bool) -> Dictionary:
 	var shaft: String = kind.get("shaft", "lance")
 	var node := _shaft(shaft, power)
 	add_child(node)
-	var trail := MeshInstance3D.new()
-	trail.mesh = fx._quad
-	trail.material_override = fx._glow(Color(0.62, 0.92, 1.0) if shaft == "frost" else Color(1.0, 0.95, 0.86), 1, 1.5 if shaft == "frost" else 0.55)
-	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(trail)
+	var trail := fx.lend(TRAIL.get(shaft, COLD), 1.3 if shaft == "frost" else 1.15)
 	return {"node": node, "trail": trail, "pos": from, "vel": vel, "drop": kind.drop, "life": kind.range / maxf(vel.length(), 1.0) + 0.6, "shaft": shaft, "mine": mine, "wait": -1.0,
 		"power": power, "offset": Vector3.ZERO, "age": 0.0, "from": from}
 
@@ -252,14 +285,15 @@ func ended(e: Array) -> bool:
 		if full:
 			fx.ring(at, 3.6, Color(0.6, 0.93, 1.0, 0.9), 0.45)
 			mark(at, 1.6, 1, 0.8)
-		break_up(at, [ICE, SNOW], 12 if full else 5, 6.0 if full else 3.5, 0.13)
+		break_up(at, [ICE, SNOW], 14 if full else 6, 6.0 if full else 3.5, 0.13, -dir * 1.5, 9.0, SHARD)
+		fx.flash(at, COLD, 1.3 if full else 0.55, 0.10 if full else 0.06, 2.4 if full else 0.8)
 		sound.play("bloom" if full else "shatter", at, 2.0 if full else -4.0, 1.4)
 		_drop(b)
 		return b.mine
 	if int(e[2]) == 0:
 		_drop(b)
 		return b.mine
-	b.trail.queue_free()
+	fx.let_go(b.trail)
 	var node: Node3D = b.node
 	if int(e[2]) == 2 and creatures.hostiles.has(int(e[6])):
 		var limb := _limb(creatures.hostiles[int(e[6])].avatar, at)
@@ -267,8 +301,11 @@ func ended(e: Array) -> bool:
 		limb.add_child(node)
 		sound.play("hit_stone", at, 0.0, 1.3)
 	else:
-		sound.play("thunk", at, -2.0)
-		fx.puff(at, 6, 2.0, 0.12, Color(0.95, 0.95, 1.0), 0.6)
+		sound.play("thunk", at, -5.0)
+		if land(at, dir, 1.4 if b.shaft == "bolt" else 0.8, -4.0) == Stuff.IRON:  # nothing sticks in that
+			break_up(at, [WOOD, SPLIT], 5, 4.0, 0.07, -dir * 2.0, 5.0, SPLINTER)
+			node.queue_free()
+			return b.mine
 	node.global_position = at + dir * 0.12
 	_point(node, dir)
 	node.add_to_group(&"stuck")
@@ -286,6 +323,17 @@ func passes(at: Vector3) -> bool:
 		if b.mine and b.pos.distance_to(at) < 2.5:
 			return true
 	return false
+
+
+## Which way whatever hit something at `at` was going: a bolt that is there, or else the last shot.
+func _way_of(at: Vector3) -> Vector3:
+	for id: int in _bolts:
+		if _bolts[id].pos.distance_to(at) < 2.5:
+			return _bolts[id].vel.normalized()
+	for b in _mine:
+		if b.pos.distance_to(at) < 2.5:
+			return b.vel.normalized()
+	return _shot_way
 
 
 ## The bone nearest to `at`, to hang an arrow on: it goes wherever that part of the body goes.
@@ -311,8 +359,7 @@ func _limb(body: Avatar, at: Vector3) -> Node3D:
 func _drop(b: Dictionary) -> void:
 	if is_instance_valid(b.node):
 		b.node.queue_free()
-	if is_instance_valid(b.trail):
-		b.trail.queue_free()
+	fx.let_go(b.trail)
 
 
 static func _point(node: Node3D, dir: Vector3) -> void:
@@ -349,21 +396,35 @@ func _place(b: Dictionary, _before: Vector3) -> void:
 	_point(b.node, b.vel.normalized())
 	if b.shaft == "frost":
 		b.node.rotate_object_local(Vector3.BACK, b.age * 9.0)
-	var tail: float = minf(b.vel.length() * (0.09 if b.shaft == "frost" else 0.05), b.pos.distance_to(b.from))
-	fx._ribbon(b.trail, b.node.global_position - b.vel.normalized() * tail, b.node.global_position, 0.22 * lerpf(0.5, 1.4, b.power) if b.shaft == "frost" else 0.05)
-	b.trail.visible = tail > 0.3
+	var tail: float = minf(b.vel.length() * float(TAIL.get(b.shaft, 0.13)), b.pos.distance_to(b.from))
+	b.trail.node.visible = tail > 0.3
+	if tail > 0.3:
+		fx._ribbon(b.trail.node, b.node.global_position - b.vel.normalized() * tail, b.node.global_position, 0.34 * lerpf(0.5, 1.4, b.power) if b.shaft == "frost" else 0.12)
 
 
 # --- pieces -------------------------------------------------------------------------------------------------------
 
-## Throws `count` splinters out of a point. They fall, bounce, lie about for a while and are gone.
-func break_up(at: Vector3, colours: Array, count: int, speed: float, size: float, push := Vector3.ZERO, stay := 9.0) -> void:
+const LUMP := Vector3.ONE
+const SPLINTER := Vector3(0.30, 2.1, 0.24)
+const SHARD := Vector3(0.50, 1.55, 0.28)
+const FLAKE := Vector3(1.05, 0.50, 0.90)
+
+
+## Throws `count` splinters out of a point. They fall, bounce, lie about for a while and are gone. `form`: how long and how thin they are.
+func break_up(at: Vector3, colours: Array, count: int, speed: float, size: float, push := Vector3.ZERO, stay := 9.0, form := LUMP) -> void:
 	for i in maxi(int(count * lerpf(0.5, 1.0, fx.detail)), 2):
 		var s := _live[_next_shard]
 		var turn := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(0.1, 1.2), _rng.randf_range(-1, 1)).normalized()
-		s.merge({"on": true, "pos": at + turn * size * _rng.randf_range(0.2, 2.0), "vel": turn * speed * _rng.randf_range(0.4, 1.0) + push * _rng.randf_range(0.5, 1.1),
-			"spin": Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * 13.0, "basis": Basis.from_euler(Vector3(_rng.randf(), _rng.randf(), _rng.randf()) * TAU),
-			"size": size * _rng.randf_range(0.55, 1.5), "left": stay * _rng.randf_range(0.7, 1.2), "resting": false, "tick": _rng.randi() % 3}, true)
+		s.on = true
+		s.pos = at + turn * size * _rng.randf_range(0.2, 2.0)
+		s.vel = turn * speed * _rng.randf_range(0.4, 1.0) + push * _rng.randf_range(0.5, 1.1)
+		s.spin = Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * 13.0
+		s.basis = Basis.from_euler(Vector3(_rng.randf(), _rng.randf(), _rng.randf()) * TAU)
+		s.size = size * _rng.randf_range(0.55, 1.5)
+		s.form = form
+		s.left = stay * _rng.randf_range(0.7, 1.2)
+		s.resting = false
+		s.tick = _rng.randi() % 3
 		var c: Color = colours[_rng.randi() % colours.size()]
 		_shards.set_instance_color(_next_shard, c.lightened(_rng.randf_range(0.0, 0.12)).srgb_to_linear())
 		_next_shard = (_next_shard + 1) % SHARDS
@@ -387,7 +448,9 @@ func _step_shards(delta: float) -> void:
 			s.tick = (s.tick + 1) % 3
 			if s.tick == 0:
 				var ahead: Vector3 = s.vel * delta * 3.0
-				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(s.pos, s.pos + ahead + ahead.normalized() * s.size * 0.4, Config.LAYER_WORLD))
+				_look.from = s.pos
+				_look.to = s.pos + ahead + ahead.normalized() * s.size * 0.4
+				var hit := space.intersect_ray(_look)
 				if not hit.is_empty():
 					s.vel = s.vel.bounce(hit.normal) * 0.34
 					s.spin *= 0.5
@@ -397,7 +460,7 @@ func _step_shards(delta: float) -> void:
 			if not s.resting:
 				s.pos += s.vel * delta
 				s.basis = Basis(s.spin.normalized(), s.spin.length() * delta) * s.basis if s.spin.length() > 0.01 else s.basis
-		_shards.set_instance_transform(i, Transform3D((s.basis as Basis).orthonormalized().scaled(Vector3.ONE * s.size * minf(s.left / 0.8, 1.0)), s.pos))
+		_shards.set_instance_transform(i, Transform3D((s.basis as Basis).orthonormalized().scaled_local((s.form as Vector3) * (s.size * minf(s.left / 0.8, 1.0))), s.pos))
 
 
 # --- marks --------------------------------------------------------------------------------------------------------
@@ -407,12 +470,16 @@ func mark(at: Vector3, size: float, what: int, strength := 1.0) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.2, at + Vector3.DOWN * 3.0, Config.LAYER_WORLD))
 	if hit.is_empty() or what == 1 and not (hit.collider as Node).is_in_group(&"ice"):
 		return
-	var up: Vector3 = hit.normal
-	var side := up.cross(Vector3.FORWARD.rotated(Vector3.UP, _rng.randf() * TAU)).normalized()
-	_stains.set_instance_transform(_next_stain, Transform3D(Basis(side, up, side.cross(up)).scaled_local(Vector3.ONE * size), hit.position + up * (0.018 + 0.0002 * (_next_stain % 40))))
-	_stains.set_instance_custom_data(_next_stain, Color(_clock, _rng.randf() * 90.0, what, strength))
-	_bloody[_next_stain] = int(what == 0)
+	_lay(_next_stain, hit.position, hit.normal, size, what, strength)
 	_next_stain = (_next_stain + 1) % STAINS
+
+
+## On a floor it lies any way round. On a wall it stands upright, as the grain of the boards does.
+func _lay(i: int, at: Vector3, up: Vector3, size: float, what: int, strength: float) -> void:
+	var side := up.cross(Vector3.FORWARD.rotated(Vector3.UP, _rng.randf() * TAU) if absf(up.y) > 0.6 else Vector3.UP).normalized()
+	_stains.set_instance_transform(i, Transform3D(Basis(side, up, side.cross(up)).scaled_local(Vector3.ONE * size), at + up * (0.018 + 0.0002 * (i % 40))))
+	_stains.set_instance_custom_data(i, Color(_clock, _rng.randf() * 90.0, what, strength))
+	_bloody[i] = int(what == 0)
 
 
 func _lift(i: int) -> void:
@@ -433,7 +500,7 @@ func _sweep() -> void:
 
 ## Blood is switched off in the middle of a game: what already lies there goes too. Cracks and scuffed snow stay.
 func _wash() -> void:
-	for i in STAINS:
+	for i in STAINS + HOLES:
 		if _bloody[i]:
 			_lift(i)
 	_sweep()
@@ -456,12 +523,6 @@ func bleed(at: Vector3, amount: int, away: Vector3) -> void:
 func drip(at: Vector3) -> void:
 	if blood > 0:
 		mark(at + Vector3(_rng.randf_range(-0.2, 0.2), 0, _rng.randf_range(-0.2, 0.2)), _rng.randf_range(0.10, 0.22) * (1.0 if blood == 2 else 0.7), 0)
-
-
-## What a Still One is hit with knocks chips off it: ice, stone, and something that froze red a long time ago.
-func chip(at: Vector3, away: Vector3, amount: int) -> void:
-	var inside := [ICE, STONE, DRIED] if blood > 0 else [ICE, STONE, STONE]
-	break_up(at, inside, clampi(amount / 9, 3, 10), 4.0, 0.075, away * 2.4)
 
 
 ## The body itself comes apart into its own pieces, which tumble, lie there and sink into the snow after a while.
@@ -529,6 +590,298 @@ func shatter(at: Vector3, away: Vector3, warden: bool) -> void:
 	if blood > 0:
 		mark(at + away * 0.15, 1.1 if blood == 2 else 0.6, 0, 0.9)
 	mark(at, 1.2, 1, 0.7)
+
+
+# --- what is struck -------------------------------------------------------------------------------------------------
+
+## What the surface is that a ray met. Nothing is asked of the host for this: snow lies on whatever faces the sky and has no roof over it.
+func stuff_of(hit: Dictionary) -> Stuff:
+	var body: Node = hit.collider
+	if body.is_in_group(&"ice"):
+		return Stuff.ICE
+	var at: Vector3 = hit.position
+	if WorldBuilder.on_boards(world, at):
+		return Stuff.WOOD
+	var up: float = hit.normal.y
+	var called := String(body.name)
+	var over := body.get_parent()
+	if called == "OuterGround" or over.name == &"terrain":
+		return Stuff.SNOW if up > 0.55 else Stuff.ROCK
+	if over is Magic or over is Stalker:
+		return Stuff.ICE  # a wall somebody grew
+	if over.name == &"ice_arch":
+		return Stuff.ICE
+	if up > 0.72 and not Lamps.indoors(world.rooms, at):
+		return Stuff.SNOW
+	for start: String in MADE_OF:
+		if called.begins_with(start):
+			return MADE_OF[start]
+	if called.contains("Box") or over is Trove:
+		return Stuff.WOOD  # what stands by the wayside, and chests
+	if world.wilds_root != null and world.wilds_root.is_ancestor_of(body):
+		return _beyond(body, int(hit.shape))
+	return Stuff.ROCK
+
+
+## Beyond the rim the bodies have no names. A post is a tree; a box belongs to the place that was put there just before it.
+func _beyond(body: Node, shape: int) -> Stuff:
+	var solid := body as CollisionObject3D
+	if solid.shape_owner_get_shape(solid.shape_find_owner(shape), 0) is CylinderShape3D:
+		return Stuff.WOOD
+	var before := body.get_parent().get_child(maxi(body.get_index() - 1, 0))
+	var file := before.scene_file_path.get_file()
+	for start: String in PLACES_OF:
+		if file.begins_with(start):
+			return PLACES_OF[start]
+	return Stuff.ROCK
+
+
+## Something that was going `way` ends at `at`. What it meets there says how that looks and sounds; `force` 1 is an arrow, 2 a rifle.
+func land(at: Vector3, way: Vector3, force: float, volume := 0.0) -> Stuff:
+	_look.from = at - way * 0.6
+	_look.to = at + way * 0.6
+	var hit := get_world_3d().direct_space_state.intersect_ray(_look)
+	if hit.is_empty():  # a barrel or a crate, which only the host has a body for
+		struck(at, way, -way, Stuff.WOOD, force, volume, false)
+		return Stuff.WOOD
+	var what := stuff_of(hit)
+	struck(hit.position, way, hit.normal, what, force, volume)
+	return what
+
+
+## Snow goes up in a soft plume, ice flies in glittering slivers, wood splits along the grain, stone spits flakes and dust, iron sparks.
+func struck(at: Vector3, way: Vector3, normal: Vector3, what: Stuff, force: float, volume := 0.0, lasting := true) -> void:
+	var off := (way.bounce(normal) * 0.6 + normal).normalized()
+	var size := 0.16 + 0.10 * force
+	match what:
+		Stuff.SNOW:
+			fx.spray(at, off, 0.8 + 0.5 * force, fx.night)
+			fx.burst(at, normal, int(5 + 5 * force), 2.4 + 1.5 * force, 0.16 + 0.08 * force, POWDER, 20.0, 3.4, 0.75)
+			fx.burst(at, normal, 5, 1.0, 0.26 + 0.06 * force, Color(0.66, 0.73, 0.93, 0.7), 70.0, 0.6, 0.8)
+		Stuff.ICE:
+			break_up(at, [ICE, Color("dff4f6"), Color("6fb7c4")], int(5 + 4 * force), 3.0 + 1.3 * force, 0.055 + 0.018 * force, off * 1.6, 5.0, SHARD)
+			fx.sparks(at, off, int(6 + 4 * force), 4.0 + force, 0.07, Color(0.80, 1.0, 1.25))
+			fx.burst(at, normal, int(5 + 3 * force), 1.8, 0.13 + 0.05 * force, Color(0.80, 0.94, 0.98, 0.8), 45.0, 1.4, 0.5)
+			size *= 2.4
+		Stuff.WOOD:
+			size *= 0.7
+			break_up(at, [SPLIT, SPLIT, WOOD, Color("4b362a")], int(5 + 4 * force), 2.6 + force, 0.055 + 0.014 * force, off * 2.0, 7.0, SPLINTER)
+			fx.burst(at, off, int(5 + 3 * force), 1.9, 0.15 + 0.05 * force, Color(0.80, 0.67, 0.52, 0.75), 38.0, 1.0, 0.7)
+		Stuff.ROCK:
+			size *= 0.65
+			break_up(at, [STONE, Color("a6a7b4"), Color("585e6e")], int(4 + 4 * force), 3.0 + 1.2 * force, 0.055 + 0.018 * force, off * 1.8, 7.0, FLAKE)
+			fx.burst(at, off, int(8 + 4 * force), 2.4, 0.22 + 0.09 * force, Color(0.63, 0.62, 0.70, 0.8), 34.0, 0.5, 0.95)
+			if force > 1.2:
+				fx.sparks(at, off, 7, 5.0, 0.08)
+		Stuff.IRON:
+			size *= 0.5
+			fx.sparks(at, off, int(10 + 6 * force), 5.0 + 1.6 * force, 0.13)
+			fx.flash(at + normal * 0.06, GOLD, 0.20 + 0.10 * force, 0.05, 0.5 * force)
+			fx.burst(at, normal, 4, 0.9, 0.12, Color(0.40, 0.38, 0.42, 0.5), 40.0, -0.3, 0.7)
+	if lasting:
+		_lay(STAINS + _next_hole, at, normal, size, HOLE[what], 0.95)
+		_next_hole = (_next_hole + 1) % HOLES
+	sound.play(HEARD[what], at, volume + 1.5 * force - 1.0, lerpf(1.12, 0.92, clampf(force * 0.5, 0.0, 1.0)))
+
+
+## A shot that came from `from` ended here. `hit` as in the host's "shot": 1 the world, more is one of them.
+func shot_landed(from: Vector3, end: Vector3, hit: int, id: int) -> void:
+	_shot_way = from.direction_to(end)
+	if hit == 1:
+		land(end, _shot_way, 2.0 if id == 1 else 0.6)
+
+
+## A blade that met no one met a wall. Whose it was isn't said, so it is whoever stands nearest.
+func scraped(at: Vector3, people: Dictionary) -> void:
+	var from := at + Vector3.UP
+	var least := 9.0
+	for id: int in people:
+		var d: float = (people[id].position + Vector3.UP * 1.1).distance_squared_to(at)
+		if d < least:
+			least = d
+			from = people[id].position + Vector3.UP * 1.1
+	land(at, from.direction_to(at), 1.0)
+
+
+# --- one of them is hit -----------------------------------------------------------------------------------------------
+
+func swung(who: int, move: int) -> void:
+	_moves[who] = move
+
+
+## Which way the pieces go: with a shot, or with the edge as it crossed. `side`: as in Weapon.BLOWS.
+func _cut(at: Vector3, who: int, from: Vector3) -> Vector3:
+	if who < 0 or from == Vector3.ZERO:
+		return _way_of(at)
+	var ahead := (at - from) * Vector3(1, 0, 1)
+	ahead = ahead.normalized() if ahead.length() > 0.05 else Vector3.FORWARD
+	var move: int = _moves.get(who, 0)
+	var side: float = Weapon.BLOWS[move].side
+	return (ahead * (0.55 if side != 0.0 else 1.0) - ahead.cross(Vector3.UP) * side * 0.95 + Vector3.UP * (-0.25 if move == Weapon.OVERHEAD else 0.22)).normalized()
+
+
+## Stone, ice and something that froze red a long time ago, all thrown the way of the blow. `hard`: the head, or a blow that answers another.
+func wounded(at: Vector3, who: int, from: Vector3, amount: int, hard: bool) -> void:
+	var way := _cut(at, who, from)
+	var inside := [ICE, STONE, DRIED] if blood > 0 else [ICE, STONE, STONE]
+	var much := clampf(amount / 40.0, 0.35, 1.6)
+	var here := at - way * 0.12
+	break_up(here, inside, int(5 + 7 * much), 2.4, 0.075 + 0.02 * much, way * (3.6 + 2.0 * much), 9.0, FLAKE if who >= 0 else SHARD)
+	fx.burst(here, way, int(7 + 7 * much), 4.0 + 2.5 * much, 0.17 + 0.07 * much, Color(0.82, 0.91, 0.97, 0.9), 24.0, 1.6, 0.55)
+	fx.flash(here, GOLD if hard else COLD, (0.62 if hard else 0.34) + 0.16 * much, 0.085 if hard else 0.055, 1.8 if hard else 0.6)
+	if hard:
+		fx.sparks(here, way, 12, 7.5, 0.13)
+	if who >= 0:  # the line of the edge, for as long as it takes to see it
+		fx._send(here - way * 0.55, here + way * (0.75 + 0.35 * much), 40.0, 9.0, 0.13 if hard else 0.085, 0.09, GOLD if hard else COLD)
+
+
+## Beaten: the pieces of the body are thrown by `fall_apart`, and this is the blow that did it.
+func felled(at: Vector3, away: Vector3, hard: bool) -> void:
+	var way := (away + Vector3.UP * 0.6).normalized() if away.length() > 0.1 else Vector3.UP
+	fx.flash(at + Vector3.UP * 1.2, GOLD if hard else COLD, 1.1, 0.11, 2.2)
+	fx.burst(at + Vector3.UP * 1.1, way, 26, 7.0, 0.42, Color(0.86, 0.93, 0.98, 0.9), 38.0, 1.8, 0.95)
+	fx.sparks(at + Vector3.UP * 1.2, way, 14, 8.0, 0.12, Color(0.80, 1.0, 1.25))
+
+
+## Steel that was met: in time it rings and throws gold, late it is only wood that splits.
+func turned(who: Node3D, in_time: bool) -> void:
+	var ahead := Vector3(sin(who.rotation.y), 0, cos(who.rotation.y))
+	var at := who.position + ahead * 0.62 + Vector3.UP * 1.3
+	var out := (ahead + Vector3.UP * 0.7).normalized()
+	if in_time:
+		fx.flash(at + Vector3.UP * 0.25, GOLD, 1.0, 0.11, 2.6)
+		fx.sparks(at, out, 22, 8.5, 0.16)
+		fx.sparks(at, Vector3.UP, 12, 5.5, 0.11)
+		fx.ring(at, 1.2, Color(1.0, 0.86, 0.55), 0.22)
+		sound.play("parry", at, 5.0)
+	else:
+		break_up(at + Vector3.UP * 0.2, [SPLIT, SPLIT, WOOD, WOOD], 13, 3.6, 0.09, out * 1.0 + Vector3.UP * 2.6, 6.0, SPLINTER)
+		fx.burst(at + Vector3.UP * 0.2, out, 9, 3.0, 0.22, Color(0.84, 0.80, 0.80, 0.8), 60.0, 1.0, 0.6)
+		sound.play("block", at, -2.0)
+
+
+## Down out of the air blade first: a ring of whatever lay there stands up round them, and the place keeps it.
+func crash(at: Vector3, radius: float) -> void:
+	_look.from = at + Vector3.UP * 0.8
+	_look.to = at + Vector3.DOWN * 1.5
+	var hit := get_world_3d().direct_space_state.intersect_ray(_look)
+	var what := stuff_of(hit) if not hit.is_empty() else Stuff.SNOW
+	var bits: Array = {Stuff.SNOW: [SNOW, SNOW, Color("b9c4e6")], Stuff.ICE: [ICE, Color("dff4f6"), Color("6fb7c4")], Stuff.WOOD: [SPLIT, WOOD], Stuff.ROCK: [STONE, SNOW], Stuff.IRON: [STONE]}[what]
+	var form: Vector3 = {Stuff.SNOW: LUMP, Stuff.ICE: SHARD, Stuff.WOOD: SPLINTER, Stuff.ROCK: FLAKE, Stuff.IRON: FLAKE}[what]
+	for i in 14:
+		var a := i * TAU / 14.0 + _rng.randf_range(-0.12, 0.12)
+		var out := Vector3(sin(a), 0, cos(a))
+		break_up(at + out * radius * 0.40, bits, 3, 1.0, 0.17 if what == Stuff.SNOW else 0.13, out * 2.6 + Vector3.UP * 5.6, 5.0, form)
+		if i % 2 == 0:
+			fx.burst(at + out * radius * 0.40 + Vector3.UP * 0.1, (out * 0.55 + Vector3.UP).normalized(), 10, 5.6, 0.42, POWDER if what != Stuff.WOOD else Color(0.80, 0.67, 0.52, 0.8), 16.0, 5.0, 0.7)
+	fx.flash(at + Vector3.UP * 0.4, COLD, 0.8, 0.07, 1.6)
+	if not hit.is_empty():
+		_lay(_next_stain, hit.position, hit.normal, radius * (0.55 if what == Stuff.SNOW else 0.7), {Stuff.SNOW: 7, Stuff.ICE: 1, Stuff.WOOD: 4}.get(what, 5), 0.95)
+		_next_stain = (_next_stain + 1) % STAINS
+	sound.play("plunge", at, 5.0)
+	sound.play(HEARD[what], at, 1.0, 0.75)
+
+
+## Somewhere to put the cracks. A Still One's skin carries no map, so it gets one here from how it was built, unrolled round its middle:
+## then they stay where they are while it moves.
+func _map(h: Dictionary) -> void:
+	if h.avatar is Titan:
+		return
+	for mesh: MeshInstance3D in (h.avatar as Avatar).skeleton.find_children("*", "MeshInstance3D", false, false):
+		if not _mapped.has(mesh.mesh):
+			_mapped[mesh.mesh] = _unrolled(mesh.mesh)
+		mesh.mesh = _mapped[mesh.mesh]
+		_mapped[mesh.mesh] = mesh.mesh
+
+
+static func _unrolled(mesh: ArrayMesh) -> ArrayMesh:
+	var parts := mesh.surface_get_arrays(0)
+	if parts[Mesh.ARRAY_TEX_UV] != null or mesh.get_blend_shape_count() > 0:
+		return mesh
+	var points: PackedVector3Array = parts[Mesh.ARRAY_VERTEX]
+	var map := PackedVector2Array()
+	map.resize(points.size())
+	for i in points.size():
+		map[i] = Vector2(points[i].x + atan2(points[i].x, points[i].z) * 0.16, points[i].y + points[i].z * 0.3)
+	parts[Mesh.ARRAY_TEX_UV] = map
+	var far := {}  # the simpler versions for further off, which are only other lists of the same points
+	var wide: bool = points.size() > 65535
+	var saved: Dictionary = mesh.get("_surfaces")[0]
+	var lods: Array = saved.get("lods", [])
+	for i in range(0, lods.size() - 1, 2):
+		var bytes: PackedByteArray = lods[i + 1]
+		var list := bytes.to_int32_array() if wide else PackedInt32Array()
+		if not wide:
+			list.resize(bytes.size() / 2)
+			for k in list.size():
+				list[k] = bytes.decode_u16(k * 2)
+		far[lods[i]] = list
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parts, [], far, mesh.surface_get_format(0) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+	out.surface_set_material(0, mesh.surface_get_material(0))
+	out.custom_aabb = mesh.custom_aabb
+	return out
+
+
+## The more it has lost, the further it has cracked. At half and at a quarter a piece of it comes away.
+func _wear() -> void:
+	for id: int in creatures.hostiles:
+		var h: Dictionary = creatures.hostiles[id]
+		var hp: float = h.hp
+		var was: float = h.get("worn", 100.0)
+		if hp == was or h.avatar is Titan:
+			continue
+		h["worn"] = hp
+		for mesh: MeshInstance3D in (h.avatar as Avatar).skeleton.find_children("*", "MeshInstance3D", false, false):
+			mesh.set_instance_shader_parameter(&"cracked", clampf(1.0 - hp / 100.0, 0.0, 1.0))
+		if h.avatar.visible and hp > 0.0 and (hp <= 50.0 and was > 50.0 or hp <= 25.0 and was > 25.0):
+			var side: Vector3 = h.avatar.global_basis.x * (0.28 if _rng.randf() < 0.5 else -0.28)
+			var at: Vector3 = h.avatar.position + side + Vector3.UP * _rng.randf_range(1.15, 1.6)
+			break_up(at, [CLOTH, STONE, ICE], 4, 1.6, 0.21, side * 6.0 + Vector3.UP * 1.4, 16.0, FLAKE)
+			break_up(at, [ICE, STONE, DRIED] if blood > 0 else [ICE, STONE, STONE], 9, 2.6, 0.08, side * 5.0, 10.0, SHARD)
+			fx.burst(at, (side + Vector3.UP * 0.1).normalized(), 12, 3.0, 0.28, Color(0.80, 0.90, 0.96, 0.9), 50.0, 1.2, 0.8)
+			sound.play("crack", at, 3.0)
+
+
+## Cold gathers at the head of a staff for as long as it is being called: slivers of ice drawn in out of the air, and a light that grows.
+func charge(who: int, at: Vector3, amount: float) -> void:
+	if not _charges.has(who):
+		var multi := MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.use_colors = true
+		multi.mesh = _shards.mesh
+		multi.instance_count = 12
+		for i in 12:
+			multi.set_instance_color(i, (ICE if i % 3 else Color.WHITE).srgb_to_linear())
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = multi
+		node.material_override = _paint
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.custom_aabb = AABB(Vector3.ONE * -1.2, Vector3.ONE * 2.4)
+		var core := MeshInstance3D.new()
+		core.mesh = fx._quad
+		core.material_override = fx._streak(2)
+		core.material_override.set_shader_parameter("colour", Color(0.55, 0.92, 1.0))
+		core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(core)
+		add_child(node)
+		_charges[who] = {"multi": multi, "node": node, "core": core, "on": false, "spin": 0.0, "at": _clock}
+	var c: Dictionary = _charges[who]
+	c.on = true
+	c.node.visible = true
+	c.node.position = at
+	c.spin += minf(_clock - c.at, 0.1) * (3.6 + 7.2 * amount)
+	c.at = _clock
+	for i in 12:
+		var in_ := fposmod(i * 0.618 + c.spin * 0.22, 1.0)  # each comes in from outside, over and over
+		var a: float = i * 2.4 + c.spin * (0.6 + in_)
+		var r := lerpf(0.75, 0.10, in_)
+		var p := Vector3(cos(a) * r, sin(i * 1.9) * r * 0.7, sin(a) * r)
+		c.multi.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, i + c.spin) * Basis.from_scale(Vector3(0.4, 1.5, 0.4) * (0.02 + 0.055 * amount) * sin(in_ * PI)), p))
+	c.core.scale = Vector3.ONE * (0.25 + 0.65 * amount)
+	c.core.material_override.set_shader_parameter("strength", 0.35 + 0.9 * amount)
+	if who == me:
+		fx.smoulder(at, Color(0.50, 0.90, 1.0), 0.25 + 0.6 * amount)
 
 
 # --- loose things, helpers and ground magic ------------------------------------------------------------------------
@@ -752,6 +1105,10 @@ func update(delta: float, tick: float) -> void:
 			_mine.erase(b)
 	_step_shards(delta)
 	_step_chunks(delta)
+	_wear()
+	for c: Dictionary in _charges.values():
+		c.node.visible = c.on
+		c.on = false
 	for l in _loose:
 		if l.still:
 			continue

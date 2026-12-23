@@ -61,6 +61,12 @@ const SHAFTS := [[Vector3(-28, -4, -46), 70.0, 300.0], [Vector3(14, -6, -10), 44
 const TO_SUN := Vector3(-0.80661, 0.40674, -0.42888)
 const ROOM_AIR := Color(0.42, 0.44, 0.68)
 const ROOM_ENERGY := 0.62
+## The same room at night: the lamps make pools and the corners fall to a cold dark. The fill leans to green and the lamplight to yellow,
+## because orange over violet is pink wherever the two meet.
+const ROOM_NIGHT := Color(0.17, 0.29, 0.42)
+const ROOM_NIGHT_ENERGY := 0.56
+const LAMP_NIGHT := Color(1.0, 0.71, 0.27)
+const LAMP_FALL := Vector2(1.1, 1.9)  # how fast a room's lamp fades with distance, by day and at night
 ## What the air turns to while it comes for somebody: the far valley goes, the colour goes, and the lamps die where it walks.
 const FEAR_FOG := Color(0.20, 0.25, 0.33)
 const FEAR_REACH := Vector2(12.0, 210.0)
@@ -341,8 +347,13 @@ func _apply() -> void:
 	var seen := _here()
 	for key: String in SKY_KEYS:
 		_sky.set_shader_parameter(key, seen[key])
-	_env.ambient_light_color = (seen.ambient as Color).lerp(ROOM_AIR, roof * 0.7)
-	_env.ambient_light_energy = lerpf(seen.ambient_energy, ROOM_ENERGY, roof * 0.7)
+	var late: float = seen.night
+	_env.ambient_light_color = (seen.ambient as Color).lerp(ROOM_AIR.lerp(ROOM_NIGHT, late), roof * lerpf(0.7, 1.0, late))
+	_env.ambient_light_energy = lerpf(seen.ambient_energy, lerpf(ROOM_ENERGY, ROOM_NIGHT_ENERGY, late), roof * lerpf(0.7, 1.0, late))
+	for lamp in _lamps:
+		if lamp.has_meta(&"room"):
+			lamp.light_color = Lamps.ROOM_COLOUR.lerp(LAMP_NIGHT, late)
+			lamp.omni_attenuation = lerpf(LAMP_FALL.x, LAMP_FALL.y, late)
 	_env.fog_light_color = seen.fog
 	_env.fog_depth_begin = seen.fog_begin
 	_env.fog_depth_end = seen.fog_end
