@@ -114,6 +114,7 @@ Added since, for what hunts the party and for the chests. Who is told is part of
 | `ev` `forced` | everybody | `[spot]` for the sound of breaking a lock. No answer or fact is broadcast. |
 | `conflicts` | everybody after sharing or pinning, also on reconnect | `pairs` is the current list of `{id,left,right,text,pinned}`. Both fact ids must already be shared. |
 | `act` with `target: "board"`, `action: "pin"` or `"unpin"` | from the journal, anywhere | `arg` is a public pair id. Idempotent. Pins affect everybody's board. They do not select evidence for a vote. |
+| `act` with `action: "vote"` | voter to host | `target: "board:<n>"` binds `arg: "yes"` or `"no"` to the displayed proposal. A late reply returns `no_vote`. Older clients can still use `"board"` for the current vote. |
 | `vote` | everybody, and whoever joins while it is open | `open` 1: `n` (counts proposals; the same accusation put again has a new one), `by`, `suspect`, `motive`, `evidence`, `yes`, `need`. Somebody who is down may still answer. |
 | `end` after a reconnect | whoever joins once the night is over | the same last page again, sent with the baseline |
 | `hint` | per player, once after three minutes without progress on a lock | `name, text` for a subtitle and the journal. Only a holder sees a reminder about an unshared clue. |
