@@ -4661,15 +4661,19 @@
    "vertices": 3584
   },
   "wolf": {
+   "ankle": {
+    "front_foot_l": 0.0715,
+    "hind_foot_l": 0.0715
+   },
    "bones": 28,
-   "bytes": 317860,
+   "bytes": 476904,
    "clips": {
     "bite": {
      "duration": 0.6,
      "loop": false
     },
     "graze": {
-     "duration": 3.0,
+     "duration": 3.2,
      "loop": true
     },
     "growl": {
@@ -4677,32 +4681,32 @@
      "loop": true
     },
     "howl": {
-     "duration": 3.2,
+     "duration": 3.4,
      "loop": false
     },
     "idle": {
-     "duration": 3.6,
+     "duration": 4.8,
      "loop": true
     },
     "jump": {
-     "duration": 0.7,
+     "duration": 0.8,
      "loop": false
     },
     "look": {
-     "duration": 1.8,
+     "duration": 2.0,
      "loop": false
     },
     "run": {
-     "duration": 0.4666666666666667,
+     "duration": 0.4,
      "loop": true,
      "speed": 8.0
     },
     "sniff": {
-     "duration": 3.0,
+     "duration": 3.2,
      "loop": true
     },
     "walk": {
-     "duration": 1.0,
+     "duration": 0.6666666666666666,
      "loop": true,
      "speed": 1.6
     }
@@ -4714,13 +4718,13 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "33e209c36d6b5c85d845bb847cacf89f5f9368f156cccbcd1b91b26d2246e97e",
+   "sha256": "0e30963e5394a18141502f28372a833f0bd56df87d3c20b1dc041d2d95cfbefd",
    "speeds": {
     "run": 8.0,
     "walk": 1.6
    },
-   "triangles": 1456,
-   "vertices": 3408
+   "triangles": 1552,
+   "vertices": 4656
   }
  },
  "notes": {

@@ -302,6 +302,17 @@ def run_body(b, flex, neck=8, tail=14, pitch=5):
                          "hips.z": b * .5 * C(.62), "tail_1.pitch": tail * C(.22), "tail_2.pitch": tail * 1.1 * C(.36), "tail_3.pitch": tail * C(.50), "ears.pitch": -8 * C(.3)}
 
 
+def beast(name, fn="build"):
+    """The animals of the turnaround sheets are modelled next door, in tools/art/creatures/beasts, on this module's rig and gaits: loaded when needed."""
+    import importlib
+    import os
+    import sys
+    d = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "creatures"))
+    if d not in sys.path:
+        sys.path.append(d)
+    return getattr(importlib.import_module("beasts." + name), fn)()
+
+
 # ================================================================== REINDEER
 def _skins():
     """The new coats use the creature kit, which itself builds on this module: loaded when needed."""
@@ -442,7 +453,7 @@ def fox():
 
 
 def wolf():
-    return canid(1.22, lin("#8E8C96"), lin("#5D5F6E"), lin("#C9C5C6"), lin("#D9A94E"), 1.10, .92, 1.10, 1, (1.6, 8.0), (30, 14), wolf=True)
+    return beast("black_wolf")
 
 
 # ================================================================== HARE

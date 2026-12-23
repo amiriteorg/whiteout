@@ -5,15 +5,17 @@ import numpy as np
 from .kit import LEGS, fk, gait, mix, xf
 
 
-def travel(sk, h, speed, frames, style, spring=1.0, head=0):
-    """Use a four-beat walk, diagonal trot or rotary gallop. Keep the gaze stable in world space."""
+def travel(sk, h, speed, frames, style, spring=1.0, head=0, fps=60, add=None, duty=None, reach=1.0, high=1.0, sink=0.0, bend=None):
+    """Use a four-beat walk, diagonal trot or rotary gallop. Keep the gaze stable in world space.
+    add: curves on top, numbers or f(t, wave). duty: share of the cycle a foot stands. reach: how far the legs swing out in the gallop; high: lift of the feet;
+    sink: how much lower the body travels, in shoulder heights. bend: other cannon angles, as `angles` below."""
     run = style == "run"
     trot = style == "trot"
     if run:
         # The hind pair push off, the opposite foreleg catches the weight,
         # then both hind feet come under the ribs for the next gather.
         phase = (0.56, 0.45, 0, 0.115)
-        stance = min(0.20, round(0.62 * h / speed * 60) / frames)
+        stance = min(0.20, round(0.62 * h / speed * fps) / frames)
         lift = (0.244 * h, 0.202 * h)
         angles = {
             "front": ([0, 0.52, 1], [-29, 3, 44], [0, 0.24, 0.46, 0.74, 0.9, 1], [44, 88, 54, -22, -48, -29]),
@@ -22,7 +24,7 @@ def travel(sk, h, speed, frames, style, spring=1.0, head=0):
         foot = ([0, 0.53, 0.78, 1], [0, 0, 14, 39], [0, 0.26, 0.56, 0.81, 1], [39, 57, 38, 10, 0])
     else:
         phase = (0.50, 0, 0, 0.50) if trot else (0.25, 0.75, 0, 0.50)
-        stance = min(0.39 if trot else 0.60, round((0.55 if trot else 0.66) * h / speed * 60) / frames)
+        stance = min(0.39 if trot else 0.60, round((0.55 if trot else 0.66) * h / speed * fps) / frames)
         lift = (0.15 * h, 0.136 * h) if trot else (0.095 * h, 0.082 * h)
         angles = {
             "front": ([0, 0.5, 1], [-17, 3, 32], [0, 0.30, 0.60, 0.86, 1], [32, 58, 21, -24, -17]),
@@ -30,7 +32,18 @@ def travel(sk, h, speed, frames, style, spring=1.0, head=0):
         }
         foot = ([0, 0.64, 1], [0, 0, 30], [0, 0.3, 0.62, 0.86, 1], [30, 48, 20, 3, 0])
 
+    stance = stance if duty is None else duty
+    lift = (lift[0] * high, lift[1] * high)
+    angles = bend or angles
+
     def body(t, wave):
+        o = core(t, wave)
+        o["hips.y"] = o["hips.y"] - sink * h
+        for k, v in (add or {}).items():
+            o[k] = o.get(k, 0) + (v(t, wave) if callable(v) else v)
+        return o
+
+    def core(t, wave):
         if run:
             # Arch during collection, unfold in suspension. Opposing pitch
             # over the lumbar and thoracic joints keeps the chin level.
@@ -46,7 +59,7 @@ def travel(sk, h, speed, frames, style, spring=1.0, head=0):
             for (end, side, _), strike in zip(LEGS, phase):
                 q = (t - round(frames * strike) / frames) % 1
                 u = np.clip((q - stance) / (1 - stance), 0, 1)
-                sweep[end + "_" + side + ".z"] = (1 if end == "front" else -1) * h * 0.198 * np.sin(np.pi * u) ** 1.12
+                sweep[end + "_" + side + ".z"] = (1 if end == "front" else -1) * h * 0.198 * reach * np.sin(np.pi * u) ** 1.12
             return {
                 **sweep,
                 "hips.y": h * (-0.108 - 0.044 * wave(0.104) - 0.026 * wave(0.104, 2)),
@@ -101,7 +114,7 @@ def travel(sk, h, speed, frames, style, spring=1.0, head=0):
         cannon=angles,
         foot=foot,
         k=(0.57, 0.53) if run else (0.67, 0.65),
-        fps=60,
+        fps=fps,
     )
     clip["contacts"] = {
         f"{end}_foot_{side}": [round(frames * p), round(stance * frames)] for p, (end, side, _) in zip(phase, LEGS)
