@@ -8,6 +8,7 @@ const REACH := 0.75  # metres a foot may be moved, times `size`
 ## Set by the owner every frame.
 var grounded := true
 var gaze := Vector3.INF  # world point to look at
+var carriage := Vector2.ZERO  # how far the trunk leans, radians: forward, and to its left
 var weight := 1.0  # 0 turns the legs off (far away, sitting, in the air)
 
 ## Shared by everyone: where the camera is, what the wind does, and how far away this is still worth its cost.
@@ -26,6 +27,7 @@ var body: Node3D  # its +Y is the clip's floor plane
 var _legs: Array[Array] = []  # [upper, lower, foot, smoothed offset, ground normal]
 var _hips := -1
 var _necks: Array[int] = []
+var _back: Array[int] = []
 var _drop := 0.0
 var _on := 0.0
 var _look := Vector2.ZERO
@@ -47,6 +49,10 @@ static func attach(skeleton: Skeleton3D, owner_node: Node3D, scale_: float) -> F
 				foot = skeleton.find_bone(prefix + "foot" + side)
 			if upper >= 0 and lower >= 0 and foot >= 0:
 				f._legs.append([upper, lower, foot, 0.0, Vector3.UP])
+	for bone: String in ["spine", "chest"]:
+		var i := skeleton.find_bone(bone)
+		if i >= 0:
+			f._back.append(i)
 	for bone: String in ["neck", "head"]:
 		var i := skeleton.find_bone(bone)
 		if i >= 0:
@@ -104,6 +110,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	_on = move_toward(_on, weight if grounded else 0.0, delta * 6.0)
 	if _on > 0.01 and not _legs.is_empty():
 		_plant(s, delta)
+	if carriage.length_squared() > 0.00002:
+		_carry(s)
 	_follow(s, delta)
 
 
@@ -175,6 +183,20 @@ func _bend(s: Skeleton3D, leg: Array, by: Vector3) -> void:
 	var lean := Quaternion(Vector3.UP, normal)
 	foot.basis = Basis(Quaternion.IDENTITY.slerp(lean, 0.7 * _on)) * foot_basis
 	s.set_bone_global_pose(leg[2], foot)
+
+
+## The trunk leans from the waist up, and the head stays level: the eyes are on where one is going.
+func _carry(s: Skeleton3D) -> void:
+	for bone in _back:
+		_turn(s, bone, carriage / _back.size())
+	if not _necks.is_empty():
+		_turn(s, _necks[0], carriage * -0.75)
+
+
+func _turn(s: Skeleton3D, bone: int, by: Vector2) -> void:
+	var pose := s.get_bone_global_pose(bone)
+	pose.basis = Basis(Vector3.RIGHT, by.x) * Basis(Vector3.BACK, by.y) * pose.basis
+	s.set_bone_global_pose(bone, pose)
 
 
 func _follow(s: Skeleton3D, delta: float) -> void:

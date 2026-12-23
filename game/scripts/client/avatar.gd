@@ -29,6 +29,8 @@ const INSTEAD := {"idle_free": "idle", "walk_free": "walk", "run_free": "run", "
 const KEEP_OUT := 4.0
 ## How a weapon lies on the back: what turns its long side upright, and how far it leans.
 const SLUNG := {"hit": [Vector3(-PI / 2, 0, 0), 0.62], "bolt": [Vector3(-PI / 2, 0, 0), 0.5], "draw": [Vector3.ZERO, -0.55], "melee": [Vector3.ZERO, -0.7], "off": [Vector3(0, PI / 2, 0), 0.0]}
+## How far each leans into a run, and how loosely the trunk follows the hips.
+const CARRIAGE := {"scout": Vector2(0.17, 1.2), "tracker": Vector2(0.13, 1.0), "courier": Vector2(0.15, 0.7), "ranger": Vector2(0.08, 0.8)}
 const RIG := "res://assets/models/characters/%s.glb"
 
 static var _material: Material
@@ -63,6 +65,8 @@ var _bank := 0.0
 var _tilt := 0.0
 var _last_facing := 0.0
 var _last_velocity := Vector3.ZERO
+var _sway := Vector2.ZERO
+var _sway_speed := Vector2.ZERO
 var _squash := 0.0
 var _squash_speed := 0.0
 var _hold := 0.0  # seconds the current one-shot state still owns the body
@@ -411,6 +415,18 @@ func drive(delta: float, m: Dictionary) -> void:
 	_tilt = lerpf(_tilt, tilt_goal, 1.0 - exp(-8.0 * delta))
 	_pivot.rotation = Vector3(_tilt, 0, -_bank)
 	_pivot.position = Vector3.ZERO
+	# From the waist up there is follow-through: thrown back by a start, forward by a stop, and swinging in after a turn.
+	var runs: bool = next == "loco" and m.mount == 0
+	var style: Vector2 = CARRIAGE.get(character, Vector2(0.10, 1.0))
+	var lean := Vector2.ZERO
+	if runs:
+		var ahead := clampf(_loco.y / 6.5, -0.4, 1.1)
+		lean = Vector2(style.x * ahead * absf(ahead) * (0.4 if m.aiming else 1.0), clampf(-turn * speed * 0.010, -0.16, 0.16))
+	_sway_speed += ((lean - _sway) * 95.0 - _sway_speed * 12.0) * delta
+	if runs:
+		_sway_speed.x -= clampf(forward_push * delta * 0.18 * style.y, -0.6, 0.6)
+	_sway = (_sway + _sway_speed * delta).limit_length(0.34)
+	footing.carriage = _sway if runs else footing.carriage.lerp(Vector2.ZERO, 1.0 - exp(-12.0 * delta))
 	footing.weight = 1.0 if next in ["loco", "cast_hold", "talk", "revive"] and visible else 0.0
 	if m.mount != 0 and steed != null:
 		_sit()
