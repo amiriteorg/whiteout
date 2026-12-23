@@ -6,6 +6,7 @@ from wo import palette as P
 from wo.mesh import Mesh, rot, euler, ring, save_single
 from wo.noise import value
 import botany as BO
+import conifers as CO
 import verge as VG
 
 GEN = "tools/art/kit.py"
@@ -439,7 +440,7 @@ def crystal_prism():
 
 
 KIT = {
-    **VG.MODELS,
+    **VG.MODELS, **CO.MODELS,
     "spruce_a": BO.spruce_asym, "spruce_b": BO.spruce_laden, "spruce_c": BO.fir,
     "birch_a": lambda: birch(4, 8.8, .9, 8, 18),
     "birch_b": lambda: birch(9, 7.2, -.8, 7, 19),

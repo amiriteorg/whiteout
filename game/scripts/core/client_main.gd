@@ -9,6 +9,7 @@ const PORT := 9080
 const SEAT_FILE := "user://seat.json"
 const SEAT_AGE := 900.0  # seconds; the host decides whether the seat is still there
 const PROPS := {
+	"clue_bag": "satchel", "clue_flags": "map_note", "clue_kettle": "map_note", "clue_parcel": "journal", "clue_glass": "journal",
 	"clue_satchel": "satchel",
 	"clue_kindling": "journal", "clue_ticket": "map_note", "clue_sketch": "map_note", "clue_wind": "tape",
 	"clue_cabin": "journal", "clue_refuge": "map_note", "clue_relay_a": "ledger", "clue_relay_b": "radio", "clue_storage": "ledger",
@@ -53,6 +54,7 @@ var suspects := {}
 var spot_nodes := {}
 var open_spots: Array = []
 var case_state := {}
+var _ice_scene := Node3D.new()
 var options := {}
 var _host: Node
 var _clock := 0.0
@@ -101,6 +103,10 @@ func _ready() -> void:
 		if parsed is Dictionary:
 			options.merge(parsed, true)
 	RenderingServer.set_default_clear_color(Color("a8cbe7"))
+	if AudioServer.get_bus_effect_count(0) == 0:  # five fights at once are louder than a phone's speaker can say
+		var ceiling := AudioEffectHardLimiter.new()
+		ceiling.ceiling_db = -1.0
+		AudioServer.add_bus_effect(0, ceiling)
 	world = WorldBuilder.build(self, DisplayServer.get_name() != "headless" or options.has("visual"))
 	if world == null:
 		set_process(false)
@@ -139,6 +145,7 @@ func _ready() -> void:
 	ritual.setup(world, fx, sound, magic, creatures)
 	battle.setup(world, fx, sound, creatures)
 	battle.look_of = func(id: int) -> String: return roster[id][1] if roster.has(id) else "scout"
+	creatures.cracked.connect(func(at: Vector3) -> void: sound.play("joint", at, 2.0, randf_range(0.5, 0.8)))
 	creatures.frosted.connect(func(at: Vector3) -> void: fx.puff(at, 3, 0.5, 0.09, Color(0.78, 0.94, 1.0), 0.6, 0.05, 0.8))
 	creatures.came.connect(func(_kind: String, at: Vector3) -> void:
 		fx.puff(at + Vector3.UP * 0.5, 22, 2.6, 0.45, Color(0.93, 0.95, 1.0), 0.4, 0.5, 1.2)
@@ -163,7 +170,10 @@ func _ready() -> void:
 	hud.watch.connect(_watch_next)
 	screens.play_alone.connect(func(who: String, look: int) -> void: _start_host(who, look, "127.0.0.1"))
 	screens.host.connect(func(who: String, look: int) -> void: _start_host(who, look, "*"))
-	screens.join.connect(func(who: String, look: int, code: String) -> void: _join(who, look, code))
+	screens.join.connect(func(who: String, look: int, code: String) -> void:
+		if code.get_slice("@", 0) != net.room:
+			net.token = ""  # another room, so not the seat this game was still looking for
+		_join(who, look, code))
 	if OS.has_feature("mobile"):
 		DisplayServer.screen_set_keep_on(true)
 	elif OS.has_feature("macos") and OS.has_feature("template") and options.is_empty():
@@ -306,6 +316,8 @@ func _resume_seat() -> bool:
 	# A web invite can name a different room in the same tab. Only reuse the token on the same invite.
 	if screens.web and options.has("room") and str(options.room).to_upper() != seat.room:
 		return false
+	options["room"] = str(seat.room)
+	_title()  # the host may be long gone; whoever wants another room can type its code meanwhile
 	net.token = str(seat.token)
 	_join(str(seat.name), int(seat.look), str(seat.room), str(seat.url))
 	return true
@@ -330,6 +342,7 @@ func _leave() -> void:
 	screens.clear_evidence()
 	screens.history.clear()
 	screens.said.clear()
+	screens.catalogue.clear()
 	chatter.close()
 	chatter.lines.clear()
 	_company = {}
@@ -339,7 +352,9 @@ func _leave() -> void:
 
 func _on_status(state: NetClient.State, detail: String) -> void:
 	var retrying := state == NetClient.State.RETRYING
-	screens.reconnecting(retrying and net.token != "" and (screens.is_open() or not _started))
+	screens.reconnecting(retrying and net.token != "" and (screens.is_open() or not _started) and screens.current != "title")
+	if retrying and net.token != "" and screens.current == "title":
+		screens.set_status("Can't find the last game yet. Still trying. You can join another.")
 	hud.connection = "Connection lost. Rejoining…" if retrying and _started else ""
 	match state:
 		NetClient.State.JOINED:
@@ -382,6 +397,8 @@ func _on_message(m: Dictionary) -> void:
 		"opening":
 			_release_for_ui()
 			opening.begin(m)
+		"stories":
+			screens.stories(m)
 		"lobby":
 			_on_lobby(m)
 		"said":
@@ -460,7 +477,7 @@ func _on_lobby(m: Dictionary) -> void:
 		touch.visible = false
 		_release_for_ui()
 		if not screens.current in ["menu"]:
-			screens.lobby(m, net.room, hosting)
+			screens.lobby(m, net.room if hosting or _host == null else "", hosting)
 		else:
 			screens.company = m
 	elif before:
@@ -549,9 +566,8 @@ func _on_welcome(m: Dictionary) -> void:
 		_ways[int(w[0])] = Vector3(w[1], w[2], w[3])
 	map.forget()
 	screens.close()
-	if _company.open and _host != null and not hosting:
-		_act("self", "begin", "")  # Play alone sets out straight away.
-	elif _company.open:
+	if _company.open:
+		screens.history.clear()
 		_on_lobby(_company)
 	else:
 		_arrive()
@@ -623,6 +639,8 @@ func _on_snapshot(m: Dictionary) -> void:
 
 func _on_event(e: Array) -> void:
 	match e[0]:
+		"windows":
+			opening.windows(self)
 		"forced":
 			sound.play("thunk", _spot(e[1]), 3.0, 0.8)
 		"join":
@@ -631,7 +649,7 @@ func _on_event(e: Array) -> void:
 			if int(e[1]) != me:
 				hud.toast(tr("%s is here") % e[2])
 		"leave":
-			hud.toast(tr("%s lost the way. Holding their place.") % _name_of(int(e[1])))
+			hud.toast(tr("%s has left") % _name_of(int(e[1])) if e.size() > 2 and int(e[2]) == 1 else tr("%s lost the way. Holding their place.") % _name_of(int(e[1])))
 		"gone":
 			var id := int(e[1])
 			if avatars.has(id):
@@ -977,7 +995,10 @@ func _go_under() -> void:
 
 func _on_objective(m: Dictionary) -> void:
 	var before: String = case_state.get("stage", "")
+	if before != "" and (m.relay and not case_state.get("relay", false) or m.stage == "pass" and before != "pass"):
+		creatures.heed(world.landmarks.relay + Vector3.UP * 8.0, 60.0)  # they all turned their heads at once
 	case_state = m
+	_ice_scene.visible = m.get("body", true)
 	for key: String in m.get("traces", {}):
 		world.spots[key] = m.traces[key]
 		if not spot_nodes.has(key) and PROPS.has(key):
@@ -1250,7 +1271,7 @@ func _process(delta: float) -> void:
 	sound.music_volume = Prefs.num("music")
 	sound.ambience_volume = Prefs.num("ambience")
 	touch.visible = _started and input.touch_mode and not opening.visible and input.enabled and not player.downed and not screens.is_open() and not chatter.writing
-	hud.set_process_input(not chatter.writing and input.enabled)
+	hud.set_process_input(not chatter.writing and (input.enabled or hud.connection != ""))
 	hud.touch = input.touch_mode
 	map.touch = input.touch_mode
 	chatter.touch = input.touch_mode
@@ -1272,6 +1293,7 @@ func _process(delta: float) -> void:
 		if not opening.visible:
 			_update_hud()
 			opening.tell_chapter(self)
+			opening.step_windows(delta, self)
 		if input.bot != null:
 			input.bot.at = player.motor.pos
 			input.bot.flying = player.motor.flying
@@ -1370,7 +1392,10 @@ func _gather(delta: float) -> void:
 		a.footing.gaze = rig.camera.global_position
 		a.lantern(delta, i == 0, 1.0)
 	var window := get_viewport().get_visible_rect().size
-	rig.regard(at.origin + ahead * (7.2 if here.size() == 5 else 5.6) * maxf(1.0, 1.85 * window.y / window.x) - side * (0.9 + sin(_clock * 0.17) * 0.3) + Vector3.UP * 1.5, at.origin + Vector3.UP * 0.62 - side * 0.9, 42.0)
+	# The stories lie on the left and the chat on the right, so a full party stands further off and between them.
+	var crowd := clampf(here.size() - 2.0, 0.0, 3.0) / 3.0
+	var aside := lerpf(0.9, -0.12, crowd)
+	rig.regard(at.origin + ahead * lerpf(5.6, 9.9, crowd) * maxf(1.0, 1.85 * window.y / window.x) - side * (aside + sin(_clock * 0.17) * 0.3) + Vector3.UP * 1.5, at.origin + Vector3.UP * lerpf(0.62, 0.8, crowd) - side * aside, 42.0)
 
 
 func _on_setting(key: String) -> void:
@@ -1888,9 +1913,10 @@ func _dress_world() -> void:
 		world.spots["npc_orm"] = [0.0, -500.0, 0.0, 0.0]
 		_beacon = Beacon.new(orm)
 		add_child(_beacon)
+	add_child(_ice_scene)
 	if ResourceLoader.exists(Avatar.RIG % "aksel"):
 		var body := Avatar.create("aksel", false)
-		add_child(body)
+		_ice_scene.add_child(body)
 		body.position = _spot("body")
 		body.rotation.y = world.spots["body"][3]
 		body.play_state("dead")
@@ -1931,7 +1957,7 @@ func _frozen_prints() -> void:
 				ring.multimesh.set_instance_transform(count, Transform3D(slope * turn, hit.position + hit.normal * 0.025))
 				count += 1
 	ring.multimesh.visible_instance_count = count
-	add_child(ring)
+	_ice_scene.add_child(ring)
 
 
 func _place_prop(key: String) -> void:
@@ -2141,7 +2167,7 @@ func _report(delta: float) -> void:
 	s["others"] = avatars.keys().filter(func(id: int) -> bool: return id != me).map(func(id: int) -> Array: return [id, avatars[id].character, str(avatars[id].position.round())])
 	if options.has("print-perf"):
 		print("perf ", JSON.stringify(s))
-	if options.has("keep-perf"):
+	if options.has("keep-perf") or OS.has_feature("mobile"):  # one short line every ten seconds, of this game only, and it stays on the phone
 		_keep(s)
 	if options.has("trial"):
 		_next_trial()
@@ -2173,7 +2199,8 @@ func _keep(s: Dictionary) -> void:
 	file.seek_end()
 	file.store_line(JSON.stringify(s))
 	file.close()
-	get_viewport().get_texture().get_image().save_jpg("user://shot_%02d.jpg" % (_kept % 60), 0.85)
+	if options.has("keep-perf"):
+		get_viewport().get_texture().get_image().save_jpg("user://shot_%02d.jpg" % (_kept % 60), 0.85)
 
 
 func _update_safe_area() -> void:

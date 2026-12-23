@@ -11,7 +11,7 @@ func check(what: String, ok: bool) -> void:
 
 
 func _initialize() -> void:
-	for who: Dictionary in Kit.PEOPLE.slice(0, 4):
+	for who: Dictionary in Kit.PEOPLE:
 		var a := Avatar.create(who.model, true)
 		root.add_child(a)
 		var heard: Array[bool] = []

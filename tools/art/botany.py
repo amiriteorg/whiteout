@@ -10,6 +10,7 @@ GEN = "tools/art/botany.py"
 NEEDLE = P.lin("#3F545A")          # near black-green, sampled off the sheets: #303843 in the folds, #43535C on the backs
 NEEDLE_LIGHT = P.lin("#53696C")
 NEEDLE_DARK = P.lin("#2E3A44")
+BOUGH, BOUGH_LIGHT, BOUGH_DARK = P.lin("#50706F"), P.lin("#6D8C80"), P.lin("#3B4F5A")          # boughs within 60 m: between the close tree's greens and the far one's near-black
 BARK = P.lin("#7D6051")
 BARK_DARK = P.lin("#584642")
 DEADWOOD = P.lin("#8A7468")
@@ -47,25 +48,26 @@ def bough(m, c, az, L, W, rnd, rise=.16, droop=.62, tent=.42, hang=.12, snow=1.0
         top = [(0, 0, 1), (1, 1, 2), (1, 2, 3), (1, 3, 4), (0, 4, 5), (0, 5, 0)]
         U = at(.46, 0, -.34 * W - .05 * L)
     n, t, k, u = m.add_v(N), m.add_v(T), m.add_v(C), m.add_v([U])
-    g = P.mix(NEEDLE, NEEDLE_LIGHT, float(np.clip(rnd.uniform(-.1, .7) + tone, 0, 1)))
+    g = P.mix(BOUGH, BOUGH_LIGHT, float(np.clip(rnd.uniform(-.1, .7) + tone, 0, 1)))
     sn = P.mix(P.SNOW, P.SNOW_DEEP, rnd.uniform(0, .18))
 
     def back(f, q):
-        m.add_f(f, P.mix(g, NEEDLE, rnd.random() * .6), 0)
+        m.add_f(f, P.mix(g, BOUGH, rnd.random() * .6), 0)
     for z, (q, a, b) in enumerate(top):
         back([k + q, n + b, n + a], z)
     if not small:
         back([k, k + 1, n + 1], 6)
         back([k + 1, k, n + 4], 7)
     for i in range(len(T)):
-        m.add_f([n + i, n + i + 1, t + i], P.mix(g, NEEDLE_DARK, rnd.random() * .35), 0)
+        m.add_f([n + i, n + i + 1, t + i], P.mix(g, BOUGH_DARK, rnd.random() * .35), 0)
         if small:
-            m.add_f([u, n + i, n + i + 1], P.mix(NEEDLE_DARK, NEEDLE, rnd.random() * .3), 0)
+            m.add_f([u, n + i, n + i + 1], P.mix(BOUGH_DARK, BOUGH, rnd.random() * .3), 0)
         else:
-            m.add_f([u, n + i, t + i], P.mix(NEEDLE_DARK, NEEDLE, rnd.random() * .45), 0)
-            m.add_f([u, t + i, n + i + 1], P.mix(NEEDLE_DARK, NEEDLE, rnd.random() * .25), 0)
+            m.add_f([u, n + i, t + i], P.mix(BOUGH_DARK, BOUGH, rnd.random() * .45), 0)
+            m.add_f([u, t + i, n + i + 1], P.mix(BOUGH_DARK, BOUGH, rnd.random() * .25), 0)
     # the snow is a body of its own: a rounded loaf that lies along the bough and sags over its sides, with the green showing all round it
-    if rnd.random() < snow:
+    laden = rnd.random() < snow
+    if laden:
         lee = rnd.uniform(-.14, .14)
         low = P.mix(sn, P.SNOW_DEEP, .75)
         sg = m.sg()
@@ -81,6 +83,7 @@ def bough(m, c, az, L, W, rnd, rise=.16, droop=.62, tent=.42, hang=.12, snow=1.0
                 m.add_f([k + q, r + b, r + a], [sn, low, low], sg)
             m.add_f([k, k + 1, r + 1], [sn, sn, low], sg)
             m.add_f([k + 1, k, r + 4], [sn, sn, low], sg)
+    return laden
 
 
 def _fix(m, i0, centre):
@@ -94,7 +97,8 @@ def _fix(m, i0, centre):
 
 def put_bough(m, c, az, L, W, rnd, **k):
     i0 = len(m.f)
-    bough(m, np.asarray(c, float), az, L, W, rnd, **k)
+    laden = bough(m, np.asarray(c, float), az, L, W, rnd, **k)
+    m.boughs = getattr(m, "boughs", []) + [(np.asarray(c, float), az, L, W, {**k, "snow": float(laden)})]          # conifers.py grows the close tree on the same skeleton
     d = np.array([math.cos(az), 0, math.sin(az)])
     rise, droop = k.get("rise", .16), k.get("droop", .62)
     y = L * (rise * .45 - droop * .2)
@@ -102,6 +106,7 @@ def put_bough(m, c, az, L, W, rnd, **k):
 
 
 def trunk(m, pts, rad, col=BARK, n=6, snow_side=None):
+    m.stem = pts
     cols = [P.mix(col, BARK_DARK, .55)] + [col] * (len(pts) - 1)
     m.tube(pts, rad, cols, n, cap0=False, cap1=False, smooth=False)
 
@@ -130,6 +135,7 @@ def hood(m, c, r, h, n, rnd, lean=(0, 0), green=True):
 
 def core(m, pts, y0, y1, r, n=5):
     """Dark heart so the sky doesn't show through the middle."""
+    m.heart = r
     a, b = along(pts, y0), along(pts, y1)
     q = m.add_v(ring(a, r, r, n))
     k = m.add_v([b])
@@ -288,12 +294,12 @@ def pad(m, c, rx, rz, h, rnd, n=7, white=.7):
     sg = m.sg()
     for i in range(n):
         q = (i + 1) % n
-        g = P.mix(NEEDLE, NEEDLE_LIGHT, rnd.random())
+        g = P.mix(BOUGH, BOUGH_LIGHT, rnd.random())
         m.add_f([e + q, e + i, s + i, s + q], P.SNOW if rnd.random() < white * .55 else g, 0)
         m.add_f([s + q, s + i, k], P.SNOW if rnd.random() < white + .25 else g, sg)
-        m.add_f([e + i, e + q, t + i], P.mix(NEEDLE, NEEDLE_DARK, rnd.random() * .5), 0)
-        m.add_f([u, e + i, t + i], NEEDLE_DARK, 0)
-        m.add_f([u, t + i, e + q], NEEDLE_DARK, 0)
+        m.add_f([e + i, e + q, t + i], P.mix(BOUGH, BOUGH_DARK, rnd.random() * .5), 0)
+        m.add_f([u, e + i, t + i], BOUGH_DARK, 0)
+        m.add_f([u, t + i, e + q], BOUGH_DARK, 0)
 
 
 PINE = [(0, -.3, 0), (.50, .70, .05), (1.45, 1.45, .15), (1.55, 2.60, .10), (2.10, 3.65, -.05), (3.25, 4.45, -.1)]

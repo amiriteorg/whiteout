@@ -7,6 +7,7 @@ signal private(player: int, type: String, fields: Dictionary)
 signal public(type: String, fields: Dictionary)
 signal forced(spot: String)
 
+const STORIES := ["silent_relay", "borrowed_light"]
 const HOLD_SECONDS := 70.0
 
 var data: Dictionary
@@ -14,8 +15,10 @@ var stage := 0
 var tokens := {}  # team-wide state
 var facts := {}  # fact id -> {"holders": {player: true}, "shared": bool, "finder": player}
 var consoles := {"channel": 1, "bearing": 1}
+var waiting_cue := ""
 var wrong := 0
 var proposal := {}
+var _proposals := 0  # the same accusation put again is a new question
 var hold_left := 0.0
 var outcome := ""
 var party_size := 1
@@ -37,7 +40,7 @@ func objective() -> Dictionary:
 	var s: Dictionary = data.stages[stage]
 	return {"stage": s.id, "text": s.objective, "marker": s.marker, "weather": s.weather, "hold": snappedf(hold_left, 0.1),
 		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome,
-		"open": open_spots(), "traces": traces}
+		"open": open_spots(), "traces": traces, "body": data.scenes.has("body")}
 
 
 ## Everything one player is entitled to know, for a first join or a reconnect.
@@ -121,10 +124,15 @@ func console(which: String, value: int) -> String:
 	if value < 1 or value > int(data.puzzle.max):
 		return "range"
 	consoles[dial] = value
-	if consoles.channel == int(data.puzzle.channel) and consoles.bearing == int(data.puzzle.bearing) and tokens.has("seen:body"):
-		_mark("relay_on")
+	_try_relay()
 	public.emit("obj", objective())
 	return ""
+
+
+## The dials may already have stood right before the party found what the story asks for first.
+func _try_relay() -> void:
+	if not tokens.has("relay_on") and consoles.channel == int(data.puzzle.channel) and consoles.bearing == int(data.puzzle.bearing) and _met(data.puzzle.get("requires", ["seen:body"]), -1):
+		_mark("relay_on")
 
 
 func talk(player: int, npc: String, first_up := false) -> String:
@@ -190,7 +198,10 @@ func pin(id: String, on: bool) -> String:
 func board(player: int) -> String:
 	if data.stages[stage].id != "accuse":
 		return "too_early"
-	private.emit(player, "board", {"suspects": data.suspects, "motives": data.motives})
+	var fields := {"suspects": data.suspects, "motives": data.motives}
+	if data.has("question"):
+		fields["question"] = data.question.title
+	private.emit(player, "board", fields)
 	return ""
 
 
@@ -205,7 +216,8 @@ func propose(player: int, suspect: String, motive: String, evidence: Array) -> S
 			return "not_yours"
 	for id: String in evidence:
 		share_for_board(id)
-	proposal = {"by": player, "suspect": suspect, "motive": motive, "evidence": evidence.duplicate(), "yes": {player: true}, "no": {}}
+	_proposals += 1
+	proposal = {"n": _proposals, "by": player, "suspect": suspect, "motive": motive, "evidence": evidence.duplicate(), "yes": {player: true}, "no": {}}
 	public.emit("vote", _public_proposal())
 	_count()
 	return ""
@@ -287,7 +299,7 @@ func night(ending: Dictionary) -> Array:
 		lines.append({"text": words[way].text, "args": names})
 	var missing := 0
 	for id: String in data.facts:
-		if data.facts[id].category == "memory" and not facts.has(id):
+		if data.facts[id].category in ["memory", "keepsake"] and not facts.has(id):
 			missing += 1
 	if missing < words.missed.size():
 		lines.append({"text": words.missed[missing].text, "args": []})
@@ -340,7 +352,7 @@ func _resolve(p: Dictionary) -> void:
 
 
 func _public_proposal() -> Dictionary:
-	return {"open": true, "by": proposal.by, "suspect": data.suspects[proposal.suspect], "motive": data.motives[proposal.motive],
+	return {"open": true, "n": proposal.n, "by": proposal.by, "suspect": data.suspects[proposal.suspect], "motive": data.motives[proposal.motive],
 		"evidence": proposal.evidence, "yes": proposal.yes.size(), "need": party_size / 2 + 1}
 
 
@@ -394,6 +406,7 @@ func _mark(token: String) -> void:
 
 
 func _advance() -> void:
+	_try_relay()
 	var before := stage
 	while stage < data.stages.size() - 1 and _stage_done(data.stages[stage].done):
 		stage += 1
@@ -401,6 +414,7 @@ func _advance() -> void:
 		public.emit("obj", objective())
 		var chapter: Dictionary = data.get("chapters", {}).get(stage_id(), {})
 		if not chapter.is_empty():
+			waiting_cue = chapter.get("cue", "")
 			public.emit("chapter", {"id": stage_id(), "title": chapter.title, "text": chapter.text})
 
 

@@ -25,6 +25,8 @@ const VIEWS := {
 	"falls_west": [Vector3(-44, 18, -74), Vector3(-48, 26, -112)],
 	"golden_woods": [Vector3(-112, 10.5, 76), Vector3(-116, 9, 40)],
 	"lead": [Vector3(82, 2.6, 6), Vector3(73, 0, -4)],
+	"shore": [Vector3(15.5, 2.9, 66), Vector3(14, .3, 52)],
+	"shore_sledge": [Vector3(16.2, 2.0, 59.6), Vector3(20.2, .3, 55.4)],
 	"lodge_yard": [Vector3(-4, 17, 128), Vector3(-9, 14.6, 119)],
 	"floes": [Vector3(16, 3.4, 57), Vector3(4, 0, 36)],
 	"viaduct": [Vector3(-90, 14, 48), Vector3(-112, 14, 38)],
@@ -62,6 +64,12 @@ const WALKS := {
 	"soft_cliff": [Vector2(150, 40), Vector2(190, 28)],
 	"soft_falls": [Vector2(74, -92), Vector2(88, -122)],
 	"valley_lake": [Vector2(58, 30), Vector2(48, -40)],
+	"spruces": [Vector2(150, -99), Vector2(158, -106)],
+	"spruces_path": [Vector2(24, 116), Vector2(14, 112)],
+	"shore_down": [Vector2(12, 84), Vector2(15, 58)],
+	"shore_edge": [Vector2(14, 68), Vector2(16, 40)],
+	"shore_back": [Vector2(16, 44), Vector2(12, 78)],
+	"shore_side": [Vector2(18, 62), Vector2(-20, 66)],
 	"uplift_sanctuary": [Vector2(-104.5, -103.3), Vector2(-121, -112)],
 }
 
@@ -129,6 +137,10 @@ func _run() -> void:
 			camera.look_at_from_position(room * (ROOMS[name][1] as Vector3), room * (ROOMS[name][2] as Vector3))
 		else:
 			camera.look_at_from_position(VIEWS[name][0], VIEWS[name][1])
+		if world.close_trees != null:
+			world.close_trees.set_process(false)
+			if not o.has("plain"):
+				world.close_trees.tend(camera.position, 99)
 		for i in 50 if name in ROOMS else 0:  # the lamps in a room take a few seconds to come up
 			sky.update(0.1)
 		for i in 12:

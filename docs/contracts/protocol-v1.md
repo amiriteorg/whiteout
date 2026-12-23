@@ -26,8 +26,19 @@ Buttons: 1 jump, 2 slide, 4 aim, 8 fire, 16 walk, 32 sprint, 64 reload.
 | `pong` | `n`, `k` |
 | `err` | `code`: `bad_room`, `room_full`, `version`, `bad_join`, `bad_msg`, `replaced`, `rate` |
 
+The optional `welcome.story` identifies this room’s current case. The baseline
+and each change include a separate `stories` message with `selected` and
+`cards: [{id, title, text}]` in the recipient’s language. The lobby seat list
+is unchanged. Only the lobby leader can send `act` with `target: self`,
+`action: story`, `arg: <card id>`. The host accepts only its own card ids,
+clears readiness on a change and sends fresh objectives. During play the
+choice is locked. After an ending, `again` with `arg: lobby` returns the party
+to the lobby with the other case selected. An empty argument keeps the
+original immediate restart of the current case.
+
 On departure from the lobby each connected seat receives one `opening` with
-`name`, four localized `lines` of `{text}`, and `until` (server tick). Neither
+`name`, four localized `lines` of `{text, view?}`, and `until` (server tick).
+An optional shot name (`crossing`, `windows`, `line`) selects an alternate camera. Neither
 `welcome` nor the reconnect baseline replays it. The client sends `act` with
 `target: self`, `action: skip` on a skip or at the end of the sequence. While
 watching, movement is acknowledged and discarded, interactions are blocked and
@@ -37,6 +48,8 @@ or the host's deadline, whichever comes first.
 On a case stage change the party may also receive `chapter` with `id` (the
 new stage), `title` and `text`. Only the chapter reached is sent. A private
 recording does not trigger a public chapter until the evidence is shared.
+The optional event `["windows"]` starts a seven-second local light and sound
+effect near the lodge. It carries no evidence and is never replayed on join.
 There is no replay on reconnect.
 
 Movement replay in `s.me` uses zero-based indices. Bit 5 of the flags at index 7 means
@@ -77,12 +90,17 @@ Added since, for what hunts the party and for the chests. Who is told is part of
 | `end` with `outcome` `sleep`, `listen`, `broken` | everybody | the First's three endings: also `after` (what became of the case) and `who` (the name for the `%s` in `text`) |
 | `act` `sign_0..5` `touch` | from a client | refused with `range` from inside the ring |
 | `ev` `chest_at` / `chest_open` | everybody | state of a chest being worked on / `[id, quiet]` |
+| `obj.body` | everybody | Whether the fixed figure and footprints on the ice are present. Defaults to true. |
+| `board.question` | at the board | Optional translated question for this investigation. |
+| `fact.category` | holder or party once shared | Also accepts `signal` and `keepsake`. Like `memory`, a keepsake is personal and stays off the voting sheet. |
 | `obj.traces` | everybody, including on reconnect | Additional case spots keyed by id, each `[x,y,z,yaw]` on the ground. No clue contents. |
 | `act` with `action: "examine"` | from a client at the spot | Empty `arg` inspects. For a lock, send the digits as a string, `talent` or `force`. The host checks reach, power, party discoveries and the actor's talent as appropriate. |
 | `lock` | examiner only | `spot, title, text, digits, clock, talent, reply`. Empty talent means unavailable. Reply is empty, `missing` or `wrong`. A successful attempt sends the usual private `fact` instead. |
 | `ev` `forced` | everybody | `[spot]` for the sound of breaking a lock. No answer or fact is broadcast. |
 | `conflicts` | everybody after sharing or pinning, also on reconnect | `pairs` is the current list of `{id,left,right,text,pinned}`. Both fact ids must already be shared. |
 | `act` with `target: "board"`, `action: "pin"` or `"unpin"` | from the journal, anywhere | `arg` is a public pair id. Idempotent. Pins affect everybody's board. They do not select evidence for a vote. |
+| `vote` | everybody, and whoever joins while it is open | `open` 1: `n` (counts proposals; the same accusation put again has a new one), `by`, `suspect`, `motive`, `evidence`, `yes`, `need`. Somebody who is down may still answer. |
+| `end` after a reconnect | whoever joins once the night is over | the same last page again, sent with the baseline |
 | `hint` | per player, once after three minutes without progress on a lock | `name, text` for a subtitle and the journal. Only a holder sees a reminder about an unshared clue. |
 
 ## Rules
@@ -91,4 +109,6 @@ Added since, for what hunts the party and for the chests. Who is told is part of
   bounds how fast commands can be spent, so sending faster does not move you faster. After 250 ms without commands
   the server steps the player with neutral input.
 - A dropped client keeps its seat for 90 s. The token is 128-bit random, single seat, and rotates on every join.
-- Seats: 4. A fifth join gets `room_full`.
+- Close code 4010 from a client means its player chose to leave: the seat, the hero and what they had found are free at once. Any other
+  close holds the seat. `ev` `leave` is `[id, left]`, `left` 1 for a goodbye.
+- Seats: 5. A sixth join gets `room_full`.

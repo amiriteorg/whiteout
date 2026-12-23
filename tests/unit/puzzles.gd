@@ -1,5 +1,5 @@
 extends SceneTree
-## The two locks in the valley. The only things a client can send are intents.
+## The locks in both investigations. The only things a client can send are intents.
 ##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/puzzles.gd
 
 var failures := 0
@@ -62,6 +62,7 @@ func _run() -> void:
 		await _chain()
 		_other_ways()
 		_hints()
+	await _two_lamps()
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
 
@@ -217,3 +218,80 @@ func _hints() -> void:
 	_visit(two, "clue_archive_a")
 	_visit(one, "clue_archive_b", "2118")
 	check(room.case.facts.has("e10"), "the mountain log works without the station transcript")
+
+
+func _two_lamps() -> void:
+	room.case_path = room.case_path.get_base_dir().path_join("borrowed_light.json")
+	room._restart()
+	for i in 3:
+		await physics_frame
+	var c := room.case
+	check(not c.objective().body and "body" not in c.open_spots(), "the ice has no body in this case")
+	check(c.traces.size() == 5 and room._spot("clue_bag").y > 21.0 and room._spot("clue_flags").y > 21.0, "the lamp bag and flags are on the deck, not under it")
+	check(_visit(one, "clue_storage", "force") == "locked", "the lamp book waits for the bridge")
+	_visit(one, "clue_bag")
+	c.console("console_a", 4)
+	c.console("console_b", 6)
+	check(not c.objective().relay and c.stage_id() == "flags", "last night’s solution is no good here")
+	inbox.clear()
+	_visit(one, "clue_flags")
+	_visit(one, "clue_storage", "8382")
+	check(_last(one, "lock").reply == "missing" and not c.facts.has("b03"), "even a correct guess needs the signal key")
+	check(not str(inbox).contains("8382") and not str(inbox).contains(c.data.facts.b03.text), "no lock answer or contents on the wire")
+	_visit(two, "clue_woods")
+	check(_last(two, "fact").text.contains("Fisk 8") and _last(one, "fact").id == "b01", "the two readers have separate halves in different languages")
+	_visit(one, "clue_storage", "2838")
+	check(_last(one, "lock").reply == "wrong", "reading knot first does not work")
+	_visit(one, "clue_storage", "8382")
+	check(_last(one, "fact").id == "b03" and _last(two, "fact").id == "b02", "the right order opens a private entry")
+	room.guide.step()
+	room.tick += Wayfarer.STUCK
+	room.guide.step()
+	check(_last(one, "hint").text == c.data.guide.share.text and _last(two, "hint").text.begins_with("Flag ved"), "the nudge distinguishes readers from the rest of the party")
+	check(c.ask(two.id, "runa", "liv") == "unknown" and c.ask(two.id, "runa", "rivet") == "unknown", "a private page cannot open a question for somebody else")
+	c.ask(two.id, "runa", "red")
+	c.share(two.id, "b11")
+	check(c.pin("q1", true) == "unknown", "one shared account is not a public contradiction")
+	c.share(one.id, "b03")
+	check(c.pin("q1", true) == "" and _last(two, "conflicts").pairs[0].pinned, "sharing both versions exposes the lie")
+	_visit(two, "clue_pass", "594")
+	check(_last(two, "lock").reply == "missing" and not c.facts.has("b05"), "the stencil alone is not enough")
+	_visit(two, "clue_ridge")
+	_visit(one, "clue_pass", "465")
+	check(_last(one, "lock").reply == "wrong", "the notches need to match")
+	_visit(two, "clue_pass", "594")
+	inbox.clear()
+	room.baseline(one)
+	check(_last(one, "obj").stage == "windows" and not str(inbox).contains(c.data.facts.b05.text), "the unopened letter stays private on rejoin")
+	room.drop(two)
+	check(c.stage_id() == "windows" and "clue_pass" in c.open_spots(), "a held seat cannot take the only copy")
+	_visit(one, "clue_pass")
+	check(c.stage_id() == "relay" and _last(one, "fact").shared, "the remaining traveller reads the open box alone")
+	c.console("console_a", 7)
+	c.console("console_b", 2)
+	_visit(one, "clue_relay_b")
+	_visit(one, "clue_refuge", "326")
+	check(_last(one, "lock").reply == "missing" and not c.facts.has("b07"), "the porch needs both witnesses")
+	c.ask(one.id, "mira", "knock")
+	c.ask(one.id, "ivar", "windows")
+	_visit(one, "clue_refuge", "358")
+	check(_last(one, "lock").reply == "wrong", "echoes are not knocks")
+	_visit(one, "clue_refuge", "326")
+	check(c.stage_id() == "accuse" and c.pin("q2", true) == "", "the two accounts of the light can be compared")
+	check(c.propose(one.id, "runa", "exchange", ["b03", "b05", "b06"]) == "" and c.outcome == "" and _last(one, "vote").text == c.data.resolution.hints.line, "the decoy matters to the proof")
+	c.propose(one.id, "runa", "exchange", ["b03", "b05", "b06", "b07"])
+	check(c.outcome == "solved" and room.first.open(), "a solo survivor can carry it to the verdict and the First")
+	for how: String in ["force", "talent"]:
+		var other := CaseEngine.from_file(room.case_path)
+		other.examine(0, "clue_bag")
+		other.examine(0, "clue_storage", how, Kit.of(0, "opens"))
+		other.examine(0, "clue_pass", how, Kit.of(1, "opens"))
+		check(other.stage_id() == "relay", how + " opens both without the flag or the strip")
+		other.console("console_a", 7)
+		other.console("console_b", 2)
+		other.examine(0, "clue_relay_b")
+		other.examine(0, "clue_refuge", how, Kit.of(3, "opens"))
+		check(other.stage_id() == "accuse", how + " also opens the pulley without witnesses")
+		for i in 3:
+			other.propose(0, "mira", "theft", ["b03"])
+		check(other.outcome == "unsolved" and other.stage_id() == "pass", "wrong accusations still leave a way out")

@@ -13,13 +13,14 @@ STRUCT = ["lodge", "cabin", "hamlet_house_a", "hamlet_house_b", "storage_office"
 TREES = ["spruce_a", "spruce_b", "spruce_c", "birch_a", "birch_b", "birch_c", "pine_a", "trunk_a", "sapling_a"]
 PLANTS = ["rushes_a", "heather_a", "branch_a", "moss_a", "reeds_a", "willow_a"]      # the _lod of these is a hint of a few triangles
 VERGES = ["verge_a", "verge_b", "terrain_drift", "verge_d"]          # the still lifes along the paths
+NEAR = ["spruce_a_near", "spruce_b_near", "spruce_c_near", "pine_a_near"]          # the same trees for whoever stands beside one (close_trees.gd)
 KIT = TREES + [t + "_lod" for t in TREES + PLANTS] + PLANTS + ["rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "shrub_a", "berry_a", "grass_tuft", "fence", "rail_fence", "crate",
-                                            "barrel", "woodpile", "lantern", "banner", "scarf_branch"] + VERGES + [v + "_lod" for v in VERGES]
+                                            "barrel", "woodpile", "lantern", "banner", "scarf_branch"] + NEAR + VERGES + [v + "_lod" for v in VERGES]
 ANCIENT = ["bloom", "shard", "seal_door", "perch"]          # put down by the game or by the layout, one at a time
 RUINS = ["sanctuary", "eyrie"]
 PROPS = ["journal", "ledger", "radio", "tape", "satchel", "map_note", "crystal_prism"]
 BOTANY = [k for k in KIT if k.split("_")[0] in ("spruce", "pine", "trunk", "sapling", "rushes", "heather", "branch", "moss", "reeds", "willow", "shrub", "berry", "grass")]
-WORLD = {"terrain": "terrain.py", "ice": "terrain.py", "outer": "outer.py", "backdrop": "backdrop.py", "wayside": "roadside.py", "cliffs": "cliffs.py", "fringe": "roadside.py", "falls": "falls.py", "ice_arch": "falls.py", "viaduct": "viaduct.py", "floes": "floes.py", "tent": "camp.py", "firepit": "camp.py"}
+WORLD = {"terrain": "terrain.py", "ice": "terrain.py", "outer": "outer.py", "backdrop": "backdrop.py", "wayside": "roadside.py", "cliffs": "cliffs.py", "fringe": "roadside.py", "falls": "falls.py", "ice_arch": "falls.py", "viaduct": "viaduct.py", "floes": "floes.py", "shore": "shore.py", "tent": "camp.py", "firepit": "camp.py"}
 MATS = ["painterly.gdshader", "foliage.gdshader", "ice.gdshader", "backdrop.gdshader", "sky.gdshader", "paint.tres", "far.tres", "snow_terrain.tres", "character.tres", "spruce.tres", "birch.tres", "grass.tres",
         "ice.tres", "backdrop.tres", "winter_environment.tres", "winter_light.tscn"]
 LAYOUT = "game/public_content/world_metadata/valley_layout.json"
@@ -61,7 +62,7 @@ def main():
     for n in list(WORLD) + STRUCT + KIT + PROPS + ANCIENT:
         p = os.path.join(A, "models", n + ".glb")
         g = gltf(p)
-        gen = WORLD.get(n) or ("ancient.py" if n in RUINS else "structures.py" if n in STRUCT else "ancient.py" if n in ANCIENT else "botany.py" if n in BOTANY else "verge.py" if n.startswith("terrain_drift") or n.startswith("verge") else "kit.py")
+        gen = WORLD.get(n) or ("ancient.py" if n in RUINS else "structures.py" if n in STRUCT else "ancient.py" if n in ANCIENT else "conifers.py" if n in NEAR else "botany.py" if n in BOTANY else "verge.py" if n.startswith("terrain_drift") or n.startswith("verge") else "kit.py")
         files.append({"id": n, "path": "game/assets/models/%s.glb" % n, "generator": "tools/art/" + gen, **base, "sha256": sha(p), "bytes": os.path.getsize(p),
                       "triangles": triangles(g), "materials": len({pr.get("material") for q in drawn(g) for pr in g["meshes"][q["mesh"]]["primitives"]}),
                       "material_override": "res://assets/materials/%s.tres" % material_for(n)})

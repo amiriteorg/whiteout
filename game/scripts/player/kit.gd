@@ -26,6 +26,8 @@ const PEOPLE: Array[Dictionary] = [
 		"sprint": 0.96, "slide": 0.55, "push": 0.0},
 	{"name": "Silva", "model": "ranger", "hp": 100, "weapons": [1, 0], "opens": 3, "spells": ["wolf", "updraft"],
 		"sink": 0.6, "glide": 1.12, "tame": true},
+	{"name": "Freya", "model": "freya", "hp": 105, "weapons": [6, 0], "opens": 0, "spells": ["hearth", "bell"],
+		"breath": 1.15, "revive": 0.5},
 ]
 
 

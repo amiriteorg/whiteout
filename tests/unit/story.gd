@@ -42,6 +42,7 @@ func _run() -> void:
 	_camera()
 	_voices()
 	_last_page()
+	await _borrowed_light()
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)
 
@@ -84,6 +85,9 @@ class Heard extends Sound:
 
 	func _ready() -> void:
 		pass
+
+	func play(clip: String, _at: Vector3, _volume := 0.0, _pitch := 1.0) -> void:
+		ui(clip)
 
 	func ui(clip: String, _volume := 0.0, _pitch := 1.0) -> void:
 		if ResourceLoader.exists("res://assets/audio/" + clip + ".wav"):
@@ -303,3 +307,159 @@ func _last_page() -> void:
 	check(Screens.night(end.night) == "The last lamp went out for Bo. All four things Aksel left behind are still in the snow.", "the last name and the number of things never found")
 	check(end.chain.is_empty() and not end.has("culprit") and not str(end).contains(room.case.data.facts.m04.title), "no solution or unread keepsake on a lost night")
 	check(Screens.night([]) == "", "an older host needs no recap")
+
+
+func _borrowed_light() -> void:
+	room.case_path = room.case_path.get_base_dir().path_join("borrowed_light.json")
+	room.company.lobby = true
+	room._restart()
+	for i in 3:
+		await physics_frame
+	var c := room.case
+	inbox.clear()
+	room.baseline(one)
+	room.baseline(two)
+	room._act(two, "self", "ready", "1")
+	room._act(one, "self", "begin", "")
+	var intro: Dictionary = _messages(one, "opening").front()
+	check(intro.lines == c.data.opening and intro.lines.size() == 4 and _messages(two, "opening")[0].lines[0].text.begins_with("Edda passede"), "the second opening belongs to Edda, also in Danish")
+	check(not str(inbox).contains(c.data.resolution.solved) and not str(inbox).contains(c.data.chain[0]) and not str(inbox).contains(c.data.facts.b03.text), "no verdict, motive or private entry before departure")
+	room._hurt(two, 40)
+	check(two.hp == two.full() and room._act(one, "self", "skip", "") == "" and two.watching_until > room.tick, "each viewer can finish safely")
+	room.drop(two)
+	room.join("Bo", two.token, 1, "da")
+	room.baseline(two)
+	check(_messages(two, "opening").size() == 1 and two.watching_until == 0, "return to play without replaying the opening")
+	_lamp_camera(intro)
+	for stage: Dictionary in c.data.guide.stages.values():
+		var at := room.guide._post(stage)
+		check(at != Vector3.INF and at.distance_to(Vector3(stage.at[0], at.y, stage.at[1])) < 7 and stage.help.size() == 3, "a place to stand and three hints at " + stage.text)
+	for id: String in ["b13", "b14", "b15"]:
+		c.examine(one.id, c.data.facts[id].spot)
+		check(not str(inbox[two.id]).contains(room.company.said_in("da", c.data.facts[id].text)), id + " stays in one pocket")
+	check(c.stage_id() == "crossing" and c.tokens.is_empty(), "the optional notes cost no progress")
+	_greet("Edda overdue")
+	c.examine(one.id, "clue_bag")
+	_greet("bridge")
+	c.examine(one.id, "clue_storage", "force")
+	c.share(one.id, "b03")
+	c.examine(two.id, "clue_pass", "force")
+	c.share(two.id, "b05")
+	c.console("console_a", 7)
+	c.console("console_b", 2)
+	_greet("watch")
+	c.examine(two.id, "clue_relay_b")
+	check(c.stage_id() == "station_records" and not str(inbox[one.id]).contains(c.data.facts.b06.text), "the far bank report waits for its reader to share")
+	c.share(two.id, "b06")
+	_greet("fall")
+	c.ask(one.id, "mira", "knock")
+	c.ask(two.id, "ivar", "windows")
+	check(_messages(one, "fact").back().id == "b16" and _messages(two, "fact").back().id == "b12", "the two interviewers have different answers")
+	c.examine(one.id, "clue_refuge", "326")
+	check(c.waiting_cue == "", "the line in one pocket cannot start the crossing")
+	c.share(one.id, "b07")
+	check(room.residents.all(func(r: Resident) -> bool: return r.goal == room.world.landmarks.refuge), "the pulley sends four pairs of eyes towards the lodge")
+	one.motor.pos = room.world.landmarks.lake
+	two.motor.pos = one.motor.pos
+	room._step_case()
+	check(c.waiting_cue == "windows" and ["windows"] not in room.events, "the lamp waits for witnesses")
+	one.motor.pos = room._spot("board")
+	room._step_case()
+	room._tell_events()
+	var s := Senses.new()
+	for r in room.residents:
+		var at := r.pos
+		s.noise.append(at)
+		for i in 70:
+			r.think(s)
+		check(r.act == Resident.Act.STARE and r.goal == one.motor.pos and r.pos == at and r.speed == 0, "even a shot cannot move " + r.key + " from the window")
+	for i in 5:
+		room._step_case()
+	room._tell_events()
+	room.baseline(two)
+	for who in [one, two]:
+		var seen_cue := 0
+		for message: Dictionary in _messages(who, "ev"):
+			seen_cue += message.e.count(["windows"])
+		check(seen_cue == 1 and c.waiting_cue == "", "one empty cue per viewer, including after a new baseline")
+	for echo: Dictionary in c.data.echoes.values():
+		var seen_actors := []
+		for actor: Dictionary in echo.actors:
+			check(actor not in seen_actors, "the tracks in each echo are distinct")
+			if actor.look == "dog":
+				check(actor.has("back"), "the dog doubles back on its own tracks")
+			seen_actors.append(actor)
+		check(echo.actors.filter(func(a: Dictionary) -> bool: return a.look == "dog").size() <= 1, "one dog can turn around without a second copy")
+	c.propose(one.id, "runa", "exchange", ["b03", "b05", "b06", "b07"])
+	c.vote(two.id, true)
+	check(c.outcome == "solved" and c.ask(one.id, "runa", "red") == "unknown", "the old account stops at the verdict")
+	_greet("Edda verdict")
+	for npc: String in c.data.npcs:
+		c.talk(one.id, npc, true)
+		check(_messages(one, "dlg").back().text not in voices[npc].values(), npc + " reacts to the First")
+	var seen := _messages(one, "chapter").map(func(m: Dictionary) -> String: return m.id)
+	check(seen == ["flags", "windows", "relay", "station_records", "laundry", "accuse", "pass"], "the whole investigation reaches the party in order")
+	for how: String in ["sleep", "listen", "broken"]:
+		room.first.how = how
+		room.first.holder = two.id if how == "listen" else -1
+		room.first._last_page()
+		var end: Dictionary = _messages(one, "end").back()
+		check(end.chain == c.data.chain and end.after == c.data.endings[how].solved and Screens.night(end.night).ends_with("You found all three of Edda’s notes."), "the second case has its own " + how + " page")
+		check(_messages(two, "end").back().after == room.company.said_in("da", end.after), "the coda for " + how + " is translated")
+	room._restart()
+	for i in Seven.ALL:
+		room.seven.lose("snow", one)
+	var lost: Dictionary = _messages(one, "end").back()
+	check(lost.chain.is_empty() and not lost.has("culprit") and Screens.night(lost.night).ends_with("You passed all three of Edda’s notes by."), "losing all seven preserves the second mystery")
+
+
+func _lamp_camera(intro: Dictionary) -> void:
+	var view := View.new()
+	root.add_child(view)
+	view.world = room.world
+	var opening := Opening.new()
+	for node: Node in [view.rig, view.fx, view.flames, view.sound, view.hud, opening]:
+		view.add_child(node)
+	view.rig.steady = true
+	opening.begin(intro)
+	opening.frame(3, view)
+	var first := view.rig.camera.global_transform
+	opening.frame(2, view)
+	check(view.rig.camera.global_transform == first and opening._flare == null and first.origin.distance_to(room.world.landmarks.bridge) < 35, "a still view over the bridge, with no flare")
+	opening.frame(8, view)
+	check(view.rig.camera.position.distance_to(room.world.landmarks.hamlet) < 45, "then the hamlet")
+	opening.frame(6, view)
+	var lamp := opening._lamp.position
+	opening.frame(2, view)
+	check(opening._lamp.position.y == lamp.y and opening._lamp.position.distance_to(lamp) > 1, "a light passes the windows without bobbing")
+	opening.frame(5, view)
+	check(not opening._lamp.visible and view.history.size() == 4, "the lamp is gone by the last shot")
+	opening.frame(6, view)
+	check(not opening.visible and opening._lamp == null, "the thirty-two second opening clears its light")
+	view.sound.clips.clear()
+	view.view_position = Vector3.RIGHT * 45.0
+	opening.windows(view)
+	opening.step_windows(0.5, view)
+	check(opening._lamp == null, "a distant player sees no lamp")
+	view.view_position = Vector3.ZERO
+	view.hud.hide()
+	opening.windows(view)
+	opening.step_windows(0.5, view)
+	check(opening._lamp == null, "the scene waits for the page to close")
+	view.hud.show()
+	var shoulder := view.rig.camera.global_transform
+	var panes := []
+	for i in 71:
+		opening.step_windows(0.1, view)
+		if opening._pane.visible and opening._pane.position not in panes:
+			panes.append(opening._pane.position)
+	check(opening._cord.size() == 6 and opening._cord.back().global_position.y < opening._lamp.global_position.y, "a loose end follows the iron cage")
+	check(panes == Opening.PANES and not opening.visible and shoulder == view.rig.camera.global_transform, "six panes in order without taking over")
+	check(view.sound.clips == ["ice_creak", "hit_stone", "hit_stone", "hit_stone"], "one creak, three rattles at the table")
+	opening.step_windows(0.2, view)
+	check(opening._lamp == null and opening._pane == null, "the last pane is dark after seven seconds")
+	opening.windows(view)
+	opening.step_windows(0.5, view)
+	opening.cancel()
+	check(opening._lamp == null and opening._crossing < 0, "a fresh welcome clears a crossing in progress")
+	view.free()

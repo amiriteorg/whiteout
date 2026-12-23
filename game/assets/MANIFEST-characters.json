@@ -1,5 +1,7 @@
 {
  "external_sources": [
+  "tools/art/characters/adopted/courier.provenance.json",
+  "tools/art/characters/adopted/freya.provenance.json",
   "tools/art/characters/adopted/scout.provenance.json",
   "tools/art/characters/adopted/tracker.provenance.json",
   "tools/art/characters/adopted/warden.provenance.json"
@@ -294,7 +296,7 @@
   },
   "courier": {
    "bones": 63,
-   "bytes": 2981668,
+   "bytes": 3426724,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -679,16 +681,17 @@
      "loop": false
     }
    },
-   "creator": "WHITEOUT character_art (procedural, no external sources)",
+   "creator": "WHITEOUT character_art, on a base mesh generated with Tripo Studio",
    "file": "models/characters/courier.glb",
    "generator": "tools/art/characters/build.py",
    "id": "courier",
    "kind": "person",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
-   "sha256": "bfb38926af980c688b0e9cb756629a8ccb6af05e3a9018297f00d3e999ad1a08",
-   "triangles": 11408,
-   "vertices": 15462
+   "provenance": "tools/art/characters/adopted/courier.provenance.json",
+   "sha256": "392e2937c5f76c29c7c41700bcc55ac3362c8e7a401612bc0b611190f6aa3943",
+   "triangles": 15974,
+   "vertices": 14527
   },
   "crossbow": {
    "bones": 4,
@@ -1199,6 +1202,405 @@
    },
    "triangles": 1290,
    "vertices": 3870
+  },
+  "freya": {
+   "bones": 69,
+   "bytes": 3496276,
+   "clips": {
+    "aim_idle": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "axe_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1667
+     },
+     "loop": false
+    },
+    "axe_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.3
+     },
+     "loop": false
+    },
+    "axe_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "bow_draw": {
+     "duration": 0.65,
+     "events": {
+      "full": 0.65
+     },
+     "loop": false
+    },
+    "bow_loose": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "call": {
+     "duration": 0.9,
+     "events": {
+      "voice": 0.3667
+     },
+     "loop": false
+    },
+    "cast": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "cast_hold": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "crossbow_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "crossbow_fire": {
+     "duration": 0.4,
+     "events": {
+      "release": 0.0
+     },
+     "loop": false
+    },
+    "crossbow_reload": {
+     "duration": 1.8,
+     "events": {
+      "bolt": 1.3667,
+      "latch": 0.9,
+      "pull": 0.5
+     },
+     "loop": false
+    },
+    "dash": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "dead": {
+     "duration": 2.0,
+     "loop": true
+    },
+    "double_jump": {
+     "duration": 0.45,
+     "loop": false
+    },
+    "downed": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "fall": {
+     "duration": 0.8,
+     "loop": true
+    },
+    "fire": {
+     "duration": 0.2,
+     "loop": false
+    },
+    "flap": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "glide": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_dive": {
+     "duration": 1.6,
+     "loop": true
+    },
+    "glide_flare": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_l": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "glide_r": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "hang": {
+     "duration": 3.0,
+     "loop": true
+    },
+    "hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "idle": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_free": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "idle_look": {
+     "duration": 5.0,
+     "loop": true
+    },
+    "interact": {
+     "duration": 0.8,
+     "loop": false
+    },
+    "jump": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "land": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "land_hard": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "lantern": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "mantle": {
+     "duration": 0.5,
+     "events": {
+      "hands_off": 0.3333
+     },
+     "loop": false,
+     "root": {
+      "forward": [
+       0.56,
+       0.2,
+       0.47
+      ],
+      "ledge_ahead": 0.36,
+      "up": [
+       1.6,
+       0.04,
+       0.35
+      ]
+     }
+    },
+    "mount": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "open": {
+     "duration": 1.0,
+     "events": {
+      "give": 0.6,
+      "let_go": 0.7,
+      "up": 0.84
+     },
+     "lid": {
+      "chest_ahead": 0.64,
+      "degrees": 62.0,
+      "flies": [
+       0.94,
+       0.58,
+       0.84
+      ],
+      "gives": [
+       0.06,
+       0.3,
+       0.58
+      ]
+     },
+     "loop": false
+    },
+    "plant": {
+     "duration": 0.6,
+     "events": {
+      "place": 0.3
+     },
+     "loop": false
+    },
+    "reload": {
+     "duration": 1.1,
+     "loop": false
+    },
+    "revive": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "ride_fast": {
+     "duration": 0.5,
+     "loop": true
+    },
+    "roll": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "run": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 4.7
+    },
+    "run_free": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 4.7
+    },
+    "shield_hit": {
+     "duration": 0.3,
+     "loop": false
+    },
+    "shield_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "shield_up": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sit": {
+     "duration": 4.0,
+     "loop": true
+    },
+    "slam": {
+     "duration": 0.7,
+     "events": {
+      "leave": 0.1667,
+      "strike": 0.4
+     },
+     "loop": false
+    },
+    "slide": {
+     "duration": 0.6,
+     "loop": true
+    },
+    "sprint": {
+     "duration": 0.4666666666666667,
+     "loop": true,
+     "speed": 6.5
+    },
+    "sprint_free": {
+     "duration": 0.4666666666666667,
+     "loop": true,
+     "speed": 6.5
+    },
+    "staff_aim": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "staff_bolt": {
+     "duration": 0.35,
+     "events": {
+      "release": 0.1333
+     },
+     "loop": false
+    },
+    "staff_charge": {
+     "duration": 1.2,
+     "loop": true
+    },
+    "staff_orb": {
+     "duration": 0.5,
+     "events": {
+      "release": 0.2
+     },
+     "loop": false
+    },
+    "stagger": {
+     "duration": 0.6,
+     "loop": false
+    },
+    "strafe_l": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strafe_r": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "strike": {
+     "duration": 0.35,
+     "loop": false
+    },
+    "talk": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "talk_b": {
+     "duration": 3.6,
+     "loop": true
+    },
+    "throw": {
+     "duration": 0.9,
+     "loop": false
+    },
+    "turn_l": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "turn_r": {
+     "duration": 0.5,
+     "loop": false
+    },
+    "veil": {
+     "duration": 0.7,
+     "loop": false
+    },
+    "victory": {
+     "duration": 1.6,
+     "loop": false
+    },
+    "walk": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.8
+    },
+    "walk_back": {
+     "duration": 0.5333333333333333,
+     "loop": true,
+     "speed": 2.6
+    },
+    "walk_free": {
+     "duration": 0.6,
+     "loop": true,
+     "speed": 2.8
+    },
+    "windup": {
+     "duration": 0.8,
+     "loop": false
+    }
+   },
+   "creator": "WHITEOUT character_art, on a base mesh generated with Tripo Studio",
+   "file": "models/characters/freya.glb",
+   "generator": "tools/art/characters/build.py",
+   "id": "freya",
+   "kind": "person",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
+   "materials": 1,
+   "provenance": "tools/art/characters/adopted/freya.provenance.json",
+   "sha256": "d5e6f511aa5d7a5202aec9c21536d859aa35fc384c2d8197171b170842844b8a",
+   "triangles": 15758,
+   "vertices": 12611
   },
   "frost_staff": {
    "bones": 0,

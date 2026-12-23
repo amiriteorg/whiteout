@@ -111,6 +111,7 @@ var events: Array[Array] = []
 var noise: Array[Array] = []  # [position, expiry tick]
 var rng := RandomNumberGenerator.new()
 var ended := false
+var _last_page := {}  # what `end` said, for whoever comes back to it
 var _next_id := 1000
 var _unsettled := true  # animals still have to be put on the ground, which needs a running physics space
 var _wave_at := 0
@@ -165,21 +166,32 @@ func _ready() -> void:
 		set_physics_process(false)
 
 
+func open_story(path: String) -> bool:
+	var next := CaseEngine.from_file(path)
+	if next == null:
+		return false
+	if case != null:
+		for key: String in case.traces:
+			world.spots.erase(key)
+	case = next
+	case_path = path
+	company.learn(path)
+	case.private.connect(_on_case_private)
+	case.public.connect(_broadcast_as)
+	case.forced.connect(func(spot: String) -> void:
+		arms._heard(_spot(spot), Hoard.LOUD)
+		events.append(["forced", spot]))
+	return true
+
+
 func _populate() -> void:
 	# Two seeds that say nothing about each other: clients are told the first, and the second deals the private objectives.
 	var dice := Crypto.new().generate_random_bytes(12)
 	tonight = valley_seed if valley_seed != 0 else maxi(dice.decode_u32(0), 1)
 	rng.seed = hash([valley_seed, "private"]) if valley_seed != 0 else dice.decode_s64(4)
 	WorldBuilder.grow(world, tonight, false)
-	case = CaseEngine.from_file(case_path)
-	company.learn(case_path)
-	if case == null:
+	if not open_story(case_path):
 		return
-	case.private.connect(_on_case_private)
-	case.public.connect(_broadcast_as)
-	case.forced.connect(func(spot: String) -> void:
-		arms._heard(_spot(spot), Hoard.LOUD)
-		events.append(["forced", spot]))
 	for h in hostiles:
 		h.queue_free()
 	squall = []
@@ -271,14 +283,15 @@ func join(player_name: String, token: String, look := 0, lang := "en") -> Dictio
 	return {}
 
 
-func drop(seat: Seat) -> void:
+## `left`: they said goodbye, so nobody holds their place and their hero is free again.
+func drop(seat: Seat, left := false) -> void:
 	seat.connected = false
 	seat.queue.clear()
 	seat.buttons = 0
 	seat.reviving = -1
 	_unseat(seat)
-	seat.held_until = tick + hold_ticks
-	events.append(["leave", seat.id])
+	seat.held_until = tick + (0 if left else hold_ticks)
+	events.append(["leave", seat.id, int(left)])
 	seat.ready = false
 	if company.lobby:
 		company.tell_lobby()
@@ -309,7 +322,7 @@ func welcome(seat: Seat) -> String:
 	for a in animals:
 		fauna.append([a.id, a.kind])
 	return Protocol.encode("welcome", {
-		"wilds": tonight,
+		"story": case.data.id, "wilds": tonight,
 		"wind": spells.wind_events(),
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
 		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "first": first.welcome(), "bleeding": wounds.open.keys(), "relics": seat.relics,
@@ -320,8 +333,11 @@ func welcome(seat: Seat) -> String:
 
 
 func baseline(seat: Seat) -> void:
+	tell(seat, "stories", company.stories())
 	case.baseline(seat.id)
 	tell(seat, "goal", {"text": seat.personal.text, "goal": seat.personal.goal, "stat": seat.personal.stat})
+	if ended:
+		tell(seat, "end", _last_page)
 
 
 func player_count() -> int:
@@ -333,8 +349,7 @@ func _physics_process(_delta: float) -> void:
 	if profiling:
 		step_probe.call(&"begin")
 	tick += 1
-	if _unsettled and tick > 1:
-		_unsettled = false
+	if tick > 1 and case != null and case.traces.is_empty():
 		for key: String in case.data.get("traces", {}):
 			var site: Array = case.data.traces[key]
 			var at := _ground(Vector3(site[0], 100, site[1]), 150)
@@ -343,6 +358,8 @@ func _physics_process(_delta: float) -> void:
 				case.traces[key] = world.spots[key]
 		if not case.traces.is_empty():
 			case.public.emit("obj", case.objective())
+	if _unsettled and tick > 1:
+		_unsettled = false
 		for a in animals:
 			if a.kind == "eagle" or a is Spirit and a.kind not in ["elk", "guardian"]:
 				continue
@@ -481,7 +498,7 @@ func _step_seat(seat: Seat) -> void:
 			spells.cast(seat, Kit.spell_id(seat.look, true))
 	if seat.steed != null and seat.motor.mount == PlayerMotor.NO_MOUNT:
 		_unseat(seat)
-	if seat.motor.pos.y < (Grotto.AT.y - 12.0 if seat.below else -30.0) or absf(seat.motor.pos.x) > Wilds.REACH + 90.0 or absf(seat.motor.pos.z) > Wilds.REACH + 90.0:
+	if not seat.motor.pos.is_finite() or not seat.motor.vel.is_finite() or seat.motor.pos.y < (Grotto.AT.y - 12.0 if seat.below else -30.0) or absf(seat.motor.pos.x) > Wilds.REACH + 90.0 or absf(seat.motor.pos.z) > Wilds.REACH + 90.0:
 		_spawn(seat)
 		events.append(["respawn", seat.id])
 	if tick % 30 == seat.id and not seat.below:
@@ -756,7 +773,6 @@ func _populate_spirits(n: int) -> void:
 	wounds.reset()
 	threads.clear()
 	remembered.clear()
-	secrets.clear()
 	veils.clear()
 	for b in blooms:
 		b.body.queue_free()
@@ -809,6 +825,14 @@ func _populate_spirits(n: int) -> void:
 	add.call("spirit_wolf", [centre.x, centre.y, centre.z, 10.0])
 	if not world.secrets.is_empty():
 		add.call("ribbon_fox", [centre.x, centre.y, centre.z, 10.0])
+	deal_secrets()
+	for site in world.wilds.sites:
+		if site.kind == "stones":
+			add.call("wisp", [site.pos.x, site.pos.y, site.pos.z, 0.0])
+
+
+func deal_secrets() -> void:
+	secrets.clear()
 	# Which story lies where changes every game.
 	var texts: Array = case.data.get("secrets", []).duplicate()
 	for i in world.secrets.size():
@@ -823,9 +847,6 @@ func _populate_spirits(n: int) -> void:
 			break
 		var pick: Dictionary = texts.pop_at(rng.randi() % texts.size())
 		secrets.append({"pos": at, "title": pick.title, "text": pick.text, "found": false})
-	for site in world.wilds.sites:
-		if site.kind == "stones":
-			add.call("wisp", [site.pos.x, site.pos.y, site.pos.z, 0.0])
 
 var _born := 0
 
@@ -1009,6 +1030,15 @@ func _recall(seat: Seat) -> void:
 
 func _step_case() -> void:
 	case.tick_hold(Config.DT)
+	if case.waiting_cue == "windows":
+		var board := _spot("board")
+		for s in seats:
+			if s != null and s.connected and s.alive() and s.motor.pos.distance_to(board) < 22.0:
+				case.waiting_cue = ""
+				for r in residents:
+					r.watch_windows(board)
+				events.append(["windows"])
+				break
 	var stage := case.stage_id()
 	if stage == "hold":
 		if tick >= _wave_at:
@@ -1073,6 +1103,7 @@ func _close(fields: Dictionary) -> void:
 			"done": done, "title": s.personal.title if done else ""})
 	fields["party"] = party
 	fields["night"] = case.night(fields)
+	_last_page = fields
 	_broadcast_as("end", fields)
 
 
@@ -1111,15 +1142,19 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 	if action == "again":
 		if not ended:
 			return "too_early"
+		if arg == "lobby":
+			company.replay()
 		_restart()
 		return ""
-	if target == "self" and action in ["lang", "mark", "way", "ready", "look", "begin"]:
+	if target == "self" and action in ["lang", "mark", "way", "ready", "look", "begin", "story"]:
 		return company.act(seat, action, arg)
 	if target == "self" and action == "skip" and seat.watching_until > tick:
 		seat.watching_until = 0
 		return ""
 	if company.lobby or tick < seat.watching_until:
 		return "too_early"
+	if action == "vote":  # lying in the snow takes nobody's say away
+		return case.vote(seat.id, arg == "yes")
 	if not seat.alive():
 		return "downed"
 	match action:
@@ -1127,8 +1162,6 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 			return case.share(seat.id, arg)
 		"pin", "unpin":
 			return case.pin(arg, action == "pin") if target == "board" else "unknown"
-		"vote":
-			return case.vote(seat.id, arg == "yes")
 		"sight":
 			return _sight(seat)
 		"revive":
@@ -1262,6 +1295,8 @@ func _restart() -> void:
 		s.escaped = false
 		s.below = false
 		s.hushed = false
+		s.darkened = 0
+		s.reviving = -1
 		s.stats = {"flown": 0.0, "befriended": 0, "downs": 0, "found": 0, "shots": 0, "hits": 0, "falls": 0}
 		s.personal = case.data.personal[(s.id + rng.randi()) % case.data.personal.size()]
 		s.weapon = Weapon.WeaponState.of(s.look)
@@ -1448,7 +1483,7 @@ func tell(seat: Seat, type: String, fields: Dictionary) -> void:
 func _broadcast_as(type: String, fields: Dictionary) -> void:
 	if type == "chapter":
 		for r in residents:
-			r.hear(fields.id, world.landmarks)
+			r.hear(fields.id, world.landmarks, case.data.chapters[fields.id].get("face", ""))
 	var written := {}
 	for s in seats:
 		if s != null and s.connected:

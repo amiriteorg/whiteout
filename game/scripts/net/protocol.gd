@@ -3,6 +3,7 @@ class_name Protocol
 
 const MAX_CLIENT_FRAME := 2048
 const MAX_COMMANDS := 8
+const LEFT := 4010  # close code of somebody who chose to leave; any other close holds their seat
 
 
 static func encode(type: String, fields: Dictionary = {}) -> String:

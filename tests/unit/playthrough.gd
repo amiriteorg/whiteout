@@ -1,6 +1,6 @@
 extends SceneTree
 ## Plays the whole case against the real room server logic, on foot, in the real valley:
-##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/playthrough.gd [-- --party=1..5]
+##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/playthrough.gd [-- --party=1..5 --case=borrowed_light]
 ##
 ## A walkable grid is flooded from the spawn with the player's own capsule. Everything the case needs has to be in it,
 ## then scripted rangers walk there, fight what gets in the way and finish the story through the public actions only.
@@ -41,8 +41,14 @@ func check(ok: bool, what: String) -> void:
 
 func _run() -> void:
 	var party := clampi(int(Args.parse().get("party", "1")), 1, 5)
+	var story: String = Args.parse().get("case", "silent_relay")
+	if story not in CaseEngine.STORIES:
+		print("FAIL unknown case")
+		quit(1)
+		return
 	room = Room.new()
 	room.case_path = ProjectSettings.globalize_path("res://").path_join("../server_content/cases/silent_relay.json")
+	room.company.lobby = story != "silent_relay"
 	room.send.connect(_on_send)
 	root.add_child(room)
 	if room.case == null:
@@ -53,6 +59,14 @@ func _run() -> void:
 		seats.append(room.join("Bot %d" % i, "", (int(Args.parse().get("look", "0")) + i) % Kit.PEOPLE.size()).seat)
 		_seq[i] = 0
 		room.baseline(seats[i])
+	if room.company.lobby:
+		room.act(seats[0], 1, "self", "story", story)
+		for seat in seats:
+			check(got[seat.id].stories.selected == story, seat.name + " sees the selected story")
+			room.act(seat, 2, "self", "ready", "1")
+		room.act(seats[0], 3, "self", "begin", "")
+		for seat in seats:
+			room.act(seat, 4, "self", "skip", "")
 	while room.tick < 3:  # the room puts its animals down on its second tick
 		await physics_frame
 	var astray := room.animals.filter(func(a: Animal) -> bool:
@@ -72,7 +86,11 @@ func _run() -> void:
 		_stands[key] = _stand_for(key)
 		check(_stands[key] != Vector3.INF, "%s can be reached on foot" % key)
 	if failures == 0:
-		await _story()
+		if story == "borrowed_light":
+			await _lights()
+		else:
+			await _story()
+		await _leave()
 	print("%s party of %d: %d failures" % ["PASS" if failures == 0 else "FAIL", party, failures])
 	quit(1 if failures else 0)
 
@@ -120,6 +138,84 @@ func _story() -> void:
 	for seat in seats.slice(1):
 		room.act(seat, 1, "x", "vote", "yes")
 	check(room.case.outcome == "solved", "the right answer is accepted")
+
+
+func _lights() -> void:
+	var bridge := seats[0]
+	var wood := seats[1 % seats.size()]
+	var store := seats[2 % seats.size()]
+	var ridge := seats[3 % seats.size()]
+	var gate := seats[4 % seats.size()]
+	await _do(bridge, "clue_bag", "examine")
+	check(got[bridge.id].read.text.contains("red glass") and got[bridge.id].obj.stage == "flags", "the lamp bag opens the search")
+	await _do(bridge, "clue_flags", "examine")
+	await _do(wood, "clue_woods", "examine")
+	await _do(store, "clue_storage", "examine")
+	check(got[store.id].lock.digits == 4 and not notes.get(store.id, {}).has("b03"), "the book needs four flags")
+	var hoist: String = notes[bridge.id].b01.text
+	var chart: String = notes[wood.id].b02.text.to_lower()
+	check(hoist.contains("loose end") and chart.contains("fish 8"), "read from the loose end against the forester’s key")
+	var flags := hoist.get_slice("down: ", 1).get_slice(".", 0).split(", ")
+	flags.reverse()
+	var code := ""
+	for flag in flags:
+		code += chart.get_slice(flag + " ", 1).left(1)
+	await _do(store, "clue_storage", "examine", code)
+	check(notes[store.id].b03.text.contains("channel 7"), "the ledger has the watch channel")
+	_share_all()
+	check(got[gate.id].obj.stage == "windows", "the party can read the stencil")
+	await _do(ridge, "clue_ridge", "examine")
+	await _do(gate, "clue_pass", "examine")
+	check(got[gate.id].lock.digits == 3 and not notes.get(gate.id, {}).has("b05"), "the letter box needs three holes")
+	var strip: String = notes[ridge.id].b04.text
+	var stencil: String = notes[store.id].b03.text
+	check(strip.contains("notch is on the right") and stencil.contains("notch on the left") and stencil.contains("1, 4 and 6"),
+		"turn the strip so both notches face left")
+	var brass := strip.get_slice(". ", 1).split(" · ")
+	brass.reverse()
+	await _do(gate, "clue_pass", "examine", brass[0] + brass[3] + brass[5])
+	check(notes[gate.id].b05.text.contains("bearing 2"), "the letter gives the other dial")
+	_share_all()
+	await _do(bridge, "console_a", "set", "7")
+	await _do(wood, "console_b", "set", "2")
+	check(got[bridge.id].obj.stage == "station_records", "the watch comes through")
+	await _do(bridge, "clue_relay_b", "examine")
+	_share_all()
+	check(got[store.id].obj.stage == "laundry", "one light is still missing")
+	await _do(bridge, "npc_mira", "talk")
+	await _do(bridge, "npc_mira", "ask", "knock")
+	await _do(wood, "npc_ivar", "talk")
+	await _do(wood, "npc_ivar", "ask", "windows")
+	await _do(store, "clue_refuge", "examine")
+	check(got[store.id].lock.digits == 3 and not notes[store.id].has("b07"), "the pulley is locked")
+	check(notes[bridge.id].b16.text.contains("An echo never echoes") and notes[wood.id].b12.text.contains("3, 5, 8"),
+		"one witness heard the knocks and one knows how to remove the echoes")
+	var heard: String = notes[wood.id].b12.text.get_slice("counted ", 1).trim_suffix(".")
+	var knocks := ""
+	var last := 0
+	for count in heard.split(", "):
+		last = int(count) - last
+		knocks += str(last)
+	await _do(store, "clue_refuge", "examine", knocks)
+	_share_all()
+	check(got[store.id].obj.stage == "accuse", "the party has both lamps")
+	var pair: Dictionary = got[store.id].conflicts.pairs[0]
+	check(pair.left == "b06" and pair.right == "b07", "the witness and the line disagree")
+	room.act(store, 1, "board", "pin", pair.id)
+	check(got[bridge.id].conflicts.pairs[0].pinned, "the lights are side by side")
+	for seat in seats:
+		await _go(seat, _at("board"))
+	await _do(store, "board", "board")
+	check(got[store.id].board.question.contains("Edda"), "the board asks about Edda")
+	await _do(store, "board", "propose", "runa|exchange|b03,b05,b06,b07")
+	for seat in seats:
+		if seat != store:
+			room.act(seat, 1, "x", "vote", "yes")
+	check(room.case.outcome == "solved", "the party accounts for both red lights")
+
+
+func _leave() -> void:
+	var s := seats[0]
 	for seat in seats:
 		await _go(seat, _at("lift"))
 	await _do(s, "lift", "winch")

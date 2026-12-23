@@ -83,7 +83,7 @@ def read(path):
     return out, (raw[v.get("byteOffset", 0):][:v["byteLength"]], im["mimeType"])
 
 
-PLAIN = {"height", "stand", "scale", "arms_at", "toes_out", "toes_left", "hair_front", "jaw", "slim", "coat_leg", "smooth", "hand_in", "hand_s", "cape_arm"}          # angles, shares and what is not measured on the mesh
+PLAIN = {"height", "stand", "scale", "arms_at", "toes_out", "toes_left", "hair_front", "jaw", "slim", "coat_leg", "smooth", "hand_in", "hand_s", "cape_arm", "cape_side", "thumb_grown", "fingers"}          # angles, shares and what is not measured on the mesh
 
 
 def measures(folder):
@@ -285,6 +285,62 @@ def unseen(P, F, still, rays=64):
     return lost
 
 
+def lined_anew(P, F, uv, piece, cz, th, belt):
+    """The coat's lining was cut into other facets than the cloth, and where the two bend it comes through. So it is taken out, and the cloth's own facets come
+    again on the inside, th further in and sewn on along every edge, in the lining's colours. Returns also the pairs (new corners, the corners they copy)."""
+    on = np.isin(piece, CLOTH)
+    n = xf.unit(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]))
+    mid = P[F].mean(1)
+    away = (xf.unit((mid - [0, 0, cz]) * [1, 0, 1]) * n).sum(1)
+    inner = on & (away < -.25)
+    cloth = on & ~inner
+    e = np.sort(np.concatenate([F[cloth][:, [0, 1]], F[cloth][:, [1, 2]], F[cloth][:, [2, 0]]]), 1)
+    e, c = np.unique(e, axis=0, return_counts=True)
+    edge = np.unique(e[c == 1])
+    face = cloth & (away > .25)          # the rim keeps the thickness it has
+    use = np.setdiff1d(np.unique(F[face]), edge)
+    N = np.zeros_like(P)
+    for j in range(3):
+        np.add.at(N, F[face][:, j], n[face])
+    new = np.arange(len(P))
+    new[use] = len(P) + np.arange(len(use))
+    Q = P[use] - xf.unit(N[use] * [1, .3, 1]) * th * xf.sm(belt + .01, belt - .05, P[use][:, 1])[:, None]
+    tree = BVHTree.FromPolygons(P.tolist(), F[inner].tolist())
+    own = np.nonzero(inner)[0]
+    t = np.array([uv[own[tree.find_nearest(Vector(m))[2]]].mean(0) for m in mid[face]])
+    G = new[F[face]][:, ::-1]
+    P, F = np.concatenate([P, Q]), np.concatenate([F[~inner], G])
+    left = np.unique(F)          # the old lining's own corners go
+    at = np.full(len(P), -1)
+    at[left] = np.arange(len(left))
+    return P[left], at[F], np.concatenate([uv[~inner], np.repeat(t[:, None], 3, 1)]), np.concatenate([piece[~inner], piece[face]]), (at[new[use]], at[use])
+
+
+def grown(M, F, side, on, a, b, tip):
+    """The corners of the thumb a-b on each hand: from its tip along the surface, as far up as one gets without coming to the fingertips."""
+    d, out = xf.unit(b - a), np.zeros(len(M), bool)
+    h = (M - a) @ d
+    E = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0)
+    for s in (1, -1):
+        mine = on & (side == s)
+        i0, i1 = (np.where(mine, np.linalg.norm(M - q, axis=1), 9).argmin() for q in (b, tip))
+        for low in np.linspace(.0, .9, 46) * np.linalg.norm(b - a):
+            may = mine & (h > low)
+            e = E[may[E].all(1)]
+            got = np.zeros(len(M), bool)
+            got[i0] = True
+            while True:
+                n = got.sum()
+                got[e[got[e].any(1)].reshape(-1)] = True
+                if got.sum() == n:
+                    break
+            if not got[i1]:
+                out |= got
+                print("thumb", s, "web %.3f" % low, got.sum(), "corners")
+                break
+    return out
+
+
 def lined(P, F, W, inner, outer):
     """The corners inner get the weights of the nearest place on the facets outer."""
     if not len(outer) or not inner.any():
@@ -358,6 +414,9 @@ def adopt(name, st, wear=None, sim=None, **more):
     ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])
     F, uv, piece = F[ok], uv[ok], piece[ok]
     P, F, uv, piece = part(P, F, uv, piece, ["hair", "braid", "beard"], ["cape", "body", "scarf_front", "scarf_back"])
+    twin = None
+    if "lining" in js:
+        P, F, uv, piece, twin = lined_anew(P, F, uv, piece, js["trunk"][2] - z0, js["lining"], js["belt"])
     nV = len(P)
     N = np.zeros((nV, 3))
     fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
@@ -389,7 +448,7 @@ def adopt(name, st, wear=None, sim=None, **more):
     a_ = dict(name="scarf", parent="chest", cloth="scarf", own=True, joints=sc[:4], tip=sc[4], **sim.get("scarf", {}))
     b_ = dict(name="scarf_b", parent="chest", cloth="scarf", joints=sb[:4], tip=sb[4], **(dict(dict(k=150.0, k2=80.0, damp=9.0, drag=.8, quad=.15, flut=.3, limit=20, hits=()), **sim.get("cape", {})) if cape else dict(k=8.0)))
     hk = lift([js.get("lamp", (-.150, belt, -.190 + z0))])[0]
-    bk = lift(hr["back"]) if "back" in hr else None
+    bk = lift(js["braid"]) if "braid" in js else lift(hr["back"]) if "back" in hr else None          # a braid has the chain to itself, the rest of the hair keeps to the head
     if bk is not None:
         more.update({"hair_%d" % (i + 1): p for i, p in enumerate(bk[:-1])}, hair_tip=bk[-1])
     if "crown" in js:                                # the bobble on a cap
@@ -427,10 +486,12 @@ def adopt(name, st, wear=None, sim=None, **more):
     lz = lambda y: np.interp(y, [ank[1], kne[1], hip[1]], [ank[2], kne[2], hip[2]])
     q = np.stack([M[:, 0] - lx(P[:, 1]), 0 * side, P[:, 2] - lz(P[:, 1])], 1)
     isleg = (P[:, 1] < js["crotch"] + .03) & ((P[:, 1] < hem - .005) | (((q * Nm).sum(1) > 0) & (np.hypot(q[:, 0], q[:, 2]) < js.get("thigh", .10) * 1.12)))
+    isleg &= ~of["hands"]                            # long arms: the fingers hang beside the thigh
+    isleg &= ~(np.any([of[a] for a in CLOTH], 0) & ~of["body"])          # a corner of the coat that hangs lower than its hem is still coat
     if coat.any():                                   # whatever is under a coat of its own is trousers
         isleg |= (P[:, 1] < belt - .004) & ~coat & (isarm < .02) & ~np.any([of[a] for a in ("hands", "cape", "scarf_back", "scarf_front")], 0) & (M[:, 0] < max(sk.X(hem), sk.X(belt)) + .02)
         # and gives way a little where nobody sees it, so that the cloth has room
-        k = (1 - js.get("slim", .87)) * isleg * xf.sm(hem - .005, hem + .045, P[:, 1])
+        k = (1 - js.get("slim", .87)) * isleg * xf.sm(hem - .005 - js.get("slim_low", 0), hem + .045 - js.get("slim_low", 0), P[:, 1])
         low = xf.sm(js["crotch"] + .05, js["crotch"] - .03, P[:, 1])
         P = P.copy()
         P[:, 0] -= k * side * (M[:, 0] - low * lx(P[:, 1]))
@@ -440,6 +501,8 @@ def adopt(name, st, wear=None, sim=None, **more):
         t0, t1 = lift(js["thumb"])
         dt, df = _off(M, t0, t1)[2], np.minimum(_off(M, wri + (knu - wri) * .55, knu)[2], _off(M, knu, tip)[2])
         thumb = (dt < df - .004) & ((M - t0) @ xf.unit(t1 - t0) > .006)
+        if js.get("thumb_grown"):                    # fingers curled in front of the thumb: then it is what hangs together from its tip up to the web
+            thumb = grown(M, F, side, of["hands"], t0, t1, tip)
     else:
         thumb = np.zeros(nV, bool)
     f1, f2 = .066 * hs, .094 * hs
@@ -470,7 +533,7 @@ def adopt(name, st, wear=None, sim=None, **more):
         under = P[i][1] - (chin[1] + js.get("jaw", .45) * max(0.0, chin[2] - P[i][2]))          # over or under the plane from the chin to the ear
         return wmix(tw(P[i]), {"head": 1.0}, float(xf.sm(-.040, -.004, under)))
     ends = [(math.degrees(math.atan2(c["joints"][0][0], c["joints"][0][2])) % 360, _chains([bone_name(c, j) for j in range(3)], c["joints"], c["tip"]), c["joints"][0][1], c["tip"][1]) for c in locks]
-    if bk is not None:
+    if bk is not None and "braid" not in js:
         ends.append((180.0, _chains(["hair_%d" % (i + 1) for i in range(len(bk) - 1)], bk[:-1], bk[-1]), bk[0][1], bk[-1][1]))
     ends.sort(key=lambda a: a[0])
 
@@ -497,15 +560,17 @@ def adopt(name, st, wear=None, sim=None, **more):
     def over(i):
         """A cape lies on chest and shoulders, goes some of the way with the arms, and its back swings."""
         p = P[i]
-        s = float(xf.sm(.55, 1.45, M[i][0] / sho[0]))
+        s = float(xf.sm(*js.get("cape_side", (.55, 1.45)), M[i][0] / sho[0]))
         w = wmix(tw(np.array([p[0] * .4, p[1], p[2]])) if p[1] > nk[1] - .06 else {"chest": 1.0}, {"upper_arm_twist_l" if side[i] > 0 else "upper_arm_twist_r": .75, "shoulder_l" if side[i] > 0 else "shoulder_r": .25}, js.get("cape_arm", .62) * s * float(xf.sm(sho[1] + .05, sho[1] - .07, p[1])))
         if cape:
             back = float(xf.sm(cz + .01, cz - .07, p[2]))
             w = wmix(w, cf(p), .85 * back * float(xf.sm(cy0, cy0 - .6 * (cy0 - cy1), p[1])) * (1 - .6 * s))
         return w
+    if "braid" in js:
+        br = _chains(["hair_%d" % (i + 1) for i in range(len(bk) - 1)], bk[:-1], bk[-1])
     sf = _chains(["scarf_%d" % (i + 1) for i in range(4)], sc[:4], sc[4])
-    how = dict({q: (lambda i: cw(P[i])) for q in CLOTH}, body=body, head=face, hair=hair, hands=arm, cape=over, scarf_back=lambda i: sf(P[i]), braid=hair,
-               hat=hat, beard=lambda i: {"head": 1.0}, scarf_front=lambda i: wmix(tw(P[i] * [.5, 1, 1]), {"neck": 1.0}, .4 * float(xf.sm(nk[1] - .06, nk[1] + .02, P[i][1]))))
+    how = dict({q: (lambda i: cw(P[i])) for q in CLOTH}, body=body, head=face, hair=hair, hands=arm, cape=over, scarf_back=lambda i: sf(P[i]), braid=(lambda i: br(P[i])) if "braid" in js else hair,
+               hat=hat, beard=lambda i: {"head": 1.0}, scarf_front=lambda i: cw(P[i]) if P[i][1] < belt - .02 else wmix(tw(P[i] * [.5, 1, 1]), {"neck": 1.0}, .4 * float(xf.sm(nk[1] - .06, nk[1] + .02, P[i][1]))))
     ix = {b: i for i, b in enumerate(rig.names)}
     W, n_ = np.zeros((nV, len(ix))), np.zeros(nV)
     for q in has:
@@ -522,6 +587,8 @@ def adopt(name, st, wear=None, sim=None, **more):
             out[:, 1] = .05
             away = (xf.unit(out) * N).sum(1)
             lined(P, F, W, on & (away < -.2), F[np.all(on[F], 1) & (away[F].mean(1) > .2)])
+    if twin:
+        W[twin[0]] = W[twin[1]]
     # four bones each, the soles wholly on the foot
     cut = np.sort(W, 1)[:, -4][:, None]
     W = np.where((W >= cut) & (W > .01), W, 0)
@@ -539,6 +606,12 @@ def adopt(name, st, wear=None, sim=None, **more):
         B = _turned(B, elb * m, u2 * m, u1 * m, np.minimum(low, 1))
         B = _turned(B, sho * m, u1 * m, rig.A[k] @ [0, -1.0, 0], np.minimum(all_, 1))
         B += np.minimum(all_, 1)[:, None] * (rig.J["upper_arm_" + k] - sho * m)
+        if js.get("fingers"):                        # drawn half closed: opened by this share, since our clips close them from flat
+            down, fg = rig.A[k] @ [0, -1.0, 0], of["hands"] & ~thumb & (side == s)
+            y = (B - rig.J["hand_" + k]) @ down
+            c1, c2, c3 = (B[fg & (np.abs(y - q) < .014)].mean(0) for q in (f1, f2, y[fg].max() - .008))
+            B = _turned(B, c2, c3 - c2, c2 - c1, col("finger_%s_2" % k) * js["fingers"])
+            B = _turned(B, c1, c2 - c1, down, np.minimum(col("finger_%s_1" % k, "finger_%s_2" % k), 1) * js["fingers"])
         # legs side by side and straight under the hips; the foot turned to where it walks, but for a few degrees
         ft, leg = col("foot_" + k), col("upper_leg_" + k, "lower_leg_" + k, "foot_" + k)
         out_ = js.get("toes_out", 0.0) - js.get("toes_left", 5.0)
@@ -555,6 +628,12 @@ def adopt(name, st, wear=None, sim=None, **more):
         B[:, 1] += np.where(on, np.clip((B[:, 2] - ball) / (toe - ball), 0, 1.2) ** 1.4 * d["toe_y"] * lie, 0)
 
     gone = unseen(P, F, W[:, ix["head"]] > .9)
+    if "hollow" in js:                               # what the coat always covers behind and at the sides, close under the belt: there the seat came through
+        tree = BVHTree.FromPolygons(P.tolist(), F[np.isin(piece, CLOTH)].tolist())
+        for i in np.nonzero((piece == "body") & np.all((P[F][..., 1] < belt - .005) & (P[F][..., 1] > belt - js["hollow"]), 1))[0]:
+            q = P[F[i]].mean(0)
+            r = xf.unit((q - [0, 0, cz]) * [1, 0, 1])
+            gone[i] = r[2] < .35 and tree.ray_cast(Vector(q), Vector(r), .30)[0] is not None
     if gone.any():
         F, uv, piece = F[~gone], uv[~gone], piece[~gone]
     S = Figure()
@@ -571,16 +650,18 @@ def adopt(name, st, wear=None, sim=None, **more):
 
 # ================================================================== FREYA
 def freya():
-    """1.68 m. Moves like Eli, but warmer and calmer: she stands on one hip with her hands easy, and does not hurry her walk."""
-    LEATH, STEEL = sh("#5E4A3C"), sh("#A9A6A4")
+    """1.68 m. Moves like Eli, but warmer and calmer: she stands on one hip with her hands easy, and does not hurry her walk. She carries little: a pouch on
+    the left, so that the small launcher has the right hip, and under the point of the cape the catch for mace and shield."""
+    LEATH, POU, STEEL = sh("#5E4A3C"), sh("#7A5C46"), sh("#A9A6A4")
 
     def wear(S, rig, cast, k):
         p = rig.J["back_socket"]
-        soft.catch(S, p, p[2] + .034, STEEL, {"chest": 1.0}, pad=LEATH)
-    st = dict(hold="one", glider=1, shrug=14, tempo=.98, stance={"h.y": -.008, "aB.abd": 6, "head.pitch": 1}, idle={"h.x": -.045, "h.roll": -3.5, "aR.ik": 0, "aL.elbow": 20, "aL.swing": 3, "fL.x": .025, "fL.z": .07, "head.yaw": 4, "head.roll": 2},
+        soft.catch(S, p, cast.ring(180, p[1], 0)[0][2] + .012, STEEL, {"chest": 1.0}, pad=LEATH)
+        soft.belt_bag(S, cast, 40, .955 * k, (.108 * k, .136 * k, .044 * k), POU, lt(POU, .22), {"hips": .84, "coat_l_1": .16}, 4, -.008)
+    st = dict(hold="one", glider=1, shrug=30, shield=.05, cross=.4, step=.035, press=14, deep=.5, tempo=.98, stance={"h.y": -.008, "aB.abd": 7, "head.pitch": 1}, idle={"h.x": -.045, "h.roll": -3.5, "aR.ik": 0, "aL.elbow": 20, "aL.swing": 3, "fL.x": .025, "fL.z": .07, "head.yaw": 4, "head.roll": 2},
               gait=dict(walk=dict(roll=4, arm=(0, 26), bob=.026), run=dict(arm=(2, 42), bob=-.072), sprint=dict(arm=(4, 58))),
               free=dict(walk=dict(arm=(0, 28), cyaw=11), run=dict(arm=(-6, 48), elbow=(82, 20), cyaw=18), sprint=dict(arm=(-4, 62), elbow=(90, 24), cyaw=20)))
-    return adopt("freya", st, wear)
+    return adopt("freya", st, wear, reach=.6, sim=dict(cape=dict(k=34.0, k2=30.0, damp=4.5, drag=1.2, quad=1.15, flut=.5, limit=56)))
 
 
 # ================================================================== KIRA
@@ -636,3 +717,31 @@ def tracker():
               gait=dict(walk=dict(roll=3.5, arm=(0, 28), bob=.026), run=dict(arm=(2, 44), bob=-.070), sprint=dict(arm=(4, 60))),
               free=dict(walk=dict(arm=(0, 30), cyaw=12), run=dict(arm=(-6, 50), elbow=(84, 20), cyaw=19), sprint=dict(arm=(-4, 66), elbow=(92, 24), cyaw=21)))
     return adopt("tracker", st, wear, reach=.6, scarf_sim=dict(k=9.0, k2=5.0, damp=2.6, grav=9.8, drag=1.0, quad=1.5, flut=.9))
+
+
+# ================================================================== BODEN
+def courier():
+    """2.02 m, broad and heavy. He carries what mends things: the pack with a roll on it, and the catch for axe and shield on the roll."""
+    LEATH, PACK, ROLLC, STEEL, TRIM = sh("#524441"), sh("#6E5E4F"), sh("#CDB79F"), sh("#B4ABA3"), sh("#CFC4B8")
+
+    def wear(S, rig, cast, k):
+        bw = {"chest": .80, "spine": .20}
+        for s in (1, -1):
+            m = Sculpt()          # up the front and in under the hood, and below round the side to the foot of the pack
+            strap(m, cast, [(s * a, y) for a, y in ((130, 1.262), (92, 1.262), (54, 1.275), (40, 1.340), (38, 1.500), (39, 1.600))], .058, .012, LEATH, .015, edge=lt(LEATH, .10))
+            for i in range(-4, 0):
+                m.v[i] = np.asarray(m.v[i], float) + [0, .02, -.045]
+            buckle(m, cast, s * 38, 1.470, .056, STEEL, lift=.024)
+            S.add(m)
+        z = [cast.ring(180, y, 0)[0][2] for y in (1.24, 1.44)]
+        soft.knapsack(S, (0, 1.265, z[0] - .062), (.400, .238, .136), PACK, lt(PACK, .05), TRIM, bw, LEATH, pockets=False, xs=.24, flap=-.08)
+        soft.bedroll(S, (0, 1.450, z[1] - .066), .078, .200, ROLLC, LEATH, bw, xs=(-.49, .49), n=6)
+        p = rig.J["back_socket"]
+        soft.catch(S, p, p[2] + .028, STEEL, {"chest": 1.0}, pad=LEATH)
+    pk = [((-.110, 1.300, -.235), (.090, 1.300, -.235), .100), ((-.110, 1.200, -.235), (.090, 1.200, -.235), .100), ((-.150, 1.457, -.250), (.130, 1.457, -.250), .085)]
+    st = dict(hold="one", glider=1, tempo=1.12, heavy=1.0, leg_r=.08, cross=.4, step=.12, stance={"fB.x": .02, "aB.abd": 21, "h.y": -.014, "aB.twist": 4}, idle={"aL.abd": 23, "aR.abd": 21, "h.x": -.045, "fL.x": .02, "fL.z": .06},
+              gait=dict(walk=dict(sway=.055, roll=5, abd=23, arm=(3, 22), track=.25, bob=.030, hcross=2), run=dict(abd=26, roll=6, sway=.04, track=.35, arm=(6, 34), hcross=6, elbow=(66, 20)),
+                        sprint=dict(abd=26, roll=6, sway=.03, track=.4, arm=(8, 48), hcross=8, elbow=(74, 22))),
+              free=dict(walk=dict(arm=(2, 26), elbow=(24, 12), abd=24, cyaw=13), run=dict(arm=(-4, 40), elbow=(74, 20), abd=28, cyaw=20), sprint=dict(arm=(-4, 54), elbow=(82, 22), abd=27, cyaw=22)),
+              aim={"gun.x": -.30, "gun.z": .90, "gun.y": .20})
+    return adopt("courier", st, wear, pack=pk, grip=.085, thigh_r=.112, shin_r=.115, scarf_sim=dict(k=26.0, k2=60.0, damp=5.0, grav=9.8, drag=.8, flut=.15))
