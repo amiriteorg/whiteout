@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const opt = { port: "8080", bind: "0.0.0.0", "room-port": "9080", dir: path.join(root, "build/web"), cert: "", key: "", origin: "" };
+const opt = { port: "8080", bind: "0.0.0.0", "room-port": "9080", dir: path.join(root, "build/web"), cert: "", key: "", origin: "", guest: "" };
 for (const a of process.argv.slice(2)) {
   const [, k, v] = a.match(/^--([^=]+)=(.*)$/) ?? [];
   if (!(k in opt)) { console.error(`unknown option ${a}`); process.exit(2); }
@@ -17,7 +17,7 @@ for (const a of process.argv.slice(2)) {
 const MAX_PER_ADDRESS = 8, MAX_SOCKETS = 64, HANDSHAKE_BYTES = 8192;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".wasm": "application/wasm", ".pck": "application/octet-stream", ".png": "image/png", ".svg": "image/svg+xml" };
 const SECURITY = {
-  "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cross-Origin-Opener-Policy": "same-origin",
+  "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 };
 
@@ -26,6 +26,7 @@ const SECURITY = {
 if (!existsSync(path.join(opt.dir, "index.html"))) { console.error(`no web build in ${opt.dir}; run tools/build.sh web`); process.exit(1); }
 const files = new Map();
 for (const name of readdirSync(opt.dir)) {
+  if (opt.guest && !name.startsWith("index.")) continue;
   const type = TYPES[path.extname(name)];
   if (!type) continue;
   const full = path.join(opt.dir, name), s = statSync(full);
@@ -52,6 +53,10 @@ function serve(req, res) {
   const enc = ["br", "gzip"].find((e) => f.variants[e] && new RegExp(`\\b${e}\\b`).test(accepts)) ?? "";
   const head = { "Content-Type": f.type, "Cache-Control": "no-cache", ETag: f.tag, Vary: "Accept-Encoding", ...SECURITY };
   if (f.type.startsWith("text/html")) {
+    // Browsers reject opener isolation over plain HTTP on Wi-Fi. Keep it on secure origins.
+    if (req.socket.encrypted || ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.localAddress)) {
+      head["Cross-Origin-Opener-Policy"] = "same-origin";
+    }
     const ws = `${opt.cert ? "wss" : "ws"}://${String(req.headers.host).replace(/[^\w.:[\]-]/g, "")}`;
     head["Content-Security-Policy"] = `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ${ws} data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
   }
@@ -102,5 +107,13 @@ server.requestTimeout = 30_000;
 server.maxHeadersCount = 60;
 server.on("upgrade", upgrade);
 server.on("clientError", (_e, s) => s.destroy());
+// A host lobby on this Mac can see that the LAN page is ready. No code, token or guest data here.
+if (opt.guest) {
+  const health = http.createServer((req, res) => {
+    if (req.url !== "/healthz" || req.method !== "GET") return res.writeHead(404).end();
+    res.writeHead(200, { "Content-Type": "text/plain" }).end("WHITEOUT " + opt.bind);
+  });
+  health.listen(Number(opt.port), "127.0.0.1");
+}
 server.listen(Number(opt.port), opt.bind, () => console.log(`WEB ${JSON.stringify({ port: server.address().port, tls: Boolean(secure), files: files.size })}`));
 for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => process.exit(0));

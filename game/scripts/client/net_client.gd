@@ -97,8 +97,16 @@ func _process(delta: float) -> void:
 				_ping_at = now + 1.0
 				_queue(Protocol.encode("ping", {"n": Time.get_ticks_msec()}))
 		WebSocketPeer.STATE_CLOSED:
+			# The browser can receive the rejection and the close between two frames.
+			# The host puts the same short reason on both, even for an incompatible build.
+			var reason := _ws.get_close_reason()
 			_deliver(now + 10.0)  # a reason may still be waiting in the queue
-			if state != State.FAILED:
+			if state == State.FAILED:
+				return
+			if reason in FATAL:
+				_close()
+				_set_state(State.FAILED, reason)
+			else:
 				_fail_soft("closed")
 			return
 	while not _out.is_empty() and _out[0][0] <= now and _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
