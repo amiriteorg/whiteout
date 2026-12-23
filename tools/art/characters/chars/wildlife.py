@@ -447,9 +447,7 @@ def canid(k, col, dark, pale, eye, bulk=1.0, tailw=1.0, muzzle=1.0, ruff=0, spee
 
 
 def fox():
-    k = .60
-    sk, _, C, sp = canid(k, INK, INK, INK, INK, .98, speeds=(1.5, 7.5), Ns=(24, 11), rig=_skins().Beast, trot=True)
-    return sk, _skins().fox(sk, k), C, sp
+    return beast("arctic_fox")
 
 
 def wolf():

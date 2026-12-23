@@ -3,7 +3,8 @@ from .quad import *
 
 TALL = 1.10                     # metres, ground to ear tips
 MID = -.02                      # share of the height that becomes z = 0
-TOP, SLATE, DEEP, NIGHT, WARM = lin("#6C6B74"), lin("#54535B"), lin("#444349"), lin("#333237"), lin("#6A625F")
+TOP, SLATE, DEEP, NIGHT, WARM = lin("#6F6E77"), lin("#5A5961"), lin("#4B4A51"), lin("#333237"), lin("#6E6562")
+COOL, PALE = lin("#45464E"), lin("#797882")
 
 
 def form():
@@ -25,9 +26,10 @@ def form():
     return f
 
 
-# locks on the coat, in shares of the height, seen from the side: root (y, z), tip (y, z), width
-MANE = [((.905, .455), (.830, .34), .085), ((.86, .40), (.755, .25), .10), ((.80, .32), (.69, .17), .10), ((.83, .44), (.735, .335), .09), ((.765, .385), (.635, .155), .105), ((.79, .455), (.665, .315), .095),
-        ((.755, .435), (.565, .309), .115), ((.70, .47), (.545, .405), .095), ((.72, .29), (.585, .11), .10), ((.66, .37), (.50, .235), .11)]
+# The mane in three tiers, seen from the side: root (y, z), tip (y, z), width. The last tier is laid first, each covers the roots of the one behind.
+MANE = [((.795, .30), (.700, .120), .115), ((.735, .29), (.625, .140), .125), ((.655, .28), (.520, .165), .115),
+        ((.865, .40), (.765, .235), .120), ((.785, .40), (.650, .225), .130), ((.710, .40), (.560, .300), .130),
+        ((.845, .475), (.775, .360), .095), ((.790, .500), (.672, .375), .110), ((.725, .490), (.600, .425), .095)]
 
 
 # half cross-sections of the face from the nose back: z, then (x, y) from the ridge down to the lip
@@ -37,59 +39,72 @@ FACE = [(.686, (0, .742), (.017, .740), (.027, .722), (.028, .702), (.018, .692)
         (.573, (0, .826), (.033, .822), (.055, .793), (.065, .725), (.045, .700), (0, .695)),
         (.530, (0, .869), (.042, .862), (.083, .815), (.092, .735), (.060, .695), (0, .690)),
         (.470, (0, .902), (.055, .894), (.104, .838), (.112, .750), (.080, .690), (0, .680))]
-JAW = [(.674, (0, .694), (.014, .694), (.012, .684), (0, .682)), (.630, (0, .698), (.029, .698), (.022, .668), (0, .665)), (.530, (0, .705), (.058, .705), (.042, .675), (0, .668))]
+JAW = [(.674, (0, .694), (.014, .694), (.012, .684), (0, .682)), (.630, (0, .698), (.029, .698), (.022, .668), (0, .665)), (.530, (0, .705), (.058, .705), (.042, .675), (0, .668)), (.440, (0, .705), (.060, .705), (.045, .668), (0, .660))]
 
 
 def build():
     H = TALL
     f = form().load()
     f["skull"][:] = 0, .790, .455, .100, .092, .085
-    f["tail"][:, 3] = .055, .078, .088, .066, .012
+    f["tail"][:] = [(0, .655, -.330, .070, .085), (0, .520, -.445, .056, .100), (0, .385, -.525, .052, .095), (0, .260, -.570, .040, .065), (0, .165, -.605, .025, .040)]
+    f["neck"][:, 3:] -= .036, .024                          # room for the mane
+    f["torso"][2:, 3] -= .022
+    f["torso"][:, 1] -= .006
+    f["front"][1:, 2] -= .008
+    f["front"][2:, 4] += .002
+    f["hind"][2:, 4] += .004
+    f["front"][1:, 3] -= .008
+    f["hind"][1:, 3] -= .006
+    f["front_paw"][2] -= .008
+    f["hind_paw"][2] -= .004
     f.at(H, MID)
     p = lambda x, y, z: Q([x, y, z - MID]) * H
     s2 = lambda y, z: Q([y, z - MID]) * H
-    sk = rig(f, head=p(0, .80, .44), jaw=p(0, .722, .52), ears=p(.075, .88, .45),
-             joints=dict(front=[tuple(s2(y, z)[::-1]) for z, y in ((.215, .56), (.155, .41), (.215, .205), (.235, .065))], hind=[tuple(s2(y, z)[::-1]) for z, y in ((-.25, .60), (-.165, .40), (-.355, .225), (-.33, .065))]))
+    zy = lambda *a: [((z - MID) * H, y * H) for z, y in a]
+    sk = rig(f, head=p(0, .80, .44), jaw=p(0, .722, .52), ears=p(.075, .88, .45), joints=dict(front=zy((.215, .56), (.155, .41), (.215, .205), (.235, .065)), hind=zy((-.25, .60), (-.165, .40), (-.355, .225), (-.33, .065))))
     S = Coat()
-    body = part(f, "body", drop=("muzzle",))
 
     def paint(P, N):
         y, z, x = P[:, 1] / H, P[:, 2] / H + MID, np.abs(P[:, 0]) / H
-        c = ramp(y + .10 * N[:, 1], [(.0, NIGHT), (.12, DEEP), (.40, DEEP), (.60, SLATE), (.80, TOP)])
-        c = blendc(c, WARM, .55 * xf.sm(.25, .40, z) * xf.sm(.0, .5, N[:, 2]) * xf.sm(.66, .55, y) * xf.sm(.38, .48, y) * xf.sm(.12, .04, x))
-        c = blendc(c, NIGHT, .6 * xf.sm(-.2, -.8, N[:, 1]) * xf.sm(.15, .3, y))
-        c = blendc(c, mix(SLATE, TOP, .45), .9 * xf.sm(-.37, -.45, z) * xf.sm(.13, .10, x) * xf.sm(.20, .30, y - .5 * (z + .5)))
-        c = blendc(c, TOP, .7 * xf.sm(.56, .62, z) * xf.sm(.1, .7, N[:, 1]))
-        return blendc(c, DEEP, .8 * xf.sm(.56, .62, z) * xf.sm(.2, -.5, N[:, 1]))
-    dense = lambda P: .10 + .90 * xf.sm(.42, .56, P[:, 2] / H + MID)
-    net = hide(S, body, 700, .0085 * H, paint, dense, crisp=.6)
-    loft(S, section(FACE, H, MID), paint, {"head": 1.0}, net)
+        c = ramp(y + .12 * N[:, 1], [(.0, DEEP), (.30, DEEP), (.55, SLATE), (.78, TOP)])
+        c = blendc(c, COOL, .7 * xf.sm(.0, -.7, N[:, 1]))
+        c = blendc(c, NIGHT, .75 * xf.sm(.42, .30, y) * xf.sm(.075, .045, x) * (N[:, 0] * P[:, 0] < 0))                  # the inner sides of the legs
+        c = blendc(c, WARM, .25 * xf.sm(.25, .40, z) * xf.sm(.0, .5, N[:, 2]) * xf.sm(.66, .55, y) * xf.sm(.38, .48, y) * xf.sm(.12, .04, x))
+        f_ = xf.sm(.50, .57, z)
+        c = blendc(c, SLATE, .8 * f_)
+        c = blendc(c, PALE, f_ * xf.sm(.045, .028, x) * xf.sm(.1, .4, N[:, 1] + .6 * N[:, 2]))                               # the wedge from the brow down the muzzle
+        return blendc(c, DEEP, .4 * f_ * xf.sm(.1, -.5, N[:, 1]))
+    paws(S, f, SLATE, NIGHT, claw=lin("#1C1B1F"), heel=1.05)
+    net = hide(S, part(f, "body", drop=("muzzle",)), 460, .0085 * H, paint, lambda P: xf.sm(.46, .32, P[:, 1] / H) * (P[:, 2] / H > -.42), crisp=.94, light=.34, step=.10, long_=True, sink=tuck(.50 * H, .56 * H, .78 * H, .8))
+    loft(S, section(FACE, H, MID), paint, {"head": 1.0}, net, crisp=.9)
     loft(S, section(JAW, H, MID), lambda P, N: np.repeat(DEEP[None], len(P), 0), {"jaw": 1.0})
-    toes(S, f, SLATE, NIGHT)
-    eyes(S, net, p(.057, .797, .56), (.62, .06, .78), .028 * H, .0125 * H, 22, lin("#E2B23C"), lin("#18171B"), lid=.36, tail=.12, round_=.56, brow=1.3)
+    eyes(S, net, p(.0525, .797, .60), (.50, .04, .86), .027 * H, .0094 * H, 24, lin("#E6B43A"), lin("#141317"), lid=.40, round_=.50, brow=1.45, front=True, sink=.0, catch=.12,
+         shape=[(1.10, .30), (.45, .85), (-.45, .70), (-1.55, -.95), (-.55, -.85), (.45, -.70)])
+    brow(S, net, [(.016 * H, .809 * H), (.088 * H, .836 * H), (.078 * H, .868 * H), (.026 * H, .852 * H)], TOP, lin("#1E1D21"), .011 * H)
     nose(S, p(0, .724, .684), .056 * H, .038 * H, .018 * H, lin("#1B1A1E"), tilt=8)
     for k in "lr":
-        ear(S, k, p(.028, .885, .490), p(.122, .850, .455), p(.102, .990, .482), Q([.0, -.02, -.085]) * H, SLATE, lin("#2A292E"), DEEP)
-    tone = lambda y: ramp(Q([y]), [(.45, SLATE), (.62, mix(SLATE, TOP, .5)), (.80, TOP)])[0]
-    for (y, z), (y1, z1), wd in MANE:
-        lock(S, f, net, s2(y, z), s2(y1, z1), wd * H, tone((y + y1) / 2), lift=.05)
-    # the crest over the nape and the withers
-    for x, r, t, wd in ((.045, (.905, .43), (.05, .891, .302), .085), (.05, (.875, .33), (.065, .815, .184), .105), (.035, (.80, .22), (.03, .742, .081), .11)):
-        lock(S, f, net, p(x, *r), p(*t), wd * H, TOP, side=(0, 1, 0), dark=dk(TOP, .08))
-    # the cheeks, seen from the front
-    for r, t, wd in (((.105, .845, .47), (.165, .827, .42), .06), ((.115, .80, .49), (.196, .772, .40), .075), ((.11, .765, .50), (.212, .645, .385), .10)):
-        lock(S, f, net, p(*r), p(*t), wd * H, mix(TOP, SLATE, .3), side=(.6, .1, .8))
-    # the bib
-    for r, t, wd in (((.10, .665, .45), (.088, .497, .475), .085), ((.045, .665, .50), (.05, .555, .502), .07)):
-        lock(S, f, net, p(*r), p(*t), wd * H, mix(SLATE, WARM, .4), side=(.2, 0, 1))
-    lock(S, f, net, p(0, .64, .48), p(0, .424, .418), .14 * H, mix(SLATE, WARM, .8), side=False, both=False)
-    # rump and brush
-    lock(S, f, net, p(.05, .725, -.20), p(.045, .697, -.345), .12 * H, mix(SLATE, TOP, .6), side=(0, 1, 0), dark=mix(SLATE, TOP, .4))
-    up = (0, .7, -.7)
-    for r, t, wd in (((.60, -.42), (.43, -.515), .13), ((.50, -.47), (.32, -.585), .13), ((.45, -.44), (.268, -.462), .10), ((.36, -.50), (.205, -.520), .11), ((.36, -.61), (.095, -.640), .17)):
-        lock(S, f, net, s2(*r), s2(*t), wd * H, mix(SLATE, TOP, .2), lift=.04)
-    for r, t, wd, k in (((.34, -.63), (.088, -.640), .17, 0), ((.44, -.61), (.212, -.700), .15, .15), ((.57, -.52), (.382, -.688), .17, .4), ((.69, -.36), (.530, -.602), .15, .6)):
-        lock(S, f, net, p(0, *r), p(0, *t), wd * H, mix(SLATE, TOP, k), side=up, both=False, ridge=.10)
+        ear(S, k, p(.024, .870, .486), p(.124, .832, .448), p(.102, .992, .482), Q([.0, -.02, -.105]) * H, SLATE, lin("#262529"), TOP, edge=.36, deep=.5, belly=(.07, .17), full=.8)
+    tone = lambda y: ramp(Q([y]), [(.40, SLATE), (.62, mix(SLATE, TOP, .5)), (.82, TOP)])[0]
+    W = lambda r, t, wd, c, **o: wedge(S, f, net, r, t, wd * H, c, **o)
+    # breast: two rows and the long middle lock
+    W(p(0, .610, .47), p(0, .424, .425), .15, mix(SLATE, WARM, .7), view=False, both=False, roof=.12, light=.04)
+    for r, t, wd in (((.105, .640, .42), (.092, .490, .462), .100), ((.045, .650, .48), (.046, .530, .505), .090)):
+        W(p(*r), p(*t), wd, mix(SLATE, WARM, .25), view=(.25, 0, 1))
+    for i, (r, t, wd) in enumerate(MANE):
+        W(s2(*r), s2(*t), wd, tone((r[0] + t[0]) / 2 + .03), lift=(.014, .022, .026)[i // 3] + .004 * (i % 3))
+    # cheeks: two each side that stand out of the outline in front
+    for r, t, wd in (((.090, .835, .50), (.196, .772, .400), .085), ((.095, .765, .53), (.216, .645, .400), .115)):
+        W(p(*r), p(*t), wd, mix(SLATE, TOP, .7), view=(.6, .1, .8), roof=.05)
+    # the crest, a roof over nape and withers
+    for r, t, wd in (((.790, .24), (.741, .081), .20), ((.855, .35), (.817, .184), .19), ((.905, .455), (.891, .303), .16)):
+        W(p(0, *r), p(0, *t), wd, TOP, view=(0, 1, 0), both=False, roof=.20, light=.03, thick=.020)
+    # the brush: long locks down each side, laid from the tip upwards, then a roof of three over its back
+    back = (0, .75, -.65)
+    for r, t, wd, k in (((.038, .360, -.550), (.000, .090, -.639), .165, .05), ((.036, .480, -.400), (.030, .274, -.458), .110, .0), ((.044, .450, -.455), (.030, .220, -.505), .125, .05), ((.040, .430, -.570), (.022, .213, -.690), .125, .25),
+                        ((.028, .545, -.530), (.010, .386, -.680), .140, .45), ((.050, .540, -.440), (.062, .300, -.580), .175, .2), ((.026, .615, -.420), (.004, .534, -.594), .130, .6)):
+        W(p(*r), p(*t), wd, mix(SLATE, TOP, k), lead=(1, .12, -.2), roof=.05, rootw=.62, free=True)
+    for r, t, wd, k in (((.420, -.645), (.116, -.660), .185, .15), ((.600, -.515), (.390, -.706), .185, .4), ((.704, -.338), (.540, -.614), .195, .65)):
+        W(p(0, *r), p(0, *t), wd, mix(SLATE, TOP, k), lead=back, both=False, roof=.22, ridge=.16, light=.05, thick=.024, at=.5, free=True)
     st = f.stag
     m = Mover(sk, S, .73 * H, (st["front"] * H, st["hind"] * H), p(0, .724, .700))
     clips(m)

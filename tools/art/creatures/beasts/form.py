@@ -77,7 +77,7 @@ class Mass:
 
 class Form:
     def __init__(self, name, soft=.02):
-        self.name, self.p, self.soft, self.stag, self.scale = name, [], soft, {}, 1.0
+        self.name, self.p, self.soft, self.stag, self.scale, self.knee = name, [], soft, {}, 1.0, 2
 
     def tube(self, name, nodes, w, k=.03, **o):
         self.p.append(Mass(name, nodes, w, k, **o))
@@ -168,9 +168,10 @@ class Form:
         return [nw(*[(b, A[i, j] * v) for i in range(len(D)) if A[i, j] > 0 for b, v in W[i][j].items()]) for j in range(len(P))]
 
     # ---- the surface
-    def skin(self, tris, res, dense=None, relax=6):
+    def skin(self, tris, res, dense=None, relax=6, long_=False):
         """-> vertices, triangles. dense(P) -> 0..1: where the facets are to be smaller. After thinning, the net is evened out on the
-        surface, so that the planes are calm and of one size instead of slivers."""
+        surface, so that the planes are calm and of one size instead of slivers. long_: they stay as the thinning cut them, long where the body
+        is flat (dense then has no say)."""
         lo = np.min([m.box()[0] for m, _ in self.each()], 0) - 3 * res
         hi = np.max([m.box()[1] for m, _ in self.each()], 0) + 3 * res
         hx = np.ceil(max(hi[0], -lo[0]) / res) * res
@@ -186,7 +187,7 @@ class Form:
         ob = bpy.data.objects.new("form", me)
         bpy.context.scene.collection.objects.link(ob)
         m = ob.modifiers.new("d", "DECIMATE")
-        m.ratio = min(1.0, max(5000, 3 * tris) / (2 * len(F)))
+        m.ratio = min(1.0, (tris if long_ else max(5000, 3 * tris)) / (2 * len(F)))
         m.use_collapse_triangulate, m.use_symmetry, m.symmetry_axis = True, True, "X"
         ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
         bm = bmesh.new()
@@ -197,10 +198,30 @@ class Form:
                 v.co.x = 0
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-7, plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
         bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        if long_:                                      # no slivers
+            bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=.012 * self.scale)
+            bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+            for v in bm.verts:
+                if v.is_boundary:
+                    v.co.x = 0
+            for _ in range(12):                        # no folds: a facet that looks away from the form is closed
+                bm.normal_update()
+                fs = [f for f in bm.faces if f.calc_area() > 0]
+                G = self.grad(np.array([f.calc_center_median() for f in fs]))
+                bad = [f for f, g in zip(fs, G) if np.array(f.normal) @ g < .45]
+                if not bad:
+                    break
+                e = min(max(bad, key=lambda f: f.calc_area()).edges, key=lambda e: e.calc_length())
+                a, b = e.verts
+                if b.is_boundary and not a.is_boundary:
+                    a, b = b, a
+                bmesh.ops.weld_verts(bm, targetmap={b: a})
+                bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-5)
+                bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
         size = lambda P: np.ones(len(P)) if dense is None else 1 / (1 + 1.6 * np.clip(dense(P), 0, 1))
         area = sum(f.calc_area() / size(np.array([f.calc_center_median()]))[0] ** 2 for f in bm.faces)
         L0 = np.sqrt(area / (tris / 2) / .433)
-        for k in range(4 + relax):
+        for k in range(0 if long_ else 4 + relax):
             self._even(bm, lambda P: L0 * size(P), split=k < 3 + relax // 2)
             n = 2 * len(bm.faces)
             L0 *= np.clip((n / tris) ** .5, .8, 1.25)
@@ -287,7 +308,7 @@ def fold(out, e, m):
 
 class Coat(Sculpt):
     """Bakes calm planes: no value noise from facet to facet, colours that run on over the edges, smooth shade."""
-    even = .30          # how far the colour inside a facet is evened out
+    even = .60          # how far the colour inside a facet is evened out
 
     def finish(self, seed=1, var=0.0, top=.07):
         return super().finish(seed, 0.0, top)
@@ -309,19 +330,69 @@ def relief(N, k):
     return (1 + k * (N[:, 1] * .75 + N[:, 2] * .35 - .10))[:, None]
 
 
-def dress(S, form, V, T, paint, crisp=.35, weights=None, drop=None, light=.30):
-    """Lays the skin into the sculpt. paint(P, N) -> (n, 3) colours, or ((n, 3), (n,) emission). crisp: share of the facet's own colour."""
+def planes(V, T, fn, step, k, flat=22.0):
+    """The drawn planes: neighbouring facets that nearly lie in one plane are joined in pairs, and every plane gets one tone, a step apart from its
+    neighbours (share of its value). -> (plane of every facet, tone of every facet). The second half of T mirrors the first."""
+    n = len(T) // 2
+    cen, own = V[np.array(T[:n])].mean(1), {}
+    for i, t in enumerate(T[:n]):
+        for a in range(3):
+            own.setdefault(tuple(sorted((t[a], t[(a + 1) % 3]))), []).append(i)
+    near = [e for e in own.values() if len(e) == 2]
+    ang = [np.degrees(np.arccos(np.clip(fn[a] @ fn[b], -1, 1))) for a, b in near]
+    of = -np.ones(n, int)
+    c = 0
+    for j in np.argsort(ang):
+        a, b = near[j]
+        if ang[j] < flat and of[a] < 0 and of[b] < 0:
+            of[a] = of[b] = c
+            c += 1
+    for i in range(n):
+        if of[i] < 0:
+            of[i] = c
+            c += 1
+    N = np.zeros((c, 3))
+    np.add.at(N, of, fn[:n])
+    N = xf.unit(N)
+    base = relief(N, k)[:, 0]
+    by = [set() for _ in range(c)]
+    for a, b in near:
+        if of[a] != of[b]:
+            by[of[a]].add(of[b]), by[of[b]].add(of[a])
+    h = np.zeros(c)
+    np.maximum.at(h, of, cen[:, 1])
+    tone, done = base.copy(), np.zeros(c, bool)
+    for q in np.argsort(-h):
+        ns = [r for r in by[q] if done[r]]
+        best = max((0.0, step, -step), key=lambda o: (min([abs(base[q] + o - tone[r]) for r in ns] + [step]), -abs(o)))
+        tone[q], done[q] = base[q] + best, True
+    return np.concatenate([of, of + c]), np.concatenate([tone[of], tone[of]])
+
+
+def dress(S, form, V, T, paint, crisp=.35, weights=None, drop=None, light=.30, step=None):
+    """Lays the skin into the sculpt. paint(P, N) -> (n, 3) colours, or ((n, 3), (n,) emission). crisp: share of the facet's own colour.
+    step: tones a step apart, plane by plane (see planes); without it the tone follows the way each facet looks."""
     V = np.asarray(V, float)
     W = form.weights(V) if weights is None else weights(V)
     N = form.grad(V)
     Tm = V[np.array(T)]
     ctr = Tm.mean(1)
     fn = xf.unit(np.cross(Tm[:, 1] - Tm[:, 0], Tm[:, 2] - Tm[:, 0]))
-    a, b = paint(V, N), paint(ctr, fn)
+    tone = relief(fn, light * 1.3)
+    if step is not None:
+        of, tone = planes(V, T, fn, step, light)
+        tone = tone[:, None]
+        num = np.bincount(of)[:, None]
+        m, q = np.zeros((len(num), 3)), np.zeros((len(num), 3))
+        np.add.at(m, of, ctr), np.add.at(q, of, fn)
+        ctr2, fn2 = (m / num)[of], xf.unit(q)[of]
+    else:
+        ctr2, fn2 = ctr, fn
+    a, b = paint(V, N), paint(ctr2, fn2)
     ea = eb = None
     if isinstance(a, tuple):
         (a, ea), (b, eb) = a, b
-    a, b = np.clip(a * relief(N, light * .5), 0, 1), np.clip(b * relief(fn, light * 1.3), 0, 1)
+    a, b = np.clip(a * relief(N, light * .5), 0, 1), np.clip(b * tone, 0, 1)
     i0 = S.mark()
     for p, w in zip(V, W):
         S.add_v([p], w)

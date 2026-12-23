@@ -5,10 +5,10 @@ import numpy as np
 from .kit import LEGS, fk, gait, mix, xf
 
 
-def travel(sk, h, speed, frames, style, spring=1.0, head=0, fps=60, add=None, duty=None, reach=1.0, high=1.0, sink=0.0, bend=None):
+def travel(sk, h, speed, frames, style, spring=1.0, head=0, fps=60, add=None, duty=None, reach=1.0, high=1.0, sink=0.0, bend=None, mid=(0.0, 0.0)):
     """Use a four-beat walk, diagonal trot or rotary gallop. Keep the gaze stable in world space.
     add: curves on top, numbers or f(t, wave). duty: share of the cycle a foot stands. reach: how far the legs swing out in the gallop; high: lift of the feet;
-    sink: how much lower the body travels, in shoulder heights. bend: other cannon angles, as `angles` below."""
+    mid: how far ahead the feet stand (front, hind), in shoulder heights. sink: how much lower the body travels, in shoulder heights. bend: other cannon angles, as `angles` below."""
     run = style == "run"
     trot = style == "trot"
     if run:
@@ -110,7 +110,7 @@ def travel(sk, h, speed, frames, style, spring=1.0, head=0, fps=60, add=None, du
         phase,
         lift,
         body,
-        ((0.016 if run else -0.02) * h, 0.012 * h),
+        (((0.016 if run else -0.02) + mid[0]) * h, (0.012 + mid[1]) * h),
         cannon=angles,
         foot=foot,
         k=(0.57, 0.53) if run else (0.67, 0.65),

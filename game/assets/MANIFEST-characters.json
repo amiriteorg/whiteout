@@ -1241,18 +1241,18 @@
   },
   "fox": {
    "ankle": {
-    "front_foot_l": 0.027,
-    "hind_foot_l": 0.027
+    "front_foot_l": 0.0298,
+    "hind_foot_l": 0.0298
    },
    "bones": 28,
-   "bytes": 277200,
+   "bytes": 401248,
    "clips": {
     "graze": {
      "duration": 3.0,
      "loop": true
     },
     "idle": {
-     "duration": 3.6,
+     "duration": 4.4,
      "loop": true
     },
     "jump": {
@@ -1273,7 +1273,7 @@
      "loop": true
     },
     "walk": {
-     "duration": 0.4,
+     "duration": 0.43333333333333335,
      "loop": true,
      "speed": 1.5
     }
@@ -1285,13 +1285,13 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "b09de67e5897e22a22f2185a6c4a40443a1672a16953a0c4a3010acd3a8858af",
+   "sha256": "b5c0c7ba25988d40ac72aa0545903ffb2f140282bac0e337e07babcb87686794",
    "speeds": {
     "run": 7.5,
     "walk": 1.5
    },
-   "triangles": 1176,
-   "vertices": 3528
+   "triangles": 1488,
+   "vertices": 4464
   },
   "frost_staff": {
    "bones": 0,
@@ -4666,7 +4666,7 @@
     "hind_foot_l": 0.0715
    },
    "bones": 28,
-   "bytes": 476904,
+   "bytes": 482144,
    "clips": {
     "bite": {
      "duration": 0.6,
@@ -4718,13 +4718,13 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "0e30963e5394a18141502f28372a833f0bd56df87d3c20b1dc041d2d95cfbefd",
+   "sha256": "538d016f4cc639f37193938d9960ee043a1afd60472acfec0bbd7567c99f5402",
    "speeds": {
     "run": 8.0,
     "walk": 1.6
    },
-   "triangles": 1552,
-   "vertices": 4656
+   "triangles": 1582,
+   "vertices": 4746
   }
  },
  "notes": {
