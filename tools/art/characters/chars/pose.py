@@ -339,7 +339,10 @@ def grips(rig, P, G, X, rep):
         rep["grip_" + k] = float((ext * (w > .99)).max())
         rep["wrist_" + k] = float((np.degrees(np.arccos(np.clip(np.sum(R[..., 2] * f2, -1), -1, 1))) * (w > .99)).max())
         Ar = rig.A[k]
-        Du, Dl = xf.frame_yz(-u, -pd), xf.frame_yz(-f2, -pd)
+        n_ = xf.unit(W - S)
+        ca = np.sum(u * n_, -1, keepdims=True)
+        side = np.where(ca < .3, pd * ca - n_ * np.sum(u * pd, -1, keepdims=True), pd)      # a fist closer to the shoulder than the elbow: there the pole lies along the upper arm and says nothing about its turn
+        Du, Dl = xf.frame_yz(-u, -side), xf.frame_yz(-f2, -pd)
         Dl = xf.blend(Dl, xf.frame_yz(-f2, D[..., 2] + 1e-6), np.full(F, .4))
         for b, M in ((ua, Du), (la, Dl), (ha, D)):
             G[b] = xf.blend(G[b], M @ Ar.T, w)

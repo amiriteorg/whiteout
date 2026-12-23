@@ -15,7 +15,7 @@ exec(compile(src, os.path.join(HERE, "shots.py"), "exec"))
 SHEET = os.path.join(ROOT, "docs/concept/expedition-cast.jpg")
 # crop of the sheet; metres per pixel of the sheet; row of the soles; head crop; height of the eyes
 REF = {"scout": ("390x590+20+150", .003311, 722, "150x150+62+212", 1.44), "tracker": ("400x590+410+150", .003311, 722, "150x150+440+155", 1.66),
-       "courier": ("525x590+815+150", .003311, 722, "170x170+880+155", 1.66), "ranger": ("410x590+1350+150", .003311, 722, "150x150+1375+160", 1.66),
+       "courier": ("520x850+42+15", .002494, 847, "200x200+202+15", 1.86, "tripo/sheet-boden-body.jpg"), "ranger": ("410x590+1350+150", .003311, 722, "150x150+1375+160", 1.66),
        "freya": ("400x840+118+20", .00214, 835, "190x190+222+45", 1.53, "tripo/sheet-freya-body.jpg")}
 crop, mpp, sole, hcrop, ey = REF[WHO][:5]
 if len(REF[WHO]) > 5:          # who came later has a sheet of their own
