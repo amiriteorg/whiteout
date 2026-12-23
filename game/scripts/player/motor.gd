@@ -857,23 +857,13 @@ static func _move(body: CharacterBody3D, s: MotorState, leaving: bool) -> void:
 				var above := Transform3D(Basis.IDENTITY, start + Vector3.UP * rise)
 				if not body.test_move(above, Vector3.ZERO, null, body.safe_margin, true):
 					retry.y = rise
-			if body.get_slide_collision_count() == body.max_slides and body.is_on_wall():
-				# Lifting alone leaves the capsule caught on a steep facet, e.g. of a floe: out of it the way it faces.
+			elif body.get_slide_collision_count() == body.max_slides and body.is_on_wall():
+				# Lifting alone leaves the capsule caught on a vertical facet of a floe.
 				var normal := hit.get_normal()
-				retry += Vector3(normal.x, 0, normal.z) * (clampf(hit.get_depth(), 0.0, 0.03) + 0.002)
+				retry += Vector3(normal.x, 0, normal.z) * 0.002
 		body.global_position = start + retry
 		body.velocity = s.vel
 		body.move_and_slide()
-
-	# On ground that rises even a little, the body refuses to slide along a wall it leans on. Give it the way along.
-	if was_grounded and body.is_on_wall() and absf(body.get_wall_normal().y) < 0.2:
-		var wall := Vector3(body.get_wall_normal().x, 0.0, body.get_wall_normal().z).normalized()
-		var along := Vector3(s.vel.x, 0.0, s.vel.z).slide(wall)
-		var gone := body.global_position - start
-		if along.length() > 0.5 and Vector2(gone.x, gone.z).length() < along.length() * Config.DT * 0.5:
-			body.global_position = start + wall * 0.002
-			body.velocity = along + Vector3.UP * s.vel.y
-			body.move_and_slide()
 
 	var held_up := false
 	if was_grounded:
@@ -1011,10 +1001,7 @@ static func _try_step(body: CharacterBody3D, start: Vector3, wanted: Vector3) ->
 	var from := Transform3D(Basis.IDENTITY, start)
 	if body.test_move(from, rise) or body.test_move(from.translated(rise), travel):
 		return false
-	# Down again onto the edge itself: at first only the toes are over it, and all of the step at once is a hop and a drop.
-	var down := KinematicCollision3D.new()
-	body.test_move(from.translated(rise + travel), -rise, down)
-	body.global_position = start + rise + travel + down.get_travel()
+	body.global_position = start + rise + travel
 	body.velocity = Vector3(wanted.x, 0.0, wanted.z)
 	return true
 

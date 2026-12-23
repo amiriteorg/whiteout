@@ -16,13 +16,7 @@ var _fov := FOV
 var _roll := 0.0
 var _lift := 0.0
 var _shake := 0.0
-var past: Array[RID] = []:  # trees fold away between the eye and the hero, so they don't push the camera into the hero's neck
-	set(value):
-		past = value
-		_probe.exclude = value
-		_near.exclude = value
 var _probe := Aim.probe()
-var _aim := Aim.probe()  # with the trees in it: a shot starts where the server says it does
 var _near := Aim.probe(0.14)
 var _return := 0.0
 var _conversation := Transform3D.IDENTITY
@@ -91,7 +85,7 @@ func follow(delta: float, feet: Vector3, input: InputHub, m: PlayerMotor.MotorSt
 	var back := basis_.z
 	var space := get_world_3d().direct_space_state
 	var chest := feet + Vector3.UP
-	shoulder = Aim.sweep(space, _aim if aiming else _probe, chest, shoulder)
+	shoulder = Aim.sweep(space, _probe, chest, shoulder)
 	# Ease both ways, including folding the wings. Only an obstruction can shorten the arm instantly.
 	var arm := lerpf(_distance, want, 1.0 - exp(-5.0 * delta))
 	var eye := Aim.sweep(space, _probe, shoulder, shoulder + back * arm)

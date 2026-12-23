@@ -680,7 +680,6 @@ func _on_welcome(m: Dictionary) -> void:
 	creatures.reset(m.hostiles, m.fauna)
 	kinship.reset(me, m.get("friends", []))
 	WorldBuilder.grow(world, int(m.get("wilds", 1)), DisplayServer.get_name() != "headless" or options.has("visual"))
-	rig.past = world.fold
 	magic.rebuild_air()
 	hearths.rebuild()
 	procession.rebuild(world.wilds.sites)
