@@ -13,6 +13,7 @@ var weapon := Weapon.WeaponState.new()
 var ready_to_play := false
 var downed := false
 var corrections := 0
+var _agreed: Array = []  # the last command both sides had the same answer to
 var worst_correction := 0.0
 var trace := false  # tests: say what differed
 var view_position := Vector3.ZERO  # smoothed for rendering
@@ -83,8 +84,11 @@ func _settle(ack: int, me: Array, wp: Array) -> void:
 	var predicted: Array = []
 	while not _pending.is_empty() and _pending[0][0][0] <= ack:
 		predicted = _pending.pop_front()
+	if predicted.is_empty():
+		predicted = _agreed  # the server repeats itself when no command reached it in time; that is no disagreement
 	if not predicted.is_empty() and predicted[0][0] == ack and not truth.differs(predicted[1]) \
 			and _same_weapon(predicted[2], wp):
+		_agreed = predicted
 		return
 	if trace:
 		print("correction at %d: %s" % [ack, "nothing pending" if predicted.is_empty() else "\n  truth %s %s\n  guess %s %s" % [me, wp, predicted[1].pack(), predicted[2]]])
