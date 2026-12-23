@@ -529,7 +529,7 @@ def bird(k, col, dark, head_c, beak, breast, tail_c, span=1.0, hook=False, eye=l
 
 
 def raven():
-    return bird(1.15, lin("#3B3D50"), lin("#2A2B3B"), lin("#34364A"), lin("#23232D"), lin("#303244"), lin("#272838"), 1.05, eye=lin("#C9CBD8"), flap=(.40, 40))
+    return beast("raven")
 
 
 def eagle():

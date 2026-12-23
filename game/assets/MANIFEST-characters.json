@@ -2344,8 +2344,11 @@
    "vertices": 34471
   },
   "raven": {
-   "bones": 18,
-   "bytes": 290088,
+   "ankle": {
+    "foot_l": 0.0155
+   },
+   "bones": 20,
+   "bytes": 390812,
    "clips": {
     "fly": {
      "duration": 0.4,
@@ -2353,7 +2356,7 @@
      "speed": 9.0
     },
     "graze": {
-     "duration": 1.8,
+     "duration": 3.0,
      "loop": true
     },
     "hop": {
@@ -2362,19 +2365,19 @@
      "speed": 0.4
     },
     "idle": {
-     "duration": 3.2,
+     "duration": 4.8,
      "loop": true
     },
     "look": {
-     "duration": 1.4,
+     "duration": 1.8,
      "loop": false
     },
     "soar": {
-     "duration": 3.6,
+     "duration": 4.0,
      "loop": true
     },
     "takeoff": {
-     "duration": 0.7,
+     "duration": 0.6833333333333333,
      "loop": false
     }
    },
@@ -2385,13 +2388,13 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "24fc7ebde5b61488afdc58b9b823439395245fa180a683adeb7717187362ba74",
+   "sha256": "dcb3e3fed1e584afa3bd6798eb82303cdac21f7d044b5c296231cd5fbcd5349c",
    "speeds": {
     "fly": 9.0,
     "hop": 0.4
    },
-   "triangles": 1942,
-   "vertices": 4360
+   "triangles": 1626,
+   "vertices": 4878
   },
   "reindeer": {
    "ankle": {
