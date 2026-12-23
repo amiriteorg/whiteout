@@ -1199,6 +1199,7 @@ func _toggle(text: String, on: bool) -> Button:
 
 
 func vote(v: Dictionary, mine: bool, by: String) -> void:
+	var target := "board:%d" % int(v.n) if v.has("n") else "board"
 	var which := "%s|%s|%s|%s|%s" % [v.get("n", 0), v.by, v.suspect, v.motive, ",".join(v.evidence)]
 	_question = []
 	if mine or which == _answered:
@@ -1218,12 +1219,12 @@ func vote(v: Dictionary, mine: bool, by: String) -> void:
 	buttons.add_child(Look.button("Agree", func() -> void:
 		_answered = which
 		_question = []
-		act.emit("board", "vote", "yes")
+		act.emit(target, "vote", "yes")
 		close(), true))
 	buttons.add_child(Look.button("Disagree", func() -> void:
 		_answered = which
 		_question = []
-		act.emit("board", "vote", "no")
+		act.emit(target, "vote", "no")
 		close()))
 	col.add_child(buttons)
 	_centre(sheet)

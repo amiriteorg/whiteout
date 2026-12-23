@@ -1162,6 +1162,8 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 	if company.lobby or tick < seat.watching_until:
 		return "too_early"
 	if action == "vote":  # lying in the snow takes nobody's say away
+		if target.begins_with("board:") and target != "board:%d" % int(case.proposal.get("n", -1)):
+			return "no_vote"
 		return case.vote(seat.id, arg == "yes")
 	if not seat.alive():
 		return "downed"

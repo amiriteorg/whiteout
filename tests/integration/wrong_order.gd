@@ -23,6 +23,7 @@ func _evening() -> String:
 				await _refused(apps[2], "board", "vote", "yes", "no_vote")
 				await _refused(apps[2], "board", "propose", "ivar|debt|x", "too_early")
 			if stage.id == "accuse":
+				await _slow_vote(second)
 				await _race_board(second)
 				await _lost_votes(second)
 			await _finish_stage(stage.id, second)
@@ -98,6 +99,9 @@ func _lost_votes(second: bool) -> void:
 func _treasure() -> void:
 	await super()
 	var a := apps[1]
+	# A chapter queued behind the previous reading writes a legitimate history
+	# entry. Take the before snapshot only after those pages have been told.
+	await _until(func() -> bool: return a.opening.chapters.is_empty(), "previous chapter in history", 30 * HZ)
 	var id := "b14" if room.case.data.id == "borrowed_light" else "m01"
 	await _act(a, "self", "way", "90,90")
 	await _visit(a, room.case.data.facts[id].spot, "examine")
@@ -284,3 +288,27 @@ func _down_and_ice() -> void:
 			await _act(helper, "sign_%d" % index, "touch")
 		await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.stalker.held < 0 and a.stalker.order.is_empty()), "released from ice")
 	await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.hud.flames == 7), "flames restored")
+
+
+func _slow_vote(second: bool) -> void:
+	var id := "b03" if second else "e01"
+	var lead := apps[0]
+	var delayed := apps[4]
+	await _visit(lead, "board", "propose", "ivar|debt|" + id)
+	await _until(func() -> bool: return delayed.screens.current == "vote", "vote before lag")
+	# Hold one outgoing message until after the next proposal reaches this client.
+	delayed.net._send_after = INF
+	_press(delayed, "Agree")
+	var old := delayed._req
+	for i in [1, 2, 3]:
+		await _act(apps[i], "board", "vote", "no")
+	await _act(lead, "board", "propose", "soren|debt|" + id)
+	await _until(func() -> bool: return delayed.screens.current == "vote", "next vote during lag")
+	delayed.net._send_after = 0.0
+	await _until(func() -> bool: return delayed.replies.has(old), "delayed response")
+	if delayed.replies[old] != "no_vote" or room.case.proposal.yes.has(delayed.me):
+		_fail("a delayed Agree counted against a different suspect")
+		return
+	for i in [1, 2, 3]:
+		await _act(apps[i], "board", "vote", "no")
+	await _until(func() -> bool: return apps.all(func(a: App) -> bool: return a.screens.current != "vote"), "rejected vote closed")
