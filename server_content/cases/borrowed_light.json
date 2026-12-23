@@ -278,7 +278,7 @@
       "category": "contradiction",
       "spot": "clue_refuge",
       "title": "The laundry pulley",
-      "text": "Lamp No. 2 hangs from the line under the eaves. Red glass, still warm. Runa’s statement is pinned inside. “I saw Edda come home. I knew her by the light.” On the back, a child’s hand. “For Mum. From Liv.”",
+      "text": "Lamp No. 2 hangs from the laundry line, still warm. The cord runs in through Runa’s window. Her statement is pinned inside the box. “I saw Edda come home. I knew her by the light.” On the back, in a child’s hand. “For Mum. From Liv.”",
       "group": "line",
       "requires": [
         "team:fall"
@@ -512,7 +512,7 @@
     "listen": {
       "title": "The night watch",
       "text": "The first thing %s heard through the stone was a child asking to be let in. Then another. By morning the voices had gone all the way round the lake.",
-      "solved": "Runa left a note under the stone. “She never called me Mum. I should have known.”",
+      "solved": "Runa left a note under the stone. “If she calls, ask what we had for supper the night she lost her tooth. I wish I had.”",
       "unsolved": "Nobody came to relieve the watch. Somebody did leave a very small pair of boots."
     },
     "broken": {
@@ -915,7 +915,7 @@
             "text": "Read from the loose end, back to the knot. The lamp book is in the hamlet store."
           },
           {
-            "text": "Fish, moon, fish, eye. Look each one up and turn the four wheels in that order. Or force the book open."
+            "text": "Find the flags on the bridge. Start at the frayed end. Turn one wheel for each flag, or force the book open."
           }
         ],
         "nudge": {
