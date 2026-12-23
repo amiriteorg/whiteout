@@ -12,6 +12,11 @@ func _ready() -> void:
 	mat.set_shader_parameter("ramp_lo", -0.1)
 	mat.set_shader_parameter("ramp_hi", 0.35)
 	mat.set_shader_parameter("rim", 0.55)
+	mat.set_shader_parameter("dab", float(cfg.get("dab", 0.24)))
+	if cfg.has("brush"):
+		var im := Image.load_from_file(cfg.brush)
+		im.generate_mipmaps()
+		mat.set_shader_parameter("brush", ImageTexture.create_from_image(im))
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(1.0, 0.87, 0.72)
 	sun.light_energy = float(cfg.get("sun_energy", 0.30))
@@ -23,7 +28,9 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.72, 0.735, 0.86)
-	env.ambient_light_energy = 1.0
+	env.ambient_light_energy = float(cfg.get("ambient", 1.0))
+	if cfg.has("sun_pitch"):
+		sun.rotation_degrees.x = -float(cfg.sun_pitch)
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	we.environment = env
 	add_child(we)

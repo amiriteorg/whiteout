@@ -9,6 +9,7 @@ import sys
 import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
+BRUSH = os.path.join(ROOT, "game/assets/textures/brush.png")
 GODOT = os.path.join(ROOT, ".toolchain/Godot.app/Contents/MacOS/Godot")
 M, OUT, SETS = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), sys.argv[3].split(",")
 NAMES = sys.argv[4].split(",") if len(sys.argv) > 4 else ["scout", "tracker", "courier", "ranger"]
@@ -190,7 +191,7 @@ for s in SETS:
 P = tempfile.mkdtemp(prefix="wo_char_")
 for f in ("project.godot", "main.tscn", "capture.gd", "painterly.gdshader"):
     shutil.copy(os.path.join(HERE, f), P)
-json.dump({"shots": shots}, open(P + "/shots.json", "w"))
+json.dump({"shots": shots, "brush": BRUSH}, open(P + "/shots.json", "w"))
 r = subprocess.run([GODOT, "--path", P, "--rendering-method", "gl_compatibility", "--", P + "/shots.json"], capture_output=True, text=True)
 t = r.stdout + r.stderr
 print("\n".join(l for l in t.splitlines() if "shot " in l or "ERROR" in l.upper() or "WARN" in l or "at:" in l)[:3000])

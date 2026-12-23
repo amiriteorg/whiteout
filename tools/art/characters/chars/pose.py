@@ -281,6 +281,9 @@ def evaluate(rig, P, fps=30.0, loop=False, T=None, chains=None, autodrop=True):
         for b in ("hair_3", "hair_4"):
             joint(b, rig.parent[b])
             G[b] = G["hair_2"]
+    for b, p in rig.extra:          # posed later, by trail.run
+        joint(b, p)
+        G[b] = G[p]
     # ---- locals
     out = {}
     for b in rig.names:
@@ -361,6 +364,8 @@ def simulate(rig, G, X, P, ch, fps, loop, T):
         par = c["parent"]
         O = X[par] + xf.mv(G[par], joints[0] - rig.J[par])
         B = G[par] if c["target"] is None else G[par] @ c["target"]
+        if c.get("lean"):                  # hangs from the head but lies on the body: a braid over the shoulder
+            B = G[c["lean"]]
         out = np.zeros((F, m, 3))
         x = O[0] + np.cumsum(np.array([B[0] @ r for r in rest]), 0)
         v = np.zeros_like(x)

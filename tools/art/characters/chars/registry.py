@@ -1,9 +1,9 @@
 """What exists and how to build it."""
 import os
 import numpy as np
-from . import players, others, newcomers, gear, arsenal, wildlife, clips, combat, feats, elder, wingsets, clearance, export
+from . import players, others, folk, newcomers, gear, arsenal, wildlife, clips, combat, feats, elder, wingsets, clearance, trail, export
 
-PEOPLE = {f.__name__: f for f in (players.scout, players.tracker, players.courier, players.ranger, others.mira, others.ivar, others.runa, others.soren, others.aksel, others.sentinel, others.warden, newcomers.orm, newcomers.edda, newcomers.tor)}
+PEOPLE = {f.__name__: f for f in (players.scout, players.tracker, players.courier, players.ranger, folk.mira, folk.ivar, folk.runa, folk.soren, folk.aksel, others.sentinel, others.warden, newcomers.orm, newcomers.edda, newcomers.tor)}
 WEAPONS = {"launcher": gear.launcher, "longbow_rifle": gear.longbow_rifle}
 ANIMALS = wildlife.ALL
 ARMS = dict(arsenal.STATIC, **arsenal.SKINNED)
@@ -28,6 +28,7 @@ def build(name, out, only=None):
         cl = clips.bake(rig, st, only)
         clearance.clear(rig, S, cl)
         clips.settle(rig, S, cl)
+        trail.run(rig, cl)
         if "more" in st:                      # the hostiles bring clips and loose parts of their own
             st["more"](rig, S, st, cl, only)
         info = export.skinned(path, name, S, rig, {k: dict(t=c["t"], rot=c["rot"], pos=dict({"hips": c["hips"]}, **c.get("pos", {})), scale=c.get("scale", {})) for k, c in cl.items()})
