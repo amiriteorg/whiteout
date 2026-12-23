@@ -34,6 +34,14 @@ func _finger(i: int, p: Vector2, down := true, cancel := false) -> void:
 	root.push_input(event, true)
 
 
+func _key(code: Key, down: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
 func _drag(i: int, p: Vector2) -> void:
 	var event := InputEventScreenDrag.new()
 	event.index = i
@@ -89,6 +97,16 @@ func _run() -> void:
 	var jump := _at(&"jump")
 	var stick := Vector2(150, pad.size.y - 150)
 	var world := pad.size * 0.5
+	_finger(0, stick)
+	_drag(0, stick + Vector2.DOWN * TouchPad.STICK_RADIUS)
+	hub._process(Config.DT)
+	_check(hub.move.y > 0.99, "pulling the stick back reaches a full flare")
+	hub.release_all()
+	_key(KEY_S, true)
+	hub._process(Config.DT)
+	_check(hub.move.y > 0.99, "S reaches the same full flare")
+	_key(KEY_S, false)
+	hub.release_all()
 	_finger(0, stick)
 	_drag(0, stick + Vector2.UP * 95)
 	_finger(1, jump)

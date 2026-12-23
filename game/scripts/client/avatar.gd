@@ -516,6 +516,8 @@ func drive(delta: float, m: Dictionary) -> void:
 		tilt_goal += FALLING * smoothstep(2.6, 7.0, _loco.y) * (0.5 if m.aiming else 1.0)
 	if m.flying:
 		tilt_goal = clampf(-atan2(velocity.y, maxf(speed, 1.0)) * 0.9, -0.7, 1.1)
+		if m.get("flaring", false):
+			tilt_goal = minf(tilt_goal, -0.38)
 		if m.mount == 0 and _has_flight_poses:
 			# The clips move the chest and its wing socket together. Don't bank the whole model a second time.
 			var dive := smoothstep(0.15, 0.8, tilt_goal)

@@ -51,6 +51,7 @@ After setting out, the game holds a disconnected player's seat for 90 seconds. R
 | Rucksack and evidence, map, chat | top right | Tab, M, Enter |
 
 ## Worth knowing
+- **Skim the lake.** Dive to gather speed, then level out just above the ice. When snow sprays from the wings, you lose less height. Pull the stick back or hold S to flare and land.
 - **Talk to each other.** What you find is yours until you share it, and no single person has the whole answer.
 - **Look at the ones that stand still.** They move when nobody does.
 - **Don't wander off alone after dark.** If you must, watch what the animals do.

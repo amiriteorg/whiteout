@@ -1472,8 +1472,9 @@ func _update_avatars(delta: float) -> void:
 		var a: Avatar = avatars[me]
 		a.position = player.view_position
 		_seat(a, me, m.mount, delta, a.position, m.vel, player.view_facing, m.grounded, m.flying)
+		magic.skim(me, a.position, m.vel, m.skim, sky.darkness())
 		a.drive(delta, {"vel": m.vel, "facing": player.view_facing, "turn": m.turn, "grounded": m.grounded or m.coyote > 3, "sliding": m.sliding, "flying": m.flying,
-			"windrun": m.windrun, "dash": m.dash > 0, "aiming": input.aiming(), "downed": player.downed, "pitch": input.pitch,
+			"windrun": m.windrun, "dash": m.dash > 0, "aiming": input.aiming(), "downed": player.downed, "pitch": input.pitch, "flaring": m.flaring,
 			"weapon": player.weapon.id(), "spare": player.weapon.ids[1 - player.weapon.slot], "drawn": player.weapon.drawn(), "guard": player.weapon.blocking(), "reload": player.weapon.reload > 0, "mount": m.mount, "thread": magic.threading(me) != ""})
 		if player.weapon.reload > 0 and _reloading == 0:
 			a.shot("crossbow_reload" if player.weapon.id() == 3 else "reload")
@@ -1499,10 +1500,12 @@ func _update_avatars(delta: float) -> void:
 		var bits: int = now[2][2]
 		a.visible = a.position.distance_to(rig.camera.global_position) < PLAYER_VIEW
 		_seat(a, id, bits >> 13 & 3, delta, a.position, now[2][0], now[1], bits & 1 != 0, bits & 128 != 0)
+		if a.position.distance_squared_to(rig.camera.global_position) < 60.0 * 60.0:
+			magic.skim(id, a.position, now[2][0], bits >> 19 & 15, sky.darkness())
 		a.drive(delta, {"vel": now[2][0], "facing": now[1], "grounded": bits & 1 != 0, "sliding": bits & 4 != 0, "flying": bits & 128 != 0,
 			"windrun": bits & 256 != 0, "dash": bits & 512 != 0, "aiming": bits & 8 != 0, "downed": bits & 16 != 0, "pitch": now[2][1],
 			"weapon": now[2][3], "drawn": now[2][4], "turn": now[2][5], "guard": bits >> 17 & 1 != 0, "reload": bits & 64 != 0, "mount": bits >> 13 & 3,
-			"thread": bits >> 16 & 1 != 0})
+			"thread": bits >> 16 & 1 != 0, "flaring": bits >> 23 & 1 != 0})
 		a.lantern(delta, bits >> 18 & 1 != 0, sky.darkness())
 		_breathe(a, delta, now[2][0].length())
 		if bits & 1:
