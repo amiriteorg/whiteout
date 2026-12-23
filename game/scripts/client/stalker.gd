@@ -26,6 +26,9 @@ var _track := Track.new()
 var _heard := -1000.0
 var _shown := 0.0
 var _coming := false
+var _state := 0  # what the host says it is doing: Caller's and Blind's states
+var _warned := 0  # how often this player has been told what to do about it
+var _sniff := 0.0
 var _after_me := true
 var _quiet := 0.0  # until its joints may be heard again
 var _light: Node3D
@@ -67,7 +70,8 @@ func snapshot(tick: float, row: Array) -> void:
 	if tick - _heard > 30.0:
 		_track = Track.new()
 	_heard = tick
-	_coming = int(row[4]) == 3
+	_state = int(row[4])
+	_coming = _state in [3, 6]
 	_track.push(tick, Vector3(row[0], row[1], row[2]), row[3], [])
 
 
@@ -94,7 +98,10 @@ func _step_figure(delta: float, tick: float, eye: Vector3) -> void:
 	var there := tick - _heard < 24.0
 	_shown = move_toward(_shown, 1.0 if there else 0.0, delta * (2.4 if there else 3.0))
 	_quiet -= delta
-	near = move_toward(near, 1.0 if there and _coming else (0.45 if there or lure != Vector3.INF else 0.0), delta * 0.5)
+	var close := 0.45
+	if there and _state in [4, 5] and _figure != null:  # the nearer, the louder one's own heart
+		close = remap(clampf(_figure.position.distance_to(eye), 4.0, 40.0), 4.0, 40.0, 0.95, 0.4)
+	near = move_toward(near, 1.0 if there and _coming else (close if there or lure != Vector3.INF else 0.0), delta * 0.5)
 	if _shown <= 0.0:
 		if _figure != null:
 			_figure.visible = false
@@ -108,9 +115,19 @@ func _step_figure(delta: float, tick: float, eye: Vector3) -> void:
 	_figure.calm = steady
 	var at: Vector3 = now[0]
 	# Its face is on whoever it is after. From behind their own eyes that is the lens.
-	_figure.prey = eye if _after_me else at + Vector3(sin(now[1]), 0.12, cos(now[1])) * 12.0
+	# When it goes by its ears there is nobody it looks at, until it stops with its head right before yours.
+	var blind := _state in [4, 5, 6]
+	var before_me := _state == 5 and at.distance_to(eye) < 6.5
+	_figure.prey = eye if before_me or _after_me and not blind else at + Vector3(sin(now[1]), 0.12, cos(now[1])) * 12.0
 	var moving := _figure.position.distance_to(at) > 0.25
-	_figure.set_mood(Gaunt.Mood.STANDS if not _coming else (Gaunt.Mood.RUNS if moving else Gaunt.Mood.DROPS))
+	if _state in [4, 5]:
+		_figure.set_mood(Gaunt.Mood.CREEPS if _state == 4 else Gaunt.Mood.LISTENS)
+		_sniff -= delta
+		if _sniff <= 0.0 and _shown > 0.5:
+			_sniff = randf_range(2.6, 4.2)
+			sound.play("breath", at + Vector3.UP, 7.0 if _state == 5 else 2.0, randf_range(0.5, 0.62))
+	else:
+		_figure.set_mood(Gaunt.Mood.STANDS if not _coming else (Gaunt.Mood.RUNS if moving or _state == 6 else Gaunt.Mood.DROPS))
 	_figure.drive(delta, at, now[1])
 	_figure.skin().set_shader_parameter("strength", _shown)
 
@@ -131,6 +148,21 @@ func comes(at: Vector3, after: int) -> void:
 	fx.puff(at + Vector3.UP * 0.4, 24, 2.4, 0.4, Color(0.80, 0.86, 0.96), 0.4, 0.8, 1.2)
 	sound.play("joints", at, 9.0, 0.8)
 	sound.play("gasp", at, 8.0, 0.75)
+
+
+## The blind one is about. Returns whether to tell them how to get through it: the first few times, and only when it is near.
+func stirs(at: Vector3, eye: Vector3) -> bool:
+	sound.play("joints", at, 8.0, 0.7)
+	if at.distance_to(eye) > 60.0 or _warned >= 3:
+		return false
+	_warned += 1
+	return true
+
+
+## It has heard somebody: its head comes round, and there is a moment left.
+func hears(at: Vector3) -> void:
+	sound.play("gasp", at, 10.0, 0.55)
+	sound.play("joints", at, 9.0, 1.25)
 
 
 func goes(at: Vector3, how: String) -> void:

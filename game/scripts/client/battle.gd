@@ -452,7 +452,7 @@ func _step_shards(delta: float) -> void:
 				_look.to = s.pos + ahead + ahead.normalized() * s.size * 0.4
 				var hit := space.intersect_ray(_look)
 				if not hit.is_empty():
-					s.vel = s.vel.bounce(hit.normal) * 0.34
+					s.vel = rebound(s.vel, hit.normal) * 0.34
 					s.spin *= 0.5
 					if s.vel.length() < 1.3:
 						s.resting = true
@@ -461,6 +461,11 @@ func _step_shards(delta: float) -> void:
 				s.pos += s.vel * delta
 				s.basis = Basis(s.spin.normalized(), s.spin.length() * delta) * s.basis if s.spin.length() > 0.01 else s.basis
 		_shards.set_instance_transform(i, Transform3D((s.basis as Basis).orthonormalized().scaled_local((s.form as Vector3) * (s.size * minf(s.left / 0.8, 1.0))), s.pos))
+
+
+## What flies about, off what it meets. Something that begins inside a wall meets it with no surface: it goes back the way it came.
+static func rebound(way: Vector3, surface: Vector3) -> Vector3:
+	return way.bounce(surface) if surface.is_normalized() else -way
 
 
 # --- marks --------------------------------------------------------------------------------------------------------
@@ -566,7 +571,7 @@ func _step_chunks(delta: float) -> void:
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(node.position, node.position + step + step.normalized() * c.size, Config.LAYER_WORLD))
 		if not hit.is_empty():
 			var hard: float = c.vel.length()
-			c.vel = c.vel.bounce(hit.normal) * 0.32
+			c.vel = rebound(c.vel, hit.normal) * 0.32
 			c.vel.x *= 0.7
 			c.vel.z *= 0.7
 			c.spin *= 0.45
@@ -651,7 +656,7 @@ func land(at: Vector3, way: Vector3, force: float, volume := 0.0) -> Stuff:
 
 ## Snow goes up in a soft plume, ice flies in glittering slivers, wood splits along the grain, stone spits flakes and dust, iron sparks.
 func struck(at: Vector3, way: Vector3, normal: Vector3, what: Stuff, force: float, volume := 0.0, lasting := true) -> void:
-	var off := (way.bounce(normal) * 0.6 + normal).normalized()
+	var off := (rebound(way, normal) * 0.6 + normal).normalized()
 	var size := 0.16 + 0.10 * force
 	match what:
 		Stuff.SNOW:

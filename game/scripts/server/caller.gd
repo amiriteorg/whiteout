@@ -74,7 +74,7 @@ func step() -> void:
 		_step_ring()
 		return
 	if state == AWAY:
-		if room.tick >= _until and room.tick % 30 == 0 and _may():
+		if room.tick >= _until and room.tick % 30 == 0 and _may() and room.blind.state == Blind.AWAY:
 			_begin()
 		return
 	var seat: Room.Seat = room.seats[prey]
@@ -141,16 +141,24 @@ func _begin() -> void:
 
 ## Somewhere at that distance with nothing between it and their eyes, in front of them if it can be.
 func _stand(seat: Room.Seat, far: float) -> bool:
+	var at := somewhere(seat, far, [0.35, -0.35, 0.7, -0.7, 0.1, 1.2, -1.2, 1.9, -1.9, 2.7])
+	if at == Vector3.INF:
+		return false
+	pos = at
+	_face(seat)
+	return true
+
+
+## `turns`: how far from where they look, in the order in which to try.
+func somewhere(seat: Room.Seat, far: float, turns: Array) -> Vector3:
 	var eye := seat.motor.pos + Vector3.UP * 1.6
 	var ahead := Vector3.FORWARD.rotated(Vector3.UP, seat.yaw)
-	for turn: float in [0.35, -0.35, 0.7, -0.7, 0.1, 1.2, -1.2, 1.9, -1.9, 2.7]:
+	for turn: float in turns:
 		var ground := room._ground(seat.motor.pos + ahead.rotated(Vector3.UP, turn) * far + Vector3.UP * 14.0, 34.0)
 		if ground == Vector3.INF or not _open(eye, ground + Vector3.UP * 1.8):
 			continue
-		pos = ground
-		_face(seat)
-		return true
-	return false
+		return ground
+	return Vector3.INF
 
 
 func _open(from: Vector3, to: Vector3) -> bool:
@@ -250,6 +258,7 @@ func _unlight(seat: Room.Seat) -> void:
 
 ## A bell, or thunder, near it.
 func rung(at: Vector3, reach: float) -> void:
+	room.blind.rung(at, reach)
 	if state != AWAY and pos.distance_to(at) < maxf(reach, 1.0) * 1.6:
 		leave("driven")
 

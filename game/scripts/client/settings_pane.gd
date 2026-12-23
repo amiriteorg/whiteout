@@ -304,10 +304,10 @@ func _help(list: Control) -> void:
 			_say(list, "Friends on the same Wi-Fi join with this code. Keep this device awake: the valley lives on it.")
 	var lines := [["Move, look", "WASD, mouse"], ["Fire, aim or guard", "Left, right button"], ["Strike out of the guard", "Fire while guarding"], ["Dive with a blade", "Fire high in the air"], ["Jump, again in the air, then wings", "Space"], ["Fly", "F"], ["Dash, hold on to wind-run", "Q"],
 		["Slide, get off", "C"], ["Sprint", "Shift"], ["Your two spells", "1, 2"], ["Lantern", "L"], ["Swap weapon, reload", "X, R"], ["Echo Sight", "V"], ["Examine, talk, ride, open", "E"],
-		["Evidence", "Tab"], ["Map", "M"], ["Point at something, hold to choose", "G"], ["Write to the others", "Enter"], ["Swap shoulder", "T"]]
+		["Evidence", "Tab"], ["Map", "M"], ["Point at something, hold to choose", "G"], ["Write to the others", "Enter"], ["Swap shoulder", "T"], ["Lie down, make a snow angel", "B"]]
 	if touch:
 		lines = [["Move", "Push the stick far to sprint"], ["Look", "Drag opposite the stick"], ["Fly", "Wings to fly, jump to flap"], ["Dash", "Hold on to wind-run"], ["Fire and track", "Hold fire and drag"], ["Strike out of the guard", "Fire while guarding"], ["Dive with a blade", "Fire high in the air"],
-			["Echo Sight", "Eye button"], ["Point at something", "Flag: tap, or hold to choose"], ["Get off a mount", "The slide button"], ["Map, evidence, chat", "Top left" if Prefs.on("left_handed") else "Top right"]]
+			["Echo Sight", "Eye button"], ["Point at something", "Flag: tap, or hold to choose"], ["Get off a mount", "The slide button"], ["Lie down, make a snow angel", "Stand still, small button"], ["Map, evidence, chat", "Top left" if Prefs.on("left_handed") else "Top right"]]
 	for l: Array in lines:
 		var r := Look.row(20)
 		var what := Look.label(l[0], Look.sans, 16, Color(Look.IVORY, 0.85))

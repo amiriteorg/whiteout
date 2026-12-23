@@ -50,10 +50,12 @@ In the lobby, a phone that falls asleep gets its place and hero back for a minut
 | Lantern | lantern | L |
 | Do what it says on screen | tap the label | E |
 | Show the others something | flag; hold to choose | G |
+| Lie down, make a snow angel | stand still on snow, then the small button | B |
 | Rucksack and evidence, map, chat | top right | Tab, M, Enter |
 
 ## Worth knowing
 - **Skim the lake.** Dive to gather speed, then level out just above the ice. When snow sprays from the wings, you lose less height. Pull the stick back or hold S to flare and land.
+- **Know each other by the wings.** Kira has a moth's, Eli ice, Boden birch and cloth, Silva an owl's, Freya the aurora.
 - **Use the ice.** You run a quarter faster on it, slide much further and dash further for less breath, but you stop and turn slowly.
 - **Fly in formation.** Stay close behind a friend to keep your speed. The leader can tap Dash or press Q to give everyone in their slipstream a burst of speed. Pull back or turn away to drop out.
 - **Talk to each other.** What you find is yours until you share it, and no single person has the whole answer. An accusation stays open for a minute and a half; then those who have answered decide.
@@ -62,7 +64,9 @@ In the lobby, a phone that falls asleep gets its place and hero back for a minut
 - **Shoot in short bursts.** The gust launcher's first shot goes exactly where you point; hold on and the crosshair opens up. Firing also breaks off a reload while something is still loaded.
 - **Draw the bow as far as the shot needs.** The longer you hold, the further the string comes back, and the faster, flatter and harder the arrow flies. The amber mark under the crosshair is where it would land if you let go now.
 - **Look at the ones that stand still.** They move when nobody does.
+- **Keep quiet around the blind one.** It can turn up at any time, and everybody sees it. It has no eyes, but it hears running, shots and wings. Stand still or walk slowly and it passes. A bell, a hearth or the lodge sends it off.
 - **Don't wander off alone after dark.** If you must, watch what the animals do.
+- **Make a snow angel.** Stand still on snow, then press B or tap the small button. Move and you are up again.
 - If you bleed, stand still and bind it, or let a friend do it faster.
 - When you wake after a fall, nothing can find or hurt you for four seconds, unless you strike first. Use them to get away.
 - Caught between two rocks? Push in every direction for a few seconds and you are back where you last walked.

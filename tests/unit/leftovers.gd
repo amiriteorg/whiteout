@@ -36,6 +36,8 @@ func _run() -> void:
 	magic.setup(world, fx, sound)
 	await physics_frame
 	await physics_frame
+	check(Battle.rebound(Vector3(3, -4, 0), Vector3.UP).is_equal_approx(Vector3(3, 4, 0)), "a splinter comes off a floor")
+	check(Battle.rebound(Vector3(3, -4, 0), Vector3.ZERO).is_equal_approx(Vector3(-3, 4, 0)), "one that begins inside a wall goes back, without an error")
 	await _blood()
 	await _new_game()
 	await _feet()

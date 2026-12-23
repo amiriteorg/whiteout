@@ -621,6 +621,8 @@ func _vistas() -> void:
 		await _still(String(Args.parse().get("glb", "")), float(Args.parse().get("tall", "1.68")), float(Args.parse().get("turn", "0")))
 	if _wants("hunter"):
 		await _hunter()
+	if _wants("blind"):
+		await _blind()
 	if _wants("freya"):
 		await _freya()
 	if _wants("heads"):
@@ -1315,6 +1317,40 @@ func _hunter() -> void:
 	_toward(at, 0.0)
 	await _wait(1.6)
 	await _keep("ring_outside", 0.8)
+
+
+## The blind one: standing among the trees, creeping, with its head before theirs, and coming at a sound.
+func _blind() -> void:
+	_become("Freya")
+	for h in room.hostiles:
+		h.global_position += Vector3(0, 0, 900)
+	var b := room.blind
+	_place(room._ground(room.world.landmarks["lake"] + Vector3(34, 8, 26)), 0.6)
+	await _wait(0.5)
+	print("seen ", b.come(seat, true))
+	_toward(b.pos, 0.02)
+	await _keep("blind_stands", 0.6)
+	print("comes ", b.come(seat, false))
+	_toward(b.pos, 0.0)
+	await _keep("blind_far", 1.2)
+	b.mark = seat.motor.pos
+	b.state = Blind.CREEPS
+	b._turn = room.tick + 100000
+	for i in 4:
+		_toward(b.pos, -0.05)
+		await _keep("blind_creeps_%d" % i, 2.0)
+	b.pos = room._ground(seat.motor.pos + (b.pos - seat.motor.pos).normalized() * 2.6 + Vector3.UP * 3.0)
+	b._listen(30.0)
+	b._look(seat.motor.pos)
+	_toward(b.pos, 0.0)
+	await _keep("blind_listens", 2.2)
+	await _keep("blind_listens_on", 1.6)
+	print("hp ", seat.hp)
+	b.pos = b.pos + (b.pos - seat.motor.pos).normalized() * 16.0
+	room.arms._heard(seat.motor.pos, 38.0)
+	_toward(b.pos, 0.0)
+	await _keep("blind_hears", 0.7)
+	await _keep("blind_rushes", 0.95)
 
 
 func _toward(at: Vector3, up: float) -> void:

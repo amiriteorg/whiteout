@@ -6,7 +6,7 @@ extends Node3D
 
 signal cracked(at: Vector3, loud: float)
 
-enum Mood { STANDS, DROPS, RUNS, HANGS }
+enum Mood { STANDS, DROPS, RUNS, HANGS, CREEPS, LISTENS }
 
 # A pose, in degrees and metres, in the direction it faces (+z ahead, +x its left).
 enum {
@@ -204,11 +204,26 @@ func _decide(delta: float) -> void:
 				_wrong = 1.1
 			Mood.HANGS:
 				_left = 1.0
+			Mood.CREEPS:
+				# On its hands, belly up as often as not, each hand put down as if the snow could hear it.
+				_change("bridge" if _pose == "spider" else "spider", 2.4)
+				_left = _rng.randf_range(4.0, 6.0)
+				_wrong = 2.2
+			Mood.LISTENS:
+				# Everything stops but the head, which goes round in small clicks until it has you.
+				if not _pose in ["spider", "crouch", "bridge"]:
+					_change("crouch", 0.0)
+				_left = 20.0
+				_wrong = 0.5
 	_wrong -= delta
 	if _wrong > 0.0 or calm or _out >= 0 or _mood == Mood.HANGS or _mood == Mood.DROPS:
 		return
 	_wrong = 100.0  # once a pose
 	var way := 1.0 if _rng.randf() < 0.5 else -1.0
+	if _mood == Mood.LISTENS:
+		_wrong = 2.4
+		_break(TILT, way * [70.0, 115.0, 160.0][_rng.randi() % 3])
+		return
 	match _rng.randi() % (4 if _mood == Mood.STANDS else 2):
 		0:
 			_break(TILT, way * [180.0, 110.0, 145.0][_rng.randi() % 3])
@@ -311,7 +326,7 @@ func _holds(delta: float) -> void:
 		var hangs: bool = k < 2 and _want[[AL_GRIP, AR_GRIP][k]] < 0.5
 		if _step[k] < 1.0:
 			up += 1
-			_step[k] = minf(_step[k] + delta / (STEP if running else 0.34), 1.0)
+			_step[k] = minf(_step[k] + delta / (STEP if fast > 4.0 else (0.46 if running else 0.34)), 1.0)
 			var t := _step[k]
 			_held[k] = _from[k].lerp(_to[k], t * t * (3.0 - 2.0 * t)) + UP * sin(t * PI) * (0.14 + minf(fast * 0.04, 0.28))
 			continue

@@ -49,6 +49,10 @@ func _drag(i: int, p: Vector2) -> void:
 	root.push_input(event, true)
 
 
+## These two have one place, and are never there together: checked below.
+const TURNS := [&"slide", &"angel"]
+
+
 func _layout(window: Vector2, safe: Vector4, height_pt: float) -> void:
 	var shape := Rect2(Vector2(safe.x, safe.y), window - Vector2(safe.x + safe.z, safe.y + safe.w))
 	var minimum := 44.0 * window.y / height_pt
@@ -69,7 +73,7 @@ func _layout(window: Vector2, safe: Vector4, height_pt: float) -> void:
 				var radius: float = k * (b[2] + TouchPad.HIT_MARGIN)
 				ok = ok and 2.0 * radius >= minimum and shape.grow(-radius).has_point(at)
 				for other: Array in TouchPad.BUTTONS:
-					if b != other:
+					if b != other and not (b[0] in TURNS and other[0] in TURNS):
 						ok = ok and at.distance_to(pad.centre(other) * k) >= radius + k * (other[2] + TouchPad.HIT_MARGIN)
 			for choice: Array in TouchPad.CHOICES:
 				var center: Vector2 = _at(&"ping") + pad._flip(choice[1])
@@ -183,6 +187,16 @@ func _run() -> void:
 	hub._process(0.016)
 	_check(is_equal_approx(hub.yaw, -0.52), "100 units of thumb travel turns about thirty degrees")
 	hub.release_all()
+	for running: bool in [true, false]:
+		for still: bool in [true, false]:
+			for riding: bool in [true, false]:
+				pad.can_slide = running
+				pad.can_angel = still
+				pad.mounted = riding
+				_check(not (pad._available(&"slide") and pad._available(&"angel")), "the slide and the angel take turns in one place")
+	pad.can_slide = false
+	pad.can_angel = false
+	pad.mounted = false
 	_layout(Vector2(1303.333, 600), Vector4(85, 0, 85, 29), 440)
 	_layout(Vector2(1280, 960), Vector4(0, 23, 0, 19), 1032)
 	print("PASS" if failures == 0 else "FAIL")

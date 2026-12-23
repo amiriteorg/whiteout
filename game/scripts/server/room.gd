@@ -163,6 +163,7 @@ var guide := Wayfarer.new(self)
 var hoard := Hoard.new(self)
 var skipping := Skipping.new(self)
 var caller := Caller.new(self)
+var blind := Blind.new(self)
 var seven := Seven.new(self)
 var first := First.new(self)
 var wounds := Wounds.new(self)
@@ -459,6 +460,7 @@ func _physics_process(_delta: float) -> void:
 	hoard.step()
 	skipping.step()
 	caller.step()
+	blind.step()
 	seven.step()
 	first.step()
 	wounds.step()
@@ -853,6 +855,9 @@ func _step_animals() -> void:
 			Drifter.roofed[s.id] = s.motor.pos.distance_to(world.landmarks.get("refuge", Vector3.INF)) < 24.0 or spells.warms(s.motor.pos) or not senses.space.intersect_ray(PhysicsRayQueryParameters3D.create(s.motor.pos + Vector3.UP * 1.8, s.motor.pos + Vector3.UP * 12.0, Config.LAYER_WORLD)).is_empty()
 	senses.dread = caller.pos if caller.state != Caller.AWAY else Vector3.INF
 	senses.dread_moves = caller.state == Caller.COMING
+	if blind.state != Blind.AWAY:
+		senses.dread = blind.pos
+		senses.dread_moves = blind.state == Blind.RUSHES
 	senses.storm = weather in ["storm", "whiteout"]
 	senses.animals = animals
 	senses.index()
@@ -891,6 +896,7 @@ func _populate_spirits(n: int) -> void:
 	hoard.reset()
 	skipping = Skipping.new(self)
 	caller.reset()
+	blind.reset()
 	seven.reset()
 	wounds.reset()
 	threads.clear()
@@ -1670,7 +1676,7 @@ func _snapshot() -> void:
 			var friend := _helped(s)
 			if friend != null:
 				out["by"] = friend.id
-		var hunter := caller.row(s)
+		var hunter := caller.row(s) if caller.state != Caller.AWAY else blind.row(s)
 		if not hunter.is_empty():
 			out["c"] = hunter
 		if case.hold_left > 0.0:
@@ -1737,6 +1743,7 @@ func _tell_events() -> void:
 func begin() -> void:
 	_next_squall = tick + 200 * Config.TICK_RATE
 	caller.reset()
+	blind.reset()
 	for s in seats:
 		if s != null:
 			_spawn(s)

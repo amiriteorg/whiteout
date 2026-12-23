@@ -1012,6 +1012,17 @@ func _on_event(e: Array) -> void:
 			else:
 				hud.toast(tr("Something has found %s") % _name_of(int(e[1])), 6.0)
 				hud.pings.append({"who": int(e[1]), "at": _where(int(e[1])), "kind": &"danger", "name": _name_of(int(e[1])), "left": 9.0})
+		"stirs":
+			if stalker.stirs(Vector3(e[1], e[2], e[3]), player.view_position):
+				hud.toast("Something blind is near. Stand still. It goes by sound", 7.0)
+				_buzz(40)
+		"hears":
+			var where := Vector3(e[1], e[2], e[3])
+			stalker.hears(where)
+			if where.distance_to(player.view_position) < 40.0:
+				hud.toast("It heard something", 2.2)
+				rig.kick(0.25)
+				_buzz(60)
 		"goes":
 			stalker.goes(Vector3(e[1], e[2], e[3]), e[4])
 		"first":
