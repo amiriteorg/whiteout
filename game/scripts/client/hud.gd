@@ -263,8 +263,10 @@ func _gui_action(at: Vector2) -> StringName:
 
 
 func _input(event: InputEvent) -> void:
-	if touch and visible and connection == "" and event is InputEventScreenTouch and event.pressed and not event.canceled:
+	if touch and visible and event is InputEventScreenTouch and event.pressed and not event.canceled:
 		var action := _gui_action(get_global_transform_with_canvas().affine_inverse() * event.position)
+		if connection != "" and action != &"menu":
+			return  # nothing would answer, but there is still a way out
 		if action != &"":
 			get_viewport().set_input_as_handled()
 			ui_action.emit(action)

@@ -47,6 +47,7 @@ var _joining: Button
 var _offline: Label
 var _choice := {"suspect": "", "motive": "", "evidence": {}}
 var _answered := ""  # the proposal this player has already voted on
+var _question := []  # what `vote` was last asked with, while it waits for an answer
 var _talk: Dictionary = {}
 var _cards: HBoxContainer
 var _stories: VBoxContainer
@@ -83,13 +84,18 @@ func is_open() -> bool:
 
 
 func close() -> void:
+	var was := current
 	if _root != null:
 		if map != null and map.get_parent() == _root:
 			_root.remove_child(map)
 		_root.queue_free()
 		_root = null
-	if current != "":
-		current = ""
+	if was == "":
+		return
+	current = ""
+	if not _question.is_empty():  # something else lay on top of a question nobody has answered yet
+		vote.callv(_question)
+	if current == "":
 		closed.emit()
 
 
@@ -900,6 +906,8 @@ func clear_evidence() -> void:
 	_pairs.clear()
 	_board = {}
 	_choice = {"suspect": "", "motive": "", "evidence": {}}
+	_answered = ""
+	_question = []
 
 
 func compare(pairs: Array) -> void:
@@ -1159,6 +1167,7 @@ func board(b: Dictionary) -> void:
 ## A finished vote is forgotten, so the same accusation can be put again later.
 func vote_over() -> void:
 	_answered = ""
+	_question = []
 	if current == "vote":
 		close()
 
@@ -1190,9 +1199,13 @@ func _toggle(text: String, on: bool) -> Button:
 
 
 func vote(v: Dictionary, mine: bool, by: String) -> void:
-	var which := "%s|%s|%s|%s" % [v.by, v.suspect, v.motive, ",".join(v.evidence)]
+	var which := "%s|%s|%s|%s|%s" % [v.get("n", 0), v.by, v.suspect, v.motive, ",".join(v.evidence)]
+	_question = []
 	if mine or which == _answered:
+		if current == "vote":  # an older question, and this one is not for them
+			close()
 		return
+	_question = [v, mine, by]
 	_open("vote", 0.3)
 	var sheet := Look.sheet()
 	var col := Look.column(12)
@@ -1204,10 +1217,12 @@ func vote(v: Dictionary, mine: bool, by: String) -> void:
 	var buttons := Look.row()
 	buttons.add_child(Look.button("Agree", func() -> void:
 		_answered = which
+		_question = []
 		act.emit("board", "vote", "yes")
 		close(), true))
 	buttons.add_child(Look.button("Disagree", func() -> void:
 		_answered = which
+		_question = []
 		act.emit("board", "vote", "no")
 		close()))
 	col.add_child(buttons)
@@ -1268,6 +1283,7 @@ static func night(narrative: Array) -> String:
 
 
 func ending(e: Dictionary, mine: int) -> void:
+	_question = []
 	_open("ending", 0.5)
 	var sheet := Look.sheet(Vector2(28, 18))
 	var across := Look.row(32)

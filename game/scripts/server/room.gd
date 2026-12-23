@@ -111,6 +111,7 @@ var events: Array[Array] = []
 var noise: Array[Array] = []  # [position, expiry tick]
 var rng := RandomNumberGenerator.new()
 var ended := false
+var _last_page := {}  # what `end` said, for whoever comes back to it
 var _next_id := 1000
 var _unsettled := true  # animals still have to be put on the ground, which needs a running physics space
 var _wave_at := 0
@@ -282,14 +283,15 @@ func join(player_name: String, token: String, look := 0, lang := "en") -> Dictio
 	return {}
 
 
-func drop(seat: Seat) -> void:
+## `left`: they said goodbye, so nobody holds their place and their hero is free again.
+func drop(seat: Seat, left := false) -> void:
 	seat.connected = false
 	seat.queue.clear()
 	seat.buttons = 0
 	seat.reviving = -1
 	_unseat(seat)
-	seat.held_until = tick + hold_ticks
-	events.append(["leave", seat.id])
+	seat.held_until = tick + (0 if left else hold_ticks)
+	events.append(["leave", seat.id, int(left)])
 	seat.ready = false
 	if company.lobby:
 		company.tell_lobby()
@@ -334,6 +336,8 @@ func baseline(seat: Seat) -> void:
 	tell(seat, "stories", company.stories())
 	case.baseline(seat.id)
 	tell(seat, "goal", {"text": seat.personal.text, "goal": seat.personal.goal, "stat": seat.personal.stat})
+	if ended:
+		tell(seat, "end", _last_page)
 
 
 func player_count() -> int:
@@ -1090,6 +1094,7 @@ func _close(fields: Dictionary) -> void:
 			"done": done, "title": s.personal.title if done else ""})
 	fields["party"] = party
 	fields["night"] = case.night(fields)
+	_last_page = fields
 	_broadcast_as("end", fields)
 
 
@@ -1139,15 +1144,17 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 		return ""
 	if company.lobby or tick < seat.watching_until:
 		return "too_early"
+	if action == "vote":  # lying in the snow takes nobody's say away
+		return case.vote(seat.id, arg == "yes")
 	if not seat.alive():
 		return "downed"
 	match action:
 		"share":
+	if action == "vote":  # lying in the snow takes nobody's say away
+		return case.vote(seat.id, arg == "yes")
 			return case.share(seat.id, arg)
 		"pin", "unpin":
 			return case.pin(arg, action == "pin") if target == "board" else "unknown"
-		"vote":
-			return case.vote(seat.id, arg == "yes")
 		"sight":
 			return _sight(seat)
 		"revive":

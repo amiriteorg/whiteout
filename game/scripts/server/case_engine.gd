@@ -17,6 +17,7 @@ var facts := {}  # fact id -> {"holders": {player: true}, "shared": bool, "finde
 var consoles := {"channel": 1, "bearing": 1}
 var wrong := 0
 var proposal := {}
+var _proposals := 0  # the same accusation put again is a new question
 var hold_left := 0.0
 var outcome := ""
 var party_size := 1
@@ -122,10 +123,15 @@ func console(which: String, value: int) -> String:
 	if value < 1 or value > int(data.puzzle.max):
 		return "range"
 	consoles[dial] = value
-	if consoles.channel == int(data.puzzle.channel) and consoles.bearing == int(data.puzzle.bearing) and _met(data.puzzle.get("requires", ["seen:body"]), -1):
-		_mark("relay_on")
+	_try_relay()
 	public.emit("obj", objective())
 	return ""
+
+
+## The dials may already have stood right before the party found what the story asks for first.
+func _try_relay() -> void:
+	if not tokens.has("relay_on") and consoles.channel == int(data.puzzle.channel) and consoles.bearing == int(data.puzzle.bearing) and _met(data.puzzle.get("requires", ["seen:body"]), -1):
+		_mark("relay_on")
 
 
 func talk(player: int, npc: String, first_up := false) -> String:
@@ -209,7 +215,8 @@ func propose(player: int, suspect: String, motive: String, evidence: Array) -> S
 			return "not_yours"
 	for id: String in evidence:
 		share_for_board(id)
-	proposal = {"by": player, "suspect": suspect, "motive": motive, "evidence": evidence.duplicate(), "yes": {player: true}, "no": {}}
+	_proposals += 1
+	proposal = {"n": _proposals, "by": player, "suspect": suspect, "motive": motive, "evidence": evidence.duplicate(), "yes": {player: true}, "no": {}}
 	public.emit("vote", _public_proposal())
 	_count()
 	return ""
@@ -344,7 +351,7 @@ func _resolve(p: Dictionary) -> void:
 
 
 func _public_proposal() -> Dictionary:
-	return {"open": true, "by": proposal.by, "suspect": data.suspects[proposal.suspect], "motive": data.motives[proposal.motive],
+	return {"open": true, "n": proposal.n, "by": proposal.by, "suspect": data.suspects[proposal.suspect], "motive": data.motives[proposal.motive],
 		"evidence": proposal.evidence, "yes": proposal.yes.size(), "need": party_size / 2 + 1}
 
 
@@ -398,6 +405,7 @@ func _mark(token: String) -> void:
 
 
 func _advance() -> void:
+	_try_relay()
 	var before := stage
 	while stage < data.stages.size() - 1 and _stage_done(data.stages[stage].done):
 		stage += 1

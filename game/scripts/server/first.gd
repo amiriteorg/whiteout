@@ -104,7 +104,7 @@ func step() -> void:
 		KNEELING:
 			_step_choice()
 		OVER:
-			if room.tick == _until:
+			if room.tick >= _until and not room.ended:
 				_last_page()
 
 
