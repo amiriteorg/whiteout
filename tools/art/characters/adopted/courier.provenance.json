@@ -1,0 +1,140 @@
+{
+ "asset": "Boden (hero)",
+ "date": "2026-12-23",
+ "service": "Tripo Studio through its MCP server (the project owner's paid Pro account)",
+ "input_images": {
+  "files": [
+   "00_input/body_sheet.png",
+   "00_input/head_sheet.png"
+  ],
+  "origin": "turnaround sheets supplied by the project owner; each was cut into four views and enlarged twice on our side, and those eight views were sent"
+ },
+ "credits": {
+  "cap": 200,
+  "spent_by_reference_price_list": 100,
+  "actual_charge": "not reported by any tool",
+  "price_source": "credit-rules.md of the tripo-studio-mcp skill"
+ },
+ "steps": [
+  {
+   "n": 1,
+   "tool": "tripo_multiview_to_model",
+   "what": "head and shoulders",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a168-b880-7992-b6e0-53c9aabd9ef5",
+   "model_id": "01a2a16a-6e96-72ca-951a-1f23b9de8721",
+   "export_task_id": "01a2a16a-8b53-7995-ac3d-2eb19a3b8ae3",
+   "inputs": [
+    "00_input/head_front.png",
+    "00_input/head_left.png",
+    "00_input/head_back.png",
+    "00_input/head_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 400000
+   },
+   "reference_credits": 50,
+   "output": "01_hd_head/",
+   "triangles": 392472
+  },
+  {
+   "n": 2,
+   "tool": "tripo_multiview_to_model",
+   "what": "whole figure",
+   "family": "hd",
+   "model_version": "v3.5-20261108",
+   "task_id": "01a2a168-c40a-736f-a4bd-ea7506abd0ed",
+   "model_id": "01a2a169-f495-7a7c-8379-56a25184e5c1",
+   "export_task_id": "01a2a16a-8eaa-7c12-addd-a2deb373b5a2",
+   "inputs": [
+    "00_input/body_front.png",
+    "00_input/body_left.png",
+    "00_input/body_back.png",
+    "00_input/body_right.png"
+   ],
+   "settings": {
+    "texture": true,
+    "texture_quality": "detailed",
+    "pbr": false,
+    "delight": false,
+    "face_limit": 600000
+   },
+   "reference_credits": 50,
+   "output": "02_hd_body/",
+   "triangles": 598656
+  },
+  {
+   "n": 3,
+   "tool": "own work: numpy, scipy, numba, xatlas and Blender (scripts/, order in RECIPE.md)",
+   "reference_credits": 0,
+   "output": "03_low/",
+   "triangles": 14388,
+   "pieces": {
+    "head": 2824,
+    "hair": 3506,
+    "body": 5254,
+    "hands": 1370,
+    "coat_l": 424,
+    "coat_r": 436,
+    "coat_back": 574
+   },
+   "by_hand": [
+    "upper lids raised about 1.5 mm",
+    "hips and crotch built up to the belt",
+    "throat closed under the beard, neck run down into the roll-neck",
+    "coat split in three closed pieces with a lining"
+   ]
+  }
+ ],
+ "decoder": "gltf-transform dequantize",
+ "licence": {
+  "plan": "paid Pro plan, confirmed by the project owner; outputs of a paid plan may be used commercially according to the vendor's pricing and help pages",
+  "caution": "The text of the user agreement was not read by us: the page refuses automated requests.",
+  "terms": "https://www.tripo3d.ai/terms"
+ },
+ "outline_overlap_with_sheet": {
+  "body front": 0.978,
+  "body left": 0.963,
+  "body back": 0.965,
+  "body right": 0.954,
+  "head front": 0.888,
+  "head left": 0.814,
+  "head back": 0.853,
+  "head right": 0.806
+ },
+ "files_sha256": {
+  "00_input/body_back.png": "373cc9fba9bfb32f1710d55131521cacd37b873e7e48b921a89e841a1578ca71",
+  "00_input/body_front.png": "1730ac61e8b1465cea869355674fa4de02cc0df8dcb6d675e04bd57f6979353a",
+  "00_input/body_left.png": "8daea05a530e54fad944bc6942e5aa1db8ab2778a41ba9cf4b0532889b8e4431",
+  "00_input/body_right.png": "f6ee3d7b785f9201268d9373f3f3226eb9c5d2d03170a70efd5580ef93c371fb",
+  "00_input/body_sheet.png": "fdd1d1f2a4b67041f2d838be80199b6467840e23a2e93cd233c0f50c91689743",
+  "00_input/head_back.png": "a4194d14e31c5c5d115d74af849eb306d6ace833ab9c3ab226747bf6520e17c6",
+  "00_input/head_front.png": "54e2a321158152037bf9c002da48d86d1237c86f4118fa29a35d059e3222889d",
+  "00_input/head_left.png": "5b14c122cb6c3dfb36f47b2485b44aae477cf58f5906a8548312202413cfb6ff",
+  "00_input/head_right.png": "0543f20933babce445cb6c0e699a7177c7f91f362293c96022d3083ea7709be6",
+  "00_input/head_sheet.png": "654b9eb95fda77f947db338955da9615b9bc7d37e15aad76add301634fb8bfe3",
+  "01_hd_head/boden_head_hd_decoded.glb": "0d32a16c54e1574006b8138b34df3c7b441abc114aca443e7d159e9073f6eccd",
+  "01_hd_head/boden_head_hd_meshopt.glb": "54196939ef7d4491b9dc187c688c5512b0b12289d8ac33abc9518b0ffdecdc20",
+  "02_hd_body/boden_body_hd_decoded.glb": "2ecdf77068a9480ca2927979d7d70ff933cb0e1c11f7350578a6af174aab4acc",
+  "02_hd_body/boden_body_hd_meshopt.glb": "76a5b2b92b156770c04637a2503cde19e8140ddc63e8790cd89087ef43d37858",
+  "02_hd_body/kicp.npy": "d8bc0eb915f29137ed07efb466e06a0834dd737984483627d5cbe9137180f07e",
+  "03_low/boden.glb": "7755cc9327943a620af61019244fda14bc2e41ec20ec8fb6431709c6df94c324",
+  "03_low/boden_colour.png": "0c9ec17609dcebb2b5a88f6ce37c43b896ddd30173dcd3dcf543b46e965c457e",
+  "03_low/boden_joints.json": "28816144ba80c13888ca7a2340e7dcfe4a8aaef5b681ec191456a0a2fbdc824c",
+  "renders/boden_swing.png": "ff57e998522c3ba9c4b7f5693407e97b0b22066fa7b2828f21cb39de91c6cbf2",
+  "renders/boden_vs_sheet.json": "668d4010c7307752036db6d2090377a4e0803da35f427c350ec0388854afbdd9",
+  "renders/boden_vs_sheet.png": "0652f657a552e8e6adf08f3545cb99a1aa10a338d20d4b7a66e29affcc500950",
+  "renders/boden_vs_sheet_body.png": "e01682185a1b07824d72ee5bae6be9e2416f68ef0c3d5b707dfaf3bc2c0990b1",
+  "renders/boden_vs_sheet_faces.png": "97c33610a35a491d1e2898cf45e030233fdec8a2f0b57be176f39cf996a1333e",
+  "scripts/asm.py": "3aaf8730fae8aac034f44a4d9d723fd9985f9f5b500fabb0ba5ab4ea7ab3d22b",
+  "scripts/cfg.py": "46c08738bf2bc596a057f47342149941e9da2a4a96dde8bee32689894be00de7",
+  "scripts/labbody.py": "4691252a5894ab56356b768b7aa9ad44ffa1146e723a9378895778a86d0c2fa2",
+  "scripts/labhead.py": "a440213ff8fe9bc3fe01a6f4af45e8b3774cb161518c79996d93663e07aea78d",
+  "scripts/low.py": "f73086cc12d0c045d94ec3e2109a0e119a302161930addad52a869111c4f1d49"
+ }
+}
