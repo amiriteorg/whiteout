@@ -940,7 +940,7 @@ func hand_position() -> Vector3:
 func freeze(on: bool) -> void:
 	if on != frozen:
 		frozen = on
-		tree.active = not on and _caught <= 0.0
+		_run(not on and _caught <= 0.0)
 		_stood = 0.0
 		skeleton.process_mode = Node.PROCESS_MODE_INHERIT
 
@@ -948,14 +948,19 @@ func freeze(on: bool) -> void:
 ## The moment a blow lands everything about it stops, for as long as an eye needs to see it.
 func catch_for(seconds: float) -> void:
 	_caught = maxf(_caught, seconds)
-	tree.active = false
+	_run(false)
+
+
+## Whether the body moves at all.
+func _run(on: bool) -> void:
+	tree.active = on
 
 
 func _process(delta: float) -> void:
 	if _caught > 0.0:
 		_caught -= delta
 		if _caught <= 0.0:
-			tree.active = not frozen
+			_run(not frozen)
 
 
 ## A statue out of the wind's sight has nothing left to move: its bones rest too, once they have found the ground.

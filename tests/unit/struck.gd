@@ -32,9 +32,51 @@ func _run() -> void:
 	for part: Array in [["CabinWalls", Battle.Stuff.WOOD, "the cabin's walls are wood"], ["LodgeWalls", Battle.Stuff.WOOD, "the lodge's walls are wood"],
 			["RelayMast", Battle.Stuff.IRON, "the mast is iron"], ["StonesArchive", Battle.Stuff.ROCK, "a boulder is stone"]]:
 		_side(part[0], part[1], part[2])
+	await _pauses()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	battle.free()
 	quit(1 if failures else 0)
+
+
+## A blow that lands stops whoever it lands on for a moment, whatever they are and however they are moved.
+func _pauses() -> void:
+	var creatures := Creatures.new()
+	root.add_child(creatures)
+	for kind: String in Hostile.SPECS:
+		creatures.reset([[5, kind]], [])
+		var body: Avatar = creatures.hostiles[5].avatar
+		body.visible = true
+		var state: int = Hostile.State.AWAKE
+		var apart := func(frames: int) -> float:
+			var most := 0.0
+			var before := _bones(body)
+			for i in frames:
+				if body is Titan:
+					(body as Titan).act(0.0, state, 4.0)
+				else:
+					body.pose(1.0 / 60.0, 0.0, "chase")
+				await process_frame
+				var now := _bones(body)
+				for b in now.size():
+					most = maxf(most, now[b].distance_to(before[b]))
+			return most
+		await apart.call(30)
+		var runs: float = await apart.call(5)
+		body.catch_for(0.2)
+		await apart.call(1)
+		var held: float = await apart.call(8)
+		await apart.call(12)
+		var again: float = await apart.call(5)
+		check(runs > 0.01 and held < runs * 0.2 and again > 0.01, "%s stops when a blow lands and goes on after (%.0f, %.0f, %.0f mm)" % [kind, runs * 1000.0, held * 1000.0, again * 1000.0])
+	creatures.free()
+
+
+func _bones(body: Avatar) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for b in body.skeleton.get_bone_count():
+		if body.skeleton.get_bone_name(b) in ["hand_l", "hand_r", "hips", "chest", "head"]:
+			out.append(body.skeleton.get_bone_global_pose(b).origin)
+	return out
 
 
 func _ray(from: Vector3, to: Vector3) -> Dictionary:

@@ -82,6 +82,11 @@ func freeze(on: bool) -> void:
 	frozen = on
 
 
+## These have a player and no tree.
+func _run(_on: bool) -> void:
+	_anim.active = _caught <= 0.0
+
+
 func shot(_which: String) -> void:
 	pass
 
