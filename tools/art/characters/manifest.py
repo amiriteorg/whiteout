@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import sys
+import struct
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 PATH = os.path.join(ROOT, "game", "assets", "MANIFEST-characters.json")
@@ -23,9 +24,16 @@ for f in glob.glob(os.path.join(sys.argv[1], ".*.json")):
     for k in ("clips", "speeds", "support_hand", "ankle", "nodes"):
         if k in info:
             e[k] = info[k]
+    if os.path.exists(os.path.join(HERE, "adopted", name, "face.json")):       # faces.py came after the build and may have opened the mouth
+        with open(p, "rb") as h:
+            g = json.loads(h.read(struct.unpack("<12xI4x", h.read(20))[0]))
+        q = g["meshes"][0]["primitives"][0]
+        e["triangles"], e["vertices"] = g["accessors"][q["indices"]]["count"] // 3, g["accessors"][q["attributes"]["POSITION"]]["count"]
+        e["shapes"] = g["meshes"][0].get("extras", {}).get("targetNames", [])
     files[name] = e
 external = sorted(e["provenance"] for e in files.values() if "provenance" in e)
 json.dump({"version": 1, "external_sources": external, "notes": {
+    "shapes": "blend shapes of the mesh Body, 0 to 1: blink (both lids shut) and talk (the jaw down; the mouth open, with orm only the jaw and beard)",
     "loop": "clips with loop=true must be set to loop by the game; GLB has no loop flag",
     "phase": "in every human gait the left foot lands at 0.0 and the right foot at 0.5 of the clip",
     "speed": "m/s the clip was made for; play at speed/speed to keep feet planted",
