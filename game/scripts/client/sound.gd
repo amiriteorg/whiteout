@@ -11,10 +11,12 @@ const AFAR := {
 const VOICES := 20
 const HEARD := 130.0  # metres; further off there is nothing to hear
 const LOUDEST := 3.0  # dB, for something right beside the listener
+const TAKE := "_take"  # hit_ice, hit_ice_take2, hit_ice_take3: the same thing once more, so that nothing sounds like a machine
 ## Files that were made louder than the rest, in dB. Measured, not heard: integrated loudness by ebur128.
 const TRIM := {"relay_tone": -10.5, "veil": -4.0, "rush": -2.0}
 
 var _streams := {}
+var _takes := {}  # clip -> [its versions, which came last], for those that have more than one
 var _voices: Array[AudioStreamPlayer3D] = []
 var _next := 0
 var _flat: Array[AudioStreamPlayer] = []
@@ -31,6 +33,10 @@ func _ready() -> void:
 	for file in ResourceLoader.list_directory("res://assets/audio"):
 		if file.ends_with(".wav"):
 			_streams[file.get_basename()] = load("res://assets/audio/" + file)
+	for clip: String in _streams.keys():
+		if clip.contains(TAKE):
+			var first := clip.get_slice(TAKE, 0)
+			_takes.get_or_add(first, [[_streams[first]], 0])[0].append(_streams[clip])
 	for i in VOICES:
 		var v := AudioStreamPlayer3D.new()
 		v.unit_size = 7.0
@@ -55,6 +61,16 @@ func _ready() -> void:
 		_levels[bed] = 0.0
 
 
+## Never the same one twice running.
+func _pick(clip: String) -> AudioStream:
+	var all: Array = _takes.get(clip, [])
+	if all.is_empty():
+		return _streams[clip]
+	var many: int = all[0].size()
+	all[1] = (all[1] + 1 + randi() % (many - 1)) % many
+	return all[0][all[1]]
+
+
 func play(clip: String, at: Vector3, volume := 0.0, pitch := 1.0) -> void:
 	if not _streams.has(clip):
 		return
@@ -69,7 +85,7 @@ func play(clip: String, at: Vector3, volume := 0.0, pitch := 1.0) -> void:
 	var v := _voices[_next]
 	_next = (_next + 1) % VOICES
 	var level: float = TRIM.get(clip, 0.0) + linear_to_db(maxf(effects_volume, 0.001))
-	v.stream = _streams[clip]
+	v.stream = _pick(clip)
 	v.global_position = at
 	v.volume_db = volume + level
 	v.max_db = LOUDEST + level
@@ -82,7 +98,7 @@ func ui(clip: String, volume := 0.0, pitch := 1.0) -> void:
 		return
 	var f := _flat[_next_flat]
 	_next_flat = (_next_flat + 1) % _flat.size()
-	f.stream = _streams[clip]
+	f.stream = _pick(clip)
 	f.volume_db = volume + float(TRIM.get(clip, 0.0)) + linear_to_db(maxf(effects_volume, 0.001))
 	f.pitch_scale = pitch
 	f.play()
