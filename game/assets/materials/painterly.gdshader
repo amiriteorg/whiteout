@@ -41,6 +41,7 @@ varying vec3 form;
 varying float ragged;
 varying float glint;
 varying float leafy;
+varying float deep;  // how much of this is dark rock or timber, not snow and hardly needles
 
 void vertex() {
 	if (OUTPUT_IS_SRGB) {
@@ -49,6 +50,7 @@ void vertex() {
 	leafy = sheer * smoothstep(0.20, 0.42, COLOR.r - COLOR.b);
 	float top = max(COLOR.r, max(COLOR.g, COLOR.b));
 	float thin = smoothstep(0.38, 0.84, top);
+	deep = depth * (1.0 - thin) * mix(0.3, 1.0, smoothstep(-0.05, 0.03, COLOR.r - COLOR.g));
 	COLOR.rgb = mix(vec3(dot(COLOR.rgb, vec3(0.30, 0.55, 0.15))), COLOR.rgb, 1.0 + 0.26 * depth * (1.0 - thin)) * mix(1.0 - 0.34 * depth, 1.0, thin);
 	sun_vis = mix(1.0, COLOR.a, baked_sun);
 	up_facing = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
@@ -80,7 +82,7 @@ void fragment() {
 	vec3 facet = normalize(cross(dFdx(wpos), dFdy(wpos)));
 	vec4 b = brush_at(dab_uv > 0.5 ? UV * 2.6 : brush_plane(wpos, facet), far);
 	ragged = (b.g - 0.5) * min(dab * 4.0, 1.0) * fray;
-	c = pigment(c, b, dab * (1.0 - glow));
+	c = pigment(c, b, dab * (1.0 - glow) * (1.0 + 0.9 * deep));
 	if (drift_tone > 0.0) {
 		Snow s = snow_at(wpos, far, VIEW, smoothstep(0.75, 0.93, up_facing));
 		c *= s.tone;
@@ -109,6 +111,8 @@ void light() {
 		float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 		lit += LIGHT_COLOR * (rim * a / PI) * smoothstep(0.55, 0.95, edge) * smoothstep(-0.35, 0.3, n);
 		lit += LIGHT_COLOR * (bounce * (0.75 - 0.5 * up_facing) / PI) * vec3(1.0, 0.92, 1.0) * mix(0.6, 1.0, cloud);
+		// A cliff with its back to the sun still has a whole white valley in front of it: warm grey rock, never a navy hole.
+		lit += LIGHT_COLOR * (deep * (1.0 - r * a) * (0.80 + ragged) / PI) * vec3(1.05, 0.88, 1.0);
 		lit += LIGHT_COLOR * (glint * a * 3.0);
 		DIFFUSE_LIGHT += lit;
 	}
