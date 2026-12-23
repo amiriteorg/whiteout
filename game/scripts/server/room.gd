@@ -406,14 +406,14 @@ func _physics_process(_delta: float) -> void:
 	if _unsettled and tick > 1:
 		_unsettled = false
 		for a in animals:
-			if a.kind == "eagle" or a is Spirit and a.kind not in ["elk", "guardian", "bear"]:
+			if a.kind == "eagle" or a is Spirit and a.kind not in ["elk", "guardian", "bear", "lynx"]:
 				continue
 			a.pos = _ground(a.pos + Vector3.UP * 25.0, 60.0)
 		animals = animals.filter(func(a: Animal) -> bool: return a.pos != Vector3.INF)
 		senses.animals = animals
 		senses.index()
 		for a in animals:
-			if a.kind != "eagle" and (not a is Spirit or a.kind in ["elk", "bear"]):
+			if a.kind != "eagle" and (not a is Spirit or a.kind in ["elk", "bear", "lynx"]):
 				senses.place(a)
 	Hostile.way.grow(get_world_3d().direct_space_state)
 	_step_magic()
