@@ -90,7 +90,7 @@ def slab(p, x, z, r, h, tilt=0.0, base=0.0, solid=True):
         p.m.add_f([rim + j, rim + i, snow + i, snow + j], [P.mix(P.SNOW, P.SNOW_DEEP, .4)] * 2 + [P.SNOW] * 2, top)
     p.m.add_f([snow + i for i in range(n)][::-1], P.SNOW, top)
     if solid:
-        v = [o + M @ np.array([a * k, y, b * k]) for k, y in ((1.05, -.1), (.985, h + .04)) for a, b in ring]
+        v = [o + M @ np.array([a, y, b]) for y in (-.1, h + .04) for a, b in ring]
         p.hull(v, [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)])
 
 
