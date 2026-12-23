@@ -265,7 +265,12 @@ def hamlet_house_a():
         b.box((x, 1.35, D / 2 + 1.05), (.12, 2.7, .12), P.WOOD, solid=True)
     b.m.box((-1.55, .14, D / 2 + .55), (1.5, .28, 1.1), P.WOOD_PALE)
     b.collide((-1.55, .14, D / 2 + .55), (1.5, .28, 1.1))
-    b.gable_roof((0, y + h, 0), W, D, rise, over=.5, snow=.38, ends=.5, icicles=14)
+    b.gable_roof((0, y + h, 0), W, D, rise, over=.55, snow=.56, ends=.5, icicles=22)
+    # drifts to the sills, except where people go in
+    b.banked((-W / 2, -D / 2), (-W / 2, D / 2), .95)
+    b.banked((-.4, D / 2), (W / 2, D / 2), .80)
+    b.banked((W / 2, D / 2), (W / 2, -D / 2), 1.0)
+    b.banked((W / 2, -D / 2), (-W / 2, -D / 2), 1.15, 1.4)
     b.chimney((1.4, y + h + .9, -1.0), .62, 2.7, P.lin("#8E5B52"))
     # fish rack on the side wall
     for z in (-1.2, .9):
@@ -295,7 +300,10 @@ def hamlet_house_b():
     b.window(w["r"], 2.0, 3.0, h + .45, h + 1.35, t, deep=d, lit=1.0)
     b.m.box((-.05, y + 1.05, D / 2 + .02), (1.0, 2.1, .07), P.WOOD_DARK)
     b.trim_door(w["f"], 2.55, 3.55, 2.1, t)
-    b.gable_roof((0, y + h, 0), D, W, rise, over=.45, snow=.46, along="x", ends=.45, icicles=22)
+    b.gable_roof((0, y + h, 0), D, W, rise, over=.50, snow=.62, along="x", ends=.45, icicles=28)
+    b.banked((.8, D / 2), (W / 2, D / 2), .85)
+    b.banked((W / 2, D / 2), (W / 2, -D / 2), 1.05)
+    b.banked((W / 2, -D / 2), (-W / 2, -D / 2), 1.3, 1.5)
     b.chimney((1.9, y + h + 1.2, -.7), .6, 2.3)
     b.shed_roof((-W / 2, y + 2.1, -.3), 3.6, 1.7, .55, yaw=-90, snow=.34, icicles=6)
     for z in (-1.9, 1.3):

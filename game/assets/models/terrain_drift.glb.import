@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ce0la553erjmp"
-path="res://.godot/imported/verge_c.glb-2f66735f87ac2f81500a48de602884e8.scn"
+uid="uid://cp1dpmkq67vr2"
+path="res://.godot/imported/terrain_drift.glb-cc3dabe1f417930e4e7e6ae8fb750fd8.scn"
 
 [deps]
 
-source_file="res://assets/models/verge_c.glb"
-dest_files=["res://.godot/imported/verge_c.glb-2f66735f87ac2f81500a48de602884e8.scn"]
+source_file="res://assets/models/terrain_drift.glb"
+dest_files=["res://.godot/imported/terrain_drift.glb-cc3dabe1f417930e4e7e6ae8fb750fd8.scn"]
 
 [params]
 

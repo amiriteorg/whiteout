@@ -144,7 +144,7 @@ def main():
     L = json.load(open(os.path.join(ROOT, M.LAYOUT)))
     G = {}
     print("1. files, node names, budgets")
-    budget = {"falls": 8000, "ice_arch": 5000, "wayside": 16000, "lone": 9000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 64000, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, "pier": 1500, "boat": 1500,
+    budget = {"falls": 8000, "ice_arch": 5000, "wayside": 16000, "cliffs": 11000, "lone": 9000, "fringe": 9000, **{k: 320 for k in M.PLANTS + ["shrub_a", "berry_a"]}, **{k + "_lod": 8 for k in M.PLANTS}, "ice": 3000, "outer": 14000, "backdrop": 6000, "terrain": 64000, **{k: 5000 for k in M.STRUCT if k not in ("pier", "boat")}, "pier": 1500, "boat": 1500,
               **{k: 450 for k in M.TREES}, **{k + "_lod": 90 for k in M.TREES}, **{k: 450 for k in M.VERGES}, **{k + "_lod": 24 for k in M.VERGES}, **{k: 200 for k in ("rock_a", "rock_b", "rock_c", "snowbank_a", "snowbank_b", "fence", "crate", "lantern")},
               "grass_tuft": 24}
     missing = [k for k in list(M.WORLD) + M.STRUCT + M.KIT + M.PROPS + M.ANCIENT if not os.path.exists(os.path.join(models, k + ".glb"))]

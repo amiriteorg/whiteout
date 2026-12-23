@@ -166,16 +166,24 @@ def ribbon(p, ground, pts, w0, w1, lift=.07, n=4, jag=.5):
         d /= np.linalg.norm(d)
         o = np.array([-d[1], d[0]])
         w = (w0 + (w1 - w0) * i / m) / 2
-        q = [c + o * w * (2 * j / n - 1) + (o * r.uniform(-jag, jag) if j in (0, n) else 0) for j in range(n + 1)]
+        q = [c + o * w * (2 * j / n - 1) + (o * jag * .8 * math.sin(i * 1.3 + (2.1 if j else 0) + w0) * math.sin(i * .47 + w1) if j in (0, n) else 0) for j in range(n + 1)]
         # the ribbon lies on the highest ground near each point, so no facet of snow cuts through it
         rows.append(p.m.add_v([(x, max(ground(x + a, z + b) for a, b in ((0, 0), (.45, 0), (-.45, 0), (0, .45), (0, -.45))) + (lift if 0 < j < n else -.08), z) for j, (x, z) in enumerate(q)]))
+    # clear green ice in the middle that pales toward the banks and is lost under the snow: one sheet, no tiles
+    sg = p.m.sg()
+
+    def tone(i, j):
+        e = abs(2 * j / n - 1)
+        k = .30 + .28 * math.sin(i * .55 + 1.7 * j) * math.sin(i * .21 + j + w0)
+        return P.mix(P.mix(FALL, FALL_PALE, k), P.SNOW, 1.0 if e > .99 else .45 * e), 0.0 if e > .99 else .62 * (1 - e * .6)
     for i in range(m):
         for j in range(n):
             a, b, c, d = rows[i] + j, rows[i] + j + 1, rows[i + 1] + j + 1, rows[i + 1] + j
             v = [p.m.v[k] for k in (a, b, c)]
             f = [a, b, c, d] if np.cross(v[1] - v[0], v[2] - v[0])[1] > 0 else [d, c, b, a]
-            t = r.uniform(.82, 1.12)
-            p.m.add_f(f, np.clip((P.mix(P.SNOW, FALL_PALE, .35) if j in (0, n - 1) else P.mix(FALL, FALL_PALE, r.random() * .5)) * t, 0, 1), 0, .62 if 0 < j < n - 1 else 0)
+            q = [tone(i, j), tone(i, j + 1), tone(i + 1, j + 1), tone(i + 1, j)]
+            q = q if f[0] == a else q[::-1]
+            p.m.add_f(f, [t[0] for t in q], sg, [t[1] for t in q])
 
 
 def build_falls(path, terrain):

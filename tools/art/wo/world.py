@@ -203,6 +203,46 @@ def notch(x, z):
     return np.exp(-(np.maximum(np.abs(np.asarray(x, float) - 17) - 15, 0) / 12.0) ** 2) * sstep(-140, -170, z)
 
 
+DUNE = 12.5
+LIP = .80
+
+
+def dune_phase(x, z):
+    a = x * .87 + z * .49
+    b = -x * .49 + z * .87
+    return a / DUNE + .55 * value(b, a, 17.0, 111) + .16 * value(b, a, 6.0, 112), b
+
+
+def to_lip(x, z, reach):
+    """Moves points that lie close to the lip of a drift onto it, so the mesh has an edge where the drift has one."""
+    f = dune_phase(x, z)[0]
+    d = (LIP - (f - np.floor(f))) * DUNE
+    k = np.abs(d) < reach
+    return np.where(k, x + d * .87, x), np.where(k, z + d * .49, z)
+
+
+def in_lee(x, z):
+    """How much a point lies in the short shaded side of a drift, 0..1."""
+    p = dune_phase(x, z)[0]
+    f = p - np.floor(p)
+    dr = route_field(x, z)[0]
+    return ((f > LIP) & (dunes(x, z, dr) > .06)).astype(float)
+
+
+def dunes(x, z, dr):
+    """Wind drifts beside the ways people walk: a long soft back that rises with the wind, a cut lip, a short lee in the shade. The lee looks away from the sun."""
+    p, b = dune_phase(x, z)
+    f = p - np.floor(p)
+    k = .5 + .5 * value(np.floor(p) * 5.3, b / 11.0, 1.0, 113)            # each drift has its own height and runs out at the ends
+    s = np.where(f < LIP, (f / LIP) ** 1.5, np.maximum(1 - (f - LIP) / (1 - LIP), 0) ** 1.25)
+    near = sstep(1.3, 4.0, dr) * (.35 + .65 * (1 - sstep(14, 26, dr)))
+    # none on hillside paths, where they would make a steep way steeper
+    r0 = route_field(x, z)[1]
+    g = np.hypot(route_field(x + 2.5, z)[1] - r0, route_field(x, z + 2.5)[1] - r0) / 2.5
+    near = near * (1 - sstep(.14, .30, g))
+    return 1.05 * s * sstep(.22, .75, k) * near
+
+
 def low_rim(x, z):
     """1 behind the relay, where the wall is only a step high and the river valley lies open."""
     return sstep(-116, -98, x) * (1 - sstep(-14, -2, x)) * sstep(-140, -165, z)
@@ -230,6 +270,7 @@ def height(x, z):
     u = value((x * .8 + z * .6) * .35, -x * .6 + z * .8, 13.0, 3)
     drift = 1.0 * np.where(u > 0, np.abs(u) ** .75, u * .45) + .30 * value(x, z, 6.5, 6)
     h = h + drift * (.12 + .88 * sstep(2.5, 11, dr)) * sstep(-2, 9, lk)
+    h = h + dunes(x, z, dr) * sstep(5, 13, lk)
     # cliff bands: hills become stacked rock shelves away from the paths
     S = 9.5
     ph = h + 1.8 * value(x, z, 24, 61)
@@ -277,12 +318,18 @@ def height(x, z):
     h = np.maximum(h, .30)
     k = sstep(-2.2, 9.0, lk)
     h = -1.0 * (1 - k) + h * k
+    # the snow ends in a soft rolled lip over the ice, thicker here, thinner there
+    roll = (.34 + .16 * value(x, z, 15, 97)) * sstep(-1.4, 1.3, lk) * (1 - .8 * sstep(3, 9, lk)) - .55 * sstep(.2, -1.6, lk)
+    h = np.where(lk < 12, np.maximum(h, roll), h)
     # a trodden bank in front of the cabin steps, above the shore
     dx, dz = np.maximum(np.abs(x - 88.9) - 1.6, 0), np.maximum(np.abs(z + 11.5) - 3.0, 0)
     q = 1 - sstep(0.0, 6.0, np.hypot(dx, dz))
     h = h * (1 - q) + np.maximum(h, 1.55) * q
     # boundary
     e = edge(x, z)
+    # the wind has banked snow against the foot of the walls
+    bank = np.exp(-(np.maximum(-e, 0) / 5.0) ** 1.7) * (1.5 + .9 * value(x, z, 21, 98)) * sstep(6, 13, dr) * sstep(6, 14, lk) * (1 - notch(x, z))
+    h = h + bank
     o = outer_height(x, z)
     nt = notch(x, z)
     wall_top = np.maximum(o * .8, h + np.maximum(18, 25 + 15 * value(x, z, 64, 88) + 7 * value(x, z, 23, 89)))

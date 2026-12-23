@@ -37,30 +37,21 @@ def bough(m, c, az, L, W, rnd, rise=.16, droop=.62, tent=.42, hang=.12, snow=1.0
     if small:
         N = [at(.04, -.16), at(.56 + j(.06), -.62), at(.62 + j(.06), .60), at(.04, .16)]
         T = [at(.60 + j(.08), -1.05, -h), at(1.04 + j(.08), j(.16), -h * 1.2), at(.58 + j(.08), 1.05, -h)]
-        C = [at(.42, j(.1), pile * L)]
+        C = [at(.42, j(.1), .05 * L)]
         top = [(0, 0, 1), (0, 1, 2), (0, 2, 3), (0, 3, 0)]
         U = at(.42, 0, -.30 * W - .04 * L)
     else:
         N = [at(.03, -.14), at(.40 + j(.05), -.70), at(.76 + j(.05), -.56), at(.80 + j(.05), .52), at(.42 + j(.05), .70), at(.03, .14)]
         T = [at(.36 + j(.07), -1.10, -h), at(.74 + j(.06), -1.06, -h * 1.15), at(1.05 + j(.06), j(.2), -h * 1.35), at(.78 + j(.06), 1.04, -h * 1.15), at(.34 + j(.07), 1.10, -h)]
-        C = [at(.26, j(.08), pile * L * .85), at(.63, j(.12), pile * L * 1.1)]
+        C = [at(.26, j(.08), .05 * L), at(.63, j(.12), .06 * L)]
         top = [(0, 0, 1), (1, 1, 2), (1, 2, 3), (1, 3, 4), (0, 4, 5), (0, 5, 0)]
         U = at(.46, 0, -.34 * W - .05 * L)
     n, t, k, u = m.add_v(N), m.add_v(T), m.add_v(C), m.add_v([U])
     g = P.mix(NEEDLE, NEEDLE_LIGHT, float(np.clip(rnd.uniform(-.1, .7) + tone, 0, 1)))
     sn = P.mix(P.SNOW, P.SNOW_DEEP, rnd.uniform(0, .18))
-    soft = m.sg()
-
-    # a cap lies on one side of a bough's back or along its ridge, never over the whole of it: about a quarter of the tree is white
-    side = rnd.randrange(3)
-    caps = ({0, 1}, {2, 3}, {0, 1, 3})[side] if small else ({0, 1, 6}, {3, 4, 7}, {1, 2, 3})[side]
-    laden = rnd.random() < snow
-    if laden and pile > .2 and not small:
-        caps = caps | {2, 6, 7}
 
     def back(f, q):
-        white = laden and q in caps
-        m.add_f(f, sn if white else P.mix(g, NEEDLE, rnd.random() * .6), soft if white else 0)
+        m.add_f(f, P.mix(g, NEEDLE, rnd.random() * .6), 0)
     for z, (q, a, b) in enumerate(top):
         back([k + q, n + b, n + a], z)
     if not small:
@@ -68,8 +59,28 @@ def bough(m, c, az, L, W, rnd, rise=.16, droop=.62, tent=.42, hang=.12, snow=1.0
         back([k + 1, k, n + 4], 7)
     for i in range(len(T)):
         m.add_f([n + i, n + i + 1, t + i], P.mix(g, NEEDLE_DARK, rnd.random() * .35), 0)
-        m.add_f([u, n + i, t + i], P.mix(NEEDLE_DARK, NEEDLE, rnd.random() * .45), 0)
-        m.add_f([u, t + i, n + i + 1], P.mix(NEEDLE_DARK, NEEDLE, rnd.random() * .25), 0)
+        if small:
+            m.add_f([u, n + i, n + i + 1], P.mix(NEEDLE_DARK, NEEDLE, rnd.random() * .3), 0)
+        else:
+            m.add_f([u, n + i, t + i], P.mix(NEEDLE_DARK, NEEDLE, rnd.random() * .45), 0)
+            m.add_f([u, t + i, n + i + 1], P.mix(NEEDLE_DARK, NEEDLE, rnd.random() * .25), 0)
+    # the snow is a body of its own: a rounded loaf that lies along the bough and sags over its sides, with the green showing all round it
+    if rnd.random() < snow:
+        lee = rnd.uniform(-.14, .14)
+        low = P.mix(sn, P.SNOW_DEEP, .75)
+        sg = m.sg()
+        if small:
+            r = m.add_v([at(.02, lee * .3, .02 * L), at(.50, lee - .66, -.03 * L), at(.93, lee * .6, -.02 * L), at(.50, lee + .66, -.03 * L)])
+            k = m.add_v([at(.44, lee, pile * L + .06)])
+            for i in range(4):
+                m.add_f([k, r + (i + 1) % 4, r + i], [sn, low, low], sg)
+        else:
+            r = m.add_v([at(.03, lee * .3, .02 * L), at(.36, lee - .66, -.03 * L), at(.76, lee - .54, -.03 * L), at(1.0, lee * .7, -.03 * L), at(.76, lee + .54, -.03 * L), at(.36, lee + .66, -.03 * L)])
+            k = m.add_v([at(.28, lee * .6, pile * L * .9 + .05), at(.68, lee, pile * L * 1.05 + .05)])
+            for q, a, b in ((0, 0, 1), (1, 1, 2), (1, 2, 3), (1, 3, 4), (0, 4, 5), (0, 5, 0)):
+                m.add_f([k + q, r + b, r + a], [sn, low, low], sg)
+            m.add_f([k, k + 1, r + 1], [sn, sn, low], sg)
+            m.add_f([k + 1, k, r + 4], [sn, sn, low], sg)
 
 
 def _fix(m, i0, centre):
@@ -133,7 +144,7 @@ def spruce_laden(H=9.0, R=2.85, seed=5):
     pts = [(0, -.3, 0), (.05, H * .45, .03), (.18, H * .93, .10)]
     trunk(m, pts, [.34, .20, .05], n=4)
     core(m, pts, H * .17, H * .80, R * .36, 4)
-    tiers = [(.225, 5, 1.0), (.40, 5, .88), (.565, 4, .72), (.70, 4, .56), (.825, 3, .42)]
+    tiers = [(.225, 4, 1.0), (.39, 4, .88), (.555, 4, .72), (.70, 4, .56), (.825, 3, .42)]
     az = .4
     for k, (u, n, r) in enumerate(tiers):
         az += math.pi / n + rnd.uniform(-.2, .2)
@@ -141,8 +152,8 @@ def spruce_laden(H=9.0, R=2.85, seed=5):
             a = az + 2 * math.pi * i / n + rnd.uniform(-.16, .16)
             y = H * u + rnd.uniform(-.035, .035) * H
             L = R * r * rnd.uniform(.86, 1.14)
-            put_bough(m, along(pts, y), a, L, L * (.54 if n > 4 else .66) * rnd.uniform(.94, 1.1), rnd, rise=.24, droop=.74, tent=.50, hang=.13, snow=.78, pile=.22, small=k > 2)
-    hood(m, along(pts, H * .875), .46, H * .125, 5, rnd, (.12, .05))
+            put_bough(m, along(pts, y), a, L, L * .68 * rnd.uniform(.94, 1.1), rnd, rise=.24, droop=.74, tent=.50, hang=.13, snow=.78, pile=.22, small=k > 2)
+    hood(m, along(pts, H * .875), .46, H * .125, 4, rnd, (.12, .05))
     return m, dict(dist=1.2, strength=.45, floor=.45)
 
 
@@ -154,8 +165,8 @@ def spruce_asym(H=11.0, seed=11):
     trunk(m, pts, [.40, .29, .17, .04], n=4)
     lee = math.pi
     #        height, angle from the lee, length
-    rows = [(.215, (-1.15, -.25, .75), (2.7, 4.1, 3.3)), (.345, (-1.65, -.65, .25, 1.3), (2.0, 3.0, 3.7, 2.4)), (.48, (-1.1, -.1, .9, 2.4), (2.3, 3.0, 2.5, 1.74)),
-            (.61, (-1.6, -.4, .8, 2.3), (1.74, 2.25, 2.1, 1.6)), (.735, (-1.3, 0, 1.2, 2.7), (1.65, 1.74, 1.6, 1.35)), (.845, (-.6, 1.3, 3.1), (1.3, 1.2, 1.1))]
+    rows = [(.215, (-1.15, -.25, .75), (2.7, 4.1, 3.3)), (.345, (-1.55, -.35, 1.0), (2.2, 3.3, 3.2)), (.48, (-1.1, -.1, .9, 2.4), (2.3, 3.0, 2.5, 1.74)),
+            (.61, (-1.5, 0, 1.6), (1.8, 2.3, 1.9)), (.735, (-1.4, .1, 1.9), (1.65, 1.74, 1.5)), (.845, (-.2, 2.6), (1.4, 1.2))]
     for k, (u, an, ln) in enumerate(rows):
         for a, L in zip(an, ln):
             y = H * u + rnd.uniform(-.03, .03) * H
