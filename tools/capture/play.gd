@@ -362,6 +362,8 @@ func _vistas() -> void:
 	for gait: Array in [["walk", 2.8, 5], ["run", 4.7, 4], ["sprint", 6.5, 4]]:
 		if _wants("stride_" + gait[0]):
 			await _strides(gait[0], gait[1], gait[2])
+	if _wants("holster"):
+		await _holsters()
 	# Walk on, then look back at what was left in the snow.
 	for hurt: bool in [false, true]:
 		await _scene("vista_trail_" + ("red" if hurt else "clean"), 0.5, func() -> void:
@@ -770,6 +772,7 @@ func _strides(label: String, pace: float, step: int) -> void:
 			a.position = under if under != Vector3.INF else spot + ahead * walked
 			var facts := Avatar.motion(ahead * pace, atan2(ahead.x, ahead.z))
 			facts.weapon = who.weapons[0]
+			facts.spare = who.weapons[1]
 			a.drive(1.0 / 60.0, facts)
 			lens.global_position = a.position + front * 6.4 + Vector3.UP * 1.0
 			lens.look_at(a.position + Vector3.UP * 0.98)
@@ -785,6 +788,54 @@ func _strides(label: String, pace: float, step: int) -> void:
 		a.queue_free()
 		row += 1
 	sheet.save_png(out.path_join("play_stride_%s.png" % label))
+	lens.queue_free()
+
+
+## From behind: what hangs on the catch, how it is drawn, and how it goes back. One row a person.
+func _holsters() -> void:
+	const AT := [40, 100, 103, 106, 110, 150, 154, 159, 164, 166, 168, 171, 200]
+	_become("Kira")
+	client.sky.change("clear", true)
+	var spot := room._ground(room.world.landmarks["lake"] + Vector3(40, 6, 30))
+	_place(spot + Vector3(40, 12, 40), 0.0)
+	for layer in client.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+	var sun: Vector3 = (client.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).global_basis.z
+	var front := Vector3(sun.x, 0, sun.z).normalized()
+	var lens := Camera3D.new()
+	lens.fov = 21.0
+	client.add_child(lens)
+	lens.make_current()
+	var sheet: Image
+	var row := 0
+	for who: Dictionary in Kit.PEOPLE.slice(0, 4):
+		var a := Avatar.create(who.model, true)
+		client.add_child(a)
+		a.position = spot
+		var taken := 0
+		for tick in AT[-1] + 1:
+			await process_frame
+			var facts := Avatar.motion(Vector3.ZERO, atan2(-front.x, -front.z) + 0.55)
+			facts.weapon = who.weapons[0]
+			facts.spare = who.weapons[1]
+			facts.aiming = tick >= 100 and tick < 150
+			if tick == 150:
+				a._out = 0.0
+			a.drive(1.0 / 60.0, facts)
+			lens.global_position = spot + front * 6.4 + Vector3.UP * 1.3
+			lens.look_at(spot + Vector3.UP * 0.98)
+			if tick == AT[taken]:
+				await RenderingServer.frame_post_draw
+				var shot := root.get_texture().get_image()
+				var tall := shot.get_height()
+				var cut := Vector2i(int(tall * 0.62), int(tall * 0.92))
+				if sheet == null:
+					sheet = Image.create(cut.x * AT.size(), cut.y * 4, false, shot.get_format())
+				sheet.blit_rect(shot, Rect2i((shot.get_width() - cut.x) / 2, tall - cut.y, cut.x, cut.y), Vector2i(cut.x * taken, cut.y * row))
+				taken += 1
+		a.queue_free()
+		row += 1
+	sheet.save_png(out.path_join("play_holster.png"))
 	lens.queue_free()
 
 

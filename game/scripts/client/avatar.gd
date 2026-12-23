@@ -4,6 +4,7 @@ extends Node3D
 ## computer-controlled people all move by the same rules.
 
 signal footstep(foot_position: Vector3, running: bool)
+signal snapped(at: Vector3, on_back: bool)  # a weapon met the catch on the back, or the palm
 
 const LOOPS := ["idle", "idle_look", "walk", "run", "sprint", "walk_back", "strafe_l", "strafe_r", "fall", "slide", "glide", "aim_idle", "talk",
 	"talk_b", "lean", "sit", "downed", "revive", "dead", "ride", "ride_fast", "hang", "cast_hold", "bow_aim", "crossbow_aim", "staff_aim", "axe_ready",
@@ -27,14 +28,16 @@ const INSTEAD := {"idle_free": "idle", "walk_free": "walk", "run_free": "run", "
 	"stalk": "walk", "chase": "run", "search": "idle_look", "listen": "idle", "wake": "idle", "cut_a": "strike", "get_up": "idle", "sidestep_l": "strafe_l", "sidestep_r": "strafe_r"}
 ## A weapon nobody uses goes on the back after this many seconds, and both arms are free to swing.
 const KEEP_OUT := 4.0
-## How a weapon lies on the back: what turns its long side upright, and how far it leans.
-const SLUNG := {"hit": [Vector3(-PI / 2, 0, 0), 0.62], "bolt": [Vector3(-PI / 2, 0, 0), 0.5], "draw": [Vector3.ZERO, -0.55], "melee": [Vector3.ZERO, -0.7], "off": [Vector3(0, PI / 2, 0), 0.0]}
+const REACH_BACK := 0.17  # seconds until the hand is over the shoulder and lets go
 ## How far each leans into a run, and how loosely the trunk follows the hips.
-const CARRIAGE := {"scout": Vector2(0.17, 1.2), "tracker": Vector2(0.13, 1.0), "courier": Vector2(0.15, 0.7), "ranger": Vector2(0.08, 0.8)}
+const CARRIAGE := {"scout": Vector2(0.20, 1.2), "tracker": Vector2(0.17, 1.0), "courier": Vector2(0.19, 0.7), "ranger": Vector2(0.14, 0.8)}
+## And how much of a run is falling forward from the ankles, as every runner does.
+const FALLING := 0.16
 const RIG := "res://assets/models/characters/%s.glb"
 
 static var _material: Material
 static var _libraries := {}
+static var _packs := {}  # character -> the shape of what is on the back
 
 var wounded := 0.0  # 0 to 1, how badly; it shows in the snow behind them
 var character := ""
@@ -48,8 +51,8 @@ var weapons := {}  # id in Weapon.KINDS -> [node in the right hand, node on the 
 var _hands: Array[BoneAttachment3D] = []
 var _held := -1
 var _back: BoneAttachment3D
-var _behind := 0.0  # how far the pack reaches behind the back socket
-var _slings := {}  # weapon node -> where it lies, from the back socket
+var holster: Holster
+var _spare := -1  # the other weapon: it stays on the back while this one is used
 var _out := 0.0  # seconds until the weapon goes back
 var _stowed := 1.0  # 0 in the hand, 1 on the back
 var _holding := ""
@@ -232,7 +235,10 @@ func _attach_gear() -> void:
 	skeleton.add_child(back)
 	back.bone_name = "back_socket"
 	_back = back
-	_behind = _depth_of_pack()
+	holster = Holster.new()
+	holster.back = back
+	holster.shape = _shape_of_pack()
+	holster.snapped.connect(_on_snapped)
 	if ResourceLoader.exists(RIG % "wings"):
 		wings = (load(RIG % "wings") as PackedScene).instantiate()
 		back.add_child(wings)
@@ -244,23 +250,46 @@ func _attach_gear() -> void:
 			_wing_anim.get_animation("glide").loop_mode = Animation.LOOP_LINEAR
 
 
-## Puts weapon `id` in the hands. Each is made the first time it is needed.
-func _take(id: int) -> void:
+## Both nodes of weapon `id`, made the first time they are needed, on the back.
+func _make(id: int) -> Array:
 	if not weapons.has(id):
 		var kind: Dictionary = Weapon.KINDS[id]
-		weapons[id] = [_tool(kind.model, 1 if kind.how == "draw" and kind.get("shaft") == "arrow" else 0), _tool(kind.off, 1) if kind.has("off") else null]
+		weapons[id] = [_tool(kind.model, 1 if _left(id) else 0, kind.how), _tool(kind.off, 1, "off") if kind.has("off") else null]
+	return weapons[id]
+
+
+## A bow is held in the left hand; the right one has the string.
+func _left(id: int) -> bool:
+	return Weapon.KINDS[id].how == "draw" and Weapon.KINDS[id].get("shaft") == "arrow"
+
+
+## Weapon `id` is the one in use, `spare` the one on the back. A third one is nowhere to be seen.
+func _take(id: int, spare: int) -> void:
+	var first := _held < 0
+	if spare < 0 or spare == id:
+		spare = _held if _held != id else _spare
+	_held = id
+	_spare = spare
+	_make(id)
+	if spare >= 0:
+		_make(spare)
 	for other: int in weapons:
 		for part: Variant in weapons[other]:
-			if part != null:
-				part.visible = other == id
-	_held = id
-	_out = KEEP_OUT
+			if part == null:
+				continue
+			part.visible = other == id or other == spare
+			if first or other != id:
+				holster.stow(part, 0.0, first or other != spare)
+	_out = 0.0 if first else KEEP_OUT
+	_stowed = 1.0
 
 
 ## Only what is fixed to the trunk counts: a scarf hangs further out, and moves.
-func _depth_of_pack() -> float:
+func _shape_of_pack() -> Dictionary:
 	var at := skeleton.get_bone_global_rest(skeleton.find_bone("back_socket")).origin
-	var out := 0.0
+	if _packs.has(character):
+		return _packs[character]
+	var out := {}
 	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		var trunk := {}
 		for i in mesh.skin.get_bind_count() if mesh.skin != null else 0:
@@ -275,71 +304,57 @@ func _depth_of_pack() -> float:
 		var each := bones.size() / maxi(points.size(), 1)
 		for i in points.size():
 			var v := points[i]
-			if v.z - at.z < out and absf(v.x) < 0.2 and v.y < at.y + 0.12 and v.y > at.y - 0.3 and trunk.has(bones[i * each]):
-				out = v.z - at.z
+			if v.z < at.z + 0.1 and absf(v.x) < 0.45 and absf(v.y - at.y) < 0.6 and trunk.has(bones[i * each]):
+				var here := Vector2i(roundi((v.x - at.x) / Holster.CELL), roundi((v.y - at.y) / Holster.CELL))
+				for near: Vector2i in [here, here + Vector2i.LEFT, here + Vector2i.RIGHT, here + Vector2i.UP, here + Vector2i.DOWN]:
+					out[near] = minf(out.get(near, INF), v.z - at.z)
+	_packs[character] = out
 	return out
 
 
-## Where on the back a weapon lies: upright, leaning, flat against the pack.
-func _sling(node: Node3D, how: String, layer: float) -> Transform3D:
-	var room := AABB()
-	var first := true
-	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-		var at := mesh.transform
-		var up := mesh.get_parent() as Node3D
-		while up != null and up != node:
-			at = up.transform * at
-			up = up.get_parent() as Node3D
-		room = at * mesh.get_aabb() if first else room.merge(at * mesh.get_aabb())
-		first = false
-	var turn := Basis(Vector3.BACK, SLUNG[how][1]) * Basis.from_euler(SLUNG[how][0])
-	var flat := Transform3D(turn, Vector3.ZERO) * room
-	return Transform3D(turn, Vector3(0, -0.06, _behind - flat.size.z * 0.5 - layer) - turn * room.get_center())
-
-
-## Moves the weapon between hand and back. The hand reaches while it travels, so nobody sees it cross the air.
+## What is in use is in the hand; what nobody has used for a while goes over the shoulder and onto the catch.
 func _carry(delta: float, busy: bool) -> void:
 	_out = KEEP_OUT if busy else maxf(_out - delta, 0.0)
-	var was := _stowed
-	_stowed = move_toward(_stowed, 0.0 if _out > 0.0 else 1.0, delta * (9.0 if _out > 0.0 else 3.2))
+	_stowed = move_toward(_stowed, 0.0 if _out > 0.0 else 1.0, delta * (9.0 if _out > 0.0 else 2.6))
 	tree.set("parameters/arms/blend_amount", smoothstep(0.3, 1.0, _stowed))
-	if _held < 0 or not weapons.has(_held) or (_stowed == was and _stowed > 0.0 and _stowed < 1.0):
-		return
-	if was == 0.0 and _stowed > 0.0:
-		shot("interact")
-	for side in 2:
-		var node: Node3D = weapons[_held][side]
-		if node == null:
-			continue
-		var kind: Dictionary = Weapon.KINDS[_held]
-		if not _slings.has(node):
-			_slings[node] = _sling(node, "off" if side == 1 and kind.has("off") else kind.how, 0.05 if side == 1 and kind.has("off") else 0.015)
-		var hand: Node3D = node.get_meta("hand")
-		var home: Node3D = _back if _stowed >= 1.0 else hand
-		if node.get_parent() != home:
-			node.reparent(home, false)
-		if _stowed >= 1.0:
-			node.transform = _slings[node]
-		elif _stowed <= 0.0:
-			node.transform = Transform3D.IDENTITY
-		else:
-			node.transform = Transform3D.IDENTITY.interpolate_with(hand.global_transform.affine_inverse() * _back.global_transform * (_slings[node] as Transform3D), smoothstep(0.0, 1.0, _stowed))
+	if _held >= 0:
+		for part: Variant in weapons[_held]:
+			if part == null:
+				continue
+			if _out > 0.0:
+				if holster.on_back(part):
+					footing.reach_back(1 if part.get_meta("hand") == _hands[1] else 0, 0.0)
+				holster.draw(part)
+			elif not holster.on_back(part):
+				footing.reach_back(1 if part.get_meta("hand") == _hands[1] else 0, REACH_BACK)
+				holster.stow(part, REACH_BACK)
+	holster.step(delta)
 
 
 ## In the hand at once: somebody just used it.
 func _at_hand() -> void:
 	if _held >= 0:
+		_out = KEEP_OUT
 		_stowed = 0.0
-		_carry(0.0, true)
+		for part: Variant in weapons[_held]:
+			if part != null:
+				holster.draw(part, true)
 
 
-func _tool(model: String, side: int) -> Node3D:
+## One feels it arrive: a knock between the shoulders, or the weight in the palm.
+func _on_snapped(at: Vector3, on_back: bool) -> void:
+	_sway_speed.x += 0.9 if on_back else 0.35
+	snapped.emit(at, on_back)
+
+
+func _tool(model: String, side: int, how: String) -> Node3D:
 	var path := RIG % model
 	if not ResourceLoader.exists(path):
 		return null
 	var node: Node3D = (load(path) as PackedScene).instantiate()
 	_hands[side].add_child(node)
 	node.set_meta("hand", _hands[side])
+	holster.add(node, _hands[side], how)
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = _material
 	return node
@@ -348,7 +363,7 @@ func _tool(model: String, side: int) -> Node3D:
 ## Motion facts for somebody who only stands or walks.
 static func motion(vel: Vector3, facing: float) -> Dictionary:
 	return {"vel": vel, "facing": facing, "grounded": true, "sliding": false, "flying": false, "windrun": false, "dash": false, "aiming": false,
-		"downed": false, "pitch": 0.0, "weapon": 0, "drawn": 0.0, "guard": false, "turn": 0.0, "reload": false, "mount": 0, "thread": false}
+		"downed": false, "pitch": 0.0, "weapon": 0, "drawn": 0.0, "guard": false, "turn": 0.0, "reload": false, "mount": 0, "thread": false, "spare": -1}
 
 
 ## `m` keys: see `motion`.
@@ -409,6 +424,9 @@ func drive(delta: float, m: Dictionary) -> void:
 	# In the air the wing's own turn decides, so the body never twitches with the hand on the controls.
 	var bank_goal := clampf(m.turn * speed * 0.05, -1.05, 1.05) if m.flying else clampf(turn * speed * 0.012, -0.22, 0.22)
 	var tilt_goal := clampf(forward_push * 0.006, -0.16, 0.16) + (0.10 if m.windrun else 0.0)
+	if next == "loco" and m.mount == 0:
+		# From the ankles: nothing at a walk, most of it at a sprint.
+		tilt_goal += FALLING * smoothstep(2.6, 7.0, _loco.y) * (0.5 if m.aiming else 1.0)
 	if m.flying:
 		tilt_goal = clampf(-atan2(velocity.y, maxf(speed, 1.0)) * 0.9, -0.7, 1.1)
 	_bank = lerpf(_bank, bank_goal, 1.0 - exp((-5.0 if m.flying else -7.0) * delta))
@@ -425,7 +443,7 @@ func drive(delta: float, m: Dictionary) -> void:
 	_sway_speed += ((lean - _sway) * 95.0 - _sway_speed * 12.0) * delta
 	if runs:
 		_sway_speed.x -= clampf(forward_push * delta * 0.18 * style.y, -0.6, 0.6)
-	_sway = (_sway + _sway_speed * delta).limit_length(0.34)
+	_sway = (_sway + _sway_speed * delta).limit_length(0.40)
 	footing.carriage = _sway if runs else footing.carriage.lerp(Vector2.ZERO, 1.0 - exp(-12.0 * delta))
 	footing.weight = 1.0 if next in ["loco", "cast_hold", "talk", "revive"] and visible else 0.0
 	if m.mount != 0 and steed != null:
@@ -443,11 +461,9 @@ func drive(delta: float, m: Dictionary) -> void:
 		if m.flying and m.mount == 0 and not _wing_anim.is_playing():
 			_wing_anim.play("glide", 0.15)
 	if not _hands.is_empty():
-		if m.weapon != _held:
-			var first := _held < 0
-			_take(m.weapon)
-			if first:
-				_out = 0.0
+		var spare: int = m.get("spare", -1)
+		if m.weapon >= 0 and (m.weapon != _held or (spare >= 0 and spare != _spare)):
+			_take(m.weapon, spare)
 		_carry(delta, m.aiming or m.guard or m.drawn > 0.0 or m.reload)
 		for hand in _hands:
 			hand.visible = not m.downed

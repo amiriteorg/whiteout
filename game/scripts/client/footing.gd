@@ -32,6 +32,9 @@ var _drop := 0.0
 var _on := 0.0
 var _look := Vector2.ZERO
 var _gaze_on := 0.0
+var _arms := [[], []]  # right, left: [upper, lower, hand]
+var _reach := [0.0, 0.0]  # seconds each arm still reaches over its shoulder
+var _reached := [0.0, 0.0]  # how far it is there
 
 
 static func attach(skeleton: Skeleton3D, owner_node: Node3D, scale_: float) -> Footing:
@@ -57,6 +60,11 @@ static func attach(skeleton: Skeleton3D, owner_node: Node3D, scale_: float) -> F
 		var i := skeleton.find_bone(bone)
 		if i >= 0:
 			f._necks.append(i)
+	for side in 2:
+		for part: String in ["upper_arm", "lower_arm", "hand"]:
+			var i := skeleton.find_bone(part + ["_r", "_l"][side])
+			if i >= 0:
+				f._arms[side].append(i)
 	skeleton.add_child(f)
 	f._loosen(skeleton)
 	return f
@@ -113,6 +121,41 @@ func _process_modification_with_delta(delta: float) -> void:
 	if carriage.length_squared() > 0.00002:
 		_carry(s)
 	_follow(s, delta)
+	for side in 2:
+		_reach[side] = maxf(_reach[side] - delta, 0.0)
+		_reached[side] = move_toward(_reached[side], 1.0 if _reach[side] > 0.0 else 0.0, delta * (9.0 if _reach[side] > 0.0 else 4.5))
+		if _reached[side] > 0.01 and _arms[side].size() == 3:
+			_over_shoulder(s, _arms[side], -1.0 if side == 0 else 1.0, smoothstep(0.0, 1.0, _reached[side]))
+
+
+## Hand `side` (0 right, 1 left) goes to the catch between the shoulders and is back after `seconds` and a little.
+func reach_back(side: int, seconds: float) -> void:
+	_reach[side] = seconds + 0.1
+
+
+## Elbow up and forward, hand behind the neck: the way anybody reaches for what is on their back.
+func _over_shoulder(s: Skeleton3D, arm: Array, out: float, on: float) -> void:
+	var a := s.get_bone_global_pose(arm[0])
+	var b := s.get_bone_global_pose(arm[1])
+	var c := s.get_bone_global_pose(arm[2])
+	var upper := a.origin.distance_to(b.origin)
+	var lower := b.origin.distance_to(c.origin)
+	var there := a.origin + Vector3(-out * 0.04, 0.55, -0.42) * upper
+	var to := c.origin.lerp(there, on) + Vector3(out * 0.5, 0.3, 0.9) * upper * 0.7 * sin(on * PI) - a.origin
+	var length := clampf(to.length(), absf(upper - lower) + 0.01, (upper + lower) * 0.995)
+	var dir := to.normalized()
+	var pole := (b.origin - a.origin - dir * (b.origin - a.origin).dot(dir)).normalized().lerp(Vector3(out * 0.45, 0.75, 0.6).normalized(), on)
+	pole = (pole - dir * pole.dot(dir)).normalized()
+	if pole == Vector3.ZERO:
+		return
+	var along := (upper * upper - lower * lower + length * length) / (2.0 * length)
+	var elbow := a.origin + dir * along + pole * sqrt(maxf(upper * upper - along * along, 0.0))
+	a.basis = Basis(Quaternion((b.origin - a.origin).normalized(), (elbow - a.origin).normalized())) * a.basis
+	s.set_bone_global_pose(arm[0], a)
+	var fore := s.get_bone_global_pose(arm[1])
+	var old := s.get_bone_global_pose(arm[2]).origin - fore.origin
+	fore.basis = Basis(Quaternion(old.normalized(), (a.origin + dir * length - fore.origin).normalized())) * fore.basis
+	s.set_bone_global_pose(arm[1], fore)
 
 
 func _plant(s: Skeleton3D, delta: float) -> void:

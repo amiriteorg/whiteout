@@ -1167,7 +1167,7 @@ func _update_avatars(delta: float) -> void:
 		_seat(a, me, m.mount, delta, a.position, m.vel, player.view_facing, m.grounded, m.flying)
 		a.drive(delta, {"vel": m.vel, "facing": player.view_facing, "turn": m.turn, "grounded": m.grounded or m.coyote > 3, "sliding": m.sliding, "flying": m.flying,
 			"windrun": m.windrun, "dash": m.dash > 0, "aiming": input.aiming(), "downed": player.downed, "pitch": input.pitch,
-			"weapon": player.weapon.id(), "drawn": player.weapon.drawn(), "guard": player.weapon.blocking(), "reload": player.weapon.reload > 0, "mount": m.mount, "thread": magic.threading(me) != ""})
+			"weapon": player.weapon.id(), "spare": player.weapon.ids[1 - player.weapon.slot], "drawn": player.weapon.drawn(), "guard": player.weapon.blocking(), "reload": player.weapon.reload > 0, "mount": m.mount, "thread": magic.threading(me) != ""})
 		if player.weapon.reload > 0 and _reloading == 0:
 			a.shot("crossbow_reload" if player.weapon.id() == 3 else "reload")
 			sound.play("reload", a.position, -6.0)
@@ -1681,9 +1681,16 @@ func _ensure_avatar(id: int) -> void:
 	var a := Avatar.create(roster[id][1], true)
 	add_child(a)
 	a.footstep.connect(_on_footstep.bind(a, id == me))
+	a.snapped.connect(_on_snapped.bind(id == me))
 	avatars[id] = a
 	if id != me and not tracks.has(id):
 		tracks[id] = Track.new()
+
+
+## Steel finds steel. One's own is heard close by, the others' only by whoever stands next to them.
+func _on_snapped(at: Vector3, on_back: bool, mine: bool) -> void:
+	if _boot_ms > 0 and at.distance_to(rig.camera.global_position) < 18.0:
+		sound.play("snap", at, (-5.0 if on_back else -9.0) - (0.0 if mine else 4.0), 1.0 if on_back else 1.35)
 
 
 func _on_footstep(at: Vector3, running: bool, a: Avatar, mine: bool) -> void:

@@ -30,3 +30,14 @@ So the order is: looks before systems.
 - **What hunts them is macabre**: gaunt, wrong in proportion, bone, antler, frozen flesh and torn cloth, wounds that are cut planes of crimson and ice.
   The contrast between the two is the style of the game.
 - Objects, animals, plants, physics and ambience are held against `docs/concept/` one by one, side by side, and aren't done before they match or beat it.
+
+### How things sit on a person (owner, the same night)
+
+> and running should have the people lean their. body a little forward like real running would, elements, weapons, jackets, etc should physically
+> makes sense and be attached, swords and bows etc on the back could use a satisfying magnet mechanic, and other smart solutions so things make sense.
+
+- A run is a fall that is caught: 24 to 30 degrees from hip to neck at a sprint, nothing at a walk, the head level (`Avatar.FALLING`, `CARRIAGE`).
+- There is a steel catch on every pack (`game/scripts/client/holster.gd`). The hand goes over the shoulder and lets go; the weapon is pulled in,
+  faster the nearer it is, knocks once and rides there, swaying about the catch. Drawing is the same pull into the palm.
+- Both weapons are always carried where one can see them, laid against the measured shape of the pack so that they touch it. The shield goes outermost.
+- Nothing floats: whatever is worn ends in something that holds it. `tests/unit/holster.gd` checks the weapons.
