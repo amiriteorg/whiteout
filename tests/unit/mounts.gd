@@ -23,7 +23,7 @@ func _run() -> void:
 	seat = room.join("Kira", "", 0).seat
 	await physics_frame
 	space = room.get_world_3d().direct_space_state
-	for centre: Vector3 in [Vector3(95.5, 2.15, -10), Vector3(-16.5, 14.4, 117.5), Vector3(134.5, 2.75, 86)]:
+	for centre: Vector3 in [Vector3(95.5, 2.15, -10), Vector3(-16.5, 14.4, 117.5), Vector3(134.5, 2.92, 86)]:
 		for i in 80:
 			var dir := Vector3.RIGHT.rotated(Vector3.UP, rng.randf() * TAU)
 			var start := centre + Vector3.UP

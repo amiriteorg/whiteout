@@ -23,6 +23,7 @@ var _beacons: Array[Array] = []  # [node, life, target node or null]
 var _rings: Array[Array] = []
 var _quad := QuadMesh.new()
 var _drift := Vector3.ZERO
+var _shelter: Array = []
 
 
 func _ready() -> void:
@@ -69,6 +70,19 @@ func weather(delta: float, wind: Vector3, amount: float) -> void:
 	snow_material.set_shader_parameter("streak", wind * 0.012 if wind.length() > 6.0 else Vector3.ZERO)
 	snow_material.set_shader_parameter("amount", amount * detail)
 	flakes.visible = amount > 0.01
+
+
+## No snow falls through a ceiling: the room nearest the camera is kept clear of flakes.
+func shelter(rooms: Array[Array], eye: Vector3) -> void:
+	var near: Array = []
+	for r: Array in rooms:
+		if near.is_empty() or (r[0] as Transform3D).origin.distance_squared_to(eye) < (near[0] as Transform3D).origin.distance_squared_to(eye):
+			near = r
+	if near.is_empty() or near == _shelter:
+		return
+	_shelter = near
+	snow_material.set_shader_parameter("room", Projection((near[0] as Transform3D).affine_inverse()))
+	snow_material.set_shader_parameter("room_size", Vector3(near[1][0], near[1][2], near[1][1]))
 
 
 func _build_puffs() -> void:

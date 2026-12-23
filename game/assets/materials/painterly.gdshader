@@ -52,6 +52,9 @@ void vertex() {
 	float thin = smoothstep(0.38, 0.84, top);
 	deep = depth * (1.0 - thin) * mix(0.3, 1.0, smoothstep(-0.05, 0.03, COLOR.r - COLOR.g));
 	COLOR.rgb = mix(vec3(dot(COLOR.rgb, vec3(0.30, 0.55, 0.15))), COLOR.rgb, 1.0 + 0.26 * depth * (1.0 - thin)) * mix(1.0 - 0.34 * depth, 1.0, thin);
+	// Windows seen from the room (wo/build.py paints the sky in them lilac) go dark with the sky outside.
+	float pane = (1.0 - baked_sun) * step(COLOR.a, 0.04) * step(0.006, min(COLOR.r, COLOR.b) - COLOR.g);
+	COLOR.rgb *= mix(vec3(1.0), vec3(0.15, 0.26, 0.46), pane * to_sun_dark.w);
 	sun_vis = mix(1.0, COLOR.a, baked_sun);
 	up_facing = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

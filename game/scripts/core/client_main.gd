@@ -1208,8 +1208,10 @@ func _on_local_fx(bits: int) -> void:
 func _show_fx(a: Avatar, bits: int, at: Vector3, mine: bool) -> void:
 	a.effect(bits)
 	var v := 0.0 if mine else -4.0
+	var bare := bits & (PlayerMotor.FX_JUMP | PlayerMotor.FX_LAND | PlayerMotor.FX_LAND_HARD | PlayerMotor.FX_SLIDE) and WorldBuilder.on_boards(world, at)
 	if bits & PlayerMotor.FX_JUMP:
-		fx.puff(at, 8, 1.6, 0.2)
+		if not bare:
+			fx.puff(at, 8, 1.6, 0.2)
 		sound.play("jump", at, v - 4.0)
 	if bits & PlayerMotor.FX_AIR_JUMP:
 		fx.puff(at, 14, 2.6, 0.22, Color(0.85, 0.93, 1.0), 0.0, 0.3)
@@ -1227,14 +1229,20 @@ func _show_fx(a: Avatar, bits: int, at: Vector3, mine: bool) -> void:
 		sound.play("flap", at, v)
 		fx.puff(at, 6, 2.0, 0.25, Color(0.9, 0.94, 1.0), 0.0, 0.6)
 	if bits & PlayerMotor.FX_LAND:
-		fx.puff(at, 10, 2.0, 0.24, Color(0.95, 0.94, 0.99), 0.5, 0.2)
-		sound.play("land", at, v - 6.0)
+		if bare:
+			sound.play("step_wood_0", at, v - 4.0, 0.8)
+		else:
+			fx.puff(at, 10, 2.0, 0.24, Color(0.95, 0.94, 0.99), 0.5, 0.2)
+			sound.play("land", at, v - 6.0)
 	if bits & PlayerMotor.FX_LAND_HARD:
-		fx.puff(at, 26, 4.0, 0.42, Color(0.95, 0.94, 0.99), 0.45, 0.35, 0.9)
-		sound.play("land", at, v + 2.0, 0.8)
+		if bare:
+			sound.play("step_wood_1", at, v, 0.6)
+		else:
+			fx.puff(at, 26, 4.0, 0.42, Color(0.95, 0.94, 0.99), 0.45, 0.35, 0.9)
+		sound.play("land", at, v + (-4.0 if bare else 2.0), 0.8)
 		if mine:
 			rig.kick(0.35)
-	if bits & PlayerMotor.FX_SLIDE:
+	if bits & PlayerMotor.FX_SLIDE and not bare:
 		fx.puff(at, 14, 3.0, 0.26, Color(0.95, 0.94, 0.99), 0.4, 0.2)
 
 
@@ -1305,6 +1313,7 @@ func _process(delta: float) -> void:
 
 	sky.update(delta)
 	fx.weather(delta, sky.wind, sky.snow)
+	fx.shelter(world.rooms, rig.camera.global_position)
 	fx.update(delta)
 	if _started and player.ready_to_play:
 		player.update_view(delta)
@@ -1568,7 +1577,7 @@ func _seat(a: Avatar, id: int, mount: int, delta: float, at: Vector3, vel: Vecto
 	var pace := Vector2(vel.x, vel.z).length()
 	if grounded and not flying and pace > 5.0 and at.distance_to(rig.camera.global_position) < 60.0:
 		var gone: float = a.get_meta(&"gone", 0.0) + pace * delta
-		if gone > 1.5:
+		if gone > 1.5 and not WorldBuilder.on_boards(world, at):
 			gone = 0.0
 			var ahead := Vector3(sin(facing), 0, cos(facing))
 			var side := ahead.cross(Vector3.UP) * randf_range(-0.35, 0.35)
@@ -2125,6 +2134,9 @@ func _on_footstep(at: Vector3, running: bool, a: Avatar, mine: bool) -> void:
 		return
 	if WorldBuilder.wet(world, hit.position):
 		fx.puff(hit.position, 6, 1.4, 0.16, Color(0.72, 0.88, 0.95), 0.4, 0.25, 0.6)
+		return
+	if WorldBuilder.on_boards(world, hit.position):
+		sound.play("step_wood_%d" % (randi() % 3), at, (-9.0 if running else -13.0) - (0.0 if mine else 3.0))
 		return
 	var ice := (hit.collider as Node).is_in_group(&"ice")
 	fx.print_at(hit.position, hit.normal, a.rotation.y, ice, a.wounded if battle.blood > 0 else 0.0)

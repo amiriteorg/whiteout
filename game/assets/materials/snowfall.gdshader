@@ -7,6 +7,8 @@ uniform vec3 streak = vec3(0.0);  // extra length along the wind in a storm
 uniform float size = 0.035;
 uniform float amount = 1.0;
 uniform vec4 tint : source_color = vec4(1.0, 0.98, 0.97, 0.9);
+uniform mat4 room = mat4(1.0);         // from the world into the nearest room, and half its width, its height, half its depth
+uniform vec3 room_size = vec3(0.0);
 varying float fade;
 
 void vertex() {
@@ -18,6 +20,8 @@ void vertex() {
 	vec3 local = mod(p - cam + box * 0.5, box) - box * 0.5;
 	float d = length(local);
 	fade = step(INSTANCE_CUSTOM.w, amount) * smoothstep(0.6, 2.2, d) * (1.0 - smoothstep(box.x * 0.36, box.x * 0.5, d));
+	vec3 in_room = (room * vec4(cam + local, 1.0)).xyz;
+	fade *= 1.0 - step(abs(in_room.x), room_size.x) * step(abs(in_room.z), room_size.z) * step(in_room.y, room_size.y);
 	vec3 right = INV_VIEW_MATRIX[0].xyz;
 	vec3 up = INV_VIEW_MATRIX[1].xyz;
 	float s = size * (0.6 + 0.9 * seed.z) * step(0.001, fade);

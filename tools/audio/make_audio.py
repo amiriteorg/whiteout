@@ -271,6 +271,10 @@ def main():
     save("weep", reverb(lowpass(sob, 1500), 2.4, 0.9), 0.32)
     knock = mix(*[[0.0] * s(at) + gain(env(mix(sweep(168, 118, 0.2), gain(band(noise(s(0.1)), 300, 1900), 0.7)), 0.001, 0.03), g) for at, g in ((0.0, 0.8), (0.52, 0.9), (1.04, 1.0))])
     save("knock", reverb(knock, 0.6, 0.3), 0.7)
+    for i in range(3):  # a boot on planks: a dull knock with the board answering under it
+        thud = env(mix(sweep(150 + 18 * i, 92 + 8 * i, 0.22), gain(band(noise(s(0.22)), 180, 900 + 140 * i), 0.8)), 0.003, 0.035)
+        heel = env(band(noise(s(0.05)), 900, 2600), 0.001, 0.008)
+        save(f"step_wood_{i}", mix(thud, gain(heel, 0.35), [0.0] * s(0.05) + gain(env(sweep(236 + 30 * i, 205, 0.15), 0.004, 0.03), 0.22)), 0.6)
 
 
 if __name__ == "__main__":

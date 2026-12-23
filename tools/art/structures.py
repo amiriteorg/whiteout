@@ -256,7 +256,7 @@ def storage_office():
     b.chimney((-2.4, y + h + .8, -.8), .62, 2.4)
     b.m.box((.55, y + 2.75, D / 2 + .10), (2.3, .42, .08), P.WOOD_DARK)
     b.m.box((.55, y + 2.75, D / 2 + .15), (1.7, .10, .02), P.IVORY)
-    b.box((.55, y / 2 - .02, D / 2 + .45), (2.0, .18, .9), P.WOOD_PALE, solid=True)
+    b.box((.55, y / 2 - .10, D / 2 + .45), (2.0, .18, .9), P.WOOD_PALE, solid=True)  # halfway between the snow and the floor
 
     def inn():
         b.table((2.35, y, -1.45), (1.7, .78, .8))

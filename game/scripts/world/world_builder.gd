@@ -8,6 +8,14 @@ const PINCHES: Array[Vector3] = [
 	Vector3(104.6, 2.21, -16.11), Vector3(-73.76, 40.23, -147.6), Vector3(131.28, 3.66, 100.92),
 	Vector3(87.54, 40.07, -145.6), Vector3(19.86, 0.5, 57.7),
 ]
+## Decks and porches of bare planks (tools/art/structures.py), as boxes round what stands on them. Rooms are in Lamps.ROOMS.
+const BOARDS := {
+	"lodge": [AABB(Vector3(-4.8, 0.1, 3.3), Vector3(9.6, 0.9, 2.7)), AABB(Vector3(-1.45, -0.4, 6.0), Vector3(2.9, 0.9, 1.15))],
+	"cabin": [AABB(Vector3(-3.55, 0.1, 2.9), Vector3(7.1, 0.9, 2.9)), AABB(Vector3(-3.3, -0.8, 5.8), Vector3(3.2, 1.3, 1.9))],
+	"pier": [AABB(Vector3(-1.15, -0.1, -2.8), Vector3(2.3, 1.7, 17.8))],
+	"trestle": [AABB(Vector3(-1.8, -0.4, -28.5), Vector3(3.6, 1.0, 57.0))],
+	"pass_gate": [AABB(Vector3(-10.4, 0.1, -2.6), Vector3(4.4, 0.9, 5.2)), AABB(Vector3(-10.35, -0.2, 2.6), Vector3(4.3, 0.9, 1.1))],
+}
 const LAYOUT := "res://public_content/world_metadata/valley_layout.json"
 const MODELS := "res://assets/models/%s.glb"
 const CELL := 40.0  # scatter is batched per cell so what is behind the camera or far away costs nothing
@@ -45,6 +53,7 @@ class World:
 	var grass_nodes: Array[MultiMeshInstance3D] = []
 	var lead := PackedVector2Array()  # the edge of the open water on the lake
 	var rooms: Array[Array] = []  # see Lamps.indoors
+	var boards: Array[Array] = []  # [where the model stands, a box in its own space] of each timber floor, see on_boards()
 	var lamps: Array[OmniLight3D] = []  # what glows, once it is dark enough to matter
 	var effigies: Array = []  # {model, pos, yaw}, see Effigies
 	var bell_stones: Array[Node3D] = []  # round the First, on the lake
@@ -99,7 +108,11 @@ static func build(parent: Node, visual: bool) -> World:
 		if visual:
 			Lamps.add(world.root, item.model, node, at, world.lamps)
 			if Lamps.ROOMS.has(item.model):
-				world.rooms.append([at, Lamps.ROOMS[item.model]])
+				var room: Array = Lamps.ROOMS[item.model]
+				world.rooms.append([at, room])
+				world.boards.append([at, AABB(Vector3(-room[0], -0.2, -room[1]), Vector3(room[0] * 2.0, 1.4, room[1] * 2.0))])
+			for box: AABB in BOARDS.get(item.model, []):
+				world.boards.append([at, box])
 
 	world.bell_stones = Rite.build(world, visual)
 
@@ -378,6 +391,14 @@ static func set_detail(world: World, amount: float) -> void:
 ## Standing in the open water, on none of the floes in it.
 static func wet(world: World, feet: Vector3) -> bool:
 	return feet.y < 0.16 and feet.y > -1.0 and absf(feet.x - 73.0) < 9.0 and Geometry2D.is_point_in_polygon(Vector2(feet.x, feet.z), world.lead)
+
+
+## Whether the ground at `feet` is a floor of planks, where no snow lies.
+static func on_boards(world: World, feet: Vector3) -> bool:
+	for b: Array in world.boards:
+		if (b[1] as AABB).has_point((b[0] as Transform3D).affine_inverse() * feet):
+			return true
+	return false
 
 
 static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -> Node3D:
