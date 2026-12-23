@@ -535,6 +535,8 @@ func _vistas() -> void:
 		await _hunter()
 	if _wants("freya"):
 		await _freya()
+	if _wants("heads"):
+		await _heads()
 	if _wants("bodies"):
 		await _bodies()
 	# Walk on, then look back at what was left in the snow.
@@ -1217,6 +1219,25 @@ func _keep(called: String, after: float) -> void:
 		print("fps= whole ", await _count())
 		await _cost()
 	print(called)
+
+
+## They all turn their heads at once: to the dish, then to whoever looks.
+func _heads() -> void:
+	_become("Kira")
+	client.sky.change("night", true)
+	var near := room.hostiles.filter(func(h: Hostile) -> bool: return h.kind == "sentinel")
+	var middle: Vector3 = room.world.landmarks["lake"] + Vector3(30, 4, 22)
+	for i in 5:
+		near[i].global_position = room._ground(middle + Vector3(i * 3.2 - 6.0, 8, absf(i - 2) * -2.4))
+		near[i].yaw = 0.5 * i
+		near[i].state = Hostile.State.STILL
+		near[i].spec = near[i].spec.merged({"sight": 0.0}, true)
+	_place(middle + Vector3(-1, 4, 7.5), 0.0)
+	_toward(middle + Vector3(1.5, 0, 0), 0.0)
+	await _keep("heads_before", 2.0)
+	client.creatures.heed(room.world.landmarks.relay + Vector3.UP * 8.0, 60.0)
+	await _keep("heads_relay", 3.6)
+	await _keep("heads_you", 7.0)
 
 
 ## The fire that mends and the bell that stops them.

@@ -139,6 +139,7 @@ func _ready() -> void:
 	ritual.setup(world, fx, sound, magic, creatures)
 	battle.setup(world, fx, sound, creatures)
 	battle.look_of = func(id: int) -> String: return roster[id][1] if roster.has(id) else "scout"
+	creatures.cracked.connect(func(at: Vector3) -> void: sound.play("joint", at, 2.0, randf_range(0.5, 0.8)))
 	creatures.frosted.connect(func(at: Vector3) -> void: fx.puff(at, 3, 0.5, 0.09, Color(0.78, 0.94, 1.0), 0.6, 0.05, 0.8))
 	creatures.came.connect(func(_kind: String, at: Vector3) -> void:
 		fx.puff(at + Vector3.UP * 0.5, 22, 2.6, 0.45, Color(0.93, 0.95, 1.0), 0.4, 0.5, 1.2)
@@ -974,6 +975,8 @@ func _go_under() -> void:
 
 func _on_objective(m: Dictionary) -> void:
 	var before: String = case_state.get("stage", "")
+	if before != "" and (m.relay and not case_state.get("relay", false) or m.stage == "pass" and before != "pass"):
+		creatures.heed(world.landmarks.relay + Vector3.UP * 8.0, 60.0)  # they all turned their heads at once
 	case_state = m
 	for key: String in m.get("traces", {}):
 		world.spots[key] = m.traces[key]

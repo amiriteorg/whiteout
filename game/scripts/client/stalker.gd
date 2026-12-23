@@ -189,10 +189,7 @@ func pretend(model: String, friend: String, eye: Vector3) -> void:
 	var from := lure - eye
 	_double_yaw = atan2(from.x, from.z)
 	_double.position = _beside_light(eye)
-	_wring = Wring.new()
-	_wring.neck = _double.skeleton.find_bone("neck")
-	_wring.head = _double.skeleton.find_bone("head")
-	_double.skeleton.add_child(_wring)
+	_wring = Wring.on(_double.skeleton)
 
 
 func _beside_light(eye: Vector3) -> Vector3:
@@ -235,8 +232,16 @@ class Wring:
 	extends SkeletonModifier3D
 	var neck := -1
 	var head := -1
-	var turn := 0.0  # 0 to 1, as far as straight behind
+	var turn := 0.0  # 0 to 1, as far as `full`
+	var full := PI * 0.97  # straight behind
 	var jerk := 0.0
+
+	static func on(skeleton: Skeleton3D) -> Wring:
+		var it := Wring.new()
+		it.neck = skeleton.find_bone("neck")
+		it.head = skeleton.find_bone("head")
+		skeleton.add_child(it)
+		return it
 
 	func advance(delta: float, to: float, calm: bool) -> void:
 		jerk -= delta
@@ -252,7 +257,7 @@ class Wring:
 			if part[0] < 0:
 				continue
 			var now := skeleton.get_bone_global_pose(part[0])
-			now.basis = Basis(Vector3.UP, PI * 0.97 * turn * part[1]) * now.basis
+			now.basis = Basis(Vector3.UP, full * turn * part[1]) * now.basis
 			skeleton.set_bone_global_pose(part[0], now)
 
 

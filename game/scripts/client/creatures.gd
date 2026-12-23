@@ -37,7 +37,11 @@ const CUT := [[0.0, "windup", 1.0], [0.35, "cut_a", 1.0]]  # a sentinel's blow: 
 const GAITS := {"sentinel": {"stalk": 6.4, "chase": 5.2}, "warden": {"stalk": 2.2, "chase": 2.6}}  # metres a second the clips were made for
 
 signal frosted(at: Vector3)
+signal cracked(at: Vector3)  # a neck of ice, turning
 
+var _heeds := 0.0
+var _heeds_for := 0.0
+var _heeds_at := Vector3.ZERO
 var hostiles := {}  # id -> {kind, track, avatar, state, hp}
 var animals := {}  # id -> {kind, track, node, anim, clip}
 var _material: Material
@@ -96,8 +100,34 @@ func snapshot(tick: float, npcs: Array, fauna: Variant) -> void:
 				a.track.push(tick, Vector3(f[1], f[2], f[3]), f[4], [int(f[5])])
 
 
+## Every Still One in sight turns its head: first to where the sound came from, then to whoever is looking. The body stays as it stood.
+func heed(at: Vector3, seconds: float) -> void:
+	_heeds = seconds
+	_heeds_for = seconds
+	_heeds_at = at
+
+
+func _turn_head(h: Dictionary, delta: float, yaw: float) -> bool:
+	var on: bool = _heeds > 0.0 and h.state == Hostile.State.STILL and _watcher != Vector3.INF
+	if not h.has("wring"):
+		if not on:
+			return false
+		h.wring = Stalker.Wring.on(h.avatar.skeleton)
+		h.wring.full = 0.0
+	var w: Stalker.Wring = h.wring
+	if on:
+		var to: Vector3 = (_heeds_at if _heeds_for - _heeds < 5.0 else _watcher) - h.avatar.position
+		w.full = rotate_toward(w.full, angle_difference(yaw, atan2(to.x, to.z)), delta * 0.9)
+	var was := w.turn
+	w.advance(delta, 1.0 if on else 0.0, false)
+	if on and int(was * 4.0) != int(w.turn * 4.0):
+		cracked.emit(h.avatar.position + Vector3.UP * 1.7)
+	return on or w.turn > 0.0
+
+
 func update(delta: float, tick: float, eye: Vector3, watcher := Vector3.INF) -> void:
 	_watcher = watcher
+	_heeds = maxf(_heeds - delta, 0.0)
 	for id: int in hostiles:
 		_update_hostile(id, hostiles[id], delta, tick, eye)
 	for a: Dictionary in animals.values():
@@ -125,7 +155,8 @@ func _update_hostile(id: int, h: Dictionary, delta: float, tick: float, eye: Vec
 	h.fade = move_toward(h.fade, 1.0 if down else 0.0, delta * (1.4 if down else 3.0))
 	# Brought down it breaks, and Battle throws the pieces.
 	avatar.visible = not down and h.fade < 0.98
-	avatar.freeze(now[2][2] & 1 == 1 or (state == Hostile.State.STILL and now[3].length() < 0.2))
+	var turning := not avatar is Titan and _turn_head(h, delta, now[1]) and state == Hostile.State.STILL
+	avatar.freeze(not turning and (now[2][2] & 1 == 1 or (state == Hostile.State.STILL and now[3].length() < 0.2)))
 	if now[2][2] & 2 and avatar.visible and randf() < delta * 9.0:
 		frosted.emit(now[0] + Vector3(randf_range(-0.4, 0.4), randf_range(0.2, 1.8), randf_range(-0.4, 0.4)))
 	if down:
