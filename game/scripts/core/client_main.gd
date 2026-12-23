@@ -269,6 +269,9 @@ func _join(who: String, look: int, code: String, address := "") -> void:
 		url = "ws://%s" % url if ":" in url else "ws://%s:%d" % [url, PORT]
 	options["room"] = code if _host == null else ""
 	screens.set_status("Joining…")
+	# WebKit can spend the entire join window compiling the first frame on reload.
+	while screens.web and _frames < 3:
+		await get_tree().process_frame
 	net.open(url, code.get_slice("@", 0), who, look)
 
 

@@ -34,6 +34,14 @@ const context = await browser.newContext(phone
 const errors = [];
 const open = async (query) => {
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.WebSocket = class extends WebSocket {
+      constructor(...args) {
+        super(...args);
+        window.firstSocketAfterDraw ??= Boolean(window.whiteoutPerf?.playable);
+      }
+    };
+  });
   page.on("console", (m) => { if (m.type() === "error" || /SCRIPT ERROR|USER ERROR/.test(m.text())) errors.push(m.text().slice(0, 300)); else if (/^perf /.test(m.text())) console.log("       " + m.text()); });
   page.on("pageerror", (e) => errors.push(String(e).slice(0, 300)));
   await page.goto(`http://${HOST}:${WEB}/${query}`);
@@ -52,6 +60,7 @@ await title.close();
 const page = await open("?room=WEB123&bot=1&name=Tester&print-perf=1");
 for (let i = 0; i < 100 && !log.includes("join seat=0"); i++) await sleep(100);
 check(log.includes("join seat=0"), "the page joins the room through the proxy");
+check(await page.evaluate(() => window.firstSocketAfterDraw), "the first draw cannot consume the host's join timeout");
 await sleep(3000);
 await shot(page, "play_a");
 const fps = await page.evaluate((ms) => new Promise((done) => { const from = performance.now(), gaps = []; let last = from; const f = (now) => { gaps.push(now - last); last = now; now - from < ms ? requestAnimationFrame(f) : done(gaps.sort((a, b) => a - b)); }; requestAnimationFrame(f); }), seconds * 1000);
@@ -61,6 +70,7 @@ await page.reload();
 await page.waitForFunction(() => window.whiteoutPerf?.playable > 0, null, { timeout: 90_000 });
 for (let i = 0; i < 100 && !log.includes("resumed=true"); i++) await sleep(100);
 check(log.includes("join seat=0 resumed=true"), "a reload returns to the same seat");
+check(await page.evaluate(() => window.firstSocketAfterDraw), "a reload waits for the first draw too");
 await sleep(1500);
 await shot(page, "resumed");
 check(errors.length === 0, "no errors in the page", [...new Set(errors)].slice(0, 4).join(" | "));
