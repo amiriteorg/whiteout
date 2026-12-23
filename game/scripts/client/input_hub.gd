@@ -40,6 +40,7 @@ var mouse_speed := 0.0024
 var touch_speed := 0.0052
 var bot: Bot
 var touch: TouchPad
+var look_travel := 0.0  # manual motion only, independent of aim assist and camera shake
 var look_delta := Vector2.ZERO  # this frame, for aim assist
 var pointing := -1.0  # seconds the pointing key has been down, or -1
 var point_at := Vector2.ZERO  # where the mouse has gone since
@@ -133,6 +134,7 @@ func pointed() -> StringName:
 
 
 func look(by: Vector2) -> void:
+	look_travel = minf(look_travel + by.length(), 1.0)
 	look_delta += by
 	yaw = wrapf(yaw - by.x, -PI, PI)
 	pitch = clampf(pitch - by.y * (-1.0 if invert_y else 1.0), Config.PITCH_MIN, Config.PITCH_MAX)

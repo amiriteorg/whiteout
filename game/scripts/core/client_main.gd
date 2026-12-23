@@ -393,6 +393,7 @@ func _on_message(m: Dictionary) -> void:
 			for a: Avatar in avatars.values():
 				a.play_state("victory", 4.0)
 		"res":
+			hud.answered(int(m.req), m.ok)
 			if not m.ok:
 				_on_refused(m.code)
 
@@ -483,6 +484,8 @@ func _on_welcome(m: Dictionary) -> void:
 	stalker.me = me
 	stalker.reset(m.get("snare", {}))
 	flames.show_lit(int(m.get("flames", Flames.ALL)), true)
+	hud._pending_tip.clear()
+	hud.unshared = 0
 	hud.flames = flames.lit
 	hud._flame_left = 0.0
 	_carry(m.get("relics", []))
@@ -618,6 +621,8 @@ func _on_event(e: Array) -> void:
 			if int(e[1]) != me:
 				hud.toast(tr("%s is down") % _name_of(int(e[1])))
 		"revive":
+			if int(e[2]) == me:
+				Hud.remember("help")
 			hud.toast(tr("%s is back up") % _name_of(int(e[1])))
 		"respawn":
 			if int(e[1]) == me:
@@ -1049,6 +1054,10 @@ func _on_hostile_state(_id: int, kind: String, state: int, at: Vector3) -> void:
 # --- local player -------------------------------------------------------------------------------------------------
 
 func _on_local_fx(bits: int) -> void:
+	if bits & PlayerMotor.FX_JUMP:
+		Hud.remember("jump")
+	if bits & PlayerMotor.FX_WINGS:
+		Hud.remember("fly")
 	if avatars.has(me):
 		_show_fx(avatars[me], bits, player.motor.pos, true)
 
@@ -1494,6 +1503,7 @@ func _update_hud() -> void:
 	_sign_near = stalker.nearest(player.motor.pos) if player.motor.mount == 0 else -1
 	_steed_near = creatures.rideable(player.motor.pos, 4.4) if player.motor.mount == 0 else {}
 	touch.mounted = player.motor.mount != 0
+	hud.guide(input, _friend_down >= 0, touch.mounted)
 	hud.prompt = ""
 	hud.prompt_at = Vector3.INF
 	if screens.is_open():
@@ -1621,6 +1631,7 @@ func _on_ui(action: StringName) -> void:
 				_act(key, "talk", "")
 			elif key.begins_with("console"):
 				_release_for_ui()
+				Hud.remember("interact")
 				screens.console(key, int(case_state.consoles["channel" if key == "console_a" else "bearing"]))
 			elif key == "board":
 				_act(key, "board", "")
@@ -1657,6 +1668,7 @@ func _carry(relics: Array) -> void:
 
 func _act(target: String, action: String, arg: String) -> void:
 	_req += 1
+	hud.tried(_req, action)
 	_last_act = action
 	_last_act_at = Time.get_ticks_msec()
 	net.send("act", {"req": _req, "target": target, "action": action, "arg": arg})

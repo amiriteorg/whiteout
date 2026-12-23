@@ -109,7 +109,7 @@ func _tab(text: String, icon: StringName, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size.y = 50 if get_viewport_rect().size.y > 640 else 45
+	b.custom_minimum_size.y = 60 if touch else 50
 	b.add_theme_font_override("font", Look.serif)
 	b.add_theme_font_size_override("font_size", 22)
 	var margin := Vector2(52, 6)
@@ -152,6 +152,9 @@ func show_page(which: String) -> void:
 	match which:
 		"Controls":
 			_slider(list, "Look speed", &"aim", "sensitivity", 0.3, 2.5)
+			var tips := Switch.new(Hud.tips_on())
+			tips.toggled.connect(func(on: bool) -> void: Hud.remember("enabled", on))
+			_row(list, "First steps", &"book").add_child(tips)
 			_switch(list, "Invert vertical look", &"swap", "invert_y")
 			_switch(list, "Aim help for thumbs and sticks", &"fire", "aim_help")
 			_switch(list, "Left-handed layout", &"hand", "left_handed")
@@ -185,7 +188,7 @@ func show_page(which: String) -> void:
 func _row(list: Control, text: String, icon: StringName) -> HBoxContainer:
 	var plate := PanelContainer.new()
 	plate.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.35), 6, Vector2(16, 1), Color(Look.IVORY, 0.12)))
-	plate.custom_minimum_size.y = 48
+	plate.custom_minimum_size.y = 62 if touch else 48
 	list.add_child(plate)
 	var r := Look.row(14)
 	plate.add_child(r)
@@ -211,7 +214,7 @@ func _slider(list: Control, text: String, icon: StringName, key: String, low: fl
 	s.max_value = high
 	s.step = 0.05
 	s.value = Prefs.num(key)
-	s.custom_minimum_size = Vector2(230, 40)
+	s.custom_minimum_size = Vector2(230, 60 if touch else 40)
 	s.size_flags_vertical = SIZE_SHRINK_CENTER
 	var track := Look.box(Color(Look.IVORY, 0.3), 2, Vector2.ZERO)
 	track.content_margin_top = 2
@@ -265,7 +268,7 @@ func _choice(list: Control, text: String, icon: StringName, key: String, choices
 		Look.dress(b, false, Vector2(14, 4))
 		b.add_theme_font_override("font", Look.sans)
 		b.add_theme_font_size_override("font_size", 15)
-		b.custom_minimum_size.y = 40
+		b.custom_minimum_size.y = 60 if touch else 40
 		b.toggle_mode = true
 		b.button_group = group
 		b.button_pressed = c[0] == (now if now != null else Prefs.values[key])
@@ -292,17 +295,20 @@ func _help(list: Control) -> void:
 		r.add_child(Look.label(Look.room_code(room), Look.sans_bold, 30, Look.AMBER))
 		if hosting:
 			_say(list, "Friends on the same Wi-Fi join with this code. Keep this device awake: the valley lives on it.")
-	var lines := [["Move, look", "WASD, mouse"], ["Fire, aim", "Left, right button"], ["Jump, again in the air, then wings", "Space"], ["Dash, hold on to wind-run", "Q"],
+	var lines := [["Move, look", "WASD, mouse"], ["Fire, aim", "Left, right button"], ["Jump, again in the air, then wings", "Space"], ["Fly", "F"], ["Dash, hold on to wind-run", "Q"],
 		["Slide, get off", "C"], ["Sprint", "Shift"], ["Your two spells", "1, 2"], ["Lantern", "L"], ["Swap weapon, reload", "X, R"], ["Echo Sight", "V"], ["Examine, talk, ride, open", "E"],
 		["Evidence", "Tab"], ["Map", "M"], ["Point at something, hold to choose", "G"], ["Write to the others", "Enter"], ["Swap shoulder", "T"]]
 	if touch:
-		lines = [["Move", "Left thumb, push far to sprint"], ["Look", "Drag on the right"], ["Fly", "Jump three times, then beat"], ["Dash", "Hold on to wind-run"], ["Fire and track", "Hold fire and drag"],
-			["Echo Sight", "Eye button"], ["Point at something", "Flag: tap, or hold to choose"], ["Get off a mount", "The slide button"], ["Map, evidence, chat", "Top right"]]
+		lines = [["Move", "Push the stick far to sprint"], ["Look", "Drag opposite the stick"], ["Fly", "Wings to fly, jump to flap"], ["Dash", "Hold on to wind-run"], ["Fire and track", "Hold fire and drag"],
+			["Echo Sight", "Eye button"], ["Point at something", "Flag: tap, or hold to choose"], ["Get off a mount", "The slide button"], ["Map, evidence, chat", "Top left" if Prefs.on("left_handed") else "Top right"]]
 	for l: Array in lines:
 		var r := Look.row(20)
 		var what := Look.label(l[0], Look.sans, 16, Color(Look.IVORY, 0.85))
 		what.size_flags_horizontal = SIZE_EXPAND_FILL
 		r.add_child(what)
-		r.add_child(Look.label(l[1], Look.sans_bold, 16, Look.IVORY))
+		var binding := Look.label(l[1], Look.sans_bold, 16, Look.IVORY)
+		if not touch and l[1].length() == 1:
+			binding.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		r.add_child(binding)
 		list.add_child(r)
 		list.add_child(Look.rule(Color(Look.IVORY, 0.1)))

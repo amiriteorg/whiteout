@@ -1,4 +1,13 @@
 {
+"First steps": "Første skridt", "Top left": "Øverst til venstre",
+"Tap Help, then stay close": "Tryk på Hjælp, og bliv tæt på", "Press E to help, then stay close": "Tryk E for at hjælpe, og bliv tæt på",
+"Tap the hand to interact": "Tryk på hånden for at handle", "Press E to interact": "Tryk E for at handle",
+"Open the book to share a clue": "Åbn bogen for at dele et spor", "Press Tab to share a clue": "Tryk Tab for at dele et spor",
+"Drag the stick to move": "Træk i styrepinden for at gå", "Move with W A S D": "Gå med W A S D",
+"Move the mouse to look around": "Bevæg musen for at se dig om", "Swipe on the left to look": "Stryg i venstre side for at se dig om", "Swipe on the right to look": "Stryg i højre side for at se dig om",
+"Tap the double arrow to jump": "Tryk på dobbeltpilen for at hoppe", "Press Space to jump": "Tryk mellemrum for at hoppe",
+"Tap the wings to fly": "Tryk på vingerne for at flyve", "Press F to fly": "Tryk F for at flyve",
+"Push the stick far to sprint": "Skub styrepinden helt ud for at løbe", "Drag opposite the stick": "Stryg i siden uden styrepind", "Wings to fly, jump to flap": "Vinger for at flyve, hop for at baske",
 "Try again": "Prøv igen", "Connection lost. Rejoining…": "Forbindelsen afbrudt. Går med igen…",
 "Enter the code shown in your friend's lobby.": "Indtast koden fra din vens lobby.",
 "Check the eight characters in the host’s room code.": "Tjek de otte tegn i værtens rumkode.",

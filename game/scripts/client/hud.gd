@@ -80,6 +80,85 @@ var _prompt_box := Rect2()
 var _red: GradientTexture2D
 
 
+## Only local teaching progress lives here. No names, case data or room identifiers.
+const GUIDE_FILE := "user://first_steps.cfg"
+static var _guide: ConfigFile
+var _help_near := false
+var _riding := false
+var _pending_tip := {}
+
+
+static func tips_on() -> bool:
+	if _guide == null:
+		_guide = ConfigFile.new()
+		if not Prefs.ephemeral and FileAccess.file_exists(GUIDE_FILE):
+			_guide.load(GUIDE_FILE)
+	return _guide.get_value("tips", "enabled", true)
+
+
+static func remember(key: String, value := true) -> void:
+	if not tips_on() and key != "enabled":
+		return
+	if _guide.get_value("tips", key, key == "enabled") == value:
+		return
+	_guide.set_value("tips", key, value)
+	if not Prefs.ephemeral:
+		_guide.save(GUIDE_FILE)
+
+
+func guide(input: InputHub, help_near: bool, riding: bool) -> void:
+	_help_near = help_near
+	_riding = riding
+	if not input.enabled or downed_for >= 0.0:
+		return
+	if input.move.length() > 0.25:
+		remember("move")
+	if input.look_travel > 0.15:
+		remember("look")
+
+
+func tried(req: int, action: String) -> void:
+	if not tips_on():
+		return
+	if action == "share":
+		_pending_tip[req] = "share"
+	elif action in ["examine", "talk", "open", "touch", "pass", "kindle", "take", "ride", "thread", "board", "winch"]:
+		_pending_tip[req] = "interact"
+
+
+func answered(req: int, ok: bool) -> void:
+	if _pending_tip.has(req):
+		if ok:
+			remember(_pending_tip[req])
+		_pending_tip.erase(req)
+
+
+func tip() -> String:
+	if not tips_on() or downed_for >= 0.0 or connection != "" or _caption_left > 0.0 or not signs.is_empty():
+		return ""
+	if _help_near and not _guide.has_section_key("tips", "help"):
+		return "Tap Help, then stay close" if touch else "Press E to help, then stay close"
+	if in_danger or aiming:
+		return ""
+	if prompt != "" and not _guide.has_section_key("tips", "interact"):
+		return "Tap the hand to interact" if touch else "Press E to interact"
+	if unshared > 0 and not mates.is_empty() and not _guide.has_section_key("tips", "share"):
+		return "Open the book to share a clue" if touch else "Press Tab to share a clue"
+	if not _guide.has_section_key("tips", "move"):
+		return "Drag the stick to move" if touch else "Move with W A S D"
+	if not _guide.has_section_key("tips", "look"):
+		if not touch:
+			return "Move the mouse to look around"
+		return "Swipe on the left to look" if Prefs.on("left_handed") else "Swipe on the right to look"
+	if _riding or flying or prompt != "":
+		return ""
+	if not _guide.has_section_key("tips", "jump"):
+		return "Tap the double arrow to jump" if touch else "Press Space to jump"
+	if not _guide.has_section_key("tips", "fly"):
+		return "Tap the wings to fly" if touch else "Press F to fly"
+	return ""
+
+
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_ALWAYS
@@ -264,6 +343,9 @@ func _draw() -> void:
 		draw_circle(c, 24.0, Color(Look.INK, 0.45))
 		draw_arc(c, 22, -PI * 0.5, -PI * 0.5 + TAU * _progress, 48, Look.GLACIER, 4.0, true)
 	_words()
+	var hint := tip()
+	if hint != "":
+		_pill(_base() - Vector2(0, 76), tr(hint), Look.IVORY, Look.AMBER)
 	if connection != "":
 		_pill(Vector2(middle.x, middle.y - 90), tr(connection), Look.IVORY, Look.AMBER)
 
@@ -459,7 +541,7 @@ func _prompt() -> void:
 		at = Vector2(size.x * 0.5, size.y * 0.66)
 	var c := at + Vector2(0, -38)
 	var low := Vector2(wide * 0.5 + 30 + inset.x, 130 + inset.y)
-	var high := Vector2(size.x - wide * 0.5 - 30 - inset.z, size.y - 110 - inset.w)
+	var high := Vector2(size.x - wide * 0.5 - 30 - inset.z, size.y - 152 - inset.w)
 	if touch:
 		low.x += 360 if Prefs.on("left_handed") else 220
 		high.x -= 220 if Prefs.on("left_handed") else 360

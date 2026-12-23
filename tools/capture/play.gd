@@ -18,6 +18,11 @@ func _run() -> void:
 	var o := Args.parse()
 	out = o.get("out", "/tmp")
 	only = String(o.get("only", "")).split(",", false)
+	if "five" in only and o.has("tablet"):
+		# macOS caps a decorated window to the desktop height at launch.
+		root.borderless = true
+		root.size = Vector2i(2752, 2064)
+		await process_frame
 	client = (load("res://scripts/core/client_main.gd") as GDScript).new()
 	root.add_child(client)
 	if _wants("title"):
@@ -226,8 +231,10 @@ func _run() -> void:
 	quit()
 
 
-## --only=five [--touch] [--danish] stages the same five seats from joining to the last page.
+## --only=five [--touch] [--tablet] [--danish] [--left] stages the same five seats from joining to the last page.
 func _five() -> void:
+	if Args.parse().has("left"):
+		Prefs.choose("left_handed", true)
 	if Args.parse().has("danish"):
 		Prefs.choose("language", "da")
 		room.company.act(seat, "lang", "da")
@@ -256,6 +263,7 @@ func _five() -> void:
 	room.company.tell_lobby()
 	await _keep("five_lobby", 1.4)
 	client.screens.menu(code, true, true)
+	await _keep("five_controls", 0.5)
 	client.screens._root.get_child(-1).show_page("Help")
 	await _keep("five_code", 0.5)
 	client.screens.close()
@@ -282,6 +290,8 @@ func _five() -> void:
 	client._on_ui(&"map")
 	await _keep("five_map", 0.6)
 	client.screens.close()
+	room.seats[4].motor.pos = seat.motor.pos + Vector3(1.0, 0, -1.5).rotated(Vector3.UP, 1.2)
+	await _keep("five_revive", 0.8)
 	room.case.stage = room.case.data.stages.find_custom(func(stage: Dictionary) -> bool: return stage.id == "leave")
 	room.case.outcome = "solved"
 	room._finish()
