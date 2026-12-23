@@ -119,6 +119,8 @@ func _inspect(which: String, except: App = null) -> void:
 				continue
 			checked += 1
 			var words: String = node.tr(node.text) if node.can_auto_translate() else node.text
+			if which == "notebook" and Kit.SPELLS.values().any(func(spell: Dictionary) -> bool: return spell.name == words):
+				_problem("English spell " + words)
 			if ui_words.get(words, words) != words:
 				_problem("English control " + words)
 			var description := "%s %s %s" % [ui.size, which, words.left(55)]
