@@ -1660,18 +1660,17 @@ func _update_avatars(delta: float) -> void:
 			_bleeding(id, a.position, float(states[id][10]), Kit.by_model(a.character))
 
 
-var _breaths := {}
 var _swung := {}  # player id -> server tick of their last swing
 
 
 ## Warm breath in the cold: slow when standing, quick after a run.
 func _breathe(a: Avatar, delta: float, speed: float) -> void:
-	var left: float = _breaths.get(a, 1.0) - delta * (1.0 + speed * 0.22)
+	var left: float = a.get_meta(&"breath", 1.0) - delta * (1.0 + speed * 0.22)
 	if left <= 0.0:
 		left = 3.4
 		if a.visible and a.position.distance_to(rig.camera.global_position) < 14.0:
 			fx.puff(a.mouth(), 4, 0.35, 0.07, Color(1, 1, 1, 0.32), 0.4, 0.02, 1.1)
-	_breaths[a] = left
+	a.set_meta(&"breath", left)
 
 
 ## Puts the animal under its rider, or takes it away again.
