@@ -536,8 +536,8 @@ func _helper(kind: String, owner: int) -> Dictionary:
 		for clip in (node.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_list():
 			if clip in ["run", "idle", "walk"]:
 				(node.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = material if kind == "double" else load("res://assets/materials/character.tres")
+		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			mesh.material_override = load("res://assets/materials/character.tres")
 	add_child(node)
 	return {"kind": kind, "track": Track.new(), "node": node, "act": -1}
 
@@ -549,6 +549,7 @@ func helper_end(e: Array) -> void:
 	sound.play("shatter", at, 0.0, 1.3)
 	if _helpers.has(int(e[1])):
 		_helpers[int(e[1])].node.queue_free()
+		(node as Avatar).wear(material)
 		_helpers.erase(int(e[1]))
 
 
@@ -736,7 +737,7 @@ func update(delta: float, tick: float) -> void:
 			continue
 		h.node.position = now[0]
 		if h.kind == "double":
-			(h.node as Avatar).drive(delta, Avatar.motion(now[3], now[1]))
+			(h.node as Avatar).drive(delta, (h.node as Avatar).likeness(now[3], now[1]))
 			continue
 		h.node.rotation.y = now[1]
 		if now[2][0] != h.act:

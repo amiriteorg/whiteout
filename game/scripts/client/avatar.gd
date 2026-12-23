@@ -72,6 +72,7 @@ var _wing_anim: AnimationPlayer
 var _flight_pose := Vector2.ZERO
 var _has_flight_poses := false
 var _aim_weight := 0.0
+var _worn: Material  # see `wear`
 var _loco := Vector2.ZERO
 var _idles := 1.0  # how many times longer the idle is than one cycle of the walk
 var _bank := 0.0
@@ -85,8 +86,8 @@ var _squash_speed := 0.0
 var _hold := 0.0  # seconds the current one-shot state still owns the body
 var _wing_scale := 0.0
 var _stride := 0.0
-var footing: Footing
 var _fell := 1.0  # the foot that came down last, 1 the right, -1 the left
+var footing: Footing
 var steed: Node3D  # what carries this person; has a bone `seat`
 var _seat: Array = []  # [skeleton, bone] of the steed
 var _hips := -1
@@ -464,14 +465,35 @@ func _tool(model: String, side: int, how: String, size := 1.0) -> Node3D:
 		node.scale = Vector3.ONE * size
 	_catch(node).add(node, _hands[side], how)
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = _material
+		mesh.material_override = _worn if _worn != null else _material
 	return node
+
+
+## Everything about this one in one material, weapons still to be drawn included: ghosts and doubles. `shadow` false: none falls either.
+func wear(material: Material, shadow := true) -> void:
+	_worn = material
+	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			mesh.visible = shadow
+			continue
+		mesh.material_override = material
+		if not shadow:
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Motion facts for somebody who only stands or walks.
 static func motion(vel: Vector3, facing: float) -> Dictionary:
 	return {"vel": vel, "facing": facing, "grounded": true, "sliding": false, "flying": false, "windrun": false, "dash": false, "aiming": false,
 		"downed": false, "pitch": 0.0, "weapon": 0, "drawn": 0.0, "guard": false, "turn": 0.0, "reload": false, "mount": 0, "thread": false, "spare": -1}
+
+
+## The same for whoever only looks like one of the players: with that player's own weapons, not the first in the list.
+func likeness(vel: Vector3, facing: float) -> Dictionary:
+	var m := motion(vel, facing)
+	var own: Array = Kit.of(Kit.by_model(character), "weapons")
+	m.weapon = own[0]
+	m.spare = own[1]
+	return m
 
 
 ## `m` keys: see `motion`.
@@ -799,6 +821,8 @@ func _steps(delta: float, speed: float, on_foot: bool) -> void:
 	_stride += speed * delta
 	if _stride >= length:
 		_stride -= length
+		_fell = -_fell
+		Fx.foot = _fell
 		footstep.emit(global_position, speed > 3.6)
 
 
@@ -821,8 +845,6 @@ class AimPose:
 			if bone < 0:
 				continue
 			# Rotate about the character's own left-right axis whatever the bone's local axes are.
-		_fell = -_fell
-		Fx.foot = _fell
 			var pose := s.get_bone_global_pose(bone)
 			pose.basis = Basis(Vector3.RIGHT, -avatar.pitch * part[1]) * pose.basis
 			s.set_bone_global_pose(bone, pose)

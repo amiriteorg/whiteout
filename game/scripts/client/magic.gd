@@ -282,11 +282,12 @@ func echo(key: String, actors: Array) -> void:
 			var anim: AnimationPlayer = node.find_children("*", "AnimationPlayer", true, false)[0]
 			anim.get_animation("walk").loop_mode = Animation.LOOP_LINEAR
 			anim.play("walk")
+			for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+				mesh.material_override = material
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
 			node = Avatar.create(who, false)
-		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-			mesh.material_override = material
-			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			(node as Avatar).wear(material, false)
 		add_child(node)
 		node.position = _along(line, a.from)
 		_ghosts.append({"node": node, "material": material, "line": line, "a": a, "age": -0.6, "at": float(a.from), "turned": 0.0, "end": -1.0})
