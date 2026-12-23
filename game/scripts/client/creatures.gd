@@ -57,6 +57,7 @@ var _heeds_at := Vector3.ZERO
 var hostiles := {}  # id -> {kind, track, avatar, state, hp}
 var animals := {}  # id -> {kind, track, node, anim, clip}
 static var _hide: ShaderMaterial
+static var _coats := {}  # picture -> hide with that picture on it
 
 
 ## What beasts and Still Ones are painted with. A material of their own, so that the blood on them can be switched off (see `drain`).
@@ -66,8 +67,22 @@ static func hide_of() -> ShaderMaterial:
 	return _hide
 
 
+## The hide, with the model's own picture on it where it has one (as Avatar.paint does for people).
+static func coat(mesh: MeshInstance3D) -> ShaderMaterial:
+	var own := mesh.mesh.surface_get_material(0) as BaseMaterial3D
+	if own == null or own.albedo_texture == null:
+		return hide_of()
+	if not _coats.has(own.albedo_texture):
+		var m: ShaderMaterial = hide_of().duplicate()
+		m.set_shader_parameter("painted", own.albedo_texture)
+		m.set_shader_parameter("grain", 0.0)
+		_coats[own.albedo_texture] = m
+	return _coats[own.albedo_texture]
+
+
 static func drain(on: bool) -> void:
-	hide_of().set_shader_parameter("drained", float(on))
+	for m: ShaderMaterial in [hide_of()] + _coats.values():
+		m.set_shader_parameter("drained", float(on))
 
 
 func reset(hostile_list: Array, fauna: Array) -> void:
@@ -98,7 +113,7 @@ func _add_animal(id: int, kind: String) -> void:
 	node.visible = false
 	node.process_mode = Node.PROCESS_MODE_DISABLED
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = hide_of()
+		mesh.material_override = coat(mesh)
 		mesh.set_instance_shader_parameter(&"moonlit", OWN_LIGHT.get(kind, AURORA))
 	var anim: AnimationPlayer = node.find_children("*", "AnimationPlayer", true, false)[0]
 	for clip in anim.get_animation_list():

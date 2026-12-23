@@ -1,230 +1,69 @@
-"""Stone Guardian: 4.5 m of a fallen sanctuary that got up again. Cornices for shoulders, column drums for arms, a keystone for a head,
-held together by glacier light. As `rubble` it is a snowed-in heap."""
-import bmesh
+"""Stone Guardian: 4.5 m of a fallen sanctuary that got up again, made from the owner's sheet (adopted/guardian.npz). As `rubble` it is a snowed-in heap.
+Rock does not bend: every stone hangs on one joint, and where two meet each reaches into the other, so a turning joint opens no gap."""
 from .kit import *
 from .kit import _face
+from .painted import Painted
 
-ST, ST_L, ST_D, ST_W = lin("#A39CA8"), lin("#C4BCC2"), lin("#7C7689"), lin("#B5A69F")
-RUNE, RUNE_D = lin("#A8FBF6"), lin("#6FE8EE")
-MOSS = lin("#7F8D74")
-
-
-def hull(S, P_, col, w, top=None, em=0.0):
-    """Convex stone from its corner points."""
-    bm = bmesh.new()
-    for p in P_:
-        bm.verts.new(tuple(p))
-    r = bmesh.ops.convex_hull(bm, input=bm.verts)
-    bmesh.ops.delete(bm, geom=list({g for g in r["geom_interior"] + r["geom_unused"] if isinstance(g, bmesh.types.BMVert)}), context="VERTS")
-    bmesh.ops.dissolve_limit(bm, angle_limit=.04, verts=bm.verts, edges=bm.edges)
-    bm.normal_update()
-    bm.verts.index_update()
-    ctr = np.mean([v.co for v in bm.verts], 0)
-    i0 = S.add_v([np.array(v.co) for v in bm.verts], w)
-    for f in bm.faces:
-        n = np.array(f.normal)
-        q = [v.index for v in f.verts]
-        if n @ (np.array(f.calc_center_median()) - ctr) < 0:
-            q, n = q[::-1], -n
-        c = col(n) if callable(col) else col
-        if top is not None and n[1] > .72:
-            c = top
-        for k in range(1, len(q) - 1):
-            S.add_f([i0 + q[0], i0 + q[k], i0 + q[k + 1]], c, 0, em)
-    bm.free()
+LIT = lin("#FFFDF6")
+# stone of the picture -> joint. The boot reaches over the knee: thigh and boot slide past each other there.
+JOINT = {"head": "head", "chest": "chest", "shoulder": "shoulder", "upper": "upper_arm", "lower": "lower_arm", "hand": "hand", "thigh": "upper_leg", "boot": "foot"}
+TOE, SOLE, ANKLE = .97, 1.69, .80
 
 
-def stone(S, c, s, w, col, rg, M=None, cut=.16, taper=(1, 1), chips=5, top=None, jit=.03):
-    """Hewn block: s full size, some corners knocked off. taper: top size relative to the bottom in x and z."""
-    s, M = np.array(s, float) / 2, E3 if M is None else M
-    P_ = []
-    knocked = set(rg.choice(8, chips, False))
-    for i in range(8):
-        d = np.array([1 if i & 1 else -1, 1 if i & 2 else -1, 1 if i & 4 else -1], float)
-        t = np.array([taper[0], 1, taper[1]]) if d[1] > 0 else np.ones(3)
-        q = d * s * t * (1 + rg.uniform(-jit, jit, 3))
-        if i in knocked:
-            for a in range(3):
-                e = np.zeros(3)
-                e[a] = -d[a] * min(2 * s[a] * .8, s.mean() * 2 * cut * rg.uniform(.5, 1.7))
-                P_.append(q + e)
-        else:
-            P_.append(q)
-    hull(S, [np.array(c) + M @ q for q in P_], col, w, top)
+def ahead(d, x, y, z0=0.0):
+    """How far forward the rock reaches at (x, y)."""
+    v, t = d["v"].astype(float), d["t"]
+    a, b, c = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]
+    k = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])
+    k = np.where(np.abs(k) < 1e-9, 1e9, k)
+    u = ((x - a[:, 0]) * (c[:, 1] - a[:, 1]) - (y - a[:, 1]) * (c[:, 0] - a[:, 0])) / k
+    w = ((b[:, 0] - a[:, 0]) * (y - a[:, 1]) - (b[:, 1] - a[:, 1]) * (x - a[:, 0])) / k
+    z = a[:, 2] + (b - a)[:, 2] * u + (c - a)[:, 2] * w
+    return z[(u >= 0) & (w >= 0) & (u + w <= 1)].max(initial=z0)
 
 
-def drum(S, a, b, r0, r1, w, col, n=8, rg=None, ph=0.0):
-    """Piece of a fluted column from a to b."""
-    a, b = np.array(a, float), np.array(b, float)
-    u = xf.unit(b - a)
-    x = xf.unit(np.cross(u, [0, .1, 1.0]))
-    z = np.cross(x, u)
-    L = np.linalg.norm(b - a)
-    rings = []
-    for t, k in ((0, .90), (.06, 1.0), (.92, 1.0), (1, .88)):
-        r = r0 + (r1 - r0) * t
-        rings.append(np.array([a + u * L * t + (x * math.cos(q) + z * math.sin(q)) * r * k for q in (np.arange(n) + ph) * 2 * math.pi / n]))
-    S.shell(rings, lambda i, j: (dk(col, .10) if j % 2 else col) if i == 1 else lt(col, .1), w, True, True)
-
-
-def snow(S, c, s, w, rg, M=None):
-    """Settled snow: a low, lopsided cushion."""
-    s, M = np.array(s, float) / 2, E3 if M is None else M
-    P_ = []
-    for i in range(7):
-        a = 2 * math.pi * i / 7 + rg.uniform(-.2, .2)
-        P_.append([math.cos(a) * s[0] * rg.uniform(.9, 1.06), -s[1], math.sin(a) * s[2] * rg.uniform(.9, 1.06)])
-        if i % 2:
-            P_.append([math.cos(a) * s[0] * .62, s[1] * rg.uniform(.5, 1), math.sin(a) * s[2] * .62])
-    hull(S, [np.array(c) + M @ np.array(q) for q in P_], SNOW, w)
-
-
-def rune(S, pts, wd, w, n, em=.95, col=RUNE):
-    """Lit groove along pts lying on a flat face with normal n."""
-    n = xf.unit(np.array(n, float))
-    p = [np.array(q, float) for q in pts]
-    i0, v = S.mark(), []
-    for i in range(len(p)):
-        d = xf.unit(p[min(i + 1, len(p) - 1)] - p[max(i - 1, 0)])
-        s = np.cross(n, d) * wd / 2
-        v += [p[i] - s, p[i] + s]
-    S.add_v(v, w)
-    for i in range(len(p) - 1):
-        _face(S, i0, v, [((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2), col)], n, em)
-
-
-def core(S, c, s, w, rg, M=None):
-    """The light between two stones."""
-    s, M = np.array(s, float) / 2, E3 if M is None else M
-    P_ = [np.array(c) + M @ (np.array([math.cos(a) * s[0], y * s[1], math.sin(a) * s[2]])) for y in (-1, 1) for a in np.arange(6) * math.pi / 3 + (.5 if y > 0 else 0)]
-    hull(S, P_, lambda n: mix(RUNE_D, RUNE, .5 + .5 * n[1] * n[2]), w, None, .95)
+def lamp(S, d, pts, w, lift):
+    """A flat lit plate just in front of the rock, corners in order round it."""
+    q = np.array(pts, float)
+    m = np.concatenate([q * k + q.mean(0) * (1 - k) for k in (1, .75, .5, .25, 0)])
+    z = np.array([ahead(d, *a) for a in m])
+    A = np.c_[m, np.ones(len(m))]
+    f = np.linalg.lstsq(A, z, rcond=None)[0]
+    f[2] += (z - A @ f).max() + lift
+    p = [np.array([x, y, f @ [x, y, 1]]) for x, y in q]
+    i = S.add_v(p, w)
+    _face(S, i, p, [((0, k, k + 1), LIT) for k in range(1, len(p) - 1)], np.array([0, 0, 1.0]), 1.0)
 
 
 def build():
-    B = [("root", None, (0, 0, 0)), ("hips", "root", (0, 1.86, 0)), ("chest", "hips", (0, 2.34, -.02)), ("neck", "chest", (0, 3.50, .18)), ("head", "neck", (0, 3.66, .30))]
+    B = [("root", None, (0, 0, 0)), ("hips", "root", (0, 2.15, -.15)), ("chest", "hips", (0, 2.35, -.10)), ("neck", "chest", (0, 3.62, .12)), ("head", "neck", (0, 3.82, .22))]
     for k, s in (("l", 1), ("r", -1)):
-        B += [("upper_leg_" + k, "hips", (s * .50, 1.74, 0)), ("lower_leg_" + k, "upper_leg_" + k, (s * .56, 1.06, .16)), ("foot_" + k, "lower_leg_" + k, (s * .58, .36, -.02)),
-              ("shoulder_" + k, "chest", (s * .74, 3.30, -.04)), ("upper_arm_" + k, "shoulder_" + k, (s * 1.20, 3.22, -.02)), ("lower_arm_" + k, "upper_arm_" + k, (s * 1.44, 2.30, -.04)), ("hand_" + k, "lower_arm_" + k, (s * 1.50, 1.34, .12))]
-    TOE = .56
-    sk = Giant(B, TOE, sole=1.0)
-    J = sk.J
-    S = Sculpt()
-    rg = rnd(44)
-    wh, wc, wd = {"hips": 1.0}, {"chest": 1.0}, {"head": 1.0}
-    # pelvis: a broken lintel
-    stone(S, (0, 1.88, 0), (1.10, .46, .74), wh, ST_D, rg, None, .16, (1.08, 1.0))
-    stone(S, (0, 1.62, .06), (.44, .40, .56), wh, ST_W, rg, None, .2, (1.2, 1.1))
-    core(S, (0, 2.18, -.02), (.80, .34, .52), nw(("hips", .5), ("chest", .5)), rg)
+        B += [("upper_leg_" + k, "hips", (s * .60, 2.15, -.18)), ("lower_leg_" + k, "upper_leg_" + k, (s * .70, 1.42, -.04)), ("foot_" + k, "lower_leg_" + k, (s * .80, ANKLE, -.22)),
+              ("shoulder_" + k, "chest", (s * .72, 3.35, -.05)), ("upper_arm_" + k, "shoulder_" + k, (s * 1.10, 3.22, -.05)), ("lower_arm_" + k, "upper_arm_" + k, (s * 1.40, 2.66, -.06)), ("hand_" + k, "lower_arm_" + k, (s * 1.80, 1.98, .12))]
+    B.append(("seat", "chest", (0, 3.84, -.76)))           # on the snow behind the head, legs forward past the neck
+    sk = Giant(B, TOE, sole=SOLE)
+    d = Painted.load("guardian")
+    W = [None] * len(d["v"])
+    for t, i in zip(d["t"], d["stone"]):
+        n, _, k = str(d["names"][i]).partition("_")
+        for c in t:
+            W[c] = {JOINT[n] + ("_" + k if k else ""): 1.0}
+    S = Painted().adopt(d, W)
+    a = np.radians(np.linspace(-62, 242, 9))
+    lamp(S, d, [(.128 * math.cos(q), 2.955 + .128 * math.sin(q)) for q in a] + [(-.075, 2.43), (.075, 2.43)], {"chest": 1.0}, .02)          # the keyhole
     for s in (1, -1):
-        stone(S, (s * .40, 2.24, .30), (.34, .26, .26), nw(("hips", .4), ("chest", .6)), ST, rg, xf.rz(s * 8), .2)
-    stone(S, (0, 2.22, -.34), (.62, .30, .28), nw(("hips", .4), ("chest", .6)), ST_D, rg, None, .2)
-    # chest: the sanctuary's door stone between two jambs
-    stone(S, (0, 2.94, .26), (.92, 1.12, .50), wc, ST_L, rg, xf.rx(-4), .10, (1.10, 1.0), 4)
-    for s in (1, -1):
-        stone(S, (s * .72, 2.86, .12), (.46, 1.06, .74), wc, ST if s > 0 else ST_W, rg, xf.rz(-s * 7), .18, (1.12, 1.05))
-        stone(S, (s * .46, 3.02, -.42), (.86, 1.00, .50), wc, ST_D if s > 0 else ST, rg, xf.rz(-s * 4) @ xf.rx(8), .18)
-        core(S, (s * .49, 2.92, .10), (.10, .98, .70), wc, rg)
-    core(S, (0, 3.00, -.36), (.14, .96, .62), wc, rg)
-    core(S, (0, 2.94, -.02), (1.30, .90, .30), wc, rg)
-    stone(S, (0, 3.52, -.16), (1.16, .34, .84), wc, ST_W, rg, xf.rx(10), .2, (.86, .8), top=None)
-    # the seal on the door stone
-    Rf = xf.rx(-4)
-    f = lambda x, y: np.array([0, 2.94, .26]) + Rf @ np.array([x, y, .262])
-    n = Rf @ np.array([0, 0, 1.0])
-    arch = [(-.27, -.40), (-.27, .06)] + [(-.27 * math.cos(a), .06 + .30 * math.sin(a)) for a in np.linspace(0, math.pi, 7)[1:-1]] + [(.27, .06), (.27, -.40)]
-    rune(S, [f(*q) for q in arch], .034, wc, n)
-    rune(S, [f(0, -.42), f(0, .24)], .038, wc, n)
-    for a, b in (((-.15, -.16), (0, .02)), ((.15, -.16), (0, .02)), ((-.15, .04), (0, .24)), ((.15, .04), (0, .24)), ((-.10, -.36), (0, -.24)), ((.10, -.36), (0, -.24))):
-        rune(S, [f(*a), f(*b)], .030, wc, n)
-    # neck and keystone head
-    core(S, (0, 3.62, .20), (.40, .34, .36), nw(("neck", .6), ("chest", .4)), rg)
-    h = J["head"]
-    q = lambda x, y, z: h + [x, y, z]
-    hull(S, [q(sx * a, y, z) for sx in (1, -1) for a, y, z in ((.24, -.10, .30), (.30, -.06, -.22), (.40, .46, .30), (.42, .50, -.30), (.34, .60, .26), (.34, .62, -.24), (.20, -.14, .18))], ST_L, wd)
-    stone(S, q(0, .44, .34), (.86, .20, .22), wd, ST_W, rg, xf.rx(8), .16, (.94, .8), 3)                    # brow
-    stone(S, q(0, .10, .36), (.20, .46, .16), wd, ST, rg, xf.rx(-6), .2, (1.0, 1.3), 2)                          # nose, like an old idol's
-    stone(S, q(0, -.12, .26), (.42, .20, .26), wd, ST_D, rg, xf.rx(6), .25, (1.1, 1.0), 3)
-    for s in (1, -1):
-        stone(S, q(s * .42, .22, .04), (.16, .50, .40), wd, ST_D, rg, xf.rz(-s * 8), .25)                        # broken volutes at the temples
-        e = [q(s * x, y, .318) for x, y in ((.11, .235), (.29, .285), (.28, .325), (.11, .315))]
-        i = S.add_v(e, wd)
-        _face(S, i, e, [((0, 1, 2, 3), RUNE)], np.array([0, 0, 1.0]), 1.0)
-        rune(S, [q(s * .20, .22, .325), q(s * .215, .06, .322)], .022, wd, (0, 0, 1))
-    snow(S, q(0, .68, -.02), (.86, .22, .66), wd, rg)
-    # arms and legs
-    for k, s in (("l", 1), ("r", -1)):
-        sh, ua, la, hd, ul, ll, ft = ({n + "_" + k: 1.0} for n in ("shoulder", "upper_arm", "lower_arm", "hand", "upper_leg", "lower_leg", "foot"))
-        m = lambda *p: np.array(p, float) * [s, 1, 1]
-        # cornice
-        big = 1.0 if s > 0 else .88
-        stone(S, m(1.16, 3.50, -.04), (.92 * big, .30, 1.04 * big), sh, ST_L, rg, xf.rz(-s * 12), .16, (1.12, 1.10), 4)
-        stone(S, m(1.12, 3.26, -.04), (.70 * big, .26, .80 * big), sh, ST, rg, xf.rz(-s * 12), .14, (1.10, 1.08), 3)
-        if s > 0:
-            stone(S, m(1.34, 3.74, -.16), (.44, .28, .50), sh, ST_W, rg, xf.rz(-20) @ xf.ry(24), .25)
-        snow(S, m(1.12, 3.70, .02), (1.02 * big, .20, 1.10 * big), sh, rg, xf.rz(-s * 12))
-        core(S, m(.92, 3.20, -.04), (.40, .34, .44), sh, rg, xf.rz(s * 60))
-        core(S, m(1.22, 3.12, -.02), (.38, .30, .38), ua, rg)
-        stone(S, m(1.32, 2.74, -.02), (.50, .72, .54), ua, ST_D if s > 0 else ST, rg, xf.rz(s * 12), .2, (1.08, 1.06))
-        core(S, m(1.44, 2.32, -.04), (.34, .34, .36), nw(("upper_arm_" + k, .5), ("lower_arm_" + k, .5)), rg)
-        a, b = J["lower_arm_" + k], J["hand_" + k]
-        if s > 0:           # a whole column drum, the other side has only a cracked one
-            drum(S, a + (b - a) * .10, a + (b - a) * .58, .33, .36, la, ST_L, 10)
-            drum(S, a + (b - a) * .64, a + (b - a) * .98, .39, .42, la, ST_W, 10, ph=.3)
-            core(S, a + (b - a) * .61, (.56, .10, .56), la, rg, xf.rx(-8))
-        else:
-            stone(S, a + (b - a) * .30, (.58, .50, .60), la, ST_W, rg, xf.rx(-8), .2, (.88, .9))
-            stone(S, a + (b - a) * .78, (.70, .42, .72), la, ST, rg, xf.rx(-8) @ xf.ry(8), .18, (.92, .92))
-            core(S, a + (b - a) * .55, (.50, .12, .50), la, rg, xf.rx(-8))
-        core(S, b + [0, -.03, 0], (.40, .16, .40), hd, rg)
-        snow(S, m(1.30, 3.09, -.02) + [0, .02, 0], (.44, .10, .46), ua, rg)
-        for i in range(4):
-            t = a + (b - a) * (.02 + .02 * i) + [.24 * math.sin(i * 1.7 + s), 0, .24 * math.cos(i * 1.7 + s)]
-            stone(S, t, rg.uniform(.08, .15, 3), la, (ST, ST_D, ST_W)[i % 3], rg, xf.ry(i * 50) @ xf.rx(i * 40), .25, chips=1)
-        stone(S, b + m(.02, -.26, .04), (.60, .40, .66), hd, ST, rg, None, .18, (.92, .94))
-        for i in range(3):           # fingers folded into a fist
-            stone(S, b + m(-.18 + .19 * i, -.46, .22), (.175, .34, .30), hd, ST_D if i % 2 else ST_W, rg, xf.rx(14), .2, chips=2)
-        stone(S, b + m(-.32, -.32, .20), (.17, .36, .24), hd, ST_D, rg, xf.rz(s * 14), .22, chips=2)
-        # legs
-        core(S, m(.50, 1.62, .02), (.46, .30, .46), ul, rg)
-        stone(S, m(.53, 1.40, .07), (.60, .58, .64), ul, ST if s > 0 else ST_D, rg, xf.rx(-12), .18, (1.10, 1.08))
-        core(S, m(.56, 1.06, .14), (.38, .28, .40), nw(("upper_leg_" + k, .5), ("lower_leg_" + k, .5)), rg)
-        stone(S, m(.56, 1.06, .42), (.36, .36, .18), nw(("upper_leg_" + k, .4), ("lower_leg_" + k, .6)), ST_L, rg, xf.rx(-8), .25, (.9, .9))
-        stone(S, m(.57, .72, .08), (.62, .52, .66), ll, ST_W if s > 0 else ST, rg, xf.rx(12), .18, (.90, .92))
-        core(S, m(.58, .42, 0), (.50, .14, .50), ll, rg)
-        # foot: a plinth, flat below, its front edge is what it rolls over
-        X0, Z0 = s * .58, -.02
-        lo = [(-.38, 0, -.44), (.38, 0, -.44), (.40, 0, TOE), (-.40, 0, TOE)]
-        up = [(-.34, .30, -.40), (.34, .30, -.40), (.32, .22, TOE - .10), (-.32, .22, TOE - .10), (-.30, .38, -.28), (.30, .38, -.28), (.28, .36, .20), (-.28, .36, .20)]
-        hull(S, [np.array([X0 + x, y, Z0 + z]) for x, y, z in lo + up], ST_D, ft)
-        for i in range(3):
-            stone(S, (X0 + (-.25 + .25 * i), .15, Z0 + TOE - .16), (.22, .20, .22), ft, ST if i % 2 else ST_W, rg, None, .2, (.9, .8), 2)
-    # veins of light over the door jambs, moss, snow on the back
-    for s in (1, -1):
-        rune(S, [np.array([s * x, y, z]) for x, y, z in ((.62, 3.24, .515), (.70, 3.02, .510), (.64, 2.86, .505), (.76, 2.62, .500))], .036, wc, (0, 0, 1), col=RUNE_D)
-        rune(S, [np.array([s * x, y, z]) for x, y, z in ((.26, 3.36, -.755), (.38, 3.12, -.72), (.30, 2.92, -.695), (.46, 2.66, -.66))], .044, wc, (0, .1, -1), col=RUNE_D)
-    snow(S, (0, 3.74, -.26), (1.16, .20, .74), wc, rg)
-    snow(S, (-.46, 3.55, -.56), (.80, .18, .46), wc, rg)
-    snow(S, (.52, 3.53, -.56), (.70, .16, .42), wc, rg)
-    snow(S, (0, 2.13, -.34), (.66, .12, .30), wh, rg)
-    for x, y, z, l, w in ((-1.50, 3.40, .30, .30, "shoulder_r"), (-1.42, 3.38, .44, .22, "shoulder_r"), (-1.26, 3.40, .47, .34, "shoulder_r"), (1.58, 3.38, .20, .36, "shoulder_l"), (1.55, 3.38, -.10, .24, "shoulder_l"), (1.40, 3.40, .47, .28, "shoulder_l"), (1.20, 3.44, .50, .20, "shoulder_l"), (-.34, 1.72, -.36, .26, "hips"), (-.20, 1.70, -.38, .36, "hips"), (.26, 1.72, -.36, .30, "hips"), (.38, 4.10, .42, .20, "head"), (-.34, 4.08, .44, .26, "head")):
-        icicle(S, (x, y, z), l, {w: 1.0}, .045)
-    for i in range(16):          # rubble still hanging in the light round the waist and the elbows
-        a = i * 2.4
-        r = rg.uniform(.50, .72)
-        stone(S, (math.sin(a) * r * 1.1, rg.uniform(2.10, 2.42), math.cos(a) * r * .66), rg.uniform(.08, .17, 3), nw(("hips", .5), ("chest", .5)), (ST, ST_D, ST_W)[i % 3], rg, xf.ry(a * 40) @ xf.rx(i * 31), .25, chips=1)
-    for c, r in (((.62, 3.44, .30), .15), ((-.86, 2.40, .30), .13), ((.30, 2.42, .46), .11), ((-.30, 1.70, .36), .12)):
-        hull(S, [np.array(c) + rg.uniform(-1, 1, 3) * [r, r * .5, r * .5] for _ in range(9)], MOSS, wc if c[1] > 2 else wh)
+        lamp(S, d, [(s * x, y) for x, y in ((.155, 4.032), (.25, 3.998), (.315, 4.012), (.355, 4.066), (.26, 4.062))], {"head": 1.0}, .012)
     return sk, S, clips(sk), dict(walk=1.8)
 
 
 # ------------------------------------------------------------------ motion
-STAND = {"hips.y": -.07, "hips.yaw": -4, "chest.pitch": 7, "chest.yaw": 3, "neck.pitch": 2, "head.pitch": -4, "foot_l.z": .16, "foot_r.z": -.12, "foot_l.x": .06, "foot_r.x": .06, "lower_leg_l.out": .25, "lower_leg_r.out": .25,
-         "upper_arm_l.pitch": -4, "upper_arm_r.pitch": 4, "upper_arm_l.roll": 5, "upper_arm_r.roll": -5, "lower_arm_l.pitch": -16, "lower_arm_r.pitch": -14, "hand_l.pitch": 4, "hand_r.pitch": 4}
-# everything pulled down and in: knees up, back over them, arms fallen round the front, head sunk between the shoulders
-RUBBLE = {"hips.y": -1.26, "hips.z": -.36, "hips.pitch": -8, "hips.yaw": 0, "chest.pitch": 60, "chest.yaw": 9, "chest.roll": 5, "chest.y": -.10, "chest.z": .02, "neck.pitch": 12, "head.pitch": 22, "head.yaw": -20, "head.roll": 14, "head.y": -.34, "head.z": -.10,
-          "foot_l.z": .42, "foot_r.z": .26, "foot_l.x": .26, "foot_r.x": .34, "foot_l.yaw": 16, "foot_r.yaw": -22, "lower_leg_l.out": .95, "lower_leg_r.out": 1.1,
-          "shoulder_l.y": -.10, "shoulder_r.y": -.16, "shoulder_l.x": -.10, "shoulder_r.x": .12, "shoulder_l.roll": -8, "shoulder_r.roll": 12,
-          "upper_arm_l.pitch": -74, "upper_arm_l.roll": 24, "upper_arm_r.pitch": -58, "upper_arm_r.roll": -30, "upper_arm_l.y": -.06, "upper_arm_r.y": -.06, "lower_arm_l.pitch": -30, "lower_arm_l.roll": -46, "lower_arm_r.pitch": -48, "lower_arm_r.roll": 40, "hand_l.roll": -24, "hand_r.roll": 30, "hand_l.pitch": 20, "hand_r.pitch": 34}
+STAND = {"hips.y": -.07, "hips.yaw": -4, "chest.pitch": 4, "chest.yaw": 3, "neck.pitch": 0, "head.pitch": -4, "foot_l.z": .14, "foot_r.z": -.10, "foot_l.x": .03, "foot_r.x": .03, "lower_leg_l.out": .25, "lower_leg_r.out": .25,
+         "upper_arm_l.pitch": 0, "upper_arm_r.pitch": 5, "upper_arm_l.roll": -7, "upper_arm_r.roll": 7, "lower_arm_l.pitch": -6, "lower_arm_r.pitch": -4, "lower_arm_l.roll": -5, "lower_arm_r.roll": 5, "hand_l.pitch": 2, "hand_r.pitch": 2}
+# everything pulled down and in: boots sunk in the snow, back over them, arms fallen forward round the head, head sunk between the shoulders
+RUBBLE = {"hips.y": -1.40, "hips.z": -.42, "hips.pitch": -6, "hips.yaw": 0, "chest.pitch": 62, "chest.yaw": 8, "chest.roll": 5, "chest.y": -.08, "chest.z": .02, "neck.pitch": 8, "head.pitch": 16, "head.yaw": -16, "head.roll": 12, "head.y": -.22, "head.z": -.06,
+          "foot_l.y": -.34, "foot_r.y": -.44, "foot_l.z": .34, "foot_r.z": .16, "foot_l.x": .22, "foot_r.x": .28, "foot_l.yaw": 14, "foot_r.yaw": -20, "foot_l.roll": -5, "foot_r.roll": 8, "lower_leg_l.out": .95, "lower_leg_r.out": 1.1,
+          "shoulder_l.y": -.06, "shoulder_r.y": -.10, "shoulder_l.x": -.06, "shoulder_r.x": .08, "shoulder_l.roll": -6, "shoulder_r.roll": 9, "shoulder_l.pitch": -16, "shoulder_r.pitch": -10,
+          "upper_arm_l.pitch": -68, "upper_arm_l.roll": 4, "upper_arm_r.pitch": -73, "upper_arm_r.roll": 6, "upper_arm_l.y": 0, "upper_arm_r.y": 0, "lower_arm_l.pitch": -24, "lower_arm_l.roll": -22, "lower_arm_r.pitch": -30, "lower_arm_r.roll": 20, "hand_l.roll": -10, "hand_r.roll": 14, "hand_l.pitch": 14, "hand_r.pitch": 22}
 
 
 def clips(sk):
@@ -247,10 +86,10 @@ def clips(sk):
         (0, r0),
         (.55, dict(part(("head", "neck"), r0))),
         (.85, {"head.y": .02, "head.z": .02, "head.pitch": -22, "head.yaw": 0, "head.roll": 0, "neck.pitch": -14, "chest.pitch": 52, "shoulder_l.y": .02, "shoulder_r.y": .02, "shoulder_l.x": 0, "shoulder_r.x": 0, "hips.y": -1.22}),
-        (1.15, dict(part(arms, r0), **{"shoulder_l.y": 0, "shoulder_r.y": 0, "shoulder_l.x": 0, "shoulder_r.x": 0, "upper_arm_l.y": 0, "upper_arm_r.y": 0, "upper_arm_l.pitch": -62, "upper_arm_r.pitch": -56, "upper_arm_l.roll": 16, "upper_arm_r.roll": -18, "lower_arm_l.pitch": -14, "lower_arm_r.pitch": -20, "lower_arm_l.roll": -14, "lower_arm_r.roll": 14, "hand_l.pitch": 10, "hand_r.pitch": 10}),),       # fists on the ground
+        (1.15, dict(part(arms, r0), **{"shoulder_l.y": 0, "shoulder_r.y": 0, "shoulder_l.x": 0, "shoulder_r.x": 0, "upper_arm_l.y": 0, "upper_arm_r.y": 0, "upper_arm_l.pitch": -108, "upper_arm_r.pitch": -104, "upper_arm_l.roll": 2, "upper_arm_r.roll": -2, "lower_arm_l.pitch": -14, "lower_arm_r.pitch": -20, "lower_arm_l.roll": -14, "lower_arm_r.roll": 14, "shoulder_l.pitch": 0, "shoulder_r.pitch": 0, "hand_l.pitch": 10, "hand_r.pitch": 10}),),       # fists on the ground
         (1.30, {"hips.y": -1.20, "chest.pitch": 58, "foot_l.x": .26, "foot_r.x": .34, "foot_l.z": .42, "foot_r.z": .26, "head.pitch": -30, "chest.y": 0}),
-        (1.75, {"hips.y": -.66, "hips.z": -.30, "hips.pitch": 14, "chest.pitch": 48, "chest.yaw": -4, "chest.roll": 0, "head.pitch": -26, "neck.pitch": -14, "upper_arm_l.pitch": -58, "upper_arm_r.pitch": -46, "foot_l.y": 0, "foot_r.y": 0}),
-        (2.25, {"hips.y": -.10, "hips.z": .02, "hips.pitch": 4, "chest.pitch": 12, "chest.yaw": 6, "upper_arm_l.pitch": -14, "upper_arm_r.pitch": 4, "upper_arm_l.roll": 16, "upper_arm_r.roll": -16, "lower_arm_l.pitch": -34, "lower_arm_r.pitch": -30, "head.pitch": -8, "neck.pitch": -4, "lower_leg_l.out": .3, "lower_leg_r.out": .3}),
+        (1.75, {"hips.y": -.66, "hips.z": -.30, "hips.pitch": 14, "chest.pitch": 48, "chest.yaw": -4, "chest.roll": 0, "head.pitch": -26, "neck.pitch": -14, "upper_arm_l.pitch": -82, "upper_arm_r.pitch": -76, "foot_l.y": 0, "foot_r.y": 0, "foot_l.roll": 0, "foot_r.roll": 0}),
+        (2.25, {"hips.y": -.10, "hips.z": .02, "hips.pitch": 4, "chest.pitch": 12, "chest.yaw": 6, "upper_arm_l.pitch": -14, "upper_arm_r.pitch": 4, "upper_arm_l.roll": 0, "upper_arm_r.roll": 0, "lower_arm_l.pitch": -20, "lower_arm_r.pitch": -16, "head.pitch": -8, "neck.pitch": -4, "lower_leg_l.out": .3, "lower_leg_r.out": .3}),
         (2.55, {"hips.y": -.01, "hips.pitch": 0, "chest.pitch": -5, "shoulder_l.roll": 7, "shoulder_r.roll": -7, "upper_arm_l.pitch": 6, "upper_arm_r.pitch": 10, "head.pitch": 2}),
         (3.0, s0)], r0)
     w = STAND
@@ -260,16 +99,16 @@ def clips(sk):
     def wb(p, C_):
         return {"hips.y": .055 * C_(.30, 2) - .02 * C_(.05, 2), "hips.x": .11 * C_(.27), "hips.yaw": -7 * C_(.0), "hips.roll": 3.5 * C_(.22), "chest.yaw": 13 * C_(.03), "chest.roll": -5 * C_(.27), "chest.pitch": 2.5 * C_(.10, 2), "neck.yaw": -4 * C_(.06), "head.yaw": -2.5 * C_(.08), "head.pitch": 2.5 * C_(.18, 2), "head.roll": 2.5 * C_(.32),
                 "shoulder_l.roll": -3 * C_(.10, 2), "shoulder_r.roll": 3 * C_(.10, 2), "upper_arm_l.pitch": 20 * C_(.04), "upper_arm_r.pitch": -20 * C_(.04), "lower_arm_l.pitch": -8 + 11 * C_(.13), "lower_arm_r.pitch": -8 - 11 * C_(.13), "hand_l.pitch": 7 * C_(.2), "hand_r.pitch": -7 * C_(.2)}
-    C["walk"] = sk.gait(1.8, 38, .62, .26, wb, base, mid=.05, push=30, swing=14, strike=-10)
-    BL = {"hips.y": -.30, "hips.z": -.10, "hips.yaw": 0, "hips.pitch": 6, "chest.pitch": 14, "chest.yaw": 0, "neck.pitch": 8, "head.pitch": -14, "foot_l.z": .46, "foot_r.z": -.34, "foot_l.x": .14, "foot_r.x": .16, "shoulder_l.roll": 10, "shoulder_r.roll": -10, "shoulder_l.yaw": -14, "shoulder_r.yaw": 14,
-          "upper_arm_l.pitch": -66, "upper_arm_r.pitch": -60, "upper_arm_l.yaw": -26, "upper_arm_r.yaw": 26, "upper_arm_l.roll": -2, "upper_arm_r.roll": 2, "lower_arm_l.pitch": -70, "lower_arm_r.pitch": -74, "lower_arm_l.roll": -30, "lower_arm_r.roll": 30, "hand_l.pitch": 0, "hand_r.pitch": 0}
+    C["walk"] = sk.gait(1.8, 34, .62, .20, wb, base, mid=.02, push=13, swing=8, strike=-6)
+    BL = {"hips.y": -.30, "hips.z": -.10, "hips.yaw": 0, "hips.pitch": 6, "chest.pitch": 14, "chest.yaw": 0, "neck.pitch": 6, "head.pitch": -14, "foot_l.z": .40, "foot_r.z": -.30, "foot_l.x": .10, "foot_r.x": .10, "shoulder_l.roll": 5, "shoulder_r.roll": -5, "shoulder_l.yaw": -10, "shoulder_r.yaw": 10, "shoulder_l.pitch": -8, "shoulder_r.pitch": -8,
+          "upper_arm_l.pitch": -52, "upper_arm_r.pitch": -46, "upper_arm_l.yaw": -22, "upper_arm_r.yaw": 22, "upper_arm_l.roll": -10, "upper_arm_r.roll": 10, "lower_arm_l.pitch": -52, "lower_arm_r.pitch": -56, "lower_arm_l.roll": -44, "lower_arm_r.roll": 44, "hand_l.pitch": 0, "hand_r.pitch": 0}
     mn = lambda k, d: d.get(k, s0.get(k, 0))
-    C["block"] = sk.clip(1.4, False, None, [(0, {k: mn(k, s0) for k in set(s0) | set(BL)}), (.20, {"hips.y": -.14, "chest.pitch": 2, "chest.yaw": -8, "upper_arm_l.pitch": 14, "upper_arm_r.pitch": 12, "lower_arm_l.pitch": -44, "lower_arm_r.pitch": -40, "foot_l.y": .0, "foot_l.z": .16}), (.34, {"foot_l.y": .22, "foot_l.z": .34, "foot_l.pitch": -8}),
+    C["block"] = sk.clip(1.4, False, None, [(0, {k: mn(k, s0) for k in set(s0) | set(BL)}), (.20, {"hips.y": -.14, "chest.pitch": 2, "chest.yaw": -8, "upper_arm_l.pitch": 14, "upper_arm_r.pitch": 12, "lower_arm_l.pitch": -44, "lower_arm_r.pitch": -40, "foot_l.y": .0, "foot_l.z": .16}), (.34, {"foot_l.y": .26, "foot_l.z": .32, "foot_l.pitch": -4}),
                                                 (.50, dict(BL, **{"foot_l.y": 0, "foot_l.pitch": 0, "hips.y": -.38, "foot_r.y": 0, "foot_r.z": -.12, "foot_r.x": .06, "chest.pitch": 20})), (.75, dict(BL, **{"foot_r.z": -.12, "foot_r.x": .06})), (1.4, dict(BL, **{"foot_r.z": -.12, "foot_r.x": .06}))], s0)
     UPA = {"upper_arm_l.pitch": -158, "upper_arm_r.pitch": -158, "upper_arm_l.roll": -6, "upper_arm_r.roll": 6, "lower_arm_l.pitch": -44, "lower_arm_r.pitch": -44, "shoulder_l.roll": 22, "shoulder_r.roll": -22, "hand_l.pitch": -10, "hand_r.pitch": -10}
     DN = {"upper_arm_l.pitch": -82, "upper_arm_r.pitch": -82, "upper_arm_l.roll": -12, "upper_arm_r.roll": 12, "lower_arm_l.pitch": -10, "lower_arm_r.pitch": -10, "shoulder_l.roll": -4, "shoulder_r.roll": 4, "hand_l.pitch": 12, "hand_r.pitch": 12}
     C["slam"] = sk.clip(2.2, False, None, [(0, s0), (.26, {"hips.y": -.24, "chest.pitch": 16, "upper_arm_l.pitch": 10, "upper_arm_r.pitch": 14, "lower_arm_l.pitch": -34, "lower_arm_r.pitch": -34}), (.66, dict(UPA, **{"hips.y": -.005, "hips.z": -.10, "hips.pitch": -4, "chest.pitch": -17, "head.pitch": 4, "neck.pitch": 6, "hips.yaw": 0, "chest.yaw": 0})),
-                                               (.82, dict(UPA, **{"chest.pitch": -20, "hips.z": -.12})), (.98, dict(DN, **{"hips.y": -.62, "hips.z": -.02, "hips.pitch": 30, "chest.pitch": 38, "head.pitch": -34, "neck.pitch": -16})), (1.08, {"hips.y": -.68, "chest.pitch": 42, "upper_arm_l.pitch": -84, "upper_arm_r.pitch": -84}), (1.22, {"hips.y": -.62, "chest.pitch": 38}), (1.48, {"hips.y": -.60, "hips.pitch": 28, "chest.pitch": 37, "upper_arm_l.pitch": -80, "upper_arm_r.pitch": -80}),
+                                               (.82, dict(UPA, **{"chest.pitch": -20, "hips.z": -.12})), (.98, dict(DN, **{"hips.y": -.40, "hips.z": -.02, "hips.pitch": 30, "chest.pitch": 38, "head.pitch": -34, "neck.pitch": -16})), (1.08, {"hips.y": -.44, "chest.pitch": 42, "upper_arm_l.pitch": -84, "upper_arm_r.pitch": -84}), (1.22, {"hips.y": -.40, "chest.pitch": 38}), (1.48, {"hips.y": -.38, "hips.pitch": 28, "chest.pitch": 37, "upper_arm_l.pitch": -80, "upper_arm_r.pitch": -80}),
                                                (1.86, {"hips.y": -.16, "hips.pitch": 6, "chest.pitch": 14, "upper_arm_l.pitch": -18, "upper_arm_r.pitch": -12, "lower_arm_l.pitch": -26, "lower_arm_r.pitch": -26, "head.pitch": -10}), (2.2, s0)], s0)
     C["settle"] = sk.clip(2.8, False, shiver(1.9, 2.6, 2.8), [(0, s0), (.35, {"hips.y": -.03, "chest.pitch": 0, "head.pitch": 8, "neck.pitch": 8}), (1.0, {"hips.y": -.62, "hips.z": -.26, "hips.pitch": 10, "chest.pitch": 34, "upper_arm_l.pitch": -44, "upper_arm_r.pitch": -34, "lower_arm_l.pitch": -20, "lower_arm_r.pitch": -24, "head.pitch": 14}),
                                                                 (1.55, {k: v for k, v in r0.items() if k.split(".")[0] in ("hips", "foot_l", "foot_r", "lower_leg_l", "lower_leg_r")}), (1.75, dict(part(("chest", "neck"), r0), **{"hips.y": r0["hips.y"] + .05, "chest.pitch": 64, "head.y": -.10})), (1.95, dict(part(arms, r0), **{"hips.y": r0["hips.y"] - .01})), (2.15, part(("head",), r0)), (2.25, {"head.pitch": 26}), (2.8, r0)], s0)

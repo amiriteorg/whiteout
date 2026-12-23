@@ -1,5 +1,7 @@
 {
- "external_sources": [],
+ "external_sources": [
+  "tools/art/creatures/adopted/guardian.provenance.json"
+ ],
  "files": {
   "branchwalker": {
    "ankle": 0.8,
@@ -194,9 +196,9 @@
    "vertices": 10338
   },
   "guardian": {
-   "ankle": 0.36,
-   "bones": 19,
-   "bytes": 526668,
+   "ankle": 0.8,
+   "bones": 20,
+   "bytes": 670784,
    "clips": {
     "block": {
      "duration": 1.4,
@@ -223,27 +225,33 @@
      "loop": true
     },
     "walk": {
-     "duration": 1.2666666666666666,
+     "duration": 1.1333333333333333,
      "loop": true,
      "speed": 1.8
     }
    },
-   "creator": "WHITEOUT creature_art (procedural, no external sources)",
+   "creator": "WHITEOUT creature_art, on a base mesh generated with Tripo Studio",
    "face_axis": "+Z",
    "file": "models/creatures/guardian.glb",
    "generator": "tools/art/creatures/build.py",
    "height": 4.5,
    "id": "guardian",
    "kind": "creature",
-   "licence": "project-owned original work",
+   "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "notes": "rise starts from rubble and ends in stand, settle the other way; block ends braced and holds its last frame; slam strikes the ground at 0.98 s about 1.9 m ahead",
-   "sha256": "09b04e72bfcb30548d9feee929cd6f6b610e5cdd24f5f5ee5d949b2b2e06e104",
+   "provenance": "tools/art/creatures/adopted/guardian.provenance.json",
+   "seat": [
+    0.0,
+    3.84,
+    -0.76
+   ],
+   "sha256": "b45f2837c1931b1feffd0fe0ec9b7c18a258fd430aa9ea198fbc621e29e94267",
    "speeds": {
     "walk": 1.8
    },
-   "triangles": 2606,
-   "vertices": 7818
+   "triangles": 4919,
+   "vertices": 4402
   },
   "lynx": {
    "ankle": {
