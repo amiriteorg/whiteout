@@ -109,6 +109,8 @@ static func remember(key: String, value := true) -> void:
 		return
 	if _guide.get_value("tips", key, key == "enabled") == value:
 		return
+	if key == "enabled" and value:  # switched on again: from the first one
+		_guide.clear()
 	_guide.set_value("tips", key, value)
 	if not Prefs.ephemeral:
 		_guide.save(GUIDE_FILE)
