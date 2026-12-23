@@ -5,6 +5,7 @@ import math
 import random
 import numpy as np
 from wo import palette as P
+from wo.build import B
 from wo.glb import Glb
 from wo.mesh import Mesh, convex, rot, euler
 
@@ -100,6 +101,14 @@ class Part:
         self.m.merge(b, M, c)
         if firm:
             self.hull([np.asarray(M) @ q + c for q in b.v])
+
+    def bank(self, a, b, h, reach):
+        """Snow the wind has packed against a wall from a to b (plan; the open air on the right of travel)."""
+        k = B(self.rnd.randrange(1000))
+        k.banked(a, b, h, reach)
+        self.m.merge(k.m, np.eye(3), (0, -.12, 0))
+        for v, f in k.hulls:
+            self.hull(np.asarray(v, float) - [0, .12, 0], f)
 
     def icicles(self, a, b, n, L=.8, out=(0, 0, 1)):
         """A fringe hanging from the edge a..b."""
@@ -407,9 +416,9 @@ def sanctuary():
         p.solid((sx * 4.05, 3.2, -1.0), (1.1, 6.4, 10.0))
         p.m.box((sx * 4.05, 2.85, -.9), (.8, 5.1, 9.0), OLD_DARK)
         for row, (y, h) in enumerate(((1.15, 1.7), (2.85, 1.65), (4.45, 1.5))):
-            z = -5.6 + (row % 2) * .5
+            z = -6.05          # from the very corner, or the core shows in it
             while z < 3.0:
-                L = min(r.uniform(1.9, 2.9), 3.55 - z)
+                L = min(r.uniform(1.9, 2.9) if z > -6 else (1.45, 2.3, 1.7)[row], 3.55 - z)
                 p.block((sx * (4.05 + r.uniform(0, .10)), y, z + L / 2), (1.12, h * .985, L * .985), rot("y", r.uniform(-1.5, 1.5)), .045, dark=.15 if row == 0 else 0)
                 z += L
     p.solid((0, 3.2, -5.55), (9.2, 6.4, 1.1))
@@ -417,6 +426,9 @@ def sanctuary():
     for y, h, xs in ((1.35, 1.7, (-2.35, 0, 2.35)), (3.05, 1.65, (-2.9, -1.1, 1.0, 2.8)), (4.62, 1.45, (-2.3, 0, 2.3))):
         for x in xs:
             p.block((x, y, -5.55), (7.05 / len(xs) * .985, h * .985, 1.05), None, .045)
+    # drifts against the back; what lies hidden behind the hall, at x = 0, keeps its hollow between them
+    for a, c, h, reach in (((4.65, -6.1), (1.6, -6.1), 1.7, 2.0), ((-1.7, -6.1), (-4.7, -6.1), 1.35, 1.7), ((4.68, 1.0), (4.68, -6.0), 1.5, 1.7), ((-4.68, -6.0), (-4.68, -1.5), 1.1, 1.4)):
+        p.bank(a, c, h, reach)
     # roof slabs, one of them broken-backed, and what forty winters left on them
     p.solid((0, 5.75, -.75), (9.3, .9, 10.7))
     for i, z in enumerate((-5.1, -3.0, -.9, 1.2, 3.1)):

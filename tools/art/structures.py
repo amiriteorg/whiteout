@@ -1,6 +1,7 @@
 """Buildings and big props. Local space: y up, front +Z, origin on the ground.
 ANCHORS hold gameplay spots in local space: (x, y, z, yaw)."""
 import math
+import random
 import numpy as np
 import rooms
 from wo import palette as P
@@ -43,12 +44,18 @@ def base(b, W, D, h, over=.12):
             hh = h * b.rnd.uniform(.9, 1.06)
             s = (L / n * .99, hh + .4, .34) if z0 == z1 else (.34, hh + .4, L / n * .99)
             b.m.box(q + [0, hh / 2 - .2, 0], s, P.mix(P.STONE_COOL, P.STONE, b.rnd.random() * .7), None, (.98, .98))
+    b.m.box((0, h / 2 - .25, 0), (W + over - .1, h, D + over - .1), P.STONE_DARK)          # behind the joints, or one sees through under the house
 
 
 def corners(b, W, D, y, h, col=P.WOOD_PALE, s=.17):
     for x in (-1, 1):
         for z in (-1, 1):
             b.m.box((x * W / 2, y + h / 2, z * D / 2), (s, h, s), col)
+
+
+def box_room(W, D, y):
+    """What the walls and the floor of a room hide."""
+    return [(np.array(n, float), d) for n, d in (((0, -1, 0), -y), ((1, 0, 0), W / 2), ((-1, 0, 0), W / 2), ((0, 0, 1), D / 2), ((0, 0, -1), D / 2))]
 
 
 def furnish(b, fn, *a):
@@ -63,14 +70,51 @@ def turn_in(b, n):
 
 
 def floor(b, W, D, y, cols=(P.WOOD, P.WOOD_PALE)):
-    n = int(D / .5)
-
-    def f():
-        for i in range(n):
-            z0, z1 = -D / 2 + D * i / n, -D / 2 + D * (i + 1) / n
-            b.quad([-W / 2, y, z1], [W / 2, y, z1], [W / 2, y, z0], [-W / 2, y, z0], P.mix(*cols, b.rnd.random()))
-    b.inside(f)
+    r = random.Random(int(W * 100 + D * 10))          # its own dice: the roof above does not change with the boards
+    b.inside(lambda: planks(b, [(-D / 2 + D * i / n, -D / 2 + D * (i + 1) / n, W / 2) for n in (round(D / .34),) for i in range(n)], y, cols, r))
     b.collide((0, y - .15, 0), (W, .30, D))
+
+
+def planks(b, rows, y, cols, r, under=True):
+    """rows: (z0, z1, half length). Boards with a dark gap between them, no two rows broken at the same place; in pieces short enough to hold a pool of lamplight."""
+    gap = P.mix(cols[0], P.WOOD_DARK, .85)
+    for z0, z1, w in rows:
+        if under:
+            b.quad([-w, y - .012, z1], [w, y - .012, z1], [w, y - .012, z0], [-w, y - .012, z0], gap)
+        at = r.uniform(-.45, .45) * w
+        for x0, x1 in ((-w, at - .008), (at + .008, w)):
+            c, n = P.mix(*cols, r.random()) * r.uniform(.72, 1.0), max(1, round((x1 - x0) / 2.1))
+            for k in range(n):
+                a, e = x0 + (x1 - x0) * k / n, x0 + (x1 - x0) * (k + 1) / n
+                b.quad([a, y, z1 - .009], [e, y, z1 - .009], [e, y, z0 + .009], [a, y, z0 + .009], c)
+
+
+def skirt(b, W, D, y, h, ops, col=P.WOOD):
+    """Where the walls of a room meet its floor, its ceiling and each other. W x D is the room, ops the doors in the front wall as x0, x1."""
+    x, z = W / 2, D / 2
+    dark = P.mix(col, P.WOOD_DARK, .4)
+
+    def run(p, q, y0, y1, t):
+        p, q = np.array([p[0], 0, p[1]], float), np.array([q[0], 0, q[1]], float)
+        n = np.cross((q - p) / np.linalg.norm(q - p), UP) * t
+        b.quad(p + n + UP * y0, q + n + UP * y0, q + n + UP * y1, p + n + UP * y1, col)
+        e = UP * (y1 if y0 < y + .5 else y0)
+        b.quad(*([p + n + e, q + n + e, q + e, p + e] if y0 < y + .5 else [p + e, q + e, q + n + e, p + n + e]), dark)
+    for p, q in (((-x, -z), (x, -z)), ((x, -z), (x, z)), ((-x, z), (-x, -z))):
+        run(p[:], q[:], y, y + .13, .03)
+        run(p, q, y + h - .16, y + h, .05)
+    a = x
+    for x0, x1 in ops:
+        run((a, z), (x1, z), y, y + .13, .03)
+        a = x0
+    run((a, z), (-x, z), y, y + .13, .03)
+    run((x, z), (-x, z), y + h - .16, y + h, .05)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            k = .10
+            q = [np.array([sx * (x - k), yy, sz * z]) for yy in (y, y + h)] + [np.array([sx * (x - k), yy, sz * (z - k)]) for yy in (y, y + h)] + [np.array([sx * x, yy, sz * (z - k)]) for yy in (y, y + h)]
+            for f in ((0, 2, 3, 1), (2, 4, 5, 3)):
+                b.quad(*[q[i] for i in (f if sx * sz < 0 else f[::-1])], dark)
 
 
 def house_walls(b, W, D, y, h, t, ops, ext, gable_axis, rise, inner=True, bw=.42, inn=INN):
@@ -83,6 +127,9 @@ def house_walls(b, W, D, y, h, t, ops, ext, gable_axis, rise, inner=True, bw=.42
         if g and gable_axis == "x":
             a, c = (a[0], a[1] + math.copysign(t / 2, a[1])), (c[0], c[1] + math.copysign(t / 2, c[1]))
         out[k] = b.wall(a, c, y, h, t, ops.get(k, ()), ext, inn, gable=g, inner=inner, bw=bw)
+        if g:          # a board over the joint between the wall and its gable
+            o, u, n, L = out[k]
+            b.m.box(o + u * L / 2 + UP * h + n * (t / 2 + .02), (L + .06, .17, .07), P.WOOD_DARK, np.stack([u, UP, n], 1))
     return out
 
 
@@ -98,11 +145,16 @@ def plank_door(b, w, s0, s1, y1, t, col, open_deg=None, y0=0.0):
         M = np.stack([u2, UP, np.cross(u2, UP)], 1)
         c = a + u * s1 + UP * (y0 + y1) / 2 + n * (t / 2 + .02) + u2 * W / 2
         b.collide(c, (W - .04, y1 - y0 - .04, .11), M)
-    b.m.box(c, (W - .04, y1 - y0 - .04, .07), col, M)
+    n0, k, H = len(b.m.v), 4, y1 - y0 - .04
+    w_ = (W - .04) / k
+    for i in range(k):          # boards of uneven length and shade, iron straps across them, a ring to pull
+        b.m.box(c + M[:, 0] * w_ * (i - (k - 1) / 2), (w_ - .022, H, .06), P.mix(col, P.WOOD_DARK, (.06, .30, .0, .20)[i]), M)
+    b.m.box(c, (W - .10, H - .10, .03), P.mix(col, P.CHARCOAL, .8), M)
+    s = 1 if open_deg is None else -1
     for y in (-.32, .32):
-        b.m.box(c + UP * y * (y1 - y0), (W - .12, .13, .11), P.mix(col, P.WOOD_DARK, .5), M)
-    if open_deg is None:
-        b.m.box(c + u * W * .36 + n * .07, (.05, .16, .06), P.BRASS, M)
+        b.m.box(c + UP * y * (y1 - y0) - M[:, 0] * s * .05 * W, (W * .84, .085, .085), P.CHARCOAL, M)
+    b.m.box(c + M[:, 0] * W * .36 * s, (.07, .20, .13), P.BRASS, M)
+    return n0
 
 
 def lodge():
@@ -114,9 +166,7 @@ def lodge():
     corners(b, W, D, y, h, P.WOOD_DARK, .24)
     b.collide((0, 1.8, 0), (W, 3.6, D))
     f = w["f"]
-    plank_door(b, f, 5.0, 6.5, 2.3, t, P.EMBER)
-    b.m.v  # keep reference order stable
-    for q in range(len(b.m.v) - 8 * 4, len(b.m.v)):
+    for q in range(plank_door(b, f, 5.0, 6.5, 2.3, t, P.EMBER), len(b.m.v)):
         b.m.v[q] = b.m.v[q] + np.array([0, 0, .13])
     b.trim_door(f, 5.0, 6.5, 2.3, t)
     b.window(f, 7.3, 8.8, .75, 2.15, t, deep=t / 2 + .01, lattice=4)
@@ -202,7 +252,7 @@ def cabin():
     W, D, y, h, t, rise = 6.6, 5.8, .35, 2.7, .18, 3.0
     base(b, W, D, y)
     # door on the left as you face it, big window on the right
-    ops = {"f": [(1.05, 2.70, 0, 2.35), (3.9, 5.5, .85, 1.95)], "r": [(1.6, 2.9, .9, 1.95)], "l": [(2.6, 4.0, .9, 1.95)], "b": [(2.6, 3.9, .95, 1.9)]}
+    ops = {"f": [(1.05, 2.70, 0, 2.35), (3.9, 5.5, .85, 1.95)], "r": [(.45, 1.65, .9, 1.95)], "l": [(2.6, 4.0, .9, 1.95)], "b": [(2.6, 3.9, .95, 1.9)]}
     w = house_walls(b, W, D, y, h, t, ops, RED, "z", rise, inn=rooms.HONEY)
     corners(b, W, D, y, h)
     for k, o in ops.items():
@@ -215,7 +265,7 @@ def cabin():
     plank_door(b, w["f"], 1.05, 2.70, 2.33, t, P.PLANK_DARK, open_deg=112)
     floor(b, W - 2 * t, D - 2 * t, y, rooms.LONG_BOARDS)
     b.gable_roof((0, y + h, 0), W, D, rise, over=.55, snow=.36, ends=.55, icicles=16)
-    b.chimney((2.1, y + h + .8, -1.3), .7, 3.0, P.lin("#8E5B52"))
+    b.chimney((2.42, y + h + .52, .3), .72, 3.3, P.lin("#8E5B52"))          # over the stove, whose pipe goes up into it
     b.porch((0, y, D / 2), W + .5, 2.9, 2.35, posts=3, rail=("f", "l", "r"), gap=(-3.32, -.06), hi=.38, step_w=3.1, step_n=5, col=P.WOOD)
 
     def inn():
@@ -228,11 +278,18 @@ def cabin():
             b.quad(*(q if sx < 0 else q[::-1]), rooms.HONEY[1])
         b.table((-1.7, y, -1.65), (1.5, .78, .8))
         b.chair((-1.7, y, -.75), 180)
-        b.stove((2.65, y, .3), -90, 3.6)
+        b.stove((2.62, y, .3), -90, 2.75)
         b.bunk((2.55, y, -1.65), 0)
         b.shelf((1.42, y, -2.55), 1.05, 0)
-        b.m.box((-2.95, y + .3, 1.2), (.4, .5, .9), P.WOOD_DARK)
+        skirt(b, W - 2 * t, D - 2 * t, y, h, [(-2.25, -.60)])
+        # a sea chest under the window: lid, two iron bands and a lock
+        b.m.box((-2.92, y + .23, 1.25), (.44, .46, .92), P.mix(P.WOOD, P.TEAL_DARK, .45))
+        b.m.box((-2.92, y + .50, 1.25), (.50, .09, .98), P.WOOD_PALE, None, (.9, .96))
+        for z in (.95, 1.55):
+            b.m.box((-2.92, y + .27, z), (.47, .54, .05), P.CHARCOAL)
+        b.m.box((-2.69, y + .42, 1.25), (.03, .12, .10), P.BRASS)
         b.hanging_lamp((-.6, y + h - .05, 0), .45)
+    b.shut = box_room(W - 2 * t, D - 2 * t, y)
     b.inside(inn)
     furnish(b, rooms.cabin, y)
     return b
@@ -253,7 +310,8 @@ def storage_office():
     plank_door(b, w["f"], 3.6, 5.3, 2.33, t, P.EMBER_DARK, open_deg=105)
     floor(b, W - 2 * t, D - 2 * t, y, rooms.LONG_BOARDS)
     b.gable_roof((0, y + h, 0), D, W, rise, over=.5, snow=.34, along="x", ends=.5, icicles=14)
-    b.chimney((-2.4, y + h + .8, -.8), .62, 2.4)
+    b.chimney((3.2, y + h + .7, .9), .62, 2.7)          # over the stove
+    hoist(b, W, y + h, rise)
     b.m.box((.55, y + 2.75, D / 2 + .10), (2.3, .42, .08), P.WOOD_DARK)
     b.m.box((.55, y + 2.75, D / 2 + .15), (1.7, .10, .02), P.IVORY)
     b.box((.55, y / 2 - .10, D / 2 + .45), (2.0, .18, .9), P.WOOD_PALE, solid=True)  # halfway between the snow and the floor
@@ -261,21 +319,52 @@ def storage_office():
     def inn():
         b.table((2.35, y, -1.45), (1.7, .78, .8))
         b.chair((2.35, y, -2.05), 0)
+        skirt(b, W - 2 * t, D - 2 * t, y, h - .02, [(-.30, 1.40)], P.mix(P.TEAL_DARK, P.WOOD, .35))
         b.shelf((-2.6, y, -2.35), 2.0, 0, 4, 2.1)
-        b.shelf((-.4, y, -2.35), 1.8, 0, 4, 2.1)
+        b.shelf((-.4, y, -2.35), 1.8, 0, 4, 2.1, goods=False)          # the bay he keeps himself: rooms.storage
         b.shelf((-3.5, y, -.3), 1.8, 90, 2, .95)
         for q, s in (((-2.7, 1.5), .8), ((-1.8, 1.8), .6), ((-2.75, 1.52), .55)):
             yy = y + (.8 if s == .55 else 0)
-            b.box((q[0], yy + s / 2, q[1]), (s, s, s), P.mix(P.WOOD_PALE, P.WOOD, b.rnd.random()), rot("y", b.rnd.uniform(-12, 12)), solid=True, bevel=.03)
+            M, c = rot("y", b.rnd.uniform(-12, 12)), np.array([q[0], yy + s / 2, q[1]])
+            b.box(c, (s - .05, s - .02, s - .05), P.mix(P.WOOD_PALE, P.WOOD, b.rnd.random()), M)
+            b.collide(c, (s, s, s), M)
+            for k in (-1, 1):          # battens round the top and the foot, and a stencil
+                b.m.box(c + UP * k * (s / 2 - .06), (s, .10, s), P.WOOD, M)
+            e = c + M @ np.array([0, 0, s / 2 - .018])
+            b.quad(*[e + M @ np.array([u * s * .2, v * s * .16, 0]) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))], P.EMBER_DARK)
         b.stove((3.2, y, .9), -90, 1.75)
         for z in (-1.3, 1.3):
             b.beam((-W / 2 + .1, y + h - .05, z), (W / 2 - .1, y + h - .05, z), .16, .18, P.WOOD_PALE)
         q = [[-W / 2, y + h - .015, D / 2], [W / 2, y + h - .015, D / 2], [W / 2, y + h - .015, -D / 2], [-W / 2, y + h - .015, -D / 2]]
         b.quad(*q[::-1], rooms.HONEY[1])
         b.hanging_lamp((.6, y + h, -.2), .45)
+    b.shut = box_room(W - 2 * t, D - 2 * t, y)
     b.inside(inn)
     furnish(b, rooms.storage, y)
     return b
+
+
+def hoist(b, W, y, rise):
+    """What makes the stores the stores from across the lake: a lantern turret on the ridge with a fish for the wind, and at the east gable a beam that lifts goods to the loft."""
+    top, x = y + rise + .30, -1.3
+    b.m.box((x, top + .40, 0), (1.10, 1.2, 1.10), P.EMBER)          # painted, so that it stands out from the wood behind
+    for sx, sz, s in ((1, 0, (.03, .52, .56)), (-1, 0, (.03, .52, .56)), (0, 1, (.56, .52, .03)), (0, -1, (.56, .52, .03))):
+        b.m.box((x + sx * .56, top + .62, sz * .56), s, P.CHARCOAL)
+    sq = lambda k, yy: np.array([(x + a * k, yy, c * k) for a, c in ((1, 1), (1, -1), (-1, -1), (-1, 1))])
+    b.m.loft([sq(.84, top + 1.0), sq(.86, top + 1.14), sq(.03, top + 2.35)], [P.WOOD_DARK, P.SNOW, P.SNOW], smooth=False, cap1=False)
+    b.collide((x, top + 1.0, 0), (1.1, 2.4, 1.1))
+    b.m.tube([(x, top + 2.2, 0), (x, top + 3.15, 0)], [.03, .02], P.CHARCOAL, 4, smooth=False)
+    for z in (.02, -.02):          # the fish, cut out of sheet iron
+        q = b.m.add_v([(x + a * 1.25, top + 2.95 + c * 1.25, z) for a, c in ((-.62, .02), (-.20, -.16), (.25, -.05), (.58, -.20), (.50, .02), (.58, .22), (.25, .08), (-.20, .19))])
+        for f in ((0, 1, 7), (1, 2, 6, 7), (2, 3, 4), (2, 4, 6), (4, 5, 6)):
+            b.m.add_f([q + i for i in (f if z > 0 else f[::-1])], P.EMBER_DARK, 0)
+    e = W / 2
+    b.beam((e - .3, y + rise - .62, 0), (e + 1.55, y + rise - .62, 0), .20, .22, P.WOOD_DARK, snow=True)
+    b.beam((e + .05, y + rise - 1.35, 0), (e + 1.05, y + rise - .72, 0), .12, .12, P.WOOD_DARK)
+    b.m.box((e + .02, y + .62, 0), (.08, 1.05, .95), P.EMBER_DARK)          # the hatch it serves
+    b.m.box((e + .05, y + .62, 0), (.08, .10, .90), P.CHARCOAL)
+    b.m.tube([(e + 1.35, y + rise - .7, 0), (e + 1.35, y + .15, 0)], [.018, .018], P.lin("#C9AE92"), 3, smooth=False)
+    b.m.box((e + 1.35, y + .05, 0), (.10, .26, .10), P.CHARCOAL)
 
 
 def hamlet_house_a():
@@ -291,11 +380,14 @@ def hamlet_house_a():
     b.window(w["r"], 1.0, 2.2, .85, 1.85, t, deep=d)
     b.window(w["r"], 3.6, 4.8, .85, 1.85, t, deep=d)
     b.window(w["l"], 2.2, 3.6, .85, 1.85, t, deep=d, lit=0)
-    b.m.box((-1.55, y + 1.08, D / 2 + .03), (1.0, 2.15, .08), P.TEAL_DARK)
+    n0 = plank_door(b, w["f"], .75, 1.75, 2.15, t, P.TEAL)
+    for q in range(n0, len(b.m.v)):
+        b.m.v[q] = b.m.v[q] + np.array([0, 0, t / 2 + .04])
     b.trim_door(w["f"], .75, 1.75, 2.15, t)
     b.shed_roof((-1.55, y + 2.75, D / 2), 1.9, 1.2, .40, snow=.22, icicles=4)
     for x in (-2.35, -.75):
-        b.box((x, 1.35, D / 2 + 1.05), (.12, 2.7, .12), P.WOOD, solid=True)
+        b.m.box((x, 1.05, D / 2 + 1.05), (.12, 3.3, .12), P.WOOD)
+        b.collide((x, 1.35, D / 2 + 1.05), (.12, 2.7, .12))
     b.m.box((-1.55, .14, D / 2 + .55), (1.5, .28, 1.1), P.WOOD_PALE)
     b.collide((-1.55, .14, D / 2 + .55), (1.5, .28, 1.1))
     b.gable_roof((0, y + h, 0), W, D, rise, over=.55, snow=.56, ends=.5, icicles=22)
@@ -307,7 +399,8 @@ def hamlet_house_a():
     b.chimney((1.4, y + h + .9, -1.0), .62, 2.7, P.lin("#8E5B52"))
     # fish rack on the side wall
     for z in (-1.2, .9):
-        b.box((3.9, .95, z), (.11, 1.9, .11), P.WOOD, solid=True)
+        b.m.box((3.9, .60, z), (.11, 2.6, .11), P.WOOD)          # well down into the slope
+        b.collide((3.9, .95, z), (.11, 1.9, .11))
     b.beam((3.9, 1.85, -1.5), (3.9, 1.85, 1.2), .09, .09, P.WOOD, snow=True)
     b.collide((3.9, 1.62, -.15), (.11, .56, 2.7))
     for i in range(5):
@@ -332,7 +425,8 @@ def hamlet_house_b():
         for yy, r in ((1.12, 9), (1.52, -7)):
             b.m.box(a + u * (s0 + s1) / 2 + UP * yy + n * (t / 2 + .09), (s1 - s0 + .5, .17, .04), P.WOOD_PALE, M @ rot("z", r))
     b.window(w["r"], 2.0, 3.0, h + .45, h + 1.35, t, deep=d, lit=1.0)
-    b.m.box((-.05, y + 1.05, D / 2 + .02), (1.0, 2.1, .07), P.WOOD_DARK)
+    for q in range(plank_door(b, w["f"], 2.55, 3.55, 2.1, t, P.WOOD), len(b.m.v)):
+        b.m.v[q] = b.m.v[q] + np.array([0, 0, t / 2 + .04])
     b.trim_door(w["f"], 2.55, 3.55, 2.1, t)
     b.gable_roof((0, y + h, 0), D, W, rise, over=.50, snow=.62, along="x", ends=.45, icicles=28)
     b.banked((.8, D / 2), (W / 2, D / 2), .85)
@@ -341,7 +435,10 @@ def hamlet_house_b():
     b.chimney((1.9, y + h + 1.2, -.7), .6, 2.3)
     b.shed_roof((-W / 2, y + 2.1, -.3), 3.6, 1.7, .55, yaw=-90, snow=.34, icicles=6)
     for z in (-1.9, 1.3):
-        b.box((-W / 2 - 1.55, .85, z), (.13, 1.7, .13), P.WOOD, solid=True)
+        b.m.box((-W / 2 - 1.55, .45, z), (.13, 2.5, .13), P.WOOD)
+        b.collide((-W / 2 - 1.55, .85, z), (.13, 1.7, .13))
+    for x in (-.55, -1.1):          # the stack lies on two bearers that reach the ground
+        b.m.box((-W / 2 + x, -.18, -1.06), (.14, .56, .92), P.WOOD_DARK)
     for i in range(9):
         b.m.tube([(-W / 2 - .35, .16 + .22 * (i // 3), -1.4 + .24 * (i % 3) + .1 * (i // 3)), (-W / 2 - 1.3, .16 + .22 * (i // 3), -1.4 + .24 * (i % 3) + .1 * (i // 3))],
                  [.11, .11], P.WOOD_PALE, 6, smooth=False)
@@ -396,12 +493,13 @@ def boat():
     b = B(23)
     L = 6.2
     M = rot("z", 7) @ rot("x", -2)
+    SINK = -.47          # frozen in to the turn of the bilge
     st = []
     for i, (u, w, d, sh) in enumerate([(-1, .62, .55, .10), (-.7, .95, .72, .02), (-.2, 1.12, .80, 0), (.35, .98, .74, .10), (.75, .55, .56, .30), (1.0, .06, .20, .56)]):
         z = u * L / 2
         top = .95 + sh
         st.append(np.array([[-w, top, z], [-w * .93, top - d * .42, z], [-w * .55, top - d * .92, z], [0, top - d * 1.1, z], [w * .55, top - d * .92, z], [w * .93, top - d * .42, z], [w, top, z]]))
-    T = lambda r, s=1.0, dy=0: (np.array(r) * [s, 1, 1 if s == 1 else .97] + [0, dy, 0]) @ M.T + [0, -.08, 0]
+    T = lambda r, s=1.0, dy=0: (np.array(r) * [s, 1, 1 if s == 1 else .97] + [0, dy, 0]) @ M.T + [0, SINK, 0]
     for (i0, i1, c) in ((0, 2, P.PLANK_DARK), (2, 4, P.PLANK_DARK), (4, 6, P.PLANK_DARK)):
         b.m.loft([T(r)[i0:i1 + 1] for r in st], [c] * 6, smooth=False, cap0=False, cap1=False, closed=False)
     for (i0, i1) in ((0, 1), (5, 6)):
@@ -417,7 +515,7 @@ def boat():
     deck = [T(r, .86, -.30) for r in st[:5]]
     for i in range(4):
         b.quad(deck[i][0], deck[i + 1][0], deck[i + 1][6], deck[i][6], P.SNOW)
-    R = lambda p: M @ np.array(p, float) + [0, -.08, 0]
+    R = lambda p: M @ np.array(p, float) + [0, SINK, 0]
     b.m.box(R((0, 1.15, -1.5)), (1.25, 1.1, 1.3), P.IVORY_DARK, M, (.94, .94))
     b.m.box(R((0, 1.76, -1.5)), (1.5, .10, 1.55), P.TEAL_DARK, M)
     b.m.box(R((0, 1.88, -1.5)), (1.45, .18, 1.5), P.SNOW, M, (.8, .8))
@@ -433,9 +531,12 @@ def boat():
     b.collide(R((0, 1.35, -1.5)), (1.3, 1.1, 1.35), M)
     b.collide(R((0, 2.7, .3)), (.2, 3.8, .2), M)
     # broken ice collar
+    n = 14          # snow blown up against the planks, all the way round
+    hug = [np.array([[1.24 * k * math.cos(2 * PI * i / n) * (1 - .22 * math.sin(2 * PI * i / n) ** 2), h * (1 + .35 * math.sin(i * 2.3)), -3.25 * k ** .5 * math.sin(2 * PI * i / n)] for i in range(n)]) for k, h in ((1.62, -.05), (1.25, .10), (.92, .27))]
+    b.m.loft(hug, [P.SNOW, P.SNOW, P.SNOW_DEEP], smooth=True, cap0=False, cap1=False)
     for i in range(12):
         a = i * 2 * PI / 12
-        c = np.array([1.45 * math.cos(a), .04, 3.3 * math.sin(a)])
+        c = np.array([2.15 * math.cos(a), .02, 4.1 * math.sin(a)])
         b.m.box(c, (.7, .12, .5), P.mix(P.ICE_CRACK, P.SNOW, .5), euler(b.rnd.uniform(-12, 12), b.rnd.uniform(0, 90), b.rnd.uniform(-12, 12)), (.8, .7))
     return b
 
@@ -629,6 +730,22 @@ def dish(b, c, r, yaw, pitch, mount=1.4):
     b.collide(c, (r * 1.5, r * 1.5, r * .5), M)
 
 
+def recorder(b, x, y, z):
+    """The face of a tape machine: two big reels, the tape between them over its heads, a meter and a row of keys."""
+    face = lambda c, r, n, col, d, em=0.0: b.m.add_f(range(k := b.m.add_v([(c[0] + r * math.cos(2 * PI * i / n), c[1] + r * math.sin(2 * PI * i / n), z + d) for i in range(n)]), k + n), col, 0, em)
+    b.quad((x - .36, y + .78, z + .006), (x + .36, y + .78, z + .006), (x + .36, y + 2.0, z + .006), (x - .36, y + 2.0, z + .006), P.mix(P.STEEL_LIGHT, P.CHARCOAL, .35))
+    for sx, wound in ((-1, .10), (1, .155)):
+        c = (x + sx * .175, y + 1.74)
+        face(c, .168, 10, P.STEEL_LIGHT, .030)
+        face(c, wound, 8, P.lin("#5A3B33"), .036)
+        face(c, .05, 6, P.EMBER, .042)
+        b.quad((c[0] - .012 + sx * .16, y + 1.70, z + .02), (c[0] + .012 + sx * .16, y + 1.70, z + .02), (x + sx * .13 + .012, y + 1.42, z + .05), (x + sx * .13 - .012, y + 1.42, z + .05), P.lin("#5A3B33"))
+    b.m.box((x, y + 1.40, z + .04), (.34, .12, .08), P.CHARCOAL)
+    for sx in (-1, 1):
+        b.quad(*[(x + sx * .17 + u * .13, y + 1.17 + v * .08, z + .012) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))], P.lin("#E3C48C"), .44)
+    b.m.box((x, y + .92, z + .03), (.52, .09, .06), P.IVORY_DARK)
+
+
 def relay_station():
     b = B(37)
     W, D, y, h, t = 13.4, 7.6, .20, 3.2, .34
@@ -643,12 +760,13 @@ def relay_station():
     plank_door(b, w["f"], 5.85, 7.55, 2.38, t, P.EMBER, open_deg=100)
     floor(b, W - 2 * t, D - 2 * t, y, rooms.LONG_BOARDS)
     # buttress ribs
-    for x in (-6.6, -2.6, 2.1, 6.6):
+    for x in (-6.6, -1.75, 1.75, 6.6):          # clear of the windows
         b.box((x, y + h / 2, D / 2 + .16), (.42, h + .1, .42), P.lin("#8B8798"), solid=True, taper=(.9, .7))
     # flat roof, parapet, snow
     b.box((0, y + h + .16, 0), (W + .5, .36, D + .5), P.lin("#7E7B90"), solid=True)
     b.m.box((0, y + h + .52, 0), (W + .3, .42, D + .3), P.SNOW, None, (.95, .92), bevel=.10)
     b.collide((0, y + h + .5, 0), (W, .40, D))
+    b.banked((W / 2 - .4, -D / 2 - .1), (-1.6, -D / 2 - .1), 1.35, 1.7, k=3)          # what the north wind has packed against the back of it
     # timber lookout
     tx, tz, ty = -3.4, -.9, y + h + .5
     for (a, c) in (((-1, 1), (1, 1)), ((1, 1), (1, -1)), ((1, -1), (-1, -1)), ((-1, -1), (-1, 1))):
@@ -667,13 +785,20 @@ def relay_station():
         R = rot("y", yaw)
         o = np.array([x, y, .4])
         p = lambda a, c, d: o + R @ np.array([a, c, d])
-        b.m.box(p(0, .42, 0), (2.4, .84, .75), P.TEAL_DARK, R)
+        b.m.box(p(0, .42, 0), (2.4, .84, .75), P.mix(P.TEAL, P.TEAL_DARK, .5), R)
         b.m.box(p(0, .92, .10), (2.4, .12, .80), P.STEEL, R @ rot("x", 14))
-        b.m.box(p(0, 1.45, -.24), (2.4, 1.0, .30), P.TEAL_DARK, R)
-        for i in range(3):
-            b.m.box(p(-.8 + i * .8, 1.55, -.07), (.58, .52, .04), P.lin("#8FD6D2") if i != 1 else P.GLOW, R, em=.85)
-        for i in range(9):
-            b.m.box(p(-1.0 + i * .25, 1.02, .22), (.10, .07, .10), (P.EMBER, P.IVORY, P.BRASS)[i % 3], R @ rot("x", 14))
+        b.m.box(p(0, 1.45, -.24), (2.4, 1.0, .30), P.mix(P.TEAL, P.TEAL_DARK, .5), R)
+        for i in range(3):          # three round gauges with a needle each; the middle one is lit
+            rr = lambda k, z: np.array([p(-.8 + i * .8 + k * math.cos(q), 1.55 + k * math.sin(q), z) for q in np.arange(8) * PI / 4 + PI / 8])
+            b.m.loft([rr(.31, -.10), rr(.29, -.04), rr(.25, -.04)], [P.STEEL, P.BRASS, P.CHARCOAL], smooth=False, cap0=False, cap1=False)
+            b.m.add_f(range(k := b.m.add_v(rr(.25, -.06)), k + 8), P.GLOW if i == 1 else P.lin("#7FB9B8"), 0, .85 if i == 1 else .55)
+            t_ = (.7, 2.6, 1.9)[(i + seed) % 3]
+            q0, q1 = np.array([math.cos(t_), math.sin(t_)]), np.array([-math.sin(t_), math.cos(t_)])
+            b.quad(*[p(-.8 + i * .8 + v[0], 1.50 + v[1], -.05) for v in (q0 * -.05 - q1 * .014, q0 * .22 - q1 * .005, q0 * .22 + q1 * .005, q0 * -.05 + q1 * .014)][:: 1], P.CHARCOAL)
+        for i in range(6):
+            b.m.box(p(-1.0 + i * .4, 1.02, .22), (.12, .08, .12), (P.EMBER, P.IVORY, P.BRASS)[i % 3], R @ rot("x", 14), (.8, .8))
+        for x_ in (-.8, 0, .8):          # doors in its foot
+            b.quad(*[p(x_ + u * .37, .44 + v * .33, .382) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))], P.TEAL)
         b.collide(p(0, .50, 0), (2.4, 1.0, .86), R)
         b.collide(p(0, 1.45, -.24), (2.4, 1.0, .34), R)
         b.lamps.append((p(0, 1.5, .5), 1.9))
@@ -685,17 +810,16 @@ def relay_station():
         b.table((2.6, y, -2.75), (1.9, .78, .85))
         for x in (-.2, .75):
             b.box((x, y + 1.05, -3.1), (.85, 2.1, .6), P.STEEL, solid=True)
-            for k in range(2):
-                q = np.array([x, y + 1.62 - k * .62, -2.79])
-                b.m.tube([q, q + [0, 0, .05]], [.22, .22], P.CHARCOAL, 10, smooth=False)
-                b.m.tube([q + [0, 0, .05], q + [0, 0, .07]], [.09, .09], P.EMBER, 6, smooth=False)
-        b.shelf((-4.4, y, -3.15), 1.5, 0, 4, 2.1)
+            recorder(b, x, y, -2.80)
+        skirt(b, W - 2 * t, D - 2 * t, y, h - .06, [(-.85, .85)])
+        b.shelf((-4.4, y, -3.15), 1.5, 0, 4, 2.1, goods="books")
         q = [[-W / 2 + .2, y + h - .06, D / 2 - .2], [W / 2 - .2, y + h - .06, D / 2 - .2], [W / 2 - .2, y + h - .06, -D / 2 + .2], [-W / 2 + .2, y + h - .06, -D / 2 + .2]]
         b.quad(*q[::-1], rooms.PLASTER[1])
         for x in (-3.4, 0, 3.4):
             b.beam((x, y + h - .14, -D / 2 + .3), (x, y + h - .14, D / 2 - .3), .26, .26, P.WOOD_PALE)
         b.hanging_lamp((-2.0, y + h - .02, -.8), .45)
         b.hanging_lamp((2.4, y + h - .02, -.8), .45)
+    b.shut = box_room(W - 2 * t, D - 2 * t, y)
     b.inside(inn)
     furnish(b, rooms.relay, y)
     return b
@@ -823,6 +947,19 @@ def old_dome(b):
         b.collide((x, s_ * .25, z), (s_ * 1.5, s_ * .9, s_), euler(10, a, 6))
 
 
+def telescope(b, at, axle, brass):
+    """The end of it that is in the room: the tube rides in a fork on the pier, and its eyepiece comes down to where somebody can look."""
+    b.m.tube([at(-.55), at(1.0)], [.21, .25], brass, 8, smooth=False)
+    for s in (-.50, .42, .98):
+        b.m.tube([at(s), at(s + .09)], [.27 + .02 * max(s, 0)] * 2, P.mix(brass, P.BRASS, .7), 8, smooth=False)
+    b.m.tube([at(-.80), at(-.55)], [.09, .12], P.CHARCOAL, 7, smooth=False)
+    b.m.tube([at(-1.02), at(-.80)], [.075, .055], P.BRASS, 7, smooth=False)
+    M = np.stack([axle, UP, np.cross(axle, UP)], 1)
+    for s in (-1, 1):
+        b.m.box(at(0) + axle * s * .30 - UP * .14, (.07, .56, .24), P.CHARCOAL, M)
+    b.m.tube([at(0) - axle * .42, at(0) + axle * .42], [.055, .055], P.BRASS, 6, smooth=False)
+
+
 def observatory():
     b = B(43)
     N, R, y, h, t = 14, 4.7, .20, 3.3, .42
@@ -851,15 +988,17 @@ def observatory():
     b.trim_door(ws[0], ws[0][3] / 2 - .80, ws[0][3] / 2 + .80, 2.35, t)
     plank_door(b, ws[0], ws[0][3] / 2 - .80, ws[0][3] / 2 + .80, 2.33, t, P.TEAL_DARK, open_deg=108)
     rg = lambda rr, yy: ring((0, yy, 0), rr, rr, N, phase=PI / N + PI / 2)
-    b.m.loft([rg(R + .45, -.35), rg(R + .30, y)], [P.STONE_DARK, P.STONE_COOL], smooth=False, cap0=False)
-    b.inside(lambda: b.m.loft([rg(R - .3, y + .01), rg(R * .5, y + .012)], list(rooms.BOARDS), smooth=False, cap0=False))
+    b.m.loft([rg(R + .45, -.35), rg(R + .30, y)], [P.STONE_DARK, P.STONE_COOL], smooth=False, cap0=False, capcol=P.mix(rooms.BOARDS[0], P.WOOD_DARK, .85))
+    half = lambda z: math.sqrt(max((R - .22) ** 2 - z * z, .2))
+    rows = [(-R + .24 + (2 * R - .48) * i / 22, -R + .24 + (2 * R - .48) * (i + 1) / 22) for i in range(22)]
+    b.inside(lambda: planks(b, [(p, q, min(half(p), half(q))) for p, q in rows], y + .018, rooms.BOARDS, random.Random(5), False))
     b.hull(np.concatenate([rg(R + .45, -.35), rg(R + .30, y)]))
     b.m.loft([rg(R + .15, y + h), rg(R + .50, y + h + .10), rg(R + .50, y + h + .30), rg(R + .1, y + h + .42)], [P.WOOD_DARK] * 4, smooth=False, cap0=False, cap1=False)
     b.m.loft([rg(R + .46, y + h + .30), rg(R + .30, y + h + .52), rg(R - .3, y + h + .50)], [P.SNOW] * 3, smooth=False, cap0=False, cap1=False)
     # the keepers roofed the core low, under what was left of the old dome
     Y0, slit = y + h + .42, N // 2 + 2
-    b.m.loft([rg(R + .42, Y0 - .02), rg(R * .55, Y0 + .95), rg(.5, Y0 + 1.35)], [P.TEAL_DARK, P.TEAL, P.TEAL], smooth=False, cap0=False)
-    b.m.loft([rg(R + .30, Y0 + .12), rg(R * .60, Y0 + 1.16), rg(.4, Y0 + 1.62)], [P.SNOW_DEEP, P.SNOW, P.SNOW], smooth=False, cap0=False)
+    b.m.loft([rg(R + .22, Y0 - .02), rg(R * .55, Y0 + .85), rg(.5, Y0 + 1.25)], [P.TEAL_DARK, P.TEAL, P.TEAL], smooth=False, cap0=False)
+    b.m.loft([rg(R + .44, Y0 - .06), rg(R + .34, Y0 + .16), rg(R * .60, Y0 + 1.16), rg(.4, Y0 + 1.62)], [P.SNOW_DEEP, P.SNOW, P.SNOW, P.SNOW], smooth=False, cap0=False)
     b.hull(np.concatenate([rg(R + .42, Y0 - .02), rg(R + .30, Y0 + .12), rg(R * .60, Y0 + 1.16), [(0, Y0 + 1.62, 0)]]))
     b.inside(lambda: b.m.loft([rg(R + .2, Y0 - .02), rg(R * .5, Y0 + .02)][::-1], [rooms.BOARDS[0], rooms.BOARDS[1]], smooth=False, cap1=False))
     b.inside(lambda: b.m.loft([rg(R - .30, y + h - .12), rg(R - .30, y + h + .06), rg(R + .1, Y0)], [P.WOOD_PALE, P.WOOD_PALE, rooms.LIMED[0]], smooth=False, cap0=False, cap1=False))
@@ -867,23 +1006,34 @@ def observatory():
     old_dome(b)
     sa = 2 * PI * (slit + .5) / N
     d = np.array([math.sin(sa) * .75, .66, math.cos(sa) * .75])
-    b.m.tube([np.array([0, y + 2.0, 0]) + d * .4, np.array([0, y + 2.0, 0]) + d * 7.4], [.30, .40], P.lin("#8C7A62"), 8, smooth=False)          # brass gone dull
-    b.m.tube([np.array([0, y + 2.0, 0]) + d * 6.9, np.array([0, y + 2.0, 0]) + d * 7.5], [.47, .47], P.CHARCOAL, 8, smooth=False)
+    o, brass, axle = np.array([0, y + 2.42, 0]), P.lin("#8C7A62"), np.cross(UP, d) / np.linalg.norm(np.cross(UP, d))          # brass gone dull
+    at = lambda s: o + d * s
+    b.m.tube([at(1.0), at(6.9)], [.25, .36], brass, 8, smooth=False)
+    b.m.tube([at(6.4), at(7.0)], [.43, .43], P.CHARCOAL, 8, smooth=False)
+    b.inside(lambda: telescope(b, at, axle, brass))
+    # the boot of boards and snow it leaves the roof by
+    M = np.stack([axle, np.cross(d, axle) / np.linalg.norm(d), d / np.linalg.norm(d)], 1)
+    e = (Y0 + .62 - o[1]) / d[1]
+    b.m.box(at(e + .12), (.96, .96, .95), P.WOOD_DARK, M)
+    b.m.box(at(e + .10) + UP * .60, (1.0, .22, .9), P.SNOW, rot("y", math.degrees(math.atan2(axle[0], axle[2])) - 90), (.8, .8))
 
     def inn():
-        b.m.tube([(0, y, 0), (0, y + 2.2, 0)], [.42, .26], P.STONE_LIGHT, 7, smooth=False)
+        b.m.box((0, y + .15, 0), (.92, .30, .92), P.STONE_DARK, None, (.9, .9))
+        b.m.tube([(0, y + .28, 0), (0, y + 2.02, 0)], [.36, .25], P.STONE_LIGHT, 8, smooth=False)
+        b.m.tube([(0, y + 2.0, 0), (0, y + 2.12, 0)], [.33, .33], P.CHARCOAL, 8, smooth=False)
         b.collide((0, y + 1.2, 0), (.8, 2.4, .8))
         b.table((-2.35, y, -2.15), (1.6, .78, .8), yaw=48)
         b.table((2.55, y, -1.75), (1.6, .78, .8), yaw=-56)
         for a, w in ((180, 1.7), (205, 1.5), (90, 1.6), (270, 1.6)):
             q = math.radians(a)
             if a in (90, 270):
-                b.shelf((math.sin(q) * (R - .75), y, math.cos(q) * (R - .75) + .9), w, a + 180, 3, 2.0)
+                b.shelf((math.sin(q) * (R - .75), y, math.cos(q) * (R - .75) + .9), w, a + 180, 3, 2.0, goods="books")
             else:
-                b.shelf((math.sin(q) * (R - .75), y, math.cos(q) * (R - .75)), w, a + 180, 3, 2.0)
+                b.shelf((math.sin(q) * (R - .75), y, math.cos(q) * (R - .75)), w, a + 180, 3, 2.0, goods="books")
         b.chair((-1.75, y, -1.5), 228)
         b.hanging_lamp((-1.6, y + h + .5, .8), .9)
         b.hanging_lamp((1.8, y + h + .5, .4), .9)
+    b.shut = [(-UP, -y)]
     b.inside(inn)
     furnish(b, rooms.archive, y, R)
     return b
@@ -906,11 +1056,24 @@ def pass_gate():
                 else:
                     stones(b, (x, y + hh / 2, (q0 + q1) / 2), (3.1 * k * b.rnd.uniform(.97, 1.03), hh * .985, w_ * .985), b.rnd.choice((P.STONE_COOL, P.STONE_LIGHT)))
             y += hh
-        for qx in (-1, 1):
-            for qz in (-1, 1):
-                b.m.box((x + qx * 1.05, y + .35, qz * 1.05), (.75, .75, .75), P.STONE_COOL)
-                b.m.box((x + qx * 1.05, y + .80, qz * 1.05), (.72, .2, .72), P.SNOW, None, (.7, .7))
-        b.m.box((x, y + .10, 0), (2.6, .24, 2.6), P.SNOW, None, (.8, .8))
+        if sx < 0:          # one tower keeps its steep cap of boards and snow
+            sq = lambda k, yy: np.array([(x + a * k, yy, c * k) for a, c in ((1, 1), (1, -1), (-1, -1), (-1, 1))])
+            b.m.loft([sq(1.50, y), sq(1.50, y + .55)], [P.WOOD_DARK] * 2, smooth=False, cap0=False)
+            b.m.loft([sq(1.98, y + .42), sq(2.02, y + .60), sq(1.02, y + 2.5), sq(.05, y + 5.1)], [P.WOOD_DARK, P.SNOW, P.SNOW, P.SNOW], smooth=False, cap1=False)
+            b.hull(np.concatenate([sq(1.98, y + .42), sq(2.02, y + .60), sq(1.02, y + 2.5), sq(.05, y + 5.1)]))
+            b.m.tube([(x, y + 4.9, 0), (x, y + 6.0, 0)], [.05, .03], P.CHARCOAL, 4, smooth=False)
+        else:               # the other its battlements, and in an iron basket the fire that is kept for whoever is still out there
+            for qx in (-1, 1):
+                for qz in (-1, 1):
+                    b.m.box((x + qx * 1.05, y + .35, qz * 1.05), (.75, .75, .75), P.STONE_COOL)
+                    b.m.box((x + qx * 1.05, y + .80, qz * 1.05), (.72, .2, .72), P.SNOW, None, (.7, .7))
+            b.m.box((x, y + .10, 0), (2.6, .24, 2.6), P.SNOW, None, (.8, .8))
+            for a in range(3):
+                q = np.array([math.cos(a * 2.094), 0, math.sin(a * 2.094)])
+                b.beam((x + q[0] * .75, y + .1, q[2] * .75), (x + q[0] * .22, y + 2.2, q[2] * .22), .10, .10, P.CHARCOAL)
+            c = np.array([x, y + 2.15, 0])
+            b.m.loft([ring(c, .30, .30, 6), ring(c + [0, .55, 0], .52, .52, 6)], [P.CHARCOAL, P.CHARCOAL], smooth=False, cap1=False)
+            b.m.loft([ring(c + [0, .35, 0], .40, .40, 5), ring(c + [0, .80, 0], .42, .42, 5, phase=.5), ring(c + [.06, 1.75, .02], .02, .02, 5)], [P.GLOW, P.GLOW_HOT, P.lin("#F07F3C")], smooth=False, em=1.0, cap0=False)
         b.collide((x, 4.2, 0), (3.1, 9.2, 3.1))
         b.window((np.array([x - 1.55, 0, 1.40]), np.array([1., 0, 0]), np.array([0, 0, 1.]), 3.1), 1.2, 1.9, 5.4, 6.6, .22, deep=.10, mx=0)
         banner_cloth(b, (x, 4.9, 1.66), 1.3, 3.4)

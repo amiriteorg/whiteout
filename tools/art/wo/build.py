@@ -18,6 +18,8 @@ class B:
         self.rnd = random.Random(seed)
         self.inner = set()
         self.lamps = []
+        self.panes = []          # where a window lets the cold in: a spot on the floor before it
+        self.shut = []          # planes nothing can be seen behind: (outward normal, offset); see cull()
         self.room = None          # a second B: what furnishes the room, drawn only from nearby
         self.inner_glow = .92          # how much of the lamplight is baked in
         self.lit = False          # real lamps hang in this room in the game (lamps.gd), so the pigments keep their own colour
@@ -123,8 +125,11 @@ class B:
             if s1 - s0 < .01 or y1 - y0 < .01:
                 continue
             (self.courses if stone else self.boards)(a + u * s0 + UP * y0 + n * t / 2, u, UP, s1 - s0, y1 - y0, bw, ext, **({} if stone else {"age": (y, h)}))
-            if inner:
-                self.inside(lambda: self.boards(a + u * s1 + UP * y0 - n * t / 2, -u, UP, s1 - s0, y1 - y0, bw * 2, inn))
+            if inner:          # in three bands, so that lamplight can fall off along the boards
+                m = max(1, round((y1 - y0) / 1.2))
+                for i in range(m):
+                    self.rnd2 = random.Random(int(s0 * 97 + abs(a[0]) * 31 + abs(a[2]) * 17))
+                    self.inside(lambda: self.panel(a + u * s1 + UP * (y0 + (y1 - y0) * i / m) - n * t / 2, -u, s1 - s0, (y1 - y0) / m, bw * 1.4, inn))
             if solid:
                 M = np.stack([u, UP, n], 1)
                 self.collide(a + u * (s0 + s1) / 2 + UP * (y0 + y1) / 2, (s1 - s0, y1 - y0, t), M)
@@ -156,6 +161,14 @@ class B:
         self.quad(o(s0, y0, k), o(s1, y0, k), o(s1, y1, k), o(s0, y1, k), [c0, c0, c1, c1], e)
         if deep == 0:
             # from the room: frosted panes with the cold evening behind them
+            c = o((s0 + s1) / 2, y0, -t / 2 - .02)
+            z = -t / 2 - .028          # a casing on the wall of the room, with a board to put things on
+            for q0, q1, r0, r1 in ((s0 - .09, s0, y0, y1), (s1, s1 + .09, y0, y1)):
+                self.quad(o(q1, r0, z), o(q0, r0, z), o(q0, r1, z), o(q1, r1, z), P.WOOD)
+            M = np.stack([u, UP, n], 1)
+            self.m.box(o((s0 + s1) / 2, y1 + .05, z), (s1 - s0 + .30, .12, .05), P.WOOD, M)
+            self.m.box(o((s0 + s1) / 2, y0 - .03, z - .04), (s1 - s0 + .30, .05, .15), P.WOOD_PALE, M)
+            self.panes.append((c - n * .85 - UP * (c[1] - w[0][1]), 1.15))
             d0, d1 = P.lin("#D9BFD6"), P.lin("#A9A6DC")
             self.quad(o(s1, y0, k - .02), o(s0, y0, k - .02), o(s0, y1, k - .02), o(s1, y1, k - .02), [d0, d0, d1, d1], 1.0)
         M = np.stack([u, UP, n], 1)
@@ -189,6 +202,16 @@ class B:
             self.m.box(o((s0 + s1) / 2, y, k + .025), (s1 - s0, .045, .04), frame, M)
             if deep == 0:
                 self.m.box(o((s0 + s1) / 2, y, k - .04), (s1 - s0, .045, .03), P.WOOD, M)
+
+    def panel(self, o, ux, W, H, bw, cols):
+        """The boards of a room: a dark one behind, and the joints between the others show it."""
+        n = max(1, round(W / bw))
+        o = np.asarray(o, float)
+        self.quad(o - np.cross(ux, UP) * .012, o + ux * W - np.cross(ux, UP) * .012, o + ux * W + UP * H - np.cross(ux, UP) * .012, o + UP * H - np.cross(ux, UP) * .012, P.mix(cols[0], P.WOOD_DARK, .72))
+        for i in range(n):
+            s0, s1 = W * i / n + (.009 if i else 0), W * (i + 1) / n - (.009 if i < n - 1 else 0)
+            c = P.mix(cols[self.rnd2.randrange(len(cols))], cols[self.rnd2.randrange(len(cols))], .5) * self.rnd2.uniform(.84, 1.02)
+            self.quad(o + ux * s0, o + ux * s1, o + ux * s1 + UP * H, o + ux * s0 + UP * H, c)
 
     def trim_door(self, w, s0, s1, y1, t, frame=P.WOOD_PALE):
         a, u, n, L = w
@@ -399,15 +422,61 @@ class B:
         for i in range(n):
             y = .30 + (h - .35) * i / (n - 1)
             self.m.box(p(0, y, 0), (w, .04, .30), P.WOOD_PALE, R)
-            x = -w / 2 + .14
-            while goods and x < w / 2 - .12:
-                s = self.rnd.uniform(.10, .20)
-                hh = self.rnd.uniform(.12, .30)
-                k = self.rnd.choice([P.EMBER, P.STONE, P.TEAL, P.OCHRE_DARK, P.IVORY, P.STEEL, P.LEATHER])
-                if self.rnd.random() < .8:
-                    self.m.box(p(x, y + .02 + hh / 2, .0), (s * .8, hh, .2), k, R)
-                x += s + .04
+            if goods:
+                (self.books_on if goods == "books" else self.goods_on)(lambda x, yy, z, y=y: p(x, y + .02 + yy, z), R, w, h if i < n - 1 else 0)
         self.collide(p(0, h / 2, 0), (w, h, .32), R)
+
+    def goods_on(self, p, R, w, h):
+        """Jars, tins and folded cloth, a few of each together and then a gap."""
+        r, x = self.rnd, -w / 2 + .12
+        while x < w / 2 - .14:
+            kind, k = r.choice(("jar", "tin", "cloth", "box")), r.choice((P.EMBER_DARK, P.TEAL, P.OCHRE_DARK, P.IVORY_DARK, P.STEEL, P.LEATHER))
+            for _ in range(r.choice((1, 2, 3))):
+                if x > w / 2 - .14:
+                    break
+                z = r.uniform(-.03, .05)
+                if kind in ("jar", "tin"):
+                    a, hh = (.052, r.uniform(.15, .20)) if kind == "jar" else (.062, .13)
+                    q = lambda rad, yy: ring(p(x, yy, z), rad, rad, 6)
+                    if kind == "jar":
+                        self.m.loft([q(a, 0), q(a, hh * .72), q(a * .72, hh)], [k, k, P.mix(k, P.IVORY, .3)], smooth=False, cap0=False, capcol=P.BRASS)
+                    else:
+                        self.m.loft([q(a, 0), q(a, hh)], [k, k], smooth=False, cap0=False, capcol=P.STEEL_LIGHT)
+                    x += .135
+                elif kind == "cloth":
+                    for j in range(2):
+                        self.m.box(p(x + .06, .03 + .06 * j, 0), (.24 - .02 * j, .055, .22), P.mix(k, P.IVORY, .25 + .3 * j), R)
+                    x += .30
+                    break
+                else:
+                    hh = r.uniform(.11, .17)
+                    self.m.box(p(x + .03, hh / 2, 0), (.19, hh, .22), P.mix(k, P.WOOD_PALE, .5), R @ rot("y", r.uniform(-5, 5)))
+                    x += .24
+                    break
+            x += r.uniform(.05, .20)
+
+    def books_on(self, p, R, w, h):
+        """Backs of books, tall and thin, the last of a row leaning on the others."""
+        r, x = self.rnd, -w / 2 + .07
+        while x < w / 2 - .12:
+            row = []
+            for j in range(r.choice((3, 4, 5))):
+                if x > w / 2 - .10:
+                    break
+                row.append((x, r.uniform(.05, .085), r.uniform(.21, .29), r.choice((P.EMBER_DARK, P.TEAL, P.OCHRE_DARK, P.NAVY_LIGHT, P.LEATHER, P.IVORY_DARK))))
+                x += row[-1][1] + .006
+            for j, (x_, s, hh, k) in enumerate(row):
+                q = [[-s / 2, 0, .10], [s / 2, 0, .10], [s / 2, hh, .10], [-s / 2, hh, .10], [-s / 2, 0, -.09], [s / 2, 0, -.09], [s / 2, hh, -.09], [-s / 2, hh, -.09]]
+                i0 = self.m.add_v([p(x_ + s / 2 + a, b, c) for a, b, c in q])
+                # only what shows: no top above the eye, no side against a taller neighbour
+                left, right = j == 0 or row[j - 1][2] < hh - .01, j == len(row) - 1 or row[j + 1][2] < hh - .01
+                for f, seen in (((0, 1, 2, 3), True), ((3, 2, 6, 7), p(0, 0, 0)[1] < 1.9), ((1, 5, 6, 2), right), ((4, 0, 3, 7), left)):
+                    if seen:
+                        self.m.add_f([i0 + v for v in f], k, 0)
+            if x < w / 2 - .2:          # one that fell over against its neighbours
+                k, a = r.choice((P.EMBER_DARK, P.TEAL, P.OCHRE_DARK)), math.radians(24)
+                self.m.box(p(x + .07, .125, 0), (.05, .25, .18), k, R @ rot("z", math.degrees(a)))
+            x += r.uniform(.20, .42)
 
     def bunk(self, c, yaw=0, blanket=P.EMBER):
         R = rot("y", yaw)
@@ -423,6 +492,12 @@ class B:
     # ---- output -----------------------------------------------------
     def save(self, path, name, gen, dist=1.0, strength=.55, ground=0.0, rays=32, lamp_gain=1.0, floor=.0, nodes=None):
         m = self.m
+        self.cull(m, self.inner)
+        self.bury(m, self.inner)
+        if self.room is not None:
+            self.cull(self.room.m)
+            self.bury(self.room.m)
+            self.room.panes = self.panes
         self.lamplight(m, self.inner, lamp_gain, self.inner_glow, self.lit)
         g = Glb(gen)
         mat = g.material("vertex_paint")
@@ -443,8 +518,77 @@ class B:
         g.save(path)
         return total
 
+    def cull(self, m, inner=None):
+        """Leaves out the undersides of what stands on a floor and the backs of what hangs on a wall."""
+        keep, now = [], set()
+        for i, f in enumerate(m.f):
+            if self.shut and (inner is None or i in inner):
+                p = np.array([m.v[k] for k in f[0]])
+                n = np.cross(p[1] - p[0], p[2] - p[0])
+                n /= np.linalg.norm(n) + 1e-12
+                if any(n @ q > .985 and (p @ q).min() > d - .035 and (p @ q).max() < d + .09 for q, d in self.shut):
+                    continue
+            if inner is not None and i in inner:
+                now.add(len(keep))
+            keep.append(f)
+        m.f = keep
+        if inner is not None:
+            self.inner = now
+
+    def bury(self, m, inner=None):
+        """Leaves out the faces that lie wholly inside another solid of the same mesh: the top of a table's leg, the end of a shelf in its side."""
+        up = list(range(len(m.v)))
+
+        def root(i):
+            while up[i] != i:
+                up[i] = up[up[i]]
+                i = up[i]
+            return i
+        for f in m.f:
+            for k in f[0][1:]:
+                up[root(k)] = root(f[0][0])
+        parts = {}
+        for i, f in enumerate(m.f):
+            parts.setdefault(root(f[0][0]), []).append(i)
+        solids = []
+        for k, fs in parts.items():
+            if not 4 <= len(fs) <= 40:
+                continue
+            edges = [(a, b) for i in fs for a, b in zip(m.f[i][0], list(m.f[i][0][1:]) + [m.f[i][0][0]])]
+            if len(set(edges)) != len(edges) or any((b, a) not in set(edges) for a, b in edges):
+                continue          # not closed
+            v = np.array([m.v[j] for j in sorted({j for i in fs for j in m.f[i][0]})])
+            planes = []
+            for i in fs:
+                p = np.array([m.v[j] for j in m.f[i][0]])
+                n = sum(np.cross(p[j] - p[0], p[j + 1] - p[0]) for j in range(1, len(p) - 1))
+                if np.linalg.norm(n) > 1e-9:
+                    n = n / np.linalg.norm(n)
+                    planes.append((n, n @ p.mean(0)))
+            N, d = np.array([n for n, _ in planes]), np.array([d for _, d in planes])
+            if (v @ N.T <= d + .003).all():
+                solids.append((k, N, d, v.min(0) - .004, v.max(0) + .004))
+        keep, now = [], set()
+        for i, f in enumerate(m.f):
+            p, k = np.array([m.v[j] for j in f[0]]), root(f[0][0])
+            n = sum(np.cross(p[j] - p[0], p[j + 1] - p[0]) for j in range(1, len(p) - 1))
+            n = n / (np.linalg.norm(n) + 1e-12)
+            lo, hi = p.min(0), p.max(0)
+            for q, N, d, a, b in solids:
+                if q != k and (lo >= a).all() and (hi <= b).all():
+                    e = p @ N.T - d
+                    if (e <= .002).all() and not ((e.min(0) > -.004) & (N @ n > -.9)).any():
+                        break
+            else:
+                if inner is not None and i in inner:
+                    now.add(len(keep))
+                keep.append(f)
+        m.f = keep
+        if inner is not None:
+            self.inner = now
+
     def lamplight(self, m, faces, lamp_gain, most, lit):
-        warm = P.lin("#FFBF7C")
+        warm, cold = P.lin("#FFBF7C"), np.array([.60, .74, 1.12])
         for i in faces:
             idx, cs, es, sg = m.f[i]
             nc, ne = [], []
@@ -456,9 +600,16 @@ class B:
                 g = 0.0
                 for q, r in self.lamps:
                     d = np.linalg.norm(m.v[k] - q) / r
-                    g += math.exp(-d * d * 1.4)
+                    g += math.exp(-d * d * (1.9 if lit else 1.4))
                 g = min(g, 1.0) * lamp_gain
+                if lit:          # a pool of warmth under each lamp, and the corners and what lies under a window left to the cold
+                    k = min(1, sum(math.exp(-2.2 * (np.linalg.norm(m.v[k] - q) / r) ** 2) for q, r in self.panes))
+                    g = g * (1 - .45 * k)
+                    far = np.clip(1 - g * 1.25, 0, 1) * .62 + .38 * k
+                    nc.append(np.minimum(P.mix(c * (1 + .34 * g), c * cold * .84, far), 1))
+                    ne.append(max(most * (.10 + .90 * g), e))
+                    continue
                 g = .30 + .70 * g
-                nc.append(np.minimum(P.mix(c, P.mix(c, warm, .16) * warm * 1.55, g) if not lit else c * (1 + .22 * g), 1))
+                nc.append(np.minimum(P.mix(c, P.mix(c, warm, .16) * warm * 1.55, g), 1))
                 ne.append(max(most * g, e))
             m.f[i] = (idx, nc, ne, sg)

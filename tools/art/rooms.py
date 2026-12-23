@@ -53,7 +53,7 @@ class Wall:
             for k in range(2):
                 yy = ph * (.22 - .2 * k)
                 L = pw * r.uniform(.45, .7)
-                i1 = self.r.m.add_v([q(-pw * .36, yy - .012, .024), q(-pw * .36 + L, yy - .012, .024), q(-pw * .36 + L, yy + .012, .024), q(-pw * .36, yy + .012, .024)])
+                i1 = self.r.m.add_v([q(-pw * .36, yy - .012, .038), q(-pw * .36 + L, yy - .012, .038), q(-pw * .36 + L, yy + .012, .038), q(-pw * .36, yy + .012, .038)])
                 self.r.m.add_f([i1, i1 + 1, i1 + 2, i1 + 3], INK, 0)
 
     def board(self, a, b, w, h, n):
@@ -103,36 +103,40 @@ class Wall:
         for t, L, w in ((PI / 6 * (hour + minute / 60), .50, .034), (PI / 30 * minute, .74, .022)):
             self.rect(a + L / 2 * R * math.sin(t), b + L / 2 * R * math.cos(t), w, L * R, P.CHARCOAL, .072, -math.degrees(t))
 
-    def frost(self, a0, a1, b0, b1, wood, n=7, reach=.30):
-        """A pane that broke: teeth of glass left in its frame, and rime that has crept over the wood from the sill, thick below and thin at the sides."""
+    def frost(self, a0, a1, b0, b1, wood, reach=.30):
+        """A pane that broke: the night stands in the hole, cracks run to the frame, and snow lies on the sill and has run down the wall."""
         r = self.r.rnd
         W, H = a1 - a0, b1 - b0
-        top = [b0 + H * k for k in (.92, .46, .20, .13, .30, .74)]          # rime up from both lower corners, in one calm bow
-        for k in range(5):
-            x0, x1 = a0 + W * k / 5, a0 + W * (k + 1) / 5
-            self.poly([(x0, b0), (x1, b0), (x1, top[k + 1]), (x0, top[k])], P.mix(FROST_PALE, FROST, (.0, .35, .6, .45, .1)[k]), .0, .40)
-        self.poly([(a0, b1), (a0, b1 - H * .30), (a0 + W * .30, b1)], FROST, .0, .40)          # two teeth of glass left in the top
-        self.poly([(a1, b1), (a1 - W * .42, b1), (a1, b1 - H * .22)], FROST_PALE, .0, .40)
-        # rime below the sill: fronds that lean outward, each a long leaf with two barbs
-        w = a1 - a0
-        for i in range(n):
-            u = (i + .5) / n * 2 - 1
-            x, L = (a0 + a1) / 2 + u * w * .62, reach * (1.15 - .55 * abs(u)) * r.uniform(.75, 1.2)
-            d = np.array([.45 * u + r.uniform(-.1, .1), -1.0])
-            d /= np.linalg.norm(d)
-            m, o = np.array([-d[1], d[0]]), np.array([x, b0 - .03])
-            c = P.mix(P.mix(FROST, FROST_PALE, r.random()), wood, .18)
-            k = w * .62 / n * 1.25
-            self.poly([o - m * k, o + d * L * .5 - m * k * .55, o + d * L, o + d * L * .5 + m * k * .55, o + m * k], c, .020, .22)
-            for g in (-1, 1):
-                q, e = o + d * L * r.uniform(.35, .6), d * .7 + m * g * .7
-                f = np.array([-e[1], e[0]])
-                self.poly([q - f * .018, q + e * L * .40, q + f * .018], c, .023, .22)
-        for g, x in ((-1, a0 - .05), (1, a1 + .05)):          # and a little way up both sides
-            for k in range(2):
-                y, h = b0 + .02 + k * .2, r.uniform(.16, .26)
-                p = [(x, y), (x + g * r.uniform(.05, .10), y + h * .3), (x + g * .02, y + h)]
-                self.poly(p if g > 0 else p[::-1], P.mix(FROST, wood, .25), .020, .2)
+        # something came through it, low: a hole with teeth, and the cracks that ran from it to the frame
+        o, dark = (a0 + W * .56, b0 + H * .36), P.lin("#46557F")
+        ends = [(1.02, .52), (.90, 1.0), (.34, 1.02), (-.02, .66), (.0, .10), (.80, .0)]
+        k = [math.atan2(b0 + H * v - o[1], a0 + W * u - o[0]) for u, v in ends]
+        hub = [(o[0] + W * .25 * q * math.cos(t), o[1] + H * .17 * q * math.sin(t)) for t, q in ((((k[i] + k[(i + 1) % 6] + (2 * PI if k[(i + 1) % 6] < k[i] else 0)) / 2), (1.05, .95, 1.0, .95, 1.05, 1.0)[i]) for i in range(6))]
+        self.poly(hub, dark, -.004)
+        for i, (u, v) in enumerate(ends):
+            self.poly([hub[i - 1], (o[0] + (a0 + W * u - o[0]) * .52, o[1] + (b0 + H * v - o[1]) * .52), hub[i]], dark, -.004)
+            m = (o[0] + (a0 + W * u - o[0]) * .45, o[1] + (b0 + H * v - o[1]) * .45)
+            n = np.array([-math.sin(k[i]), math.cos(k[i])]) * .009
+            self.poly([(m[0] - n[0], m[1] - n[1]), (a0 + W * u, b0 + H * v), (m[0] + n[0], m[1] + n[1])], dark, -.003)
+        self.box((a0 + a1) / 2, b0 + .045, .07, (W * 1.05, .10, .15), P.SNOW, taper=(.86, .5))
+        # what melted once and froze again under the sill
+        for u, w, L in ((.18, .10, .8), (.42, .13, 1.15), (.72, .09, .65)):
+            x, L = a0 + W * u, L * reach * r.uniform(.9, 1.1)
+            self.poly([(x - W * w, b0 - .05), (x + W * w * .2, b0 - .05 - L), (x + W * w, b0 - .05)], P.mix(FROST, wood, .30), .020, .16)
+
+    def sketch(self, a, b, w, h, turn, near):
+        """A page out of a drawing book: the lake, and the tall one on it. near: 0 far out, 1 it fills the page."""
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        f = lambda x, y: (a + x * w / 2 * c - y * h / 2 * s, b + x * w / 2 * s + y * h / 2 * c)
+        self.rect(a, b, w, h, P.mix(PAPER, PAPER_OLD, .3 * near), .012, turn)
+        dark, k, y = P.mix(P.lin("#5B5670"), P.lin("#2A2838"), near), .13 + .52 * near, -.35 - .55 * near
+        self.poly([f(-.86, -.42), f(.86, -.42), f(.86, -.36), f(-.86, -.36)], P.lin("#9AA3B8"), .016)
+        self.poly([f(-k * .55, y), f(k * .55, y), f(k * .30, y + k * 1.9), f(-k * .30, y + k * 1.9)], dark, .020)
+        self.poly([f(-k * .16, y + k * 1.85), f(k * .16, y + k * 1.85), f(0, y + k * 2.45)], dark, .020)
+        for g in (-1, 1):
+            q = [(k * .08, 2.2), (k * .66, 2.75), (k * .72, 3.35), (k * .52, 2.85)]
+            q = [f(g * x, y + k * v) for x, v in q]
+            self.poly(q if g > 0 else q[::-1], dark, .020)
 
 
 # ---- things that stand and lie ------------------------------------------
@@ -218,7 +222,7 @@ def reels(r, c, n, rad=.15):
         if i == n - 1:
             reel(r, o, k, tape=tape)
         else:
-            r.m.loft([ring(o + [0, h, 0], k * w, k * w, 8) for w, h in ((1, 0), (1, .014), (.88, .016), (.88, .056))], [P.STEEL_LIGHT, P.STEEL_LIGHT, tape, tape], smooth=False, cap0=False, cap1=False)
+            r.m.loft([ring(o + [0, h, 0], k * w, k * w, 8) for w, h in ((1, 0), (1, .017), (.85, .055))], [P.STEEL_LIGHT, P.STEEL_LIGHT, tape], smooth=False, cap0=False, cap1=False)
 
 
 def cable(r, pts, rad=.022, col=P.lin("#4A4A5E")):
@@ -299,19 +303,22 @@ def cabin(r, y):
     L.coat(1.28, 1.74, P.lin("#A07B58"), .8)
     boots(r, (-2.86, y, -.55), 80)
     # the pane that broke, over the trunk
-    L.frost(-1.08, -.42, .92, 1.42, HONEY[0])
+    L.frost(-1.08, -.43, .92, 1.40, HONEY[0])
     drift(r, (-2.86, y, .82), .24, .45, .13)
     # stove corner: wood, kettle, socks on a line
     logs(r, (2.78, y, 1.42), 9, .5, 90)
     r.collide((2.78, y + .2, 1.42), (.5, .4, .5))
     disc(r, (2.62, y + .905, .22), .10, .13, P.lin("#5C6E86"), 7, taper=.7)
     r.m.tube([(2.62, y + .97, .30), (2.62, y + 1.05, .41)], [.022, .014], P.lin("#5C6E86"), 4)
-    r.m.tube([(3.0, y + 1.95, -.55), (2.55, y + 1.88, .35), (3.0, y + 1.95, 1.35)], [.008] * 3, CREAM, 3)
-    for z, x, c in ((-.18, 2.80, P.EMBER_LIGHT), (.02, 2.71, P.EMBER_LIGHT), (.86, 2.77, CREAM)):
+    r.m.tube([(3.0, y + 1.95, -.55), (2.55, y + 1.88, .35), (3.0, y + 1.95, 1.08)], [.008] * 3, CREAM, 3)
+    for z, x, c in ((-.18, 2.80, P.EMBER_LIGHT), (.02, 2.71, P.EMBER_LIGHT), (.72, 2.72, CREAM)):
         r.m.box((x, y + 1.74, z), (.03, .28, .10), c, None, (1, 1))
         r.m.box((x - .03, y + 1.61, z), (.10, .08, .10), c)
-    # over the bunk
-    S.papers(1.75, 1.55, 3, .6, .5)
+    # over the bunk: the same drawing, night after night, and each night he drew it nearer. One has come down
+    for a, b, w, h, turn, near in ((-2.42, 1.62, .24, .30, 4, .0), (-2.05, 1.66, .25, .31, -5, .14), (-1.68, 1.60, .26, .33, 3, .34), (-1.28, 1.66, .28, .36, -3, .62), (-.84, 1.62, .32, .42, 6, 1.0)):
+        S.sketch(a, b, w, h, turn, near)
+    sheet(r, (1.72, y + .012, -.72), .26, .32, 24, PAPER, 0)
+    r.m.box((1.76, y + .030, -.44), (.012, .012, .17), P.CHARCOAL, rot("y", 58))
     K.box(2.55, 1.35, .10, (.9, .03, .2), P.WOOD_PALE)
     books(r, (2.40, y + 1.365, -2.61), 3, 90)
     candle(r, (2.85, y + 1.365, -2.60), .05)
@@ -352,6 +359,22 @@ def storage(r, y):
             S.rect(1.36 + k * .075, 1.80 - row * .16, .012, .10, PAPER, .047, 0 if k < 4 else 0)
         if row < 3:
             S.rect(1.50, 1.80 - row * .16, .36, .012, PAPER, .049, 16)
+    # one bay he keeps himself: the same tin over and over, the same hand's breadth apart, every label to the front. Somebody has turned one of them round
+    for i in range(4):
+        h = y + .32 + (2.1 - .35) * i / 3
+        for k in range(3):
+            r.m.box((-.98 + k * .58, h - .022, -2.192), (.16, .062, .008), PAPER)
+        for k in range(8):
+            c, R = np.array([-1.155 + k * .216, h, -2.32]), rot("y", 138 if (i, k) == (2, 5) else 0)
+            v = [c + R @ np.array(p) for p in ((-.062, 0, .06), (.062, 0, .06), (.062, .19, .06), (-.062, .19, .06), (-.062, 0, -.06), (.062, 0, -.06), (.062, .19, -.06), (-.062, .19, -.06))]
+            for q, col in (((0, 1, 2, 3), P.TEAL), ((3, 2, 6, 7), P.STEEL_LIGHT), ((1, 5, 6, 2), P.TEAL), ((4, 0, 3, 7), P.TEAL)) + ((((5, 4, 7, 6), P.TEAL),) if (i, k) == (2, 5) else ()):
+                if i < 3 or col is not P.STEEL_LIGHT:
+                    r.quad(*[v[j] for j in q], col)
+            r.quad(*[c + R @ np.array(p) for p in ((-.045, .05, .062), (.045, .05, .062), (.045, .14, .062), (-.045, .14, .062))], CREAM)
+    # hooks along the beam, all hanging the same way though the air is still
+    for k in range(7):
+        x = -.95 + k * .24
+        r.m.tube([(x, y + 2.57, -1.3), (x + .05, y + 2.36, -1.3), (x + .12, y + 2.30, -1.3), (x + .15, y + 2.37, -1.3)], [.010] * 4, P.CHARCOAL, 3, smooth=False, cap0=False)
     # tools on a board, right of the door
     F.box(-2.65, 1.52, .02, (1.75, .95, .04), P.lin("#C9A078"))
     for a, h, kind in ((-3.30, 1.62, "saw"), (-2.85, 1.60, "axe"), (-2.45, 1.62, "hammer"), (-2.05, 1.60, "tongs")):
@@ -379,7 +402,7 @@ def storage(r, y):
     sack(r, (-3.30, y, 1.05), .25, P.lin("#BFA98C"), 40)
     r.collide((-3.27, y + .3, 1.55), (.6, .6, 1.4))
     # frost at the back window over the low shelf; onions and a lantern from the beam
-    L.frost(-.55, .0, 1.02, 1.43, PAINTED[0], 6, .24)
+    L.frost(-.44, .09, 1.02, 1.42, PAINTED[0], .24)
     for x, z in ((-1.9, 1.3), (-2.2, 1.3), (-1.55, 1.3)):
         r.m.tube([(x, y + 2.6, z), (x, y + 2.42, z)], [.008, .008], CREAM, 3)
         for k in range(3):
@@ -410,9 +433,17 @@ def relay(r, y):
         sheet(r, (x, t, z), .09, .13, a, CREAM, 0)          # a hand of cards nobody finished
     for x, z, a in ((-2.0, 2.3, 30), (-1.75, 1.95, -50), (-2.6, 2.35, 80)):          # what fell when the chair went back
         sheet(r, (x, y, z), .2, .28, a)
+    # the recorder ran to the end of its reel and went on turning; nobody came to stop it. The tape lies where it fell, as far as the rug
+    way = [(-.02, 1.60, -2.76), (.06, .95, -2.70), (.10, .02, -2.62), (-.12, .016, -2.30), (.22, .02, -2.05), (.52, .016, -1.78), (.30, .02, -1.42), (-.10, .016, -1.22), (-.30, .02, -.86), (.05, .016, -.52), (.46, .02, -.34), (.38, .03, .10), (-.12, .034, .42)]
+    for (a, b_) in zip(way, way[1:]):
+        a, b_ = np.array(a) + [0, y, 0], np.array(b_) + [0, y, 0]
+        n = np.cross(UP if abs(b_[1] - a[1]) < .3 else np.array([0, 0, 1.]), b_ - a)
+        n *= .022 / np.linalg.norm(n)
+        i = r.m.add_v([a - n, a + n, b_ + n, b_ - n])
+        r.m.add_f([i + 3, i + 2, i + 1, i], P.lin("#4A302B"), 0)
     # work tables: logs, headphones, reels
     for x, s in ((-2.2, 1), (2.6, -1)):
-        reels(r, (x - s * .66, t, -2.95), 4 if s > 0 else 3, .15)
+        reels(r, (x - s * .66, t, -2.95), 3, .15)
         sheet(r, (x + s * .30, t, -2.95), .24, .3, 8 * s)
         q = np.array([x + s * .66, t + .02, -2.78])
         a = np.arange(6) * PI / 5
@@ -421,7 +452,7 @@ def relay(r, y):
             r.m.box(q + [k * .10, .02, 0], (.035, .08, .08), P.CHARCOAL)
     cup(r, (2.05, t, -2.62), P.TEAL_LIGHT)
     # stacked reels and boxes beside the recorders
-    reels(r, (1.42, y, -3.15), 6, .19)
+    reels(r, (1.42, y, -3.15), 3, .19)
     r.m.box((-.98, y + .2, -3.12), (.5, .4, .45), P.lin("#C9A078"), rot("y", 5))
     reels(r, (-.98, y + .4, -3.12), 3, .16)
     # cables: from both consoles along the wall to the recorders, and up to the mast
@@ -443,8 +474,7 @@ def relay(r, y):
     boots(r, (-1.45, y, 3.22), 178)
     boots(r, (-2.0, y, 3.24), 184, P.lin("#7C86A8"))
     # one pane of the right-hand window is gone
-    F.frost(-4.25, -3.35, 1.02, 2.18, PLASTER[0], 8, .34)
-    F.box(-3.75, 1.02, -.08, (.95, .10, .22), P.SNOW, taper=(.92, .5))
+    F.frost(-4.27, -3.33, 1.03, 2.17, PLASTER[0], .34)
     drift(r, (3.75, y, 3.2), .62, .26, .16)
     S.papers(2.55, 1.6, 3, .6, .5)
     L.papers(-2.6, 1.6, 3, .6, .5)
@@ -461,7 +491,7 @@ def archive(r, y, R):
     n = 14
     at = lambda k: Wall(r, (math.sin(2 * PI * k / n) * (inner * math.cos(PI / n) - .0), y, math.cos(2 * PI * k / n) * (inner * math.cos(PI / n) - .0)), math.degrees(2 * PI * k / n) + 180)
     t = y + .78
-    round_rug(r, (0, y, 0), (2.05, 1.9, 1.55, 1.42), (P.lin("#6E8FA0"), CREAM, P.lin("#8A6F9A"), P.lin("#B99CB0")))
+    round_rug(r, (0, y + .018, 0), (2.05, 1.9, 1.55, 1.42), (P.lin("#6E8FA0"), CREAM, P.lin("#8A6F9A"), P.lin("#B99CB0")))
     # wall k faces the middle; the door is 0, windows 2, 5, 9, 12, bookcases 7, 8 and the sides
     at(10).clock(0, 2.42, .30, 4, 40)
     at(6).map(0, 1.85, 1.25, .8)
@@ -490,6 +520,10 @@ def archive(r, y, R):
     reels(r, q(-.60, -.18), 2, .15)
     sheet(r, q(-.35, .2), .2, .28, -40)
     r.chair((1.95, y, -1.12), 128)
+    # the seat under the eyepiece, a coat thrown over its back, and the cup of whoever watched
+    c = np.array([1.12, y, .54])
+    r.chair(c, 244)
+    r.m.box(c + rot("y", 244) @ np.array([0, .80, -.21]), (.50, .46, .10), P.lin("#7C86A8"), rot("y", 244), (.86, .8))
     # crates of reels on the floor between the bookcases
     for x, z, yaw, k in ((-.62, -3.62, 4, 4), (.12, -3.68, -6, 3)):
         r.m.box((x, y + .17, z), (.52, .34, .42), P.lin("#C9A078"), rot("y", yaw))
@@ -497,17 +531,17 @@ def archive(r, y, R):
         r.collide((x, y + .28, z), (.52, .56, .42), rot("y", yaw))
     # the pane that gave way, with snow under it
     w = at(12)
-    w.frost(-.36, .0, 1.02, 1.58, LIMED[0], 6, .32)
+    w.frost(-.36, -.02, 1.02, 1.58, LIMED[0], .32)
     c = w.p(0, 0, .28)
     drift(r, c, .5, .34, .17)
-    # a ladder against the shelves, a stool, a blanket somebody slept under
+    # a ladder against the shelves; and under the clock that stopped, a blanket somebody slept in
     o = at(8)
     for s in (-.2, .2):
         r.beam(o.p(.95 + s, .0, .72), o.p(.95 + s, 2.35, .30), .05, .06, P.WOOD_PALE)
     for k in range(6):
         h = .3 + .36 * k
         r.beam(o.p(.75, h, .72 - .42 * h / 2.35), o.p(1.15, h, .72 - .42 * h / 2.35), .035, .035, P.WOOD_PALE)
-    g = at(3)
+    g = at(10)
     r.m.box(g.p(0, .10, .42), (1.5, .16, .62), P.lin("#8A9BC0"), g.M, (.97, .92), bevel=.04)
     r.m.box(g.p(-.18, .20, .43), (1.1, .07, .60), P.EMBER_LIGHT, g.M, (.96, .9))
     r.m.box(g.p(.58, .24, .40), (.30, .12, .42), P.PORCELAIN, g.M, (.8, .8))
