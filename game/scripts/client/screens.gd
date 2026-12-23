@@ -384,6 +384,8 @@ func stories(choices: Dictionary) -> void:
 	catalogue = choices
 	if current == "lobby":
 		_story_cards()
+	elif current == "notebook":
+		notebook()
 
 
 func _story_cards() -> void:
@@ -935,6 +937,12 @@ func notebook() -> void:
 	past.tooltip_text = "What has been said"
 	head.add_child(past)
 	head.move_child(past, 1)
+	for card: Dictionary in catalogue.get("cards", []):
+		if card.id == catalogue.selected:
+			var title := Look.label(card.title, Look.serif_italic, 23, Look.IVORY)
+			title.size_flags_vertical = SIZE_SHRINK_CENTER
+			head.add_child(title)
+			head.move_child(title, 1)
 	col.add_child(head)
 	var scroll := ScrollContainer.new()
 	_journal_scroll = scroll

@@ -78,6 +78,10 @@ func _run() -> void:
 	ui.me = 1
 	ui.lobby(ui.company, "", true)
 	_check(ui._stories.get_children().all(func(b: Button) -> bool: return b.disabled), "both jacket controls are read-only for a guest")
+	ui.stories({"selected": "b", "cards": ui.catalogue.cards})
+	ui.notebook()
+	var labels := ui._root.find_children("*", "Label", true, false)
+	_check(labels.any(func(l: Label) -> bool: return l.text == "South") and not labels.any(func(l: Label) -> bool: return l.text == "North"), "a late arrival sees the active story in the journal")
 	ui.ending({"title": "Over", "text": "The end.", "chain": [], "party": [], "outcome": "solved"}, ui.me)
 	for button: Button in ui._root.find_children("*", "Button", true, false):
 		if button.text == "Play again":
