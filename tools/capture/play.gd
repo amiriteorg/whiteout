@@ -164,6 +164,12 @@ func _run() -> void:
 		_at_spot("npc_runa", 2.0)
 		await _wait(0.4)
 		client._on_ui(&"interact"))
+	for who: String in ["soren", "tor", "mira", "ivar"]:
+		if room.world.spots.has("npc_" + who):
+			await _scene("talk_" + who, 1.4, func() -> void:
+				_at_spot("npc_" + who, 2.0)
+				await _wait(0.4)
+				client._on_ui(&"interact"))
 	# A chest: shut, being forced, and what was in it.
 	await _scene("chest", 1.0, func() -> void:
 		client.screens.close()
