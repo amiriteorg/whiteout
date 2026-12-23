@@ -41,9 +41,9 @@ TAILS = ["skirt_%s_%d" % (k, i) for k in "fl fr l r bl br".split() for i in (1, 
 LOCKS = ["hair_%s_%d" % (k, i) for k in "bc" for i in (1, 2, 3)]
 EXTRA = {"scout": TAILS + LOCKS, "tracker": TAILS + LOCKS, "freya": TAILS + LOCKS, "ranger": TAILS + LOCKS, "courier": TAILS}
 TWIST = ["upper_arm_twist_l", "lower_arm_twist_l", "upper_arm_twist_r", "lower_arm_twist_r"]      # the very last: they keep sleeves from wringing
-TWISTED = {"scout", "tracker", "freya", "courier"}                                    # who has them; the others follow
+TWISTED = {"scout", "tracker", "freya", "courier", "ranger"}                                    # who has them; the others follow
 FREE = "idle walk run sprint".split()                              # with empty hands: <clip>_free
-FREED = {"scout", "tracker", "freya", "courier"}                                               # who has them; the other playable people follow
+FREED = {"scout", "tracker", "freya", "courier", "ranger"}                                               # who has them; the other playable people follow
 PENDING = "sentinel warden".split()                    # rebuilt by the enemy artist: until then they lack the new bones
 AXE_HEAD, SHIELD_MID = (.012, .375, .065), (.098, 0, -.150)
 SHUT = "Ice Lock Runes Hum".split()                     # how a chest is shut: the game shows one of them
@@ -52,7 +52,7 @@ ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axi
     "bolt": (1200, ["Tip"], [], {}, (2, .40)), "frost_staff": (1200, ["Muzzle"], [], {}, (1, 1.70)), "axe": (1200, ["Edge"], [], {}, None), "shield": (1200, [], [], {}, (1, .75)), "bell_mace": (1200, ["Bell"], [], {}, None),
     "lamp_staff": (1200, ["Flame"], ["stone"], {}, None),
     "lantern": (1200, ["Flame"], ["swing"], {"swing": 2.4}, None), "chest": (1700, ["Lid"] + SHUT, [], {}, None)}
-PAINTED = ["scout", "tracker", "freya", "courier"]                                     # who wears a picture of their own (chars/adopt.py)
+PAINTED = ["scout", "tracker", "freya", "courier", "ranger"]                                     # who wears a picture of their own (chars/adopt.py)
 BRUSHED = [n for n in PEOPLE if n not in PENDING + PAINTED] + list(ARMS)          # the painterly brush is laid on with their own coordinates
 SEAT, BAR = (0, .80, 0), (.27, .60, .34)               # hips bone while riding; left fist from back_socket, chest axes, right is mirrored
 SPEED = {"walk": (2.8, 0), "run": (4.7, 0), "sprint": (6.5, 0), "walk_back": (2.6, 180), "strafe_l": (2.6, 90), "strafe_r": (2.6, -90)}
