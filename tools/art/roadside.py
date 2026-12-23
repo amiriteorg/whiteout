@@ -130,7 +130,7 @@ WAYS = np.array([(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1,
 
 
 # two stones side by side with a notch between them that lets a body in and not out (tests/unit/solid.gd): the lesser one stays a picture there
-PINCH = [(32.0, 100.2), (112.4, -41.8), (118.8, 99.0)]
+PINCH = [(32.0, 100.2), (112.4, -41.8), (118.8, 99.0), (126.3, 21.1)]
 
 
 def stones(path, layout_path, terrain_path):

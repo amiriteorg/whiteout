@@ -81,10 +81,13 @@ def pillow(m, rings, apex, top=None, low=None):
         m.add_f([q[-1] + i, a, q[-1] + (i + 1) % n], P.SNOW, sg)
 
 
+HEM = 1.5  # how far the edge of a heap runs down under the ground, metres
+
+
 def drift(m, c, L, D, H, bend, rnd, yaw=0.0, nu=9):
     """A wave of snow: a long back up the wind, a crisp lip, a hollow lee in shade. bend curls the horns."""
     c = np.asarray(c, float)
-    prof = [(-1.0, -.34, 0), (-.78, .06, 0), (-.46, .38, 0), (-.12, .78, 0), (.12, 1.0, 1), (.22, .90, 2), (.36, .48, 2), (.62, .14, 2), (1.0, -.34, 2)]
+    prof = [(-1.30, -.34, 0), (-.78, .06, 0), (-.46, .38, 0), (-.12, .78, 0), (.12, 1.0, 1), (.22, .90, 2), (.36, .48, 2), (.62, .14, 2), (1.30, -.34, 2)]
     s_, c_ = math.sin(yaw), math.cos(yaw)
     ph = rnd.uniform(0, 9)
     rows = []
@@ -96,7 +99,7 @@ def drift(m, c, L, D, H, bend, rnd, yaw=0.0, nu=9):
         for v, y, _ in prof:
             x = u * L / 2 * (1 + .04 * v)
             z = v * D / 2 * (.40 + .60 * e ** .6) + bend * (u * u - .33)
-            yy = y * h - .16 * (1 - e) if y > 0 else -.42
+            yy = y * h - .16 * (1 - e) - HEM * (1 - e) ** 8 if y > 0 else -HEM          # on a slope the hem has to reach the snow below it
             r.append(c + V3(c_ * x + s_ * z, yy, -s_ * x + c_ * z))
         rows.append(r)
     v = np.array(rows)
@@ -119,7 +122,7 @@ def dome(m, c, rx, rz, h, rnd, n=9):
     j = [rnd.uniform(.92, 1.08) for _ in range(n)]
     lx, lz = rnd.uniform(-.12, .12) * rx, rnd.uniform(-.12, .12) * rz
     rows = []
-    for k, y in ((1.62, -.30), (1.20, .03), (.90, .50), (.52, .90)):
+    for k, y in ((2.05, -HEM), (1.20, .03), (.90, .50), (.52, .90)):
         rows.append(np.array([c + V3(math.cos(6.283 * i / n) * rx * k * j[i] + lx * y, y * h if y > 0 else y, math.sin(6.283 * i / n) * rz * k * j[i] + lz * y) for i in range(n)]))
     pillow(m, rows, c + V3(lx, h, lz), low=P.SNOW)
     m.heaps = getattr(m, "heaps", []) + [np.concatenate([rows[0], rows[2], rows[3], [c + V3(lx, h, lz)]])]
@@ -262,7 +265,7 @@ def hint(blocks, ridge):
         m.add_f([j, j + 3, j + 2, j + 1], P.SNOW, 0)
     if ridge:
         x, z, L, D, H = ridge
-        i = m.add_v([(x - L / 2, 0, z), (x, -.1, z - D / 2), (x + L / 2, 0, z), (x, -.1, z + D / 2), (x, H, z)])
+        i = m.add_v([(x - L * .8, -HEM, z), (x, -HEM, z - D * .9), (x + L * .8, -HEM, z), (x, -HEM, z + D * .9), (x, H, z)])
         m.add_f([i, i + 4, i + 1], P.SNOW, 0), m.add_f([i + 1, i + 4, i + 2], P.SNOW, 0), m.add_f([i + 2, i + 4, i + 3], LEE, 0), m.add_f([i + 3, i + 4, i], LEE, 0)
     return m, dict(ao=False)
 
