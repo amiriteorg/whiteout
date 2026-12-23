@@ -4,6 +4,7 @@ extends Node3D
 ## Options after `--`: --join=ws://host:port --room=CODE --name=NAME --solo --bot --touch --lag=MS --look=0..3 --quality=0..4 --print-perf --keep-perf
 ## Web page parameters with the same names work too.
 
+const SKY := Color("a8cbe7")  # what is there before anything else, the same as the launch screen's
 const PLAYER_VIEW := 220.0
 const PORT := 9080
 const SEAT_FILE := "user://seat.json"
@@ -68,6 +69,7 @@ var _talking := ""
 var _glints: Array[MeshInstance3D] = []
 var _notice_wait := 0.0
 var _boot_ms := 0
+var _unveiling := false
 var _report_in := 10.0
 var _goal := {}
 var _restoring := false  # each baseline starts with stories and ends with the personal goal
@@ -110,7 +112,7 @@ func _ready() -> void:
 		var parsed: Variant = JSON.parse_string(query) if query is String else null
 		if parsed is Dictionary:
 			options.merge(parsed, true)
-	RenderingServer.set_default_clear_color(Color("a8cbe7"))
+	RenderingServer.set_default_clear_color(SKY)
 	if AudioServer.get_bus_effect_count(0) == 0:  # five fights at once are louder than a phone's speaker can say
 		var ceiling := AudioEffectHardLimiter.new()
 		ceiling.ceiling_db = -1.0
@@ -220,6 +222,36 @@ func _ready() -> void:
 			"" if options.get("join", "") == "1" else options.get("join", ""))  # a bare --join finds the host from the code
 	else:
 		_title()
+	_unveil()
+
+
+## The title first, then the valley behind it: the shaders of a whole valley take seconds to make, and nobody should wait for them before
+## there is anything to read. A kind of thing a frame comes in behind a plain sky, which then clears.
+func _unveil() -> void:
+	if DisplayServer.get_name() == "headless" or screens.current != "title":
+		return
+	_unveiling = true
+	veil.color = SKY
+	var hidden: Array[Array] = []
+	for thing: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		hidden.append([thing, thing.layers])
+		thing.layers = 0
+	await RenderingServer.frame_post_draw
+	var made := {}
+	for pair: Array in hidden:
+		if not is_instance_valid(pair[0]):
+			continue
+		var thing: GeometryInstance3D = pair[0]
+		thing.layers = pair[1]
+		var kind := [thing.material_override, thing is MultiMeshInstance3D]
+		if _unveiling and thing.is_visible_in_tree() and not made.has(kind):
+			made[kind] = true
+			await get_tree().process_frame
+	if _unveiling:
+		await RenderingServer.frame_post_draw
+	if _unveiling:
+		_unveiling = false
+		create_tween().tween_property(veil, "color:a", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
 
 
 ## The case ships inside the native apps, which can host; the web build has neither it nor the server.
@@ -669,7 +701,8 @@ func _arrive() -> void:
 	_resume()
 	if DisplayServer.get_name() == "headless":
 		return
-	veil.color.a = 1.0
+	_unveiling = false
+	veil.color = Look.INK
 	await get_tree().process_frame
 	await Warmup.run(rig.camera, fx, hosting or _host == null)
 	await map.paint(sky, not screens.web and quality.level < 4)

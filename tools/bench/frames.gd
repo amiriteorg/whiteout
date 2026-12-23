@@ -55,6 +55,9 @@ func _run() -> void:
 	process_frame.connect(_frame)
 	await RenderingServer.frame_post_draw
 	var title := Time.get_ticks_usec()
+	while client.veil.color.a > 0.0:
+		await process_frame
+	var behind := Time.get_ticks_usec()
 	var host_at := Time.get_ticks_usec()
 	_host()
 	var hosted := Time.get_ticks_usec()
@@ -66,7 +69,7 @@ func _run() -> void:
 		var was := Time.get_ticks_usec()
 		await process_frame
 		worst = maxf(worst, (Time.get_ticks_usec() - was) / 1000.0)
-	print("BOOT ", JSON.stringify({"engine": roundi(t0 / 1000.0), "script_ms": _msec(t0, parsed), "valley_ms": _msec(parsed, built), "first_frame_ms": _msec(built, title), "host_ms": _msec(host_at, hosted), "join_ms": _msec(hosted, joined),
+	print("BOOT ", JSON.stringify({"engine": roundi(t0 / 1000.0), "script_ms": _msec(t0, parsed), "valley_ms": _msec(parsed, built), "first_frame_ms": _msec(built, title), "valley_shown_ms": _msec(title, behind), "host_ms": _msec(host_at, hosted), "join_ms": _msec(hosted, joined),
 		"veil_ms": _msec(joined, Time.get_ticks_usec()), "worst_behind_veil_ms": snappedf(worst, 0.1), "gpu": RenderingServer.get_video_adapter_name(), "api": RenderingServer.get_video_adapter_api_version()}))
 	room = client._host.room
 	seat = room.seats[0]
