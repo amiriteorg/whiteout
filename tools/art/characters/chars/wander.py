@@ -27,12 +27,21 @@ def surf(g):
     return f
 
 
-def embroider(S, f, paths, width, col, wf, lift=.0035, both=0.0, out=None):
+def embroider(S, f, paths, width, col, wf, lift=.0035, both=0.0, out=None, grid=None):
     """Bands of thread on surf f. paths: lists of (u, v). out: a point the cloth faces away from, or None to keep the grid's side; both: the cloth's
     thickness, to show the pattern on its back too."""
     for path in paths:
         q = []
         for a, b in zip(path[:-1], path[1:]):
+            if grid:          # broken wherever it crosses a fold of the cloth: (rows, columns)
+                k = {0.0}
+                for u, v, n in ((a[0], b[0], grid[1] - 1), (a[1], b[1], grid[0] - 1)):
+                    if abs(v - u) > 1e-6:
+                        k |= {(g / n - u) / (v - u) for g in range(n + 1)}
+                k = sorted(x for x in k if 0 <= x < .985)
+                k = [x for i, x in enumerate(k) if i == 0 or x - k[i - 1] > .015]
+                q += [(a[0] + (b[0] - a[0]) * x, a[1] + (b[1] - a[1]) * x) for x in k]
+                continue
             q += [(a[0] + (b[0] - a[0]) * k / 3, a[1] + (b[1] - a[1]) * k / 3) for k in range(3)]
         q.append(path[-1])
         P = [f(*x) for x in q]
