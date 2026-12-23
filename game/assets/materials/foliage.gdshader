@@ -3,6 +3,7 @@ render_mode specular_disabled, cull_disabled;
 #include "air.gdshaderinc"
 #include "snow.gdshaderinc"
 #include "brush.gdshaderinc"
+#include "cel.gdshaderinc"
 // The one material for painted geometry: vertex colour, a soft two-tone light ramp with a rose terminator,
 // lilac ambient from the environment, optional wind sway, optional rim.
 // COLOR.rgb = linear albedo with AO multiplied in (converted for display in vertex()).
@@ -49,7 +50,7 @@ void vertex() {
 	leafy = sheer * smoothstep(0.20, 0.42, COLOR.r - COLOR.b);
 	float top = max(COLOR.r, max(COLOR.g, COLOR.b));
 	float thin = smoothstep(0.38, 0.84, top);
-	COLOR.rgb = mix(vec3(dot(COLOR.rgb, vec3(0.30, 0.55, 0.15))), COLOR.rgb, 1.0 + 0.26 * depth * (1.0 - thin)) * mix(1.0 - 0.34 * depth, 1.0, thin);
+	COLOR.rgb = mix(vec3(dot(COLOR.rgb, vec3(0.30, 0.55, 0.15))), COLOR.rgb, 1.0 + 0.26 * depth * (1.0 - thin)) * mix(1.0 - 0.20 * depth, 1.0, thin);
 	sun_vis = mix(1.0, COLOR.a, baked_sun);
 	up_facing = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -95,13 +96,14 @@ void fragment() {
 
 void light() {
 	float n = dot(NORMAL, LIGHT);
-	float r = smoothstep(ramp_lo, ramp_hi, n + ragged * 0.34);
+	// The edge between light and shade is cut, not blended: only the bristles fray it.
+	float r = tone(n + ragged * 0.24, 0.5 * (ramp_lo + ramp_hi), 0.12 * (ramp_hi - ramp_lo) + 0.008);
 	if (!LIGHT_IS_DIRECTIONAL) {
-		// A lantern or a fire: the same soft step, wrapped a little further round, and nothing beyond its reach.
-		DIFFUSE_LIGHT += LIGHT_COLOR * (ATTENUATION / PI) * (0.18 + 0.82 * smoothstep(-0.25, 0.55, n));
+		// A lantern or a fire: pools with an edge, wrapped a little further round, and nothing beyond its reach.
+		DIFFUSE_LIGHT += LIGHT_COLOR * pools(ATTENUATION * (0.25 + 0.75 * smoothstep(-0.25, 0.55, n)), ragged) / PI;
 	} else {
 		// Shadows end in a dry-brush line, and light bleeds rose along it.
-		float open = smoothstep(0.30, 0.68, ATTENUATION + ragged * 0.60) * smoothstep(0.32, 0.66, sun_vis + ragged * 0.36);
+		float open = tone(ATTENUATION + ragged * 0.44, 0.49, 0.07) * tone(sun_vis + ragged * 0.24, 0.49, 0.06);
 		float a = open * cloud;
 		vec3 lit = LIGHT_COLOR * (r * a / PI) * mix(terminator, vec3(1.0), r * open);
 		lit += LIGHT_COLOR * vec3(1.20, 1.42, 0.75) * (leafy * a / PI) * smoothstep(0.02, 0.50, -n);

@@ -2,15 +2,20 @@ shader_type spatial;
 render_mode specular_disabled, ambient_light_disabled;
 #include "air.gdshaderinc"
 #include "brush.gdshaderinc"
+#include "cel.gdshaderinc"
 // People and animals: soft polygons. The models carry rounded normals; the planes are put back here, half as hard as they are cut.
 // Light wraps far round, shadow is never black, and cloth keeps its own colour whatever the sun does.
 // COLOR.rgb = linear albedo with AO multiplied in; COLOR.a = 1 - emission.
 uniform float facets : hint_range(0.0, 1.0) = 0.55;   // 0 = clay, 1 = cut paper
 uniform float lift = 1.10;                            // people must stand out from the world
-uniform float own : hint_range(0.0, 1.0) = 0.82;      // how much of the light's colour is ignored
+uniform float own : hint_range(0.0, 1.0) = 0.66;      // how much of the light's colour is ignored
 uniform float shade : hint_range(0.0, 1.0) = 0.62;    // how deep a cast shadow goes
 uniform float grain = 0.15;                           // pigment, laid along the cloth (UV in metres on the bind pose)
 uniform float rim = 0.40;
+uniform float turn = 0.10;                            // where the light ends on a form
+uniform float bite = 0.035;                           // and how sharply
+uniform float dark : hint_range(0.0, 1.0) = 0.06;     // what is left of the sun beyond that
+uniform float top = 0.14;                             // how much more the planes get that face it
 uniform float emission_strength = 1.0;
 uniform float drained : hint_range(0.0, 1.0) = 0.0;   // 1 = what is painted in blood is dark ice instead
 instance uniform float cracked : hint_range(0.0, 1.0) = 0.0;  // how far a Still One has come apart (Battle): 0 whole, 1 about to break
@@ -90,7 +95,7 @@ void fragment() {
 	// The valley's light is blue, and blue on skin is grey. The warmer a colour is by itself, the warmer the light it is filled with.
 	float warm = smoothstep(0.08, 0.42, (c.r - c.b) / max(c.r, 0.02)) * people_light.a;
 	float even = dot(people_light.rgb, vec3(0.30, 0.45, 0.25));
-	vec3 fill = mix(mix(people_light.rgb, vec3(even), 0.60), even * vec3(1.13, 1.07, 1.24), warm);
+	vec3 fill = mix(mix(people_light.rgb, vec3(even), 0.34), even * vec3(1.02, 0.98, 1.30), warm);
 	EMISSION = c * glow * emission_strength + ALBEDO * fill + vec3(0.40, 0.78, 0.86) * inside * (0.38 + 0.30 * cracked);
 	FOG = air(CAMERA_POSITION_WORLD, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
@@ -98,14 +103,15 @@ void fragment() {
 void light() {
 	float n = dot(NORMAL, LIGHT);
 	if (!LIGHT_IS_DIRECTIONAL) {
-		DIFFUSE_LIGHT += LIGHT_COLOR * (ATTENUATION / PI) * (0.18 + 0.82 * smoothstep(-0.35, 0.75, n));
+		DIFFUSE_LIGHT += mix(LIGHT_COLOR, vec3(dot(LIGHT_COLOR, vec3(0.30, 0.55, 0.15))), 0.35) * 0.72 * pools(ATTENUATION * (0.25 + 0.75 * smoothstep(-0.45, 0.65, n)), 0.0) / PI;
 	} else {
 		vec3 sun = mix(LIGHT_COLOR, vec3(dot(LIGHT_COLOR, vec3(0.30, 0.55, 0.15))), own);
-		float open = mix(1.0 - shade, 1.0, smoothstep(0.05, 0.95, ATTENUATION)) * cloud;
-		float r = smoothstep(-0.50, 0.92, n);
+		float open = mix(1.0 - shade, 1.0, tone(ATTENUATION, 0.5, 0.24)) * cloud;
+		// Three tones: turned away, in the light, and the plane that looks straight into it.
+		float r = mix(dark, 1.0, tone(n, turn, bite)) + top * tone(n, 0.80, bite);
 		float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-		DIFFUSE_LIGHT += sun * (r * open / PI);
-		DIFFUSE_LIGHT += LIGHT_COLOR * (rim * open / PI) * smoothstep(0.55, 1.0, edge) * smoothstep(-0.35, 0.4, n);
-		DIFFUSE_LIGHT += sun * (0.20 / PI) * vec3(0.96, 0.96, 1.05) * mix(0.6, 1.0, cloud);
+		vec3 lit = sun * (r * open / PI);
+		lit += LIGHT_COLOR * (rim * open / PI) * tone(edge, 0.72, 0.06) * tone(n, 0.0, 0.10);
+		DIFFUSE_LIGHT += lit;
 	}
 }

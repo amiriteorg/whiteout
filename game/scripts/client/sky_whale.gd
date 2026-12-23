@@ -18,6 +18,7 @@ func _ready() -> void:
 	node.scale = Vector3.ONE * SIZE
 	add_child(node)
 	var skin: ShaderMaterial = load("res://assets/materials/character.tres").duplicate()
+	skin.next_pass = null  # always too far off for a line
 	skin.set_shader_parameter("facets", 0.6)
 	skin.set_shader_parameter("rim", 0.9)
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):

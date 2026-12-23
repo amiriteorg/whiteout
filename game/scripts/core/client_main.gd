@@ -2528,6 +2528,7 @@ func _on_giant_step(at: Vector3) -> void:
 func _on_quality(level: float) -> void:
 	var at := func(steps: Array) -> float: return lerpf(steps[floori(level)], steps[ceili(level)], fposmod(level, 1.0))
 	fx.detail = at.call([1.0, 0.8, 0.6, 0.5, 0.4, 0.3])
+	Avatar.outline(level < 2.5)
 	Footing.reach = at.call([34.0, 26.0, 18.0, 12.0, 8.0, 5.0])
 	WorldBuilder.set_detail(world, at.call([1.0, 0.85, 0.72, 0.62, 0.55, 0.5]))
 	get_viewport().mesh_lod_threshold = at.call([2.0, 3.0, 4.0, 5.0, 6.0, 8.0])

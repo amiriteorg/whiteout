@@ -1,6 +1,8 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
 
 [ext_resource type="Shader" path="res://assets/materials/figure.gdshader" id="1"]
+[ext_resource type="Material" path="res://assets/materials/ink.tres" id="2"]
 
 [resource]
 shader = ExtResource("1")
+next_pass = ExtResource("2")

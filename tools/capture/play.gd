@@ -460,7 +460,7 @@ const VISTAS := [
 	["relay", "Kira", Vector3(-24, 30.2, -104), Vector3(-54, 46, -142)],
 	["sanctuary", "Eli", Vector3(-98.5, 30.6, -102.5), Vector3(-123, 33, -112.5)],
 	["hamlet", "Silva", Vector3(108, 4, 104), Vector3(134, 6, 80)],
-	["dome", "Boden", Vector3(84, 45, -116), Vector3(72, 50, -147)],
+	["dome", "Freya", Vector3(84, 45, -116), Vector3(72, 50, -147)],
 ]
 
 
@@ -484,22 +484,23 @@ func _vistas() -> void:
 			_become("Kira")
 			client.sky.change("clear", true)
 			_place(Vector3(66, 1, 40), 0.0)
-			var row := ["scout", "tracker", "courier", "ranger"] if close else ["mira", "ivar", "soren", "runa"]
+			var row := ["scout", "tracker", "courier", "freya", "ranger"] if close else ["mira", "ivar", "soren", "runa"]
 			var sun: Vector3 = (client.find_children("*", "DirectionalLight3D", true, false)[0] as Node3D).global_basis.z
 			var front := Vector3(sun.x, 0, sun.z).normalized().rotated(Vector3.UP, -0.75)  # three quarters into the light
 			var spot := room._ground(Vector3(98, 12, 106))
 			_place(spot - front * 60.0 + Vector3.UP * 12.0, 0.0)
+			var mid := (row.size() - 1) * 0.5
 			for k in row.size():
 				var other := Avatar.create(row[k], true)
 				client.add_child(other)
 				var side := front.cross(Vector3.UP)
-				other.position = room._ground(spot + side * (k - 1.5) * 1.02 + front * (0.25 if k in [1, 2] else 0.0) + Vector3.UP * 3.0)
-				other.rotation.y = atan2(front.x, front.z) + (1.5 - k) * 0.16
+				other.position = room._ground(spot + side * (k - mid) * 1.02 + front * (0.25 if absf(k - mid) < 1.0 else 0.0) + Vector3.UP * 3.0)
+				other.rotation.y = atan2(front.x, front.z) + (mid - k) * 0.16
 				create_timer(1.6).timeout.connect(other.queue_free)
 			var lens := Camera3D.new()
 			lens.fov = 27.0
 			client.add_child(lens)
-			lens.global_position = spot + front * 5.6 + Vector3.UP * 1.25
+			lens.global_position = spot + front * (5.6 if row.size() < 5 else 6.4) + Vector3.UP * 1.25
 			lens.look_at(spot + Vector3.UP * 0.98)
 			lens.make_current()
 			create_timer(1.6).timeout.connect(lens.queue_free)

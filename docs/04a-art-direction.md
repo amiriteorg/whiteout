@@ -18,6 +18,9 @@ Warm stone `#A78F78` · Ember `#B6503A` · Charcoal `#28333E`
 ## Look
 - Geometry: simplified, sculpted low-poly. Materials: matte painted colour fields, minimal texture noise.
 - Light: pink winter sun, deep blue shadows, soft haze. Drifting snow, empty landscape, distant wildlife, silence.
+- Cel shading (owner, 2026-12-23): light comes in flat tones with a cut edge that only the brush frays, never a gradient; shade is violet-blue;
+  lamplight falls off in three pools; people, animals and enemies have a fine line round them in the deep of their own colour, the world has none.
+  All of it takes its tones from `game/assets/materials/cel.gdshaderinc`. The three lightest quality levels leave the line out.
 - Violence: stylised and abrupt against the calm.
 
 ## Three moods

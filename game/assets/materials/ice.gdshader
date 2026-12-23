@@ -3,6 +3,7 @@ render_mode specular_disabled, depth_draw_always;
 #include "air.gdshaderinc"
 #include "snow.gdshaderinc"
 #include "brush.gdshaderinc"
+#include "cel.gdshaderinc"
 // Lake: clear plates over dark water, wind-laid snow with crisp edges, white cracks with emerald light hanging under them,
 // and a mirror of whatever stands on the far side: the frame drawn so far, looked up where the bounced ray leaves it.
 // 1 - COLOR.a = how much snow has gathered (1 at the shore).
@@ -130,5 +131,8 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += LIGHT_COLOR * (smoothstep(ramp_lo, ramp_hi, dot(NORMAL, LIGHT)) * smoothstep(0.30, 0.68, ATTENUATION + ragged * 0.6) * (LIGHT_IS_DIRECTIONAL ? cloud_light(wpos) : 1.0) / PI) * (1.0 + glint * 6.0);
+	float n = dot(NORMAL, LIGHT);
+	float lit = LIGHT_IS_DIRECTIONAL ? tone(n + ragged * 0.12, 0.5 * (ramp_lo + ramp_hi), 0.04) * tone(ATTENUATION + ragged * 0.44, 0.49, 0.07) * cloud_light(wpos)
+		: pools(ATTENUATION * (0.25 + 0.75 * smoothstep(-0.25, 0.55, n)), ragged);
+	DIFFUSE_LIGHT += LIGHT_COLOR * (lit / PI) * (1.0 + glint * 6.0);
 }
