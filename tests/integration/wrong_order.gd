@@ -111,3 +111,32 @@ func _treasure() -> void:
 		return
 	await _act(a, "fact", "share", id)
 	await _until(func() -> bool: return apps[0].hud._toasts.any(func(t: Array) -> bool: return t[0].contains("showed you") and t[0].contains(notes[id].title)), "live share still announces")
+
+
+func _act(a: App, target: String, verb: String, arg := "") -> void:
+	if verb != "begin":
+		await super(a, target, verb, arg)
+		return
+	var guest := apps[3]
+	var view := guest.get_viewport()
+	var edit: LineEdit = guest.screens._root.find_children("*", "LineEdit", true, false)[0]
+	edit.grab_focus()
+	edit.text = "Wait for m"
+	if view.gui_get_focus_owner() != edit:
+		_fail("lobby chat is not focused")
+	await super(a, target, verb, arg)
+	await _until(func() -> bool: return guest.opening.visible, "opening during chat")
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_E
+	key.unicode = "e".unicode_at(0)
+	view.push_input(key, true)
+	var enter := InputEventKey.new()
+	enter.pressed = true
+	enter.keycode = KEY_ENTER
+	view.push_input(enter, true)
+	await _wait(5)
+	if not guest.opening.visible or room.seats[guest.me].watching_until <= room.tick:
+		_fail("finishing lobby chat skipped the guest's opening")
+		return
+	await _until(func() -> bool: return guest.opening.elapsed > 0.8, "chat transition")

@@ -400,7 +400,7 @@ func _on_message(m: Dictionary) -> void:
 			opening.chapters.append(m)
 		"opening":
 			_release_for_ui()
-			opening.begin(m)
+			opening.begin(m, screens.current == "lobby" and get_viewport().gui_get_focus_owner() is LineEdit)
 		"stories":
 			_restoring = true
 			screens.stories(m)
