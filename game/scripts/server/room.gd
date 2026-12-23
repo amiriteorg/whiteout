@@ -143,6 +143,7 @@ var _starts_in_lobby := false
 var vigil := Vigil.new(self)
 var guide := Wayfarer.new(self)
 var hoard := Hoard.new(self)
+var skipping := Skipping.new(self)
 var caller := Caller.new(self)
 var seven := Seven.new(self)
 var first := First.new(self)
@@ -323,7 +324,7 @@ func welcome(seat: Seat) -> String:
 		fauna.append([a.id, a.kind])
 	return Protocol.encode("welcome", {
 		"story": case.data.id, "wilds": tonight,
-		"wind": spells.wind_events(),
+		"wind": spells.wind_events(), "skipping": skipping.state(),
 		"seals": opened.keys(), "blooms": blooms.map(func(b: Dictionary) -> Array: return [b.id, _r(b.pos.x), _r(b.pos.y), _r(b.pos.z), _r(b.yaw), (b.until - tick) / 60.0]),
 		"loose": loose.moved(), "squall": squall, "ways": company.ways(), "lobby": company.state(), "deep": vigil.state(), "chests": hoard.state(), "snare": caller.welcome(seat), "flames": seven.lit, "first": first.welcome(), "bleeding": wounds.open.keys(), "relics": seat.relics,
 		"id": seat.id, "token": seat.token, "tick": tick, "rate": Config.TICK_RATE, "snap": Config.SNAPSHOT_EVERY,
@@ -417,6 +418,7 @@ func _physics_process(_delta: float) -> void:
 	loose.step()
 	vigil.step()
 	hoard.step()
+	skipping.step()
 	caller.step()
 	seven.step()
 	first.step()
@@ -768,6 +770,7 @@ func _populate_spirits(n: int) -> void:
 	vigil.reset()
 	guide.reset()
 	hoard.reset()
+	skipping = Skipping.new(self)
 	caller.reset()
 	seven.reset()
 	wounds.reset()

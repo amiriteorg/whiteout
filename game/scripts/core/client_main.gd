@@ -77,6 +77,7 @@ var _seal_near := ""
 var _deep_near := ""
 var _chest_near := ""
 var trove := Trove.new()
+var jump_rings := JumpRings.new()
 var stalker := Stalker.new()
 var flames := Flames.new()
 var ritual := Ritual.new()
@@ -140,6 +141,7 @@ func _ready() -> void:
 	magic.setup(world, fx, sound)
 	cavern.setup(world, fx, sound)
 	trove.setup(fx, sound)
+	add_child(jump_rings)
 	stalker.setup(fx, sound)
 	flames.setup(world, fx, sound)
 	ritual.setup(world, fx, sound, magic, creatures)
@@ -536,6 +538,7 @@ func _on_welcome(m: Dictionary) -> void:
 	cavern.reset(m.get("deep", {}), "sanctuary" in m.get("seals", []))
 	trove.me = me
 	trove.reset(m.get("chests", []))
+	jump_rings.reset(m.get("skipping", []))
 	stalker.me = me
 	stalker.reset(m.get("snare", {}))
 	flames.show_lit(int(m.get("flames", Flames.ALL)), true)
@@ -806,6 +809,10 @@ func _on_event(e: Array) -> void:
 				if trove.chests.has(id):
 					fx.beacon(trove.chests[id].pos, Color(1.0, 0.74, 0.36))
 					hud.clue_marks.append([trove.chests[id].pos, 14.0])
+		"skipping":
+			jump_rings.hear(e[1], self)
+		"chest_rise":
+			trove.place([e[1]])
 		"chests":
 			trove.reset(e[1])
 		"comes":
@@ -1042,7 +1049,7 @@ func _on_fact(m: Dictionary) -> void:
 	var fresh := screens.add_fact(m)
 	hud.unshared = screens.unshared()
 	_refresh_props()
-	if not _started:
+	if not _started or m.category == "orm":  # earned by everyone, the rings announce it
 		return
 	if fresh and avatars.has(int(m.finder)):
 		_pack("", avatars[int(m.finder)].global_position + Basis(Vector3.UP, avatars[int(m.finder)].rotation.y) * Vector3(0, 0.75, 0.55), int(m.finder))
@@ -1288,6 +1295,7 @@ func _process(delta: float) -> void:
 			opening.frame(delta, self)
 		_update_avatars(delta)
 		if not opening.visible:
+			jump_rings.update(self)
 			_update_hud()
 			opening.tell_chapter(self)
 			opening.step_windows(delta, self)
