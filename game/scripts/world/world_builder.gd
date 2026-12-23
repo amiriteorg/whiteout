@@ -33,6 +33,7 @@ class World:
 	var valley_lifts: Array[Array] = []
 	var detail := 1.0
 	var near_nodes: Array[MultiMeshInstance3D] = []
+	var close_trees: CloseTrees  # the nearest few in full; null on a server
 	var far_nodes: Array[MeshInstance3D] = []
 	var grass_nodes: Array[MultiMeshInstance3D] = []
 	var lead := PackedVector2Array()  # the edge of the open water on the lake
@@ -128,6 +129,8 @@ static func build(parent: Node, visual: bool) -> World:
 		var door := _place(world.root, "seal_door", Transform3D(Basis(Vector3.UP, at[3]), Vector3(at[0], at[1], at[2])), visual)
 		door.name = "seal_" + key
 		world.seals[key] = {"pos": Vector3(at[0], at[1], at[2]), "yaw": float(at[3]), "node": door, "open": 0.0}
+	if visual:
+		_close_trees(world)
 	set_detail(world, 1.0)
 	return world
 
@@ -211,6 +214,8 @@ static func grow(world: World, with_seed: int, visual: bool) -> void:
 	if world.wilds != null and world.wilds.seed_ == with_seed:
 		return
 	if world.wilds_root != null:
+		if world.close_trees != null:
+			world.close_trees.put_back()
 		world.near_nodes = world.near_nodes.filter(func(n: Node) -> bool: return not world.wilds_root.is_ancestor_of(n))
 		world.far_nodes = world.far_nodes.filter(func(n: Node) -> bool: return not world.wilds_root.is_ancestor_of(n))
 		world.wilds_root.free()
@@ -240,7 +245,17 @@ static func grow(world: World, with_seed: int, visual: bool) -> void:
 		_far_nodes(world, world.wilds_root, far, near)
 	for site in world.wilds.sites:
 		_build_site(world, site, visual)
+	if visual:
+		_close_trees(world)
 	set_detail(world, world.detail)
+
+
+## Made anew when the country beyond the rim is, because its cells are.
+static func _close_trees(world: World) -> void:
+	if world.close_trees != null:
+		world.close_trees.put_back()
+		world.close_trees.free()
+	world.close_trees = CloseTrees.add(world)
 
 
 ## Thousands of trunks: one body per cell and one shared shape per kind, straight into the physics server.
@@ -345,6 +360,8 @@ static func set_detail(world: World, amount: float) -> void:
 		node.visibility_range_begin = float(node.get_meta(&"near")) * amount + float(node.get_meta(&"spread", 0.0))
 	for node in world.grass_nodes:
 		node.visibility_range_end = RANGES.grass * amount
+	if world.close_trees != null:
+		world.close_trees.set_detail(amount)
 
 
 ## Standing in the open water, on none of the floes in it.
@@ -470,6 +487,7 @@ static func _scatter_visuals(world: World, root: Node3D, model: String, items: A
 		node.material_override = source.material_override
 		if tree:
 			node.set_meta(&"near", near)
+			node.set_meta(&"model", model)
 			world.near_nodes.append(node)
 		elif reach > 0.0:
 			node.visibility_range_end = reach + (size - CELL) * 0.7

@@ -64,6 +64,8 @@ const WALKS := {
 	"soft_cliff": [Vector2(150, 40), Vector2(190, 28)],
 	"soft_falls": [Vector2(74, -92), Vector2(88, -122)],
 	"valley_lake": [Vector2(58, 30), Vector2(48, -40)],
+	"spruces": [Vector2(150, -99), Vector2(158, -106)],
+	"spruces_path": [Vector2(24, 116), Vector2(14, 112)],
 	"shore_down": [Vector2(12, 84), Vector2(15, 58)],
 	"shore_edge": [Vector2(14, 68), Vector2(16, 40)],
 	"shore_back": [Vector2(16, 44), Vector2(12, 78)],
@@ -135,6 +137,10 @@ func _run() -> void:
 			camera.look_at_from_position(room * (ROOMS[name][1] as Vector3), room * (ROOMS[name][2] as Vector3))
 		else:
 			camera.look_at_from_position(VIEWS[name][0], VIEWS[name][1])
+		if world.close_trees != null:
+			world.close_trees.set_process(false)
+			if not o.has("plain"):
+				world.close_trees.tend(camera.position, 99)
 		for i in 50 if name in ROOMS else 0:  # the lamps in a room take a few seconds to come up
 			sky.update(0.1)
 		for i in 12:
