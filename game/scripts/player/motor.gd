@@ -634,7 +634,7 @@ static func _fly(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: float
 	# The camera looks slightly down at rest, so level flight sits a little below the view centre.
 	var angle := clampf(pitch + 0.12, -1.1, 0.75)
 	# The fast wing bites and rounds out a dive. As braking takes the speed away the nose settles again.
-	var round_out := lerpf(-0.035, 0.09, smoothstep(8.0, 23.0, speed))
+	var round_out := lerpf(-0.07, 0.07, smoothstep(FLY_CRUISE, 24.0, speed))
 	var goal := Aim.direction(yaw - move.x * 0.75, lerpf(angle, maxf(angle, round_out), flare))
 	var limit := lerpf(FLY_TURN, 2.15, smoothstep(FLY_CRUISE, FLY_MAX, speed))
 	heading = _swing(s, heading, goal, limit * (0.35 if s.stun > 0 else 1.0))

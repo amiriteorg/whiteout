@@ -1118,7 +1118,7 @@ func _on_shot(who: int, end: Vector3, hit: int, id: int) -> void:
 
 
 func _weapon_sound(id: int, at: Vector3, power: float, volume: float) -> void:
-	var clip: String = ["shot_burst", "shot_rifle", "bow", "crossbow", "staff", "swing"][id]
+	var clip: String = "swing" if Weapon.KINDS[id].how == "melee" else ["shot_burst", "shot_rifle", "bow", "crossbow", "staff"][id]
 	sound.play(clip, at, volume + (6.0 if id == 1 else 0.0), lerpf(1.25, 0.9, power) if id in [2, 4] else 1.0)
 
 
