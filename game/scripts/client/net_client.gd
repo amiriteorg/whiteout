@@ -27,6 +27,7 @@ var _tries := 0
 var _joined_sent := false
 var _heard := 0.0
 var _ping_at := 0.0
+var _send_after := 0.0
 var _out: Array[Array] = []
 var _in: Array[Array] = []
 
@@ -60,6 +61,7 @@ func _connect() -> void:
 	_ws.inbound_buffer_size = 512 * 1024
 	_ws.max_queued_packets = 4096
 	_joined_sent = false
+	_send_after = 0.0
 	_heard = _now()
 	_set_state(State.CONNECTING if _tries == 0 else State.RETRYING)
 	if _ws.connect_to_url(url) != OK:
@@ -101,6 +103,10 @@ func _process(delta: float) -> void:
 				# Give the still-open socket time to answer the first one back.
 				if now - _ping_at >= SILENCE - 1.0:
 					_heard = now
+					if OS.has_feature("web") and _ping_at > 0.0:
+						# Let the browser deliver a pending close before any queued input
+						# can be written to a connection the host has already retired.
+						_send_after = now + 0.15
 				_ping_at = now + 1.0
 				_queue(Protocol.encode("ping", {"n": Time.get_ticks_msec()}))
 		WebSocketPeer.STATE_CLOSED:
@@ -116,7 +122,7 @@ func _process(delta: float) -> void:
 			else:
 				_fail_soft("closed")
 			return
-	while not _out.is_empty() and _out[0][0] <= now and _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+	while not _out.is_empty() and now >= _send_after and _out[0][0] <= now and _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		var text: String = _out.pop_front()[1]
 		bytes_out += text.length()
 		_ws.send_text(text)
