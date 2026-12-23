@@ -3,6 +3,9 @@ class_name Config
 
 const BUILD := "0.2.0"
 const PROTOCOL := 1
+const STAMP := "res://public_content/build.json"  # written by tools/build.sh, absent when run from source
+
+static var _build := ""
 
 const TICK_RATE := 60
 const DT := 1.0 / TICK_RATE
@@ -46,3 +49,11 @@ const SHOULDER := 0.78
 const PITCH_MIN := -1.2
 const PITCH_MAX := 1.0
 const THREAD_RANGE := 14.0  # metres an Aurora Thread reaches
+
+
+## What two installs have to agree on. The movement code is in both, so anything built from another commit is another game.
+static func build() -> String:
+	if _build == "":
+		var stamp: Variant = JSON.parse_string(FileAccess.get_file_as_string(STAMP)) if FileAccess.file_exists(STAMP) else null
+		_build = BUILD + ("+" + String(stamp.commit).left(20) if stamp is Dictionary and stamp.get("commit") is String else "")
+	return _build
