@@ -409,7 +409,7 @@ func _dialogue(player: int, npc: String, text: String) -> void:
 	for t: Dictionary in data.npcs[npc].topics:
 		if _can_ask(t, player):
 			topics.append([t.id, t.label, tokens.has("asked:%s.%s" % [npc, t.id])])
-	private.emit(player, "dlg", {"npc": npc, "name": data.suspects[npc], "text": text, "topics": topics})
+	private.emit(player, "dlg", {"npc": npc, "name": data.suspects.get(npc, npc.capitalize()), "text": text, "topics": topics})
 
 
 ## Earned together. A page of Orm’s has no group, clue token or place on the board.
