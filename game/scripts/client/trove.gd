@@ -6,6 +6,7 @@ extends Node3D
 const HOW := ["Frozen shut: warm it, or force it", "Locked: break it, or force it", "Runes on the lid: look deeper, or force it", "It hums: touch it together, or cool it"]
 const KNOWS := ["Frozen shut: your hands know cold", "Locked: your fingers know how", "Runes on the lid: you can read them", "It hums: it trusts you"]
 const DOING := ["", "Gently", "Forcing it. Everybody hears that", "It waits for another hand", "The ice is letting go", "It is giving way"]
+const SEALS := ["Ice", "Lock", "Runes", "Hum"]  # what lies on the lid while it is shut, by how it is shut
 const SHOWN := 3.0  # seconds the marks of a blow stay up
 
 var chests := {}  # id -> {node, lid, body, pos, how, state, open, glow, way, share, rate, by, age}
@@ -51,6 +52,15 @@ func reset(rows: Array) -> void:
 		glow.position = at + Vector3.UP * 0.45
 		chests[r[0]] = {"node": node, "lid": node.find_child("Lid", true, false), "body": body, "glow": glow, "pos": at, "how": int(r[5]), "state": int(r[6]), "open": 1.0 if int(r[6]) > 0 else 0.0,
 			"way": 0, "share": 0.0, "rate": 0.0, "by": -1, "age": 0.0}
+		_seal(chests[r[0]], int(r[6]) == 0)
+
+
+## Shows how it is shut, or nothing once it isn't.
+func _seal(c: Dictionary, shut: bool) -> void:
+	for i in SEALS.size():
+		var part: Node3D = (c.node as Node3D).find_child(SEALS[i], true, false)
+		if part != null:
+			part.visible = shut and i == c.how
 
 
 ## Somebody is at it, or something works on it: `way` as in Hoard, how far along, and the seconds the rest takes.
@@ -75,6 +85,7 @@ func opened(id: String, quiet: bool) -> void:
 	var c: Dictionary = chests[id]
 	c.state = 1
 	c.way = 0
+	_seal(c, false)
 	_fx.puff(c.pos + Vector3.UP * 0.5, 16, 1.4, 0.35)
 	if quiet:
 		_sound.play("bell", c.pos, -8.0, 1.2)
