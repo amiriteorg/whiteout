@@ -1791,11 +1791,14 @@ func _nearest_spot() -> String:
 
 
 func _on_ui(action: StringName) -> void:
+	if screens.current == "menu" and action == &"menu":  # also over the title and the lobby
+		screens.back()
+		return
 	if not _started or opening.visible:
 		return
 	if screens.is_open():
 		if action in [&"menu", &"notebook", &"map"] and not screens.current in ["ending", "vote", "lobby"]:
-			screens.close()
+			screens.back()
 		return
 	if chatter.writing:
 		return

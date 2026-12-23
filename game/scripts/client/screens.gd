@@ -56,6 +56,8 @@ var _alone := false
 var _ready_button: Button
 var _said: VBoxContainer
 var _draft := ""
+var _pane: SettingsPane
+var later := []  # evidence somebody handed over while they were still speaking
 
 
 func _ready() -> void:
@@ -92,11 +94,26 @@ func close() -> void:
 		_root = null
 	if was == "":
 		return
+	_put_down("")
 	current = ""
 	if not _question.is_empty():  # something else lay on top of a question nobody has answered yet
 		vote.callv(_question)
 	if current == "":
 		closed.emit()
+
+
+## Back one page: Escape, or B on a controller. The settings lead back to where they were opened.
+func back() -> void:
+	if current == "menu":
+		_pane.back.emit()
+	else:
+		close()
+
+
+## However the settings are left, what was chosen is kept.
+func _put_down(next: String) -> void:
+	if current == "menu" and next != "menu":
+		Prefs.write()
 
 
 func _fit_safe_area() -> void:
@@ -119,6 +136,7 @@ func _open(which: String, scrim := 0.0) -> Control:
 			_root.remove_child(map)
 		_root.queue_free()
 	var again := current == which
+	_put_down(which)
 	current = which
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -1254,6 +1272,7 @@ func menu(room: String, hosting := false, playing := true) -> void:
 	_open("menu", 0.5)
 	_root.gui_input.disconnect(_dismiss)
 	var pane := SettingsPane.new()
+	_pane = pane
 	pane.touch = touch
 	pane.room = room
 	pane.hosting = hosting
@@ -1261,7 +1280,6 @@ func menu(room: String, hosting := false, playing := true) -> void:
 	pane.others = others
 	pane.mute = mute
 	var out := func() -> void:
-		Prefs.write()
 		if from == "title":
 			title(_name, _code)
 		elif from == "lobby":
@@ -1269,9 +1287,7 @@ func menu(room: String, hosting := false, playing := true) -> void:
 		else:
 			close()
 	pane.back.connect(out)
-	pane.leave.connect(func() -> void:
-		Prefs.write()
-		leave.emit())
+	pane.leave.connect(leave.emit)
 	pane.changed.connect(func(key: String) -> void: setting.emit(key))
 	_root.add_child(pane)
 
