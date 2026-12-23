@@ -18,6 +18,7 @@ var timer := 0.0
 var goal := Vector3.ZERO
 var nerves := 0.0
 var _watch := 0.0
+var _still := 0  # times in a row they chose to stay at it
 var talk_with := -1
 var speed := 0.0
 var _rng: RandomNumberGenerator
@@ -135,27 +136,41 @@ func _next(near: Dictionary) -> void:
 		act = Act.WATCH if pos.distance_to(post) < 0.6 else Act.STROLL
 		goal = post
 		return
-	var restless := 0.35 + 0.4 * nerves
+	var restless := 0.35 + 0.4 * nerves + 0.35 * _still  # nobody works on through three rounds without getting up
 	if pos.distance_to(post) > 0.6:
 		act = Act.STROLL
 		goal = post
 	elif _rng.randf() < restless:
 		act = Act.STROLL
 		goal = Vector3.INF  # picked by _choose, which needs to see the ground
+		_still = 0
 	else:
 		act = Act.WORK
+		_still += 1
 
 
 ## A place to pace to: on the same floor, nothing in between.
 func _choose(s: Senses) -> void:
-	for i in 6:
+	for i in 12:
 		var a := _rng.randf() * TAU
 		var there := s.ground(post + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(1.8, TETHER), 1.0, 2.5)
-		if there != Vector3.INF and absf(there.y - post.y) < 0.35 and not s.blocked(post + Vector3.UP * 0.8, there + Vector3.UP * 0.8):
+		if there != Vector3.INF and absf(there.y - post.y) < 0.35 and not s.blocked(post + Vector3.UP * 0.8, there + Vector3.UP * 0.8) and _clear(s, there):
 			goal = there
 			return
 	act = Act.WORK
 	goal = post
+
+
+## Benches, stools and crates are lower than a line of sight and still not to be walked over.
+func _clear(s: Senses, there: Vector3) -> bool:
+	var last := pos
+	var steps := ceili(pos.distance_to(there) / 0.3)
+	for i in range(1, steps + 1):
+		var at := s.ground(pos.lerp(there, float(i) / steps), 1.0, 3.0)
+		if at == Vector3.INF or absf(at.y - last.y) > 0.3:
+			return false
+		last = at
+	return true
 
 
 func _turn(to: Vector3, rate: float) -> void:
