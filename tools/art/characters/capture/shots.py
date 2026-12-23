@@ -77,7 +77,7 @@ def held(clip, t, who=""):
         return [R("crossbow", clip="reload", time=k, attach=[dict(model=ch("bolt"), bone="string")] if b else [])]
     if p == "staff":
         return [R("frost_staff")]
-    if p == "sword" or clip == "plunge" and who == "scout":
+    if p == "sword" or p == "plunge" and who == "scout":
         return [R("short_sword", scale=.8)]
     if p in ("axe", "shield", "plunge") or clip == "slam":
         return [R("axe"), L_("shield")]

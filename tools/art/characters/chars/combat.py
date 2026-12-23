@@ -8,14 +8,16 @@ from . import xf
 from . import arsenal as W
 from .pose import SEAT
 
-LOOPS = {"bow_aim": 2.4, "crossbow_aim": 2.4, "staff_aim": 2.4, "staff_charge": 1.2, "axe_ready": 2.4, "shield_up": 2.4, "lantern": 2.4}
+LOOPS = {"bow_aim": 2.4, "crossbow_aim": 2.4, "staff_aim": 2.4, "staff_charge": 1.2, "axe_ready": 2.4, "shield_up": 2.4, "lantern": 2.4, "sword_ready": 2.4, "sword_guard": 2.4}
 SHOTS = {"bow_draw": W.BOW_T, "bow_loose": .35, "crossbow_fire": .4, "crossbow_reload": W.XB_T, "staff_bolt": .35, "staff_orb": .5, "axe_a": .45, "axe_b": .45, "axe_c": .7,
-         "shield_hit": .3, "shield_parry": .35}
+         "shield_hit": .3, "shield_parry": .35, "shield_bash": .65, "sword_a": .45, "sword_b": .45, "sword_c": .7, "sword_thrust": .55, "sword_parry": .35}
 UPPER = list(LOOPS) + list(SHOTS)
 F_ = 1 / 30.0
+K_ = 1 / 60.0                # the game counts in these: BLOWS.land in weapon.gd, times the pace of the sword
 EVENTS = {"bow_draw": {"full": W.BOW_T}, "bow_loose": {"release": 0.0}, "crossbow_fire": {"release": 0.0}, "crossbow_reload": {"pull": W.XB_PULL[0], "latch": W.XB_PULL[1], "bolt": 41 * F_},
           "staff_bolt": {"release": 4 * F_}, "staff_orb": {"release": 6 * F_}, "axe_a": {"strike": 5 * F_}, "axe_b": {"strike": 5 * F_}, "axe_c": {"strike": 9 * F_},
-          "shield_parry": {"strike": 3 * F_}}
+          "shield_parry": {"strike": 3 * F_}, "shield_bash": {"strike": 6 * K_}, "sword_a": {"strike": 7 * K_}, "sword_b": {"strike": 7 * K_}, "sword_c": {"strike": 13 * K_}, "sword_thrust": {"strike": 6 * K_},
+          "sword_parry": {"strike": 3 * F_}}
 
 
 def az(deg, up=0.0):
@@ -243,6 +245,83 @@ def upper(rig, st, B, add, keyed):
         (.15, dict(at("l", sg + [.76, .16, -.02], xf.unit([.80, .12, .58])), **twist(27, 4, -4), **{"arm_l.shfwd": 0, "arm_l.shup": 9})),
         (.22, dict(at("l", sg + [.54, .10, .00], xf.unit([.62, .08, .78])), **twist(15, 7, -2))),
         (.35, u0)], sb, lag=.15))
+    add("shield_bash", keyed(.65, [       # out of the guard: the left shoulder draws back behind it, then drives it out flat; the forearm stays across, or the face would turn away
+        (0, u0),
+        (2 * K_, dict(at("l", sg + [.02, -.05, -.22], xf.unit([-.02, .10, .99])), **twist(10, 4, 2), **{"arm_l.shfwd": -8, "arm_l.shup": 4, "neck.pitch": 10})),
+        (5 * K_, dict(twist(-30, 19, -3), **{"arm_l.shfwd": 26})),
+        (6 * K_, dict(at("l", sg + [-.04, .02, .27], fwd), **{"arm_l.shup": 6, "arm_l.pout": 1.35, "arm_l.pdown": .25, "arm_l.pback": -.5, "arm_r.shfwd": -18, "arm_r.pback": 1.4, "neck.pitch": 6})),
+        (9 * K_, dict(at("l", sg + [-.06, .05, .31], xf.unit([.05, .16, .98])), **at("r", (-.80, -.20, -.04), xf.unit([-.20, .80, .56])), **twist(-42, 21, -4), **{"arm_l.shfwd": 30, "gaze.pitch": 7})),
+        (.24, dict(at("l", sg + [-.05, .02, .24], fwd), **twist(-38, 19, -3))),
+        (.40, dict(at("l", sg + [0, -.02, .02], fwd), **twist(-10, 13), **{"arm_l.shfwd": 14, "arm_l.pout": 1.15, "arm_l.pdown": .40, "arm_l.pback": -.1, "arm_r.shfwd": -10, "arm_r.pback": 1.0})),
+        (.65, u0)], sb, lag=.1))
+
+    # ---- short sword, one hand; the other keeps the balance and is never still when the blade isn't
+    bal = lambda sw, ab, el, tw=18, hf=8: {"arm_l.swing": sw, "arm_l.abd": ab, "arm_l.elbow": el, "arm_l.twist": tw, "arm_l.hflex": hf}
+    rgt = lambda out=.8, down=.9, back=.6, fwd=4, up=2: {"arm_r.pout": out, "arm_r.pdown": down, "arm_r.pback": back, "arm_r.shfwd": fwd, "arm_r.shup": up}
+    wp, wh = a_([-.52, -.04, .56]), xf.unit([.20, .70, .68])
+    w0 = dict(at("r", wp, wh), **twist(-16, 8), **bal(22, 24, 72), **rgt(), **{"arm_l.shfwd": 6, "arm_l.shup": 2, "h.y": B["h.y"], "gaze.pitch": 3, "neck.pitch": 2, "fing_l.curl": .35})
+    sw = dict(U, **w0)
+    sw.update({"arm_l.ik": 0, "grip_l.w": 0, "grip_r.w": 1, "grip_r.auto": 1, "fing_r.curl": 1, "grip_r.calm": float(st.get("cross", 0) > 0)})
+    add("sword_ready", keyed(2.4, [
+        (0, w0), (.7, dict(at("r", wp + [0, .03, .01], xf.unit([.17, .74, .65])), **{"chest.pitch": 5.6, "arm_r.shup": 4, "arm_l.abd": 27, "arm_l.shup": 4})),
+        (1.5, dict(at("r", wp + [.012, -.018, 0], xf.unit([.23, .67, .70])), **{"chest.pitch": 7.8, "arm_r.shup": 1, "arm_l.abd": 22, "arm_l.elbow": 76, "arm_l.shup": 1})), (2.4, w0)], sw, True, 1.0))
+    # guard: the blade slants across the body from the right hip's side to over the left shoulder, edge out
+    gp, gh = a_([-.30, .08, .70]), xf.unit([.60, .76, .25])
+    v0 = dict(at("r", gp, gh, xf.unit([-.35, .10, .93])), **twist(-22, 11), **bal(-8, 30, 84, 10), **rgt(1.0, .7, .2, 8, 6), **{"arm_l.shfwd": -4, "arm_l.shup": 5, "neck.pitch": 7, "gaze.pitch": 4, "grip_r.auto": .7})
+    gd = dict(sw, **v0)
+    add("sword_guard", keyed(2.4, [
+        (0, v0), (.7, dict(at("r", gp + [0, .022, -.008], xf.unit([.57, .78, .25])), **{"chest.pitch": 5.0, "arm_r.shup": 8, "arm_l.abd": 33})),
+        (1.5, dict(at("r", gp + [.008, -.014, .006], xf.unit([.63, .73, .26])), **{"chest.pitch": 7.2, "arm_r.shup": 5, "arm_l.abd": 28, "arm_l.elbow": 88})), (2.4, v0)], gd, True, 1.0))
+    # the shoulders are always two ticks ahead of the hand, and the hand ahead of the point: at the strike the blade stands straight out in front
+    lft = dict(at("r", (.14, .34, .56), az(112, 26)), **twist(27, 7), **bal(-26, 34, 52), **rgt(.9, .8, 0, 24, 6), **{"grip_r.auto": 1 - .6 * st.get("cross", 0), "h.y": B["h.y"], "gaze.pitch": 3})
+    add("sword_a", keyed(.45, [          # from the right, over the shoulder, flat across and out to the left
+        (0, w0),
+        (2 * K_, twist(-38, -2)),
+        (3 * K_, dict(at("r", (-.84, .50, .06), az(-124, 42)), **bal(56, 16, 58), **rgt(1.1, .6, 1.0, -14, 11))),
+        (5 * K_, dict(at("r", (-.62, .42, .74), az(-74, 18)), **twist(8, 8), **rgt(1.0, .7, .5, 10, 6))),
+        (7 * K_, dict(at("r", (-.12, .27, 1.0), az(-6, 2)), **twist(27, 12), **bal(6, 34, 52), **rgt(.8, .9, .2, 22, 3))),
+        (9 * K_, dict(at("r", (.26, .14, .82), az(58, -6)), **twist(37, 13), **rgt(.8, .9, 0, 30, 1))),
+        (13 * K_, dict(at("r", (.40, .10, .54), az(106, -4)), **twist(41, 12), **bal(-40, 40, 40), **rgt(.8, .9, 0, 32, 1))),
+        (.31, dict(at("r", (.28, .22, .54), az(114, 14)), **twist(33, 9))),
+        (.45, lft)], sw, lag=.1))
+    rht = dict(at("r", (-.72, .56, .22), az(-146, 48)), **twist(-26, -2), **bal(40, 20, 60), **rgt(1.0, .7, .8, -10, 10), **{"h.y": B["h.y"], "grip_r.auto": 1, "gaze.pitch": 3})
+    add("sword_b", keyed(.45, [          # and back, the elbow first
+        (0, lft),
+        (2 * K_, twist(42, 9)),
+        (3 * K_, dict(at("r", (.24, .44, .42), az(128, 30)), **bal(-44, 38, 44), **rgt(1.1, .5, 0, 32, 8))),
+        (5 * K_, dict(at("r", (.10, .38, .84), az(82, 12)), **twist(6, 9), **rgt(1.2, .4, 0, 18, 6), **{"grip_r.auto": 1})),
+        (7 * K_, dict(at("r", (-.26, .27, 1.0), az(12, 1)), **twist(-14, 9), **bal(10, 30, 56), **rgt(1.0, .5, .2, 6, 4))),
+        (9 * K_, dict(at("r", (-.70, .20, .76), az(-46, -3)), **twist(-31, 8), **rgt(.9, .7, .4, -8, 2))),
+        (13 * K_, dict(at("r", (-.92, .20, .34), az(-98, 0)), **twist(-38, 6), **bal(46, 18, 62), **rgt(.9, .7, .6, -16, 2))),
+        (.31, dict(at("r", (-.88, .36, .22), az(-122, 24)), **twist(-33, 2))),
+        (.45, rht)], sw, lag=.1))
+    add("sword_c", keyed(.7, [           # from above: up on the toes of the breath, hang a moment, and down the middle
+        (0, rht),
+        (5 * K_, dict(at("r", (-.46, 1.02, .10), xf.unit([.06, .42, -.90])), **twist(-28, -17), **bal(74, 20, 46), **rgt(1.0, .2, -.4, -4, 22), **{"gaze.pitch": 1})),
+        (8 * K_, dict(at("r", (-.38, 1.12, .12), xf.unit([.10, .12, -.99])), **twist(-24, -20), **rgt(1.0, .2, -.4, 0, 27))),
+        (11 * K_, dict(at("r", (-.24, .74, .78), xf.unit([.02, .97, .24])), **twist(8, 14), **rgt(.8, .8, .2, 14, 6))),
+        (13 * K_, dict(at("r", (-.13, .14, .98), xf.unit([0, .30, .95])), **twist(17, 26), **bal(-20, 40, 40), **rgt(.8, .9, .4, 20, -3), **{"h.y": B["h.y"] - .06, "gaze.pitch": 7})),
+        (17 * K_, dict(at("r", (-.05, -.36, .76), xf.unit([.06, -.34, .94])), **twist(21, 35), **bal(-44, 36, 30), **{"h.y": B["h.y"] - .08, "gaze.pitch": 10})),
+        (.40, dict(at("r", (-.08, -.33, .75), xf.unit([.05, -.16, .98])), **twist(18, 30), **{"h.y": B["h.y"] - .065})),
+        (.7, w0)], sw, lag=.15))
+    pnt = lambda y: xf.unit([.06, y, .97])
+    add("sword_thrust", keyed(.55, [     # out of the guard: the fist drops to the ribs, the point finds its line, the back leg's push comes up through the shoulder
+        (0, v0),
+        (2 * K_, twist(-40, 3)),
+        (3 * K_, dict(at("r", (-.52, -.06, .30), xf.unit([.36, .62, .70]), xf.unit([-.25, -.45, .80])), **bal(52, 12, 40), **rgt(.7, .6, 1.4, -14, 6), **{"grip_r.auto": .35})),
+        (5 * K_, twist(18, 13)),
+        (6 * K_, dict(at("r", (-.16, .02, .97), pnt(.14), xf.unit([-.10, -.80, .45])), **bal(-20, 30, 24), **rgt(.6, 1.0, .5, 24, 4), **{"gaze.pitch": 4, "neck.pitch": 2})),
+        (9 * K_, dict(at("r", (-.11, .05, 1.0), pnt(.12)), **twist(32, 16), **bal(-46, 34, 16), **rgt(.6, 1.0, .5, 30, 5))),
+        (.22, dict(at("r", (-.13, .04, .97), pnt(.16)), **twist(29, 15))),
+        (.36, dict(at("r", (-.36, .00, .62), xf.unit([.26, .55, .79]), xf.unit([-.25, -.35, .85])), **twist(-4, 12), **bal(-10, 28, 66), **rgt(.8, .8, .5, 8, 4), **{"grip_r.auto": .6})),
+        (.55, v0)], gd, lag=.1))
+    add("sword_parry", keyed(.35, [      # a beat: the flat meets it and throws it out to the right, the point stays between them
+        (0, v0),
+        (F_, dict(at("r", gp + [.06, .02, .02], xf.unit([.70, .68, .20])), **twist(-16, 9))),
+        (3 * F_, dict(at("r", (-.62, .26, .74), xf.unit([-.20, .93, .30]), xf.unit([-.75, .05, .66])), **twist(-34, 4, -3), **bal(18, 34, 66), **rgt(1.1, .6, .4, 0, 10), **{"neck.pitch": 4})),
+        (.15, dict(at("r", (-.78, .28, .58), xf.unit([-.40, .88, .24]), xf.unit([-.85, .05, .50])), **twist(-40, 3, -4))),
+        (.22, dict(at("r", (-.60, .20, .64), xf.unit([.05, .95, .30]), xf.unit([-.60, .05, .80])), **twist(-32, 7, -2))),
+        (.35, v0)], gd, lag=.1))
 
     # ---- lantern: held out to the left at the height of the shoulder, clear of the body, so the light falls ahead and the figure stays dark against it.
     # The palm looks down and the bail lies across; what is in the right hand hangs low

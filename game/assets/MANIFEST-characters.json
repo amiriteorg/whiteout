@@ -298,7 +298,7 @@
   },
   "courier": {
    "bones": 63,
-   "bytes": 3451700,
+   "bytes": 3694572,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -524,6 +524,20 @@
      },
      "loop": false
     },
+    "plunge": {
+     "duration": 2.0,
+     "events": {
+      "up": 0.16
+     },
+     "loop": false
+    },
+    "plunge_land": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
     "reload": {
      "duration": 1.1,
      "loop": false
@@ -553,6 +567,13 @@
      "duration": 0.6,
      "loop": true,
      "speed": 4.7
+    },
+    "shield_bash": {
+     "duration": 0.65,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
     },
     "shield_hit": {
      "duration": 0.3,
@@ -635,6 +656,49 @@
      "duration": 0.35,
      "loop": false
     },
+    "sword_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1167
+     },
+     "loop": false
+    },
+    "sword_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1167
+     },
+     "loop": false
+    },
+    "sword_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.2167
+     },
+     "loop": false
+    },
+    "sword_guard": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sword_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "sword_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sword_thrust": {
+     "duration": 0.55,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
     "talk": {
      "duration": 3.6,
      "loop": true
@@ -691,13 +755,13 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/courier.provenance.json",
-   "sha256": "50cb8f36789f58382dbfcc504e5dc8929aeaf426c2936e65dae2ea9931c200be",
+   "sha256": "2053539a7e3d8fac2b01fdb3660541e091a2a307bc5b0012fc3fb6d0de77fa26",
    "shapes": [
     "blink",
     "talk"
    ],
-   "triangles": 15974,
-   "vertices": 14527
+   "triangles": 15928,
+   "vertices": 14483
   },
   "crossbow": {
    "bones": 4,
@@ -778,7 +842,7 @@
   },
   "edda": {
    "bones": 42,
-   "bytes": 2195544,
+   "bytes": 2376148,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1000,6 +1064,20 @@
      },
      "loop": false
     },
+    "plunge": {
+     "duration": 2.0,
+     "events": {
+      "up": 0.16
+     },
+     "loop": false
+    },
+    "plunge_land": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
     "reload": {
      "duration": 1.1,
      "loop": false
@@ -1024,6 +1102,13 @@
      "duration": 0.6,
      "loop": true,
      "speed": 4.7
+    },
+    "shield_bash": {
+     "duration": 0.65,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
     },
     "shield_hit": {
      "duration": 0.3,
@@ -1101,6 +1186,49 @@
      "duration": 0.35,
      "loop": false
     },
+    "sword_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1167
+     },
+     "loop": false
+    },
+    "sword_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1167
+     },
+     "loop": false
+    },
+    "sword_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.2167
+     },
+     "loop": false
+    },
+    "sword_guard": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sword_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "sword_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sword_thrust": {
+     "duration": 0.55,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
     "talk": {
      "duration": 3.6,
      "loop": true
@@ -1151,9 +1279,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "1c254c7dff295c013a0ab411873c9bdb70cb92db5244693e76dc3e269b3d19ad",
+   "sha256": "e8cd6f9d2b0ea6a415fbf050e25017ad8016f7a1b278017134477203d2a2144e",
    "triangles": 5980,
-   "vertices": 14056
+   "vertices": 14052
   },
   "fox": {
    "ankle": {
@@ -1211,7 +1339,7 @@
   },
   "freya": {
    "bones": 69,
-   "bytes": 3512544,
+   "bytes": 3778368,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -1437,6 +1565,20 @@
      },
      "loop": false
     },
+    "plunge": {
+     "duration": 2.0,
+     "events": {
+      "up": 0.16
+     },
+     "loop": false
+    },
+    "plunge_land": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
     "reload": {
      "duration": 1.1,
      "loop": false
@@ -1466,6 +1608,13 @@
      "duration": 0.5333333333333333,
      "loop": true,
      "speed": 4.7
+    },
+    "shield_bash": {
+     "duration": 0.65,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
     },
     "shield_hit": {
      "duration": 0.3,
@@ -1548,6 +1697,49 @@
      "duration": 0.35,
      "loop": false
     },
+    "sword_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1167
+     },
+     "loop": false
+    },
+    "sword_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1167
+     },
+     "loop": false
+    },
+    "sword_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.2167
+     },
+     "loop": false
+    },
+    "sword_guard": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sword_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "sword_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sword_thrust": {
+     "duration": 0.55,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
     "talk": {
      "duration": 3.6,
      "loop": true
@@ -1604,7 +1796,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/freya.provenance.json",
-   "sha256": "5cb3c19e928626511c0eabccb657e8d4ed6e19808c4461f7300f46d7e0f3180a",
+   "sha256": "f309d2050fba257b42c92e6544946c0e0b8cce98671b02f64d33cd0c8ed01191",
    "shapes": [
     "blink",
     "talk"
@@ -2290,7 +2482,7 @@
   },
   "ranger": {
    "bones": 69,
-   "bytes": 3656944,
+   "bytes": 3927976,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -2516,6 +2708,20 @@
      },
      "loop": false
     },
+    "plunge": {
+     "duration": 2.0,
+     "events": {
+      "up": 0.16
+     },
+     "loop": false
+    },
+    "plunge_land": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
     "reload": {
      "duration": 1.1,
      "loop": false
@@ -2545,6 +2751,13 @@
      "duration": 0.6,
      "loop": true,
      "speed": 4.7
+    },
+    "shield_bash": {
+     "duration": 0.65,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
     },
     "shield_hit": {
      "duration": 0.3,
@@ -2627,6 +2840,49 @@
      "duration": 0.35,
      "loop": false
     },
+    "sword_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1167
+     },
+     "loop": false
+    },
+    "sword_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1167
+     },
+     "loop": false
+    },
+    "sword_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.2167
+     },
+     "loop": false
+    },
+    "sword_guard": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sword_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "sword_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sword_thrust": {
+     "duration": 0.55,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
     "talk": {
      "duration": 3.6,
      "loop": true
@@ -2683,7 +2939,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/ranger.provenance.json",
-   "sha256": "32912a8278e2bc9b723afb8794a449b89db6176a6971fcae2e124ff9c57ef913",
+   "sha256": "00ed51fff12ece6e09036d6625a9f1c22c5eed03116501d08238223f260e590e",
    "shapes": [
     "blink",
     "talk"
@@ -3008,7 +3264,7 @@
   },
   "scout": {
    "bones": 69,
-   "bytes": 3544780,
+   "bytes": 3813208,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -3234,6 +3490,20 @@
      },
      "loop": false
     },
+    "plunge": {
+     "duration": 2.0,
+     "events": {
+      "up": 0.16
+     },
+     "loop": false
+    },
+    "plunge_land": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
     "reload": {
      "duration": 1.1,
      "loop": false
@@ -3263,6 +3533,13 @@
      "duration": 0.4666666666666667,
      "loop": true,
      "speed": 4.7
+    },
+    "shield_bash": {
+     "duration": 0.65,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
     },
     "shield_hit": {
      "duration": 0.3,
@@ -3345,6 +3622,49 @@
      "duration": 0.35,
      "loop": false
     },
+    "sword_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1167
+     },
+     "loop": false
+    },
+    "sword_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1167
+     },
+     "loop": false
+    },
+    "sword_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.2167
+     },
+     "loop": false
+    },
+    "sword_guard": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sword_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "sword_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sword_thrust": {
+     "duration": 0.55,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
     "talk": {
      "duration": 3.6,
      "loop": true
@@ -3401,7 +3721,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/scout.provenance.json",
-   "sha256": "a726695679c6465945389448a024997f79460a5e7be6e219781b0da7014b89c2",
+   "sha256": "b7477166288d4b5e3321d91e583047f3919d2e37734cb21c980801a74da3ea90",
    "shapes": [
     "blink",
     "talk"
@@ -3873,7 +4193,7 @@
   },
   "tor": {
    "bones": 42,
-   "bytes": 2071632,
+   "bytes": 2247148,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -4095,6 +4415,20 @@
      },
      "loop": false
     },
+    "plunge": {
+     "duration": 2.0,
+     "events": {
+      "up": 0.16
+     },
+     "loop": false
+    },
+    "plunge_land": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
     "reload": {
      "duration": 1.1,
      "loop": false
@@ -4119,6 +4453,13 @@
      "duration": 0.6,
      "loop": true,
      "speed": 4.7
+    },
+    "shield_bash": {
+     "duration": 0.65,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
     },
     "shield_hit": {
      "duration": 0.3,
@@ -4196,6 +4537,49 @@
      "duration": 0.35,
      "loop": false
     },
+    "sword_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1167
+     },
+     "loop": false
+    },
+    "sword_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1167
+     },
+     "loop": false
+    },
+    "sword_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.2167
+     },
+     "loop": false
+    },
+    "sword_guard": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sword_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "sword_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sword_thrust": {
+     "duration": 0.55,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
     "talk": {
      "duration": 3.6,
      "loop": true
@@ -4246,13 +4630,13 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "e390e7244c010588faa9c14777ff2d11e8837ca9dd822356c41f250ea06d6cc3",
+   "sha256": "367390754ea9a0d182141740dee9e61a318cdb1a970ffdab4e6815b580ea6f15",
    "triangles": 5628,
-   "vertices": 12649
+   "vertices": 12647
   },
   "tracker": {
    "bones": 69,
-   "bytes": 3460796,
+   "bytes": 3726620,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -4478,6 +4862,20 @@
      },
      "loop": false
     },
+    "plunge": {
+     "duration": 2.0,
+     "events": {
+      "up": 0.16
+     },
+     "loop": false
+    },
+    "plunge_land": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
     "reload": {
      "duration": 1.1,
      "loop": false
@@ -4507,6 +4905,13 @@
      "duration": 0.6,
      "loop": true,
      "speed": 4.7
+    },
+    "shield_bash": {
+     "duration": 0.65,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
     },
     "shield_hit": {
      "duration": 0.3,
@@ -4589,6 +4994,49 @@
      "duration": 0.35,
      "loop": false
     },
+    "sword_a": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1167
+     },
+     "loop": false
+    },
+    "sword_b": {
+     "duration": 0.45,
+     "events": {
+      "strike": 0.1167
+     },
+     "loop": false
+    },
+    "sword_c": {
+     "duration": 0.7,
+     "events": {
+      "strike": 0.2167
+     },
+     "loop": false
+    },
+    "sword_guard": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sword_parry": {
+     "duration": 0.35,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
+    "sword_ready": {
+     "duration": 2.4,
+     "loop": true
+    },
+    "sword_thrust": {
+     "duration": 0.55,
+     "events": {
+      "strike": 0.1
+     },
+     "loop": false
+    },
     "talk": {
      "duration": 3.6,
      "loop": true
@@ -4645,7 +5093,7 @@
    "licence": "generated for the project on the owner's Tripo Pro account; see provenance",
    "materials": 1,
    "provenance": "tools/art/characters/adopted/tracker.provenance.json",
-   "sha256": "1f478ef2dca192bef169a68ad2ceac2ffa83199c9dcaae9229252f80737d9809",
+   "sha256": "353efd29eb3dacb789f4c53481fbf1fed37c8b74770128a3b06d165493d6e3f8",
    "shapes": [
     "blink",
     "talk"

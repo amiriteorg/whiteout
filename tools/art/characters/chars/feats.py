@@ -3,10 +3,12 @@ steer the glider. LEDGE and LID give the game the heights and the path these wer
 import numpy as np
 from . import xf
 from .combat import at, twist, F_
+from .pose import SEAT
 
-SHOTS = {"slam": .7, "call": .9, "plant": .6, "mantle": .5, "stagger": .6, "open": 1.0}
+SHOTS = {"slam": .7, "call": .9, "plant": .6, "mantle": .5, "stagger": .6, "open": 1.0, "plunge": 2.0, "plunge_land": .7}
 LOOPS = {"glide_l": 2.4, "glide_r": 2.4, "glide_dive": 1.6, "glide_flare": 2.4}
-EVENTS = {"slam": {"leave": 5 * F_, "strike": .4}, "call": {"voice": 11 * F_}, "plant": {"place": .3}, "mantle": {"hands_off": 10 * F_}, "open": {"give": .6, "let_go": .7, "up": .84}}
+EVENTS = {"slam": {"leave": 5 * F_, "strike": .4}, "call": {"voice": 11 * F_}, "plant": {"place": .3}, "mantle": {"hands_off": 10 * F_}, "open": {"give": .6, "let_go": .7, "up": .84}, "plunge": {"up": .16}, "plunge_land": {"strike": 3 * F_}}
+BREEZE_Y = .15                 # as in clips.BREEZE
 LEDGE = (1.6, .36)            # metres: height of the ledge, and how far its edge is in front of the root when the clip starts
 LID = dict(front=.36, rim=.36, depth=.56)     # chest: its front face this far ahead of the root, the rim this high
 # what the game has to move along with a clip: a smoothstep from the first second to the last
@@ -39,7 +41,7 @@ def moves(rig, st, B, air, add, keyed):
     g0 = lambda w: {"grip_l.w": w, "grip_r.w": w}
 
     # ---- slam: a coil, a leap with the weapon over the head, and everything comes down on one spot in front
-    R = lambda p, h, **k: at("r", p, h, **k)      # metres from the root: the ground is where it is, whoever strikes
+    R = lambda p, h, e=None, **k: at("r", p, h, e, **k)      # metres from the root: the ground is where it is, whoever strikes
     hit = (-.05, .29, .50 + .10 * L)
     rest_r = (-.30 - .10 * (A - .4), rig.J["hips"][1] - .03, .10)
     top = rig.J["head"][1]
@@ -58,6 +60,37 @@ def moves(rig, st, B, air, add, keyed):
         (.63, dict(R((-.24, rig.J["hips"][1] - .10, .30), xf.unit([0, .3, .95])), **twist(3, 12), **{"h.y": -.12, "h.pitch": 10, "h.z": .03, "fL.y": .05, "fL.z": .20, "fR.y": .03, "fR.z": -.16, "fR.pitch": -18, "grip_r.w": .7})),
         (.7, dict(stand, **R(rest_r, xf.unit([0, .35, .94])), **{"grip_r.w": 0}))],
         dict(U, **{"grip_r.auto": .8, "arm_r.pout": .8, "arm_r.pdown": .8, "arm_r.pback": .3, "fing_r.curl": 1, "grip_r.world": 1}), lag=.2))
+
+    # ---- plunge: a fall with the blade first. Both fists over the head, the back a drawn bow, knees up; held for as long as the ground takes. plunge_land begins
+    # in that very pose a tenth of a second before the snow (the game sees it coming), so the edge and the feet arrive together
+    two = dict(at("l", h=(0, 1, 0), e=(-.35, 0, .94), o=(SEAT[0], -.086, SEAT[2]), on=1, w=1, auto=.7), **{"fing_l.curl": 1})
+    hi = lambda dx=0, dy=0, dz=0: R((-.045 + dx, top + .25 + .10 * wide + dy, .0 + dz), xf.unit([.03, .30, -.95]), xf.unit([.10, .90, .30]))
+    ball_ = {"h.pitch": -4, "h.y": .06, "h.z": 0, "spine.yaw": 0, "chest.yaw": 0, "spine.roll": 0, "chest.roll": 0, "spine.pitch": -9, "chest.pitch": -13, "lL.ik": 0, "lR.ik": 0, "lL.swing": 96, "lL.knee": 116, "lL.ankle": -16, "lR.swing": 62, "lR.knee": 118, "lR.ankle": -30, "lB.abd": 8,
+             "aB.shup": 24, "aB.shfwd": 8, "gaze.pitch": 26, "neck.pitch": 6}
+    up2 = {"arm_l.pout": 1.1, "arm_l.pdown": .1, "arm_l.pback": -.6, "arm_r.pout": 1.1, "arm_r.pdown": .1, "arm_r.pback": -.6}
+    dive = dict(hi(), **ball_, **up2)
+    pb = dict(air, **two, **{"grip_r.w": 1, "grip_r.world": 1, "grip_r.auto": .5, "fing_r.curl": 1, "head.stab": .9, "cloth.calm": .5, "wind.y": 11, "wind.z": -4, "coat.lift": 12, "neck.yaw": 0, "head.yaw": 0})
+    add("plunge", keyed(2.0, [
+        (0, dict(R((-.20, rig.J["chest"][1] + .06, .30), xf.unit([.05, .95, -.25]), xf.unit([.1, .2, .95])), **dict(ball_, **{"spine.pitch": 14, "chest.pitch": 12, "lL.swing": 60, "lL.knee": 74, "lR.swing": 24, "lR.knee": 70, "aB.shup": 6}),
+                 **{"arm_l.pout": .9, "arm_l.pdown": .9, "arm_l.pback": .2, "arm_r.pout": .9, "arm_r.pdown": .9, "arm_r.pback": .2})),
+        (.09, dict(R((-.10, top + .14, .22), xf.unit([.04, .92, -.38]), xf.unit([.1, .4, .90])), **{"spine.pitch": 0, "chest.pitch": -2, "lL.swing": 88, "lL.knee": 100, "lR.swing": 50, "lR.knee": 104})),
+        (.16, dict(dive, **hi(0, .03, -.05), **{"chest.pitch": -17, "spine.pitch": -11, "lL.swing": 102, "lR.swing": 68})),
+        (.26, dive), (.55, dict(hi(.006, -.008, .010), **{"lL.swing": 93, "lR.swing": 66, "chest.pitch": -11, "h.roll": 1.5})), (.9, dict(hi(-.006, .006, -.006), **{"lL.swing": 98, "lR.swing": 60, "chest.pitch": -14, "h.roll": -1})),
+        (1.3, dict(hi(.004, -.006, .008), **{"lL.swing": 94, "lR.swing": 65, "chest.pitch": -12, "h.roll": 1})), (1.65, dict(hi(-.004, .004, -.004), **{"lL.swing": 97, "lR.swing": 61, "h.roll": 0})), (2.0, dive)], pb, lag=.15))
+    pit, low_ = (-.055, .315, .52 + .10 * L), xf.unit([.03, -.60, .80])
+    add("plunge_land", keyed(.7, [
+        (0, dict(dive, **{"wind.y": 11, "grip_r.w": 1})),
+        (F_, dict(R((-.07, top + .16, .26), xf.unit([.03, .90, -.20]), xf.unit([.1, .3, .95])), **twist(0, 8), **{"h.pitch": 10, "h.y": .02, "lL.swing": 70, "lL.knee": 70, "lR.swing": 30, "lR.knee": 70, "aB.shup": 12})),
+        (2 * F_, dict(R((-.06, .74 * top, .60), xf.unit([.02, .45, .90]), xf.unit([.05, -.5, .7])), **twist(0, 30), **{"h.pitch": 26, "h.y": -.16, "lB.ik": .7, "lL.swing": 44, "lL.knee": 40, "lR.swing": 6, "lR.knee": 44, "fL.y": .05, "fR.y": .06,
+                                                                                                                                "aB.shup": 0, "arm_l.pdown": .8, "arm_r.pdown": .8, "arm_l.pback": .2, "arm_r.pback": .2})),
+        (3 * F_, dict(R(pit, low_, xf.unit([.05, -.80, -.30])), **twist(4, 46), **{"h.pitch": 34, "h.y": -.42, "h.z": .08, "lB.ik": 1, "fL.y": 0, "fR.y": 0, "fL.z": .40, "fR.z": -.34, "fB.x": .12, "fL.pitch": 0, "fR.pitch": -42, "fR.yaw": 18, "aB.shup": -4,
+                                                                                     "aB.shfwd": 18, "gaze.pitch": 24, "wind.y": 5})),
+        (.16, dict(R((pit[0], pit[1] - .05, pit[2] - .01), low_), **twist(5, 55), **{"h.pitch": 40, "h.y": -.54, "fR.pitch": -50, "gaze.pitch": 20, "wind.y": 1})),
+        (.27, dict(R((pit[0], pit[1] - .035, pit[2] - .01), low_), **twist(5, 51), **{"h.pitch": 38, "h.y": -.51, "gaze.pitch": 12, "grip_l.w": 1})),
+        (.40, dict(R((pit[0] - .03, pit[1] + .05, pit[2] - .04), xf.unit([0, -.30, .95]), xf.unit([.05, -.85, .2])), **twist(0, 36), **{"h.pitch": 27, "h.y": -.34, "fR.pitch": -34, "fL.z": .40, "fR.z": -.34, "grip_l.w": 1, "h.z": .06})),
+        (.55, dict(R((-.26, rig.J["hips"][1] - .02, .30), xf.unit([0, .4, .92]), xf.unit([0, -.6, .8])), **twist(-4, 11), **{"h.pitch": 10, "h.y": -.12, "fL.z": .18, "fL.y": .05, "fR.z": -.16, "fR.y": .03, "fR.pitch": -14, "grip_l.w": 0, "grip_r.w": .7, "aB.shfwd": 4})),
+        (.7, dict({k: v for k, v in stand.items()}, **R(rest_r, xf.unit([0, .35, .94])), **{"grip_r.w": 0, "grip_l.w": 0, "wind.y": BREEZE_Y, "fR.yaw": B["fR.yaw"], "neck.pitch": 0}))],
+        dict(pb, **{"coat.lift": 0, "wind.z": -1.0, "lB.ik": 0}), lag=.1))
 
     # ---- call: a breath, then the hand to the mouth and the whole chest behind it
     m = np.array([.072, rig.J["head"][1] - rig.J["chest"][1] + .012, .150]) / A
