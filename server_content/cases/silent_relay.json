@@ -2,7 +2,7 @@
   "id": "silent_relay",
   "version": 2,
   "title": "The Silent Relay",
-  "card": {"text": "Aksel sent one flare. Then the radio went quiet."},
+  "card": {"text": "Aksel’s flare went up. The radio died."},
   "opening": [
     {"text": "Aksel carried two flares. One to call us. One to show us the way."},
     {"text": "He kept a bed made up in the red cabin. Even when he went there to be alone."},

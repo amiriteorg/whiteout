@@ -87,6 +87,11 @@ func _run() -> void:
 		if button.text == "Play again":
 			button.pressed.emit()
 	_check(sent.back() == ["self", "again", "lobby"], "play again asks for the story choice")
+	ui.me = 0
+	ui.lobby({"seats": 5, "people": [people[0]], "lead": 0}, "", false)
+	for i in 4:
+		await process_frame
+	_check(ui._cards.get_child_count() == 1 and ui._cards.size.x <= ui._stories.size.x + 1 and ui._ready_button.get_global_rect().end.x <= bounds.end.x, "solo has one small player card and keeps Set out at the right")
 	ui.free()
 	print("PASS" if failures == 0 else "FAIL")
 	quit(1 if failures else 0)

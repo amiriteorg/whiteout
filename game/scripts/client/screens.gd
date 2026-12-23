@@ -498,6 +498,10 @@ func lobby(state: Dictionary, room: String, hosting: bool) -> void:
 	_cards = Look.row(8)
 	_cards.size_flags_horizontal = SIZE_EXPAND_FILL
 	foot.add_child(_cards)
+	if _alone:
+		_cards.size_flags_horizontal = SIZE_SHRINK_BEGIN
+		_cards.custom_minimum_size.x = 322
+		foot.add_spacer(false)
 	_ready_button = Look.button("", func() -> void: _step_up())
 	_ready_button.custom_minimum_size = Vector2(174, 76)
 	_ready_button.add_theme_color_override("font_disabled_color", Look.IVORY)
