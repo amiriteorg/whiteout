@@ -625,10 +625,10 @@ func _fill_cards() -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = SIZE_EXPAND_FILL
 		card.custom_minimum_size.y = 112
-		card.add_theme_stylebox_override("panel", Look.box(Color(Look.INK.lerp(Look.SLATE, 0.4), Look.solid(0.84 if not p.is_empty() else 0.62)), 8, Vector2(8, 8), Look.AMBER if not p.is_empty() and p == mine else Color(Look.IVORY, 0.22)))
+		card.add_theme_stylebox_override("panel", Look.box(Color(Look.INK.lerp(Look.SLATE, 0.4), Look.solid(0.84 if not p.is_empty() else 0.7)), 8, Vector2(8, 8), Look.AMBER if not p.is_empty() and p == mine else Color(Look.IVORY, 0.22)))
 		_cards.add_child(card)
 		if p.is_empty():
-			var empty := Look.label("An empty place", Look.serif_italic, 19, Color(Look.IVORY, 0.7))
+			var empty := Look.label("An empty place", Look.serif_italic, 19, Look.IVORY)
 			empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			card.add_child(empty)
