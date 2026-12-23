@@ -320,35 +320,12 @@ def _skins():
     return wildlife_skins
 
 
-def deer(bull):
-    g = dict(hips=(0, 1.02, -.42), spine=(0, 1.03, -.08), chest=(0, 1.02, .30), neck=(0, 1.10, .52), head=(0, 1.40, .80), jaw=(0, 1.33, .84), ear=(.050, 1.448, .770), tail=((0, 1.09, -.70), (0, 1.04, -.77), (0, .98, -.81)),
-             front=[(.36, .86), (.27, .635), (.31, .36), (.285, .085)], front_x=.125, front_toe=.078, hind=[(-.44, .93), (-.32, .66), (-.565, .43), (-.52, .085)], hind_x=.125, hind_toe=.078)
-    sk = _skins().Beast(g)
-    C = {}
-    b = {"ears.roll": 0, "tail_1.pitch": 0}
-    stand = {"front_l.z": .03, "front_r.z": -.03, "hind_l.z": -.04, "hind_r.z": .05}
-    C["idle"] = keyed(sk, 4.0, [(0, {"chest.pitch": 0, "neck.pitch": 0, "head.pitch": 2, "hips.y": -.006, "ear_l.yaw": 0, "ear_r.yaw": 0, "tail_1.yaw": 0, "head.yaw": 0}),
-                                (.9, {"chest.pitch": -1.0, "neck.pitch": -2.5, "hips.y": 0, "ear_l.yaw": 25, "head.yaw": 5}), (1.3, {"ear_l.yaw": 0, "tail_1.yaw": 18}), (1.6, {"tail_1.yaw": -18, "ear_r.yaw": 0}), (1.9, {"tail_1.yaw": 0, "ear_r.yaw": 28}),
-                                (2.2, {"chest.pitch": .6, "neck.pitch": 1.5, "hips.y": -.010, "ear_r.yaw": 0, "head.yaw": -4, "hips.x": .012}), (3.1, {"chest.pitch": -.8, "neck.pitch": -2, "hips.y": -.002, "head.pitch": -1}), (4.0, {})], stand, True)
-    dn = {"neck.pitch": 70, "chest.pitch": 15, "head.pitch": -14, "hips.pitch": 15, "front_l.z": .20, "front_r.z": -.10, "hips.y": -.07}
-    C["graze"] = keyed(sk, 4.0, [(0, dict(dn, **{"jaw.pitch": 2, "head.yaw": 0, "neck.yaw": 0})), (.35, {"jaw.pitch": 12, "head.pitch": -8}), (.7, {"jaw.pitch": 2, "head.pitch": -18}), (1.05, {"jaw.pitch": 12, "head.yaw": 6}), (1.4, {"jaw.pitch": 2, "neck.yaw": 9, "head.pitch": -12}), (1.8, {"jaw.pitch": 12}),
-                                 (2.2, {"jaw.pitch": 2, "neck.pitch": 67, "neck.yaw": 5, "head.yaw": -5, "ear_l.yaw": 30, "tail_1.yaw": 20}), (2.5, {"jaw.pitch": 12, "ear_l.yaw": 0, "tail_1.yaw": -20}), (2.9, {"jaw.pitch": 2, "neck.yaw": -8, "tail_1.yaw": 0}), (3.4, {"jaw.pitch": 12, "head.pitch": -8}), (4.0, dict(dn, **{"jaw.pitch": 2}))], stand, True)
-    C["look"] = keyed(sk, 2.0, [(0, {"neck.pitch": 0, "head.pitch": 2}), (.22, {"neck.pitch": -20, "head.pitch": 10, "ears.yaw": -20, "chest.pitch": -3, "hips.y": .004}), (.55, {"neck.yaw": 26, "head.yaw": 24, "chest.yaw": 5}), (1.25, {"neck.yaw": 26, "head.yaw": 26, "neck.pitch": -21, "ears.yaw": -24}), (1.45, {"ear_r.yaw": 20}),
-                                (2.0, {"neck.pitch": 0, "head.pitch": 2, "ears.yaw": 0, "chest.pitch": 0, "neck.yaw": 0, "head.yaw": 0, "chest.yaw": 0, "hips.y": 0})], stand)
-    C["walk"] = gait(sk, 1.3, 30, .63, (.25, .75, 0, .5), (.10, .09), walk_body(.012, 3, 2, 4, 8), (.02, -.02), base={"hips.y": -.070}, cannon={"front": ([0, .5, 1], [-16, 2, 26], [0, .4, .8, 1], [26, 62, 6, -16]), "hind": ([0, .5, 1], [-18, 4, 30], [0, .35, .75, 1], [30, 44, -4, -18])})
-    C["run"] = gait(sk, 8.5, 16, (.20, .21), (.52, .64, 0, .12), (.26, .24), run_body(.055, 15, 8, 10, 6), (.05, .02), base={"hips.y": -.11, "neck.pitch": 20, "head.pitch": -14}, cannon={"front": ([0, .5, 1], [-34, 4, 44], [0, .35, .72, 1], [44, 112, 40, -34]), "hind": ([0, .5, 1], [-40, 0, 48], [0, .3, .7, 1], [48, 74, 0, -40])})
-    C["jump"] = keyed(sk, .8, [(0, {"hips.y": -.04}), (.16, {"hips.y": -.17, "hips.pitch": -4, "chest.pitch": -4, "neck.pitch": 14, "hB.cannon": -14}), (.30, {"hips.y": .10, "hips.pitch": -24, "neck.pitch": 4, "fB.y": .42, "fB.z": .20, "fB.cannon": 96, "fB.foot": 70, "hB.y": 0, "hB.z": -.10, "hB.foot": 40, "hB.cannon": 36}),
-                               (.46, {"hips.y": .34, "hips.pitch": 0, "hB.y": .40, "hB.z": -.34, "hB.cannon": 60, "hB.foot": 70, "fB.y": .46, "fB.z": .24, "fB.cannon": 60}), (.62, {"hips.y": .13, "hips.pitch": 16, "fB.y": 0, "fB.z": .20, "fB.cannon": -22, "fB.foot": 0, "hB.y": .32, "hB.z": -.05, "neck.pitch": -14}),
-                               (.72, {"hips.y": -.12, "hips.pitch": 5, "fB.z": .06, "fB.cannon": -4, "hB.y": 0, "hB.z": .08, "hB.cannon": -20, "hB.foot": 0}), (.8, {"hips.y": -.04, "hips.pitch": 0, "chest.pitch": 0, "neck.pitch": 0, "aB.z": 0, "aB.cannon": 0})], {})
-    return sk, _skins().deer(sk, bull), C, {"walk": 1.3, "run": 8.5}
-
-
 def reindeer():
-    return deer(True)
+    return beast("reindeer")
 
 
 def reindeer_cow():
-    return deer(False)
+    return beast("reindeer", "cow")
 
 
 # ================================================================== CANIDS
