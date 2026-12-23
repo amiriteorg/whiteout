@@ -25,6 +25,7 @@ def stage(folder):
     mat = os.path.join(ROOT, "game/assets/materials/")
     s = open(mat + "figure.gdshader").read()
     s = s.replace('#include "air.gdshaderinc"', "").replace('#include "brush.gdshaderinc"', open(mat + "brush.gdshaderinc").read().replace("global uniform", "uniform"))
+    s = s.replace("global uniform vec4 people_light;", "uniform vec4 people_light = vec4(0.52, 0.59, 0.85, 1.0);")      # a clear day, as in project.godot
     s = "\n".join("\tcloud = 1.0;" if "cloud_light(" in x else x for x in s.splitlines() if "FOG = " not in x)
     open(os.path.join(folder, "figure.gdshader"), "w").write(s)
 
