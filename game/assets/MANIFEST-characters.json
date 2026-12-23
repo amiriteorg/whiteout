@@ -159,7 +159,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "e516e801d8219ec054618f7e025498c4057fb1593a0442155d9978d08cb98843",
+   "sha256": "b51c6f75194ad79340b0b466e41820aee3c1efa9ab7c319a55eaecc8b45b89e3",
    "triangles": 9222,
    "vertices": 22341
   },
@@ -180,7 +180,7 @@
      0.75
     ]
    },
-   "sha256": "e216b3a0ea4055785ebd6e9ef875e5ec54f091ada74fd4247b28aa7687c76762",
+   "sha256": "bd6e3be0f89c66e73370eb2c2d02be973568d13775557ee734d0b265fc7f2082",
    "triangles": 126,
    "vertices": 270
   },
@@ -201,7 +201,7 @@
      0.12
     ]
    },
-   "sha256": "1443b1c619b961b5e1086087c6285b75bfee16d6c29fe4e28d1a6510dd856974",
+   "sha256": "6e76e28b5629671bdce9c271f060b27e5cb0868f381ba83fe558a9bdf6eddd79",
    "triangles": 644,
    "vertices": 1238
   },
@@ -222,7 +222,7 @@
      -0.012
     ]
    },
-   "sha256": "4ece7a43e76f7dab2e311efe74fea61ca7b52a260e6563bee6fa4a49777e34d7",
+   "sha256": "5dd8d84b3bae8cd7527a98e92c5c82489c5976db7476eb70f0a576209366e072",
    "triangles": 872,
    "vertices": 1660
   },
@@ -243,7 +243,7 @@
      0.4
     ]
    },
-   "sha256": "05623af5326573ab9d1a8253591235eb1f28251b4e4ec0fd37a449957cceb5ac",
+   "sha256": "fa2ce9a47c2d44bfd0fef6ba9116ac95e0f5b7c30f9d2d90cb3868e3bb85ed5b",
    "triangles": 114,
    "vertices": 222
   },
@@ -264,7 +264,7 @@
      -0.268
     ]
    },
-   "sha256": "d3260f971a237317baed0f729d1775f9f6f43c14550c464dba0bd333b15eb5f7",
+   "sha256": "8804c3099b6568f043924ee6bbc200e9937a17307ab17e9bc4dc90553d25804b",
    "triangles": 1114,
    "vertices": 2340
   },
@@ -643,7 +643,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "a41e8ebe976bcaf9d4622b2fee7f027a91a7489d39c41c48d97daaf7331b22be",
+   "sha256": "bf1cee4dc1eaf6e99d422e2a9c3d753ff0207aa0dd46ee8540af28a4735e7649",
    "triangles": 10725,
    "vertices": 25390
   },
@@ -670,7 +670,7 @@
      0.455
     ]
    },
-   "sha256": "738ca725237dafa4686fdb5ce477b4f699f6ee6277ac6a63d6bc0ff27f57d0c2",
+   "sha256": "f478c72c9ff23a27eafe423e3d5f6e5acb4926a48d620fdc2a07741bdce2fab1",
    "triangles": 896,
    "vertices": 1821
   },
@@ -806,7 +806,7 @@
    "kind": "prop",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "8d26d2d096286fabf6153e9ed0bc3376dea2b920ac951ce7ffee5878e6dccd96",
+   "sha256": "52783e85eb7349c8836b9855b305670c37ce047ac1fd03ac5a15e00746bf55f7",
    "triangles": 1196,
    "vertices": 1784
   },
@@ -852,7 +852,7 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "387f5a762bdf235afd9a08d444b19fe08a54a412d3f3d080332a56d0faf68d4d",
+   "sha256": "f4a9f84affbe058e79c72c4ed5d47f14071609d119351b1b3bda00a250bff541",
    "speeds": {
     "fly": 9.0,
     "soar": 12.0
@@ -1235,7 +1235,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "35923758239596304830590084d88328a3427d273c8343f4e9661052fd1713b6",
+   "sha256": "1c254c7dff295c013a0ab411873c9bdb70cb92db5244693e76dc3e269b3d19ad",
    "triangles": 5980,
    "vertices": 14056
   },
@@ -1285,7 +1285,7 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "21de9df4a1c492f28d5aabcfd088a7b6e199079d69a791a1df4ecbddebb92ebc",
+   "sha256": "b09de67e5897e22a22f2185a6c4a40443a1672a16953a0c4a3010acd3a8858af",
    "speeds": {
     "run": 7.5,
     "walk": 1.5
@@ -1310,7 +1310,7 @@
      0.044
     ]
    },
-   "sha256": "31af941bb5f85e9c6e44cd9bd30c3b02b4a53c9261be5b01035bcadc7387b63a",
+   "sha256": "2b13558968dee889896772de187c8e69d09139121be335bc3ac8415d2a6706a7",
    "triangles": 818,
    "vertices": 1696
   },
@@ -1356,7 +1356,7 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "f5f736fae8d344c584dcd44f33dca5a0a57d0b8275f640c8c4bbaac05a7bfc26",
+   "sha256": "f40a2c5fabc638bd5f9dae9ffc6a7d02d114c8948d1b30a0c0e2c4b9497b880c",
    "speeds": {
     "run": 9.0,
     "walk": 1.0
@@ -1522,7 +1522,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "e6078183baf3c95d23ab9b5a6c7c9a837454cd87f46f0f7cd9e8228b52c85981",
+   "sha256": "bc9b40a28e68a993fd4922e7ebd524fe4e179c41ae13297fa977f50adc6495fb",
    "triangles": 8850,
    "vertices": 21213
   },
@@ -1544,7 +1544,7 @@
      0.0
     ]
    },
-   "sha256": "24ea2c900c8d6aa5d11235b21f3bb9bdc44fff8effc1cbef1eaa01c77d1d32bc",
+   "sha256": "768e8592cee961c07016824f9c7e5293f794761902682b3999f340ae98e59afb",
    "triangles": 1122,
    "vertices": 2146
   },
@@ -1571,7 +1571,7 @@
      0.0
     ]
    },
-   "sha256": "d24f162bec482995cb9a6b3d6b5e78e15e0346bcd698745db78e692673fcefa3",
+   "sha256": "7ce8630c9ec1ab3cd01f2a2eb2b7f59a1c5dabdedb8cbd14fc09372128e69fd9",
    "triangles": 850,
    "vertices": 1718
   },
@@ -1585,7 +1585,7 @@
    "kind": "weapon",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "69933156f6f5e70f889423b6ca7e4de8dc98a46c9dae654928e89b3c984f89a8",
+   "sha256": "7a5f23e31ceed9c402e086fe64d657b7be19d66c65988f956e64eb502209b35f",
    "support_hand": [
     0,
     0.0,
@@ -1604,7 +1604,7 @@
    "kind": "weapon",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "58dc0c3f7f8f09c8040118249e6d59c008eb24a8f3c7c44356280c8509b66e95",
+   "sha256": "733e88acf32a16b71a89210b00ba7fa9bff5dbaa77e70609dba425b59bc64737",
    "support_hand": [
     0,
     0.012,
@@ -1771,7 +1771,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "e5ee9e097c54a7bd2ece5eb3e4031bcce5f1b2d4c96b7c63d626a6ac3056eb98",
+   "sha256": "9b78066301bc45b3801c9301941bb6e48f9ec421d25734eb92f231b42a5bfbab",
    "triangles": 9524,
    "vertices": 22623
   },
@@ -1960,7 +1960,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "927236f42807c34884c53c5aa7e18f19327557a26fb71ed110558a078986758b",
+   "sha256": "164f9d990d480b55801a1b147896002ba8ae51aa174ad5702464cfd4d877aeb0",
    "triangles": 5880,
    "vertices": 13865
   },
@@ -2339,7 +2339,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "fb351c1df5aa20ec3c199780295e966191a1b40667e9718674a9511831b60cfd",
+   "sha256": "41789ae704f1962405dd7a136e8183b70ac9d25481cd4c8e5d2f3397db563686",
    "triangles": 8782,
    "vertices": 21173
   },
@@ -2385,7 +2385,7 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "e8eca2f2c7d7a2ff82a85acff9d1620e0cafc03a27054ca95e8a8a66be3476ad",
+   "sha256": "24fc7ebde5b61488afdc58b9b823439395245fa180a683adeb7717187362ba74",
    "speeds": {
     "fly": 9.0,
     "hop": 0.4
@@ -2435,7 +2435,7 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "3f860a9ef6cf094c5bdfdabc7f20f9893c5a13de3634b2cfeedbe5e2358481e4",
+   "sha256": "420e678b80d5fa76fc4de8014edd0c5a0b7cb789c7d63d78b84736e1a3732eb9",
    "speeds": {
     "run": 8.5,
     "walk": 1.3
@@ -2485,7 +2485,7 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "007cd6bb28f639416725e14b65f7fcd80795fcb5635b90e311a3c678722aa580",
+   "sha256": "ac25f4004ac6d7e7b9b73b8d6868753295ee1a5c4459618e2a8827dea249ffd1",
    "speeds": {
     "run": 8.5,
     "walk": 1.3
@@ -2651,7 +2651,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "09e7970f5a5b7e479ca8c172f3c58a224fb8b2bca7cc2cb1075f32f53c741d8c",
+   "sha256": "caa7d50b0752108e98fff938a1d534761533623266f97191a1892beb56b0c511",
    "triangles": 6667,
    "vertices": 16474
   },
@@ -3030,7 +3030,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "3958b521db3351eb00809329ed47335c68aa5a6be5be5e98ec3f8242cd4b71d0",
+   "sha256": "d916b94e432cb1ba0d7fefe8d97f9392aa526d51c04a983ed7ae8770bec31bb3",
    "triangles": 8669,
    "vertices": 20753
   },
@@ -3268,7 +3268,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "07cc7e076a58e3bdf9ff38fbeceaa6d615115755de219c7ec58dd61c57f5b51e",
+   "sha256": "5a76984a8152019e68e1678de244e439c3dec3bcb04f220aa8f8bc0acb83a9b0",
    "triangles": 3295,
    "vertices": 9885
   },
@@ -3283,7 +3283,7 @@
    "licence": "project-owned original work",
    "materials": 1,
    "nodes": {},
-   "sha256": "c4641df5a6ad33547c5b4f50cbe590436fe585f09149a275b32f76e90c5bdf2e",
+   "sha256": "9917a635abbc6f5835303e015359bed761f0f30cd66e170b3b775b5fd71dc36c",
    "triangles": 764,
    "vertices": 1524
   },
@@ -3304,7 +3304,7 @@
    "licence": "project-owned original work",
    "materials": 1,
    "nodes": {},
-   "sha256": "01f19336639396691fa208abad41a8305303d8de909af08e145d5a160f8fa1d5",
+   "sha256": "3b774032c582e08b556f343dc25264ed32a4a4aaa6c8acee127affa083346852",
    "triangles": 710,
    "vertices": 1468
   },
@@ -3466,7 +3466,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "75a37e3a8ceb06cce0232af4db9445c93880f70a17b01aa178ae0123cc92c5e7",
+   "sha256": "28626ad94b76221068c07426f325029c6ba5fbd98954108cb00e62fd8ac30b11",
    "triangles": 8212,
    "vertices": 19952
   },
@@ -3845,7 +3845,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "1c89e25869cf08e3a73081c41b2c3bf2dc57acbceab82e68bd18e64793f41437",
+   "sha256": "e390e7244c010588faa9c14777ff2d11e8837ca9dd822356c41f250ea06d6cc3",
    "triangles": 5628,
    "vertices": 12649
   },
@@ -4224,7 +4224,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "89d74212d987c7aaa126e570bd5ab487558f41d46c4ad3646128d9e391335043",
+   "sha256": "8e22ee880d2579eac0b12cb1b846aa3a72f76d2c9eaedeaf1b81c6f2c7c07c51",
    "triangles": 8844,
    "vertices": 21089
   },
@@ -4464,7 +4464,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "81f859645e5cf63d6be39bfeae8a6de211a7de739cbdb388865e0e82d0aad5d1",
+   "sha256": "ca0ddae52a5149579708ea460b2a68ac27902db2a0db370110323222e8c4ab41",
    "triangles": 3639,
    "vertices": 10917
   },
@@ -4496,7 +4496,7 @@
    "kind": "wings",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "a5abae66edc40fbc4d2444a05577b34c6232ca799dd6d736d54e9393c5b89c07",
+   "sha256": "9db596c65438744093fa98e8db498c7e7648fd68538d56a295fd7bcdb35814b0",
    "triangles": 1576,
    "vertices": 3404
   },
@@ -4528,7 +4528,7 @@
    "kind": "wings",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "dc2c5be17de4351e9b1152432a170e346032a60430ea048c216ffa5d28a273fa",
+   "sha256": "b9357d0cbe14357a01028ca1c35709d464856a2e3e5822c69e133163b5512c24",
    "triangles": 1130,
    "vertices": 2456
   },
@@ -4560,7 +4560,7 @@
    "kind": "wings",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "edf2c6f53880956e7cbd82e9b575363193b542e1faf11b7949b5684d47a763ec",
+   "sha256": "63f7b73cfb4f9b23667802721baf4dc3bbaf0abd7f5d100d51833e728516e80f",
    "triangles": 1332,
    "vertices": 3286
   },
@@ -4592,7 +4592,7 @@
    "kind": "wings",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "3a35aada74665fc5f2dc2e5009a62bb83919822b8094518204e754e2d5cb882c",
+   "sha256": "ffc012f417947e80899bbb5c7539a69b937723def7fb43925c8b571086e6c688",
    "triangles": 1729,
    "vertices": 4363
   },
@@ -4624,7 +4624,7 @@
    "kind": "wings",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "d213f8da5846b49e59d8625d333abe8eff1188cfc4da9b468c8a8f443604c1c7",
+   "sha256": "f172309441fa117ad5e862c4f7e1108cbf840000a13dba3d451a491a6b4b7dc4",
    "triangles": 1788,
    "vertices": 4186
   },
@@ -4656,7 +4656,7 @@
    "kind": "wings",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "070197755f6962ff3d218034e5194f0c73a44a3d7b391eb836b5a824cc4c8e6e",
+   "sha256": "1cd19b91d3011b1c1a749c96bc4f7f67fb9d6fd07bc0b166da23e9ecb643318d",
    "triangles": 1462,
    "vertices": 3584
   },
@@ -4714,7 +4714,7 @@
    "kind": "animal",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "eecf896994642c910b8ec846ba0d0b139512cbe4e72bf970d352ba72fe938b21",
+   "sha256": "33e209c36d6b5c85d845bb847cacf89f5f9368f156cccbcd1b91b26d2246e97e",
    "speeds": {
     "run": 8.0,
     "walk": 1.6
