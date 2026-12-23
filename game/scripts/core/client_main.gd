@@ -9,6 +9,8 @@ const PLAYER_VIEW := 220.0
 const PORT := 9080
 const SEAT_FILE := "user://seat.json"
 const SEAT_AGE := 900.0  # seconds since it was last in use; the host decides whether the seat is still there
+const WING_REACH := 1.7  # metres above the snow at which wing tips still touch it
+const WING_SPAN := 1.15  # and how far out they do
 const NIGHT_FILE := "user://night.json"
 const KEEP_EVERY := 5.0
 const PROPS := {
@@ -1775,6 +1777,7 @@ func _update_avatars(delta: float) -> void:
 			battle.charge(me, a.muzzle_position(), player.weapon.drawn())
 		_bleeding(me, a.position, hud.hp, m.who)
 		a.lantern(delta, states.has(me) and int(states[me][9]) >> 18 & 1 != 0, sky.darkness())
+		_press(a, me, m.vel, player.view_facing, m.grounded, m.sliding, m.flying, m.mount != 0)
 		_breathe(a, delta, m.vel.length())
 		# Too close to a wall the camera would sit inside the player's own head.
 		var head := a.mouth() if m.mount else a.position + Vector3.UP * 1.4
@@ -1802,11 +1805,40 @@ func _update_avatars(delta: float) -> void:
 		if now[2][4] > 0.0 and now[2][3] == 4 and a.visible:
 			battle.charge(id, a.muzzle_position(), now[2][4])
 		a.lantern(delta, bits >> 18 & 1 != 0, sky.darkness())
+		_press(a, id, now[2][0], now[1], bits & 1 != 0, bits & 4 != 0, bits & 128 != 0, bits >> 13 & 3 != 0)
 		_breathe(a, delta, now[2][0].length())
 		if bits & 1:
 			_bleeding(id, a.position, float(states[id][10]), Kit.by_model(a.character))
 
 
+
+
+## What a body does to the snow besides walking on it: a furrow where it slides, two fine lines where wing tips brush it, a hollow where it comes down.
+func _press(a: Avatar, id: int, vel: Vector3, facing: float, grounded: bool, sliding: bool, flying: bool, riding: bool) -> void:
+	var fell: float = a.get_meta(&"fell", 0.0)
+	a.set_meta(&"fell", minf(vel.y, fell) if not grounded else 0.0)
+	var landed := grounded and fell < -7.0 and not riding
+	var low := flying and not riding and vel.length() > 5.0
+	if not (landed or low or (sliding and grounded and not riding)) or a.position.distance_to(rig.camera.global_position) > 45.0:
+		for part: String in ["body", "left", "right"]:
+			fx.lift([id, part])
+		return
+	var hit := get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(a.position + Vector3.UP * 0.4, a.position + Vector3.DOWN * (WING_REACH if low else 0.6), Config.LAYER_WORLD))
+	if hit.is_empty() or WorldBuilder.wet(world, hit.position) or WorldBuilder.on_boards(world, hit.position):
+		for part: String in ["body", "left", "right"]:
+			fx.lift([id, part])
+		return
+	var ice := (hit.collider as Node).is_in_group(&"ice")
+	if landed and not ice:
+		fx.hollow(hit.position, hit.normal, clampf(0.30 - fell * 0.012, 0.34, 0.62), clampf(-fell * 0.010, 0.08, 0.20))
+	if low:
+		var right := Vector3(cos(facing), 0, -sin(facing))
+		right = (right - hit.normal * right.dot(hit.normal)).normalized() * WING_SPAN
+		fx.furrow([id, "left"], hit.position - right, hit.normal, 0.035, 0.05, 0.3 if ice else 1.0)
+		fx.furrow([id, "right"], hit.position + right, hit.normal, 0.035, 0.05, 0.3 if ice else 1.0)
+	elif sliding and grounded:
+		fx.furrow([id, "body"], hit.position, hit.normal, 0.05 if ice else 0.19, 0.03 if ice else 0.11, 0.35 if ice else 1.0)
 
 
 ## Warm breath in the cold: slow when standing, quick after a run.

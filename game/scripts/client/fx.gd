@@ -4,6 +4,8 @@ extends Node3D
 ## allocated during play.
 
 const PRINTS := 420
+const PRINT := Vector2(0.38, 0.58)  # metres a boot needs
+const MARKS := 300
 const FLAKES := 1500
 const TRACERS := 14
 const TRAILS := 16
@@ -34,6 +36,11 @@ var _lamp_power := 0.0
 var _lamp_held := 0.0  # what a charging staff asks of it, until something goes off
 var _prints: MultiMesh
 var _next_print := 0
+var _marks: MultiMesh  # what is longer or wider than a boot: furrows, hollows, snow angels
+var _next_mark := 0
+var _drawn := {}  # what is drawing a furrow just now -> where it last was
+var _angel := -1  # the mark that is being lain into just now, and where
+var _angel_at := Vector3.INF
 var _red: PackedByteArray  # which prints have blood in them
 static var foot := 1.0  # whose turn it is, 1 the right or -1 the left: a walker says so just before a step, so people side by side don't swap feet
 var _lances := {}
@@ -542,7 +549,7 @@ func _build_prints() -> void:
 	_prints.transform_format = MultiMesh.TRANSFORM_3D
 	_prints.use_colors = true
 	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(0.38, 0.58)
+	mesh.size = PRINT
 	var material := ShaderMaterial.new()
 	material.shader = load("res://assets/materials/print.gdshader")
 	material.render_priority = -1
@@ -552,11 +559,72 @@ func _build_prints() -> void:
 	_red.resize(PRINTS)
 	for i in PRINTS:
 		_smooth(i)
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = _prints
-	node.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000)
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+	_marks = MultiMesh.new()
+	_marks.transform_format = MultiMesh.TRANSFORM_3D
+	_marks.use_colors = true
+	_marks.use_custom_data = true
+	_marks.mesh = mesh
+	_marks.instance_count = MARKS
+	for i in MARKS:
+		_unmark(i)
+	for all: MultiMesh in [_marks, _prints]:
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = all
+		node.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+
+
+func _unmark(i: int) -> void:
+	_marks.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.001), Vector3(0, -500, 0)))
+	_marks.set_instance_color(i, Color(1, 1, 1, 0))
+
+
+## One mark in the snow. `along`: the way it runs; `wide`, `long`: metres it needs; `what`: see INSTANCE_CUSTOM in print.gdshader.
+func _mark(ground: Vector3, normal: Vector3, along: Vector3, wide: float, long: float, what: Color, plain := 1.0) -> int:
+	var x := normal.cross(along).normalized()
+	if x == Vector3.ZERO:
+		x = Vector3.RIGHT
+	var z := x.cross(normal).normalized()
+	var i := _next_mark
+	_next_mark = (_next_mark + 1) % MARKS
+	if i == _angel:
+		_angel = -1
+	_marks.set_instance_transform(i, Transform3D(Basis(x * wide / PRINT.x, normal, z * long / PRINT.y), ground + normal * 0.022))
+	_marks.set_instance_color(i, Color(1, 1, 1, plain))
+	_marks.set_instance_custom_data(i, what)
+	return i
+
+
+## Something is being drawn through the snow and is at `ground` now. `who` tells one line from another; `half`: half its width, `deep`: metres.
+func furrow(who: Variant, ground: Vector3, normal: Vector3, half: float, deep: float, plain := 1.0) -> void:
+	var was: Vector3 = _drawn.get(who, Vector3.INF)
+	var way := ground - was
+	if was == Vector3.INF or way.length() > 3.0:
+		_drawn[who] = ground
+		return
+	if way.length() < 0.5:
+		return
+	_drawn[who] = ground
+	_mark((was + ground) * 0.5, normal, way, half * 2.0 + 0.24, way.length() + 0.20, Color(1, half, deep), plain)
+
+
+## The line ends here; the next one starts afresh.
+func lift(who: Variant) -> void:
+	_drawn.erase(who)
+
+
+## Somebody came down here.
+func hollow(ground: Vector3, normal: Vector3, half: float, deep: float) -> void:
+	_mark(ground, normal, Vector3(randf() - 0.5, 0, 0.3), half * 2.0 + 0.4, half * 2.0 + 0.4, Color(2, half, deep))
+
+
+## Somebody lies on their back and moves their arms and legs. `facing`: from the hips to the head; `how`: 0 to 1, how far it is done.
+func angel(ground: Vector3, normal: Vector3, facing: float, how: float) -> void:
+	if _angel < 0 or _angel_at.distance_to(ground) > 0.4:
+		_angel = _mark(ground, normal, -Vector3(sin(facing), 0, cos(facing)), 2.1, 2.1, Color(3, 1, 0.11, how))
+		_angel_at = ground
+	_marks.set_instance_custom_data(_angel, Color(3, 1, 0.11, how))
 
 
 func _smooth(i: int) -> void:
@@ -576,6 +644,10 @@ func wash() -> void:
 func clear() -> void:
 	for i in PRINTS:
 		_smooth(i)
+	for i in MARKS:
+		_unmark(i)
+	_drawn.clear()
+	_angel = -1
 	for t in _tracers:
 		t.left = -1.0
 		t.node.visible = false
@@ -602,7 +674,7 @@ func print_at(ground: Vector3, normal: Vector3, facing: float, on_ice: bool, red
 	_prints.set_instance_transform(_next_print, Transform3D((turn * Basis(-right, normal, -forward)).scaled_local(Vector3.ONE * randf_range(0.92, 1.08)), at))
 	var lies := Color(1, 1, 1).lerp(Color(0.52, 0.05, 0.08), clampf(red * 2.0, 0.0, 1.0)) if red > 0.0 else Color(1, 1, 1)
 	_red[_next_print] = int(red > 0.0)
-	_prints.set_instance_color(_next_print, Color(lies, 0.22 if on_ice else 1.0))
+	_prints.set_instance_color(_next_print, Color(lies, 0.55 if on_ice else 1.0))
 	_next_print = (_next_print + 1) % PRINTS
 
 

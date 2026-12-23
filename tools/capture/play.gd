@@ -49,6 +49,32 @@ func _run() -> void:
 	await _scene("run", 1.2, func() -> void:
 		_put("lake", Vector3(60, 0, 30), 2.4)
 		_hold(Vector2(0, -1), Config.B_SPRINT))
+	if _wants("tracks"):  # what the snow keeps: steps, a slide, somebody come down, a snow angel
+		_put("lake", Vector3(74, 0, 58), 0.4)
+		_hold(Vector2(0, -1), 0)
+		await _wait(2.2)
+		client.input.bot = null
+		client.input.release_all()
+		await _wait(0.5)
+		var space: PhysicsDirectSpaceState3D = client.get_world_3d().direct_space_state
+		var on := func(x: float, z: float) -> Dictionary:
+			var top: Vector3 = client.player.view_position + client.rig.camera.global_basis.x * x + Vector3(client.rig.camera.global_basis.z.x, 0, client.rig.camera.global_basis.z.z).normalized() * z + Vector3.UP * 4.0
+			return space.intersect_ray(PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * 9.0, Config.LAYER_WORLD))
+		for i in 12:
+			var spot: Dictionary = on.call(1.5 + 0.12 * i, 2.0 - 0.6 * i)
+			client.fx.furrow("show", spot.position, spot.normal, 0.19, 0.11)
+			for s: float in [-1.0, 1.0]:
+				spot = on.call(-3.6 + s * 1.1, 2.0 - 0.6 * i)
+				client.fx.furrow("wing%d" % s, spot.position, spot.normal, 0.035, 0.05)
+		var fell: Dictionary = on.call(-1.0, -1.6)
+		client.fx.hollow(fell.position, fell.normal, 0.5, 0.18)
+		fell = on.call(0.6, -2.6)
+		client.fx.angel(fell.position, fell.normal, 0.6, 1.0)
+		await _wait(0.3)
+		await _shot("tracks")
+		client.input.pitch = -0.75
+		await _wait(0.5)
+		await _shot("tracks_down")
 	if _wants("spray"):
 		for on_elk: bool in [false, true]:
 			_put("lake", Vector3(66, 0, 34), 1.2)

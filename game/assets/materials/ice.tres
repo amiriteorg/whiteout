@@ -3,4 +3,5 @@
 [ext_resource type="Shader" path="res://assets/materials/ice.gdshader" id="1"]
 
 [resource]
+render_priority = -2
 shader = ExtResource("1")
