@@ -159,6 +159,8 @@ func flame(now: int, words: String) -> void:
 
 
 func corner(i: int) -> Vector2:
+	if touch and Prefs.on("left_handed"):
+		return Vector2(inset.x + 46 + i * 66, 44 + inset.y)
 	return Vector2(size.x - 46 - i * 66 - inset.z, 44 + inset.y)
 
 
@@ -298,10 +300,11 @@ func _strip() -> void:
 
 
 func _party() -> void:
-	var at := Vector2(28 + inset.x, 40 + inset.y)
+	var flipped := touch and Prefs.on("left_handed")
+	var at := Vector2(size.x - inset.z - 290 if flipped else 28 + inset.x, 40 + inset.y)
 	for m in mates:
 		var c := at + Vector2(PORTRAIT, 0)
-		_band_from(Vector2(0, at.y), at.x + 210, 42, 0.8)
+		_band(at + Vector2(105, 0), 360, 48, 0.95)
 		var ring: Color = Look.BLOOD if m.down else Color(Look.IVORY, 0.85)
 		draw_circle(c, PORTRAIT, Look.SLATE)
 		var face := Look.portrait(m.face)
@@ -315,7 +318,12 @@ func _party() -> void:
 		if m.talking:
 			Icons.draw(self, &"voice", Vector2(x + Look.sans_bold.get_string_size(m.name, 0, -1, 15).x + 16, c.y - 7), 7, Look.GLACIER)
 		if m.down:
-			_text(Vector2(x, c.y + 16), tr("needs help"), Look.sans_bold, 13, Look.BLOOD.lightened(0.25))
+			# Bearing relative to the camera. This stays visible even when the friend is behind us.
+			var feet: Vector3 = m.at - Vector3.UP * 2.1
+			var turn := deg_to_rad(Compass.bearing(eye, feet)) + yaw
+			var distance := "%d m" % roundi(eye.distance_to(feet))
+			MapView.arrow(self, Vector2(x + 9, c.y + 11), -turn, 8)
+			_text(Vector2(x + 26, c.y + 16), distance + "  " + tr("needs help"), Look.sans_bold, 14, Look.IVORY)
 		else:
 			_segments(Vector2(x, c.y + 7), 92, 4, 4.0, m.hp, Look.BLOOD if m.hp < 0.35 else Look.IVORY, 1.0)
 		at.y += PORTRAIT * 2.0 + 10
@@ -324,9 +332,11 @@ func _party() -> void:
 	if objective == "" or a <= 0.0:
 		return
 	at.y += 6.0 if not mates.is_empty() else -8.0
+	if flipped:
+		at.x = size.x - inset.z - 418
 	var words := tr(objective)
 	var tall := Look.serif.get_multiline_string_size(words, 0, 380, 23).y
-	_band_from(Vector2(0, at.y + tall * 0.5 - 2 + (11 if goal != "" else 0)), at.x + 540, tall + 20 + (24 if goal != "" else 0), a)
+	_band(at + Vector2(210, tall * 0.5 - 2 + (11 if goal != "" else 0)), 680, tall + 20 + (24 if goal != "" else 0), a)
 	Icons.diamond(self, at + Vector2(12, 8), 9.0, Color(Look.AMBER, a), true)
 	_text(at + Vector2(34, 15), words, Look.serif, 23, Color(Look.IVORY, a), 380.0)
 	if goal != "":
@@ -475,15 +485,34 @@ func _prompt() -> void:
 
 
 func _places(middle: Vector2) -> void:
+	var bounds := Rect2(inset.x + 16, inset.y + 80, size.x - inset.x - inset.z - 32, size.y - inset.y - inset.w - 170)
+	var occupied: Array[Rect2] = [Rect2(middle - Vector2.ONE * 24, Vector2.ONE * 48)]
+	var flipped := touch and Prefs.on("left_handed")
+	var party_x := size.x - inset.z - 300 if flipped else inset.x
+	occupied.append(Rect2(party_x, inset.y, 300, 30 + mates.size() * 56))
+	if _objective_age < 10 and objective != "":
+		occupied.append(Rect2(size.x - inset.z - 430 if flipped else inset.x, inset.y + 26 + mates.size() * 56, 430, 105))
+	if touch:
+		occupied.append(Rect2(inset.x if flipped else size.x - inset.z - 380, size.y - inset.w - 390, 380, 390))
+	if _banner_age < 5.0 and _toasts.is_empty():
+		occupied.append(Rect2(middle.x - 250, size.y * 0.27 - 42, 500, 70))
+	if not _toasts.is_empty():
+		var y := 110 + inset.y
+		occupied.append(Rect2(middle.x - 210, y, 420, _toasts.size() * 44))
 	for m in mates:
 		var at := _see(m.at)
-		var far: float = eye.distance_to(m.at)
-		if at == Vector2.INF or far < 5.0:
+		if not bounds.has_point(at):
 			continue
-		var a := clampf((far - 5.0) / 8.0, 0.0, 0.95)
-		var colour := Color(Look.BLOOD.lightened(0.2) if m.down else Look.GLACIER, a)
-		Icons.diamond(self, at + Vector2(0, -8), 7.0, colour, m.down)
-		_text(at + Vector2(14, -3), m.name + ("  " + tr("needs help") if m.down else ""), Look.sans_bold, 14, Color(Look.IVORY, a))
+		var w := Look.sans_bold.get_string_size(m.name, 0, -1, 15).x
+		var box := Look.tag_rect(at, Vector2(w + 30, 24), bounds, occupied, true)
+		if not box.has_area():
+			continue
+		var colour := Look.BLOOD.lightened(0.25) if m.down else Look.GLACIER
+		if box.get_center().distance_to(at) > 34:
+			draw_line(at, box.get_center(), Color(Look.INK, 0.65), 1.5, true)
+		draw_style_box(Look.plate(Color(Look.INK, 0.72), 10), box)
+		Icons.diamond(self, box.position + Vector2(12, 12), 6, colour, true)
+		_text(box.position + Vector2(21, 17), m.name, Look.sans_bold, 15, Look.IVORY, 0.0, false)
 	for w in waypoints:
 		_pin(w.at + Vector3.UP * 3.0, &"flag", w.name, Look.IVORY if w.mine else Look.GLACIER, 0.9, middle)
 	for p in pings:
@@ -620,7 +649,7 @@ func _working() -> void:
 
 
 func _words() -> void:
-	var named := _banner_age < 5.0 and signs.is_empty()  # the captive's signs stand where a place gives its name
+	var named := _banner_age < 5.0 and _toasts.is_empty() and signs.is_empty()  # the captive's signs stand where a place gives its name
 	if named:
 		var a := minf(_banner_age / 0.9, 1.0) * clampf(5.0 - _banner_age, 0.0, 1.0)
 		var at := Vector2(size.x * 0.5, size.y * 0.27)
@@ -680,12 +709,6 @@ static func subtitle(on: CanvasItem, at: Vector2, by: String, words: String, poi
 func _band(c: Vector2, width: float, tall: float, a: float) -> void:
 	var area := Vector2(width * 1.1, tall * 2.1)
 	Look.smoke(self, Rect2(c - area * 0.5, area), Look.solid(0.62) * a)
-
-
-## Shade that comes in from the left edge of the screen.
-func _band_from(at: Vector2, width: float, tall: float, a: float) -> void:
-	var area := Vector2(width * 1.75, tall * 1.9)
-	Look.smoke(self, Rect2(at + Vector2(-width * 0.62, -area.y * 0.5), area), Look.solid(0.50) * a)
 
 
 func _segments(at: Vector2, width: float, n: int, tall: float, amount: float, colour: Color, a: float) -> void:

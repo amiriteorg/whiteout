@@ -49,6 +49,32 @@ static func fit(c: Control, k: float) -> void:
 		c.size = window / k
 
 
+## Keep labels near their pins even when the whole party is standing on the same spot.
+static func tag_rect(at: Vector2, extent: Vector2, bounds: Rect2, used: Array[Rect2], above: bool) -> Rect2:
+	var x := clampf(at.x - extent.x * 0.5, bounds.position.x, bounds.end.x - extent.x)
+	for row in 8:
+		for side: int in ([0] if above and row < 2 else [1, -1, 0]):
+			var dy := (row / 2 + 1) * (extent.y + 5.0) * (1 if row % 2 == 0 else -1)
+			var pos := Vector2(x, at.y - extent.y * 0.5)
+			if side == 0:
+				pos.y += -(row + 1) * (extent.y + 5.0) if above else dy
+			else:
+				pos.x += side * (extent.x * 0.5 + 22)
+				pos.y += 0.0 if row == 0 else dy
+			var box := Rect2(pos, extent)
+			if not bounds.encloses(box):
+				continue
+			var free := true
+			for occupied in used:
+				if occupied.intersects(box):
+					free = false
+					break
+			if free:
+				used.append(box.grow(3))
+				return box
+	return Rect2()
+
+
 static func room_code(code: String) -> String:
 	return code.left(4) + " " + code.right(4) if RoomCode.address(code) != "" else code
 
