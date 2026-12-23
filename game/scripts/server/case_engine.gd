@@ -101,7 +101,7 @@ func examine(player: int, spot: String, answer := "", opens := -1) -> String:
 		var f: Dictionary = data.facts[id]
 		if spot != "" and f.spot == spot:
 			if not _met(f.get("requires", []), player):
-				return "locked"
+				return "locked" if "relay_on" in f.requires and not tokens.has("relay_on") else "too_early"
 			if not facts.has(id) and data.get("locks", {}).has(id):
 				if not _unlock(player, spot, data.locks[id], answer, opens):
 					return ""
