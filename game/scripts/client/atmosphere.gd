@@ -46,6 +46,14 @@ const MOODS := {
 		"sun": Color(1.00, 0.76, 0.27), "sun_energy": 0.168, "ambient": Color(0.540, 0.650, 0.900), "ambient_energy": 1.0,
 		"fog": Color(0.66, 0.76, 0.91), "fog_begin": 45.0, "fog_end": 1800.0, "fog_density": 0.76, "toward": 0.35, "mist": 0.003, "mist_top": 5.0, "clouds": 0.45, "snow": 0.2, "wind": Vector3(1.2, 0, 0.4)},
 }
+## Some places have air of their own while the weather is fair: [where, how far it reaches, what is different there].
+const PLACES := [
+	[Vector2(-116, 58), 105.0, {
+		"zenith": Color(0.60, 0.61, 0.83), "body": Color(0.84, 0.74, 0.84), "band": Color(1.0, 0.82, 0.70), "band_sun": Color(1.0, 0.86, 0.66),
+		"cloud_lit": Color(1.0, 0.87, 0.74), "cloud_shade": Color(0.84, 0.70, 0.80), "sun_col": Color(1.0, 0.93, 0.76), "glow": 1.45,
+		"sun": Color(1.00, 0.70, 0.12), "sun_energy": 0.190, "ambient": Color(0.596, 0.622, 0.800),
+		"fog": Color(0.86, 0.76, 0.82), "fog_begin": 22.0, "fog_end": 1500.0, "fog_density": 0.66, "toward": 0.72, "mist": 0.0055, "mist_top": 9.0}],
+]
 const SKY_KEYS := ["zenith", "body", "band", "band_sun", "ground", "cloud_lit", "cloud_shade", "sun_col", "heaps", "cloud_amount", "glow", "night", "aurora"]
 const CHANGE_TIME := 14.0
 ## Beams of sun over the valley: where each lands, how wide, how long.
@@ -68,6 +76,7 @@ var _squall_age := -1.0  # seconds since it came over the mountains, or -1
 var inside := 0.0  # how deep in a squall the camera is, 0 to 1
 var under := false  # in a cave: its own air, and no weather
 var _posing := false
+var _near: Array[float] = []
 var _clock := 0.0
 var _env := Environment.new()
 var _sky := ShaderMaterial.new()
@@ -193,6 +202,10 @@ func update(delta: float) -> void:
 		for key: String in now:
 			now[key] = lerp(_from[key], MOODS[mood][key], k)
 		_apply()
+	var near := _nearness()
+	if near != _near:
+		_near = near
+		_apply()
 	var gust := 0.75 + 0.35 * sin(_clock * 0.31) + 0.25 * sin(_clock * 0.83 + 1.0)
 	wind = now.wind * gust
 	snow = now.snow
@@ -255,36 +268,60 @@ func squall(way: Vector2, age := 0.0) -> void:
 	_squall_age = age
 
 
+## How much of a place's own air there is where the camera stands, for each of PLACES.
+func _nearness() -> Array[float]:
+	var out: Array[float] = []
+	var eye := get_viewport().get_camera_3d()
+	for p: Array in PLACES:
+		var d: float = INF if eye == null or under or _posing else Vector2(eye.global_position.x, eye.global_position.z).distance_to(p[0])
+		out.append(snappedf(smoothstep(p[1], p[1] * 0.45, d), 0.01))
+	return out
+
+
+## The mood, coloured by the place. At night and in bad weather every place is the same.
+func _here() -> Dictionary:
+	var fair: float = clampf(1.0 - now.night * 2.5, 0.0, 1.0) * smoothstep(400.0, 1000.0, now.fog_end)
+	var seen := now
+	for i in PLACES.size():
+		var k: float = _near[i] * fair if i < _near.size() else 0.0
+		if k > 0.0:
+			seen = seen.duplicate()
+			for key: String in PLACES[i][2]:
+				seen[key] = lerp(seen[key], PLACES[i][2][key], k)
+	return seen
+
+
 func _apply() -> void:
+	var seen := _here()
 	for key: String in SKY_KEYS:
-		_sky.set_shader_parameter(key, now[key])
-	_env.ambient_light_color = now.ambient
-	_env.ambient_light_energy = now.ambient_energy
-	_env.fog_light_color = now.fog
-	_env.fog_depth_begin = now.fog_begin
-	_env.fog_depth_end = now.fog_end
-	_env.fog_density = now.fog_density
-	var haze: Color = now.fog
-	var warm: Color = haze.lerp(now.band_sun, 0.75)
-	RenderingServer.global_shader_parameter_set("air_colour", Vector4(haze.r, haze.g, haze.b, now.fog_density))
-	RenderingServer.global_shader_parameter_set("air_sun", Vector4(warm.r, warm.g, warm.b, now.toward))
-	RenderingServer.global_shader_parameter_set("air_range", Vector4(now.fog_begin, now.fog_end, now.mist, now.mist_top))
-	RenderingServer.global_shader_parameter_set("to_sun_dark", Vector4(TO_SUN.x, TO_SUN.y, TO_SUN.z, now.night))
-	var fill: Color = now.ambient * now.ambient_energy
-	RenderingServer.global_shader_parameter_set("people_light", Vector4(fill.r, fill.g, fill.b, 1.0 - 0.45 * now.night))
-	sun.light_color = now.sun
-	sun.light_energy = now.sun_energy
+		_sky.set_shader_parameter(key, seen[key])
+	_env.ambient_light_color = seen.ambient
+	_env.ambient_light_energy = seen.ambient_energy
+	_env.fog_light_color = seen.fog
+	_env.fog_depth_begin = seen.fog_begin
+	_env.fog_depth_end = seen.fog_end
+	_env.fog_density = seen.fog_density
+	var haze: Color = seen.fog
+	var warm: Color = haze.lerp(seen.band_sun, 0.75)
+	RenderingServer.global_shader_parameter_set("air_colour", Vector4(haze.r, haze.g, haze.b, seen.fog_density))
+	RenderingServer.global_shader_parameter_set("air_sun", Vector4(warm.r, warm.g, warm.b, seen.toward))
+	RenderingServer.global_shader_parameter_set("air_range", Vector4(seen.fog_begin, seen.fog_end, seen.mist, seen.mist_top))
+	RenderingServer.global_shader_parameter_set("to_sun_dark", Vector4(TO_SUN.x, TO_SUN.y, TO_SUN.z, seen.night))
+	var fill: Color = seen.ambient * seen.ambient_energy
+	RenderingServer.global_shader_parameter_set("people_light", Vector4(fill.r, fill.g, fill.b, 1.0 - 0.45 * seen.night))
+	sun.light_color = seen.sun
+	sun.light_energy = seen.sun_energy
 	var day: Color = MOODS.clear.ambient * MOODS.clear.ambient_energy
-	var lit: Color = now.ambient * now.ambient_energy
+	var lit: Color = seen.ambient * seen.ambient_energy
 	_far.set_shader_parameter("tint", Color(lit.r / day.r, lit.g / day.g, lit.b / day.b))
-	var veil: float = clampf(1.0 - now.fog_end / 1500.0, 0.0, 1.0) * now.fog_density
+	var veil: float = clampf(1.0 - seen.fog_end / 1500.0, 0.0, 1.0) * seen.fog_density
 	_far.set_shader_parameter("veil", veil)
-	_far.set_shader_parameter("dusk", clampf(1.0 - absf(float(now.night) - 0.35) / 0.35, 0.0, 1.0))
+	_far.set_shader_parameter("dusk", clampf(1.0 - absf(float(seen.night) - 0.35) / 0.35, 0.0, 1.0))
 	_sky.set_shader_parameter("veil", veil * veil)
-	_shafts.set_shader_parameter("strength", 0.30 * now.toward * now.glow * (1.0 - now.night) * clampf(now.fog_end / 1000.0 - 0.2, 0.0, 1.0))
+	_shafts.set_shader_parameter("strength", 0.30 * seen.toward * seen.glow * (1.0 - seen.night) * clampf(seen.fog_end / 1000.0 - 0.2, 0.0, 1.0))
 	_shafts.set_shader_parameter("tint", Vector3(warm.r, warm.g, warm.b))
 	if _ice != null:
-		_ice.set_shader_parameter("sky_tint", now.body)
-		_ice.set_shader_parameter("sky_low", now.band.lerp(now.fog, 0.3))
-		_ice.set_shader_parameter("sun_tint", now.sun)
-		_ice.set_shader_parameter("streak", 0.5 * now.glow)
+		_ice.set_shader_parameter("sky_tint", seen.body)
+		_ice.set_shader_parameter("sky_low", seen.band.lerp(seen.fog, 0.3))
+		_ice.set_shader_parameter("sun_tint", seen.sun)
+		_ice.set_shader_parameter("streak", 0.5 * seen.glow)

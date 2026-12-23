@@ -45,7 +45,9 @@ void sky() {
 	c = mix(c, zenith, smoothstep(0.22, 0.75, y));
 	c = mix(c, ground, smoothstep(0.02, -0.10, y));
 	float sd = dot(d, s);
-	c += sun_col * vec3(1.0, 0.62, 0.45) * pow(max(sd, 0.0), 10.0) * 0.16 * glow;
+	c += sun_col * vec3(1.0, 0.62, 0.45) * pow(max(sd, 0.0), 10.0) * 0.16 * glow * night;
+	c = mix(c, vec3(1.0, 0.79, 0.71), min(pow(max(sd, 0.0), 12.0) * 0.56 * glow, 0.85) * (1.0 - night));
+	c = mix(c, vec3(1.0, 0.92, 0.80), min(pow(max(sd, 0.0), 42.0) * 0.62 * glow, 0.9) * (1.0 - night));
 	c = mix(c, mix(vec3(1.0, 0.80, 0.68), sun_col, night), pow(max(sd, 0.0), 90.0) * 0.25 * glow);
 
 	if (night > 0.01 && y > 0.0) {

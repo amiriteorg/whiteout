@@ -23,6 +23,7 @@ uniform float dab_uv = 0.0;           // 1 = strokes stay on the skin (UV in met
 uniform float sway = 0.0;          // metres of lean per metre of height squared
 uniform float sway_speed = 1.1;
 uniform float flutter = 0.0;
+uniform float sheer = 0.0;            // leaves and dry blades let the sun through: how much, for what is yellow enough to be one
 
 varying float sun_vis;
 varying float up_facing;
@@ -39,11 +40,13 @@ varying float cloud;
 varying vec3 form;
 varying float ragged;
 varying float glint;
+varying float leafy;
 
 void vertex() {
 	if (OUTPUT_IS_SRGB) {
 		COLOR.rgb = to_screen(COLOR.rgb);
 	}
+	leafy = sheer * smoothstep(0.20, 0.42, COLOR.r - COLOR.b);
 	float top = max(COLOR.r, max(COLOR.g, COLOR.b));
 	float thin = smoothstep(0.38, 0.84, top);
 	COLOR.rgb = mix(vec3(dot(COLOR.rgb, vec3(0.30, 0.55, 0.15))), COLOR.rgb, 1.0 + 0.26 * depth * (1.0 - thin)) * mix(1.0 - 0.34 * depth, 1.0, thin);
@@ -101,6 +104,7 @@ void light() {
 		float open = smoothstep(0.30, 0.68, ATTENUATION + ragged * 0.60) * smoothstep(0.32, 0.66, sun_vis + ragged * 0.36);
 		float a = open * cloud;
 		vec3 lit = LIGHT_COLOR * (r * a / PI) * mix(terminator, vec3(1.0), r * open);
+		lit += LIGHT_COLOR * vec3(1.20, 1.42, 0.75) * (leafy * a / PI) * smoothstep(0.02, 0.50, -n);
 		lit += LIGHT_COLOR * terminator * (open * (1.0 - open) * r * 0.55 / PI);
 		float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 		lit += LIGHT_COLOR * (rim * a / PI) * smoothstep(0.55, 0.95, edge) * smoothstep(-0.35, 0.3, n);

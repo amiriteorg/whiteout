@@ -1220,8 +1220,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "d3623bff62033894116e82f1f9e776c5e7e331244d198a260c489dc8d6ce54c3",
-   "bytes": 5446
+   "sha256": "977fddaf8a26bca6b9d128b975edfade2610d7bee8d156038e82e66e07f11781",
+   "bytes": 5752
   },
   {
    "id": "foliage_gdshader",
@@ -1230,8 +1230,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "d48cc1bffab999a9d06d2fd3d466a0545180eff01d3aacd7a1f20891c396b3c2",
-   "bytes": 5461
+   "sha256": "6b91dcf558f95d88f6033747fb0fb5fa1b4ca2740f67774d0326e4c319f5f108",
+   "bytes": 5767
   },
   {
    "id": "ice_gdshader",
@@ -1280,8 +1280,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "e793595ac3109827db4976f56c93a3bafa891393f409803301283de95bcd30f5",
-   "bytes": 180
+   "sha256": "89ac43f5e68dcf68e1ebf577be1335f225c28bb25b16f1483088e0d0c5b70c1a",
+   "bytes": 209
   },
   {
    "id": "snow_terrain_tres",
@@ -1320,8 +1320,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "e834786f5232ba9557a0ef97a5854c5d71123ae2d2512c46c3b4dbfebf1e9d49",
-   "bytes": 244
+   "sha256": "dfda7c1feb6606c66c914438af02dd846141e4d11ead377d4888450cc56da100",
+   "bytes": 273
   },
   {
    "id": "grass_tres",
@@ -1330,8 +1330,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "7bc9b662ef18cb75e02776a64926f6933fc1f7ed8f7bd0a139ce1852422e761b",
-   "bytes": 368
+   "sha256": "ab061601eb4b9993ada27a505316bbbd3f307ff52a5a60ccc11f2a61f817e9b2",
+   "bytes": 397
   },
   {
    "id": "ice_tres",
