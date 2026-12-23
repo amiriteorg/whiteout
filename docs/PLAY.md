@@ -1,13 +1,26 @@
 # Play tonight
 
-One to five players. One case takes about an hour. No spoilers here.
+One to five players, two stories in the same valley. No spoilers here.
+
+- **The Silent Relay.** Aksel's flare went up. The radio died.
+- **The Borrowed Light.** Edda's lamp came home. She didn't.
 
 ## Start
 1. Everybody on the **same Wi-Fi**. On iPhone and iPad, say yes when the game asks for Local Network access.
 2. One person opens the app, writes a name, picks a hero and taps **Host for friends**. A room code appears at the top.
    The host's device runs the game: keep it awake and plugged in. A Mac is the best host.
 3. The others open the app, write a name, type the code and tap **Join**. They can also come in later.
-4. Everybody taps **Ready**, then the host taps **Set out**. A tap skips the opening for you alone.
+4. The host picks the story. Everybody taps **Ready**, then the host taps **Set out**. A tap skips the opening for you alone.
+
+### Friends without the app
+The Mac that hosts can hand the game to any browser on the same Wi-Fi (Safari, Chrome, iPhone, iPad, Mac):
+
+1. Open WHITEOUT on the Mac and tap **Host for friends**.
+2. In a terminal, in this folder: `tools/play_together.sh`. It checks the package, then shows an address and a QR code.
+3. The friends scan it, write a name and join. Hold the phone sideways. Leave the terminal open while you play.
+
+`tools/play_together.sh --room` starts a room without the app, for a party that plays entirely in browsers.
+It only listens on your own network. The app runs faster than the browser, so give the app to the slowest device.
 
 A lost connection isn't the end: the seat is kept for 90 seconds, and the app walks back in by itself.
 
