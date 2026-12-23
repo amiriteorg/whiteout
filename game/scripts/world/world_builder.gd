@@ -39,6 +39,7 @@ class World:
 	var lead := PackedVector2Array()  # the edge of the open water on the lake
 	var rooms: Array[Array] = []  # see Lamps.indoors
 	var lamps: Array[OmniLight3D] = []  # what glows, once it is dark enough to matter
+	var effigies: Array = []  # [x, z, yaw, model], see Effigies
 	var bell_stones: Array[Node3D] = []  # round the First, on the lake
 
 
@@ -66,6 +67,7 @@ static func build(parent: Node, visual: bool) -> World:
 	world.perches = layout.get("perches", [])
 	world.memories = layout.get("memories", {})
 	world.secrets = layout.get("secrets", [])
+	world.effigies = layout.get("effigies", [])
 	for p: Array in layout.get("lead", {}).get("outline", []):
 		world.lead.append(Vector2(p[0], p[1]))
 	world.moth_trails = layout.get("moth_trails", {})

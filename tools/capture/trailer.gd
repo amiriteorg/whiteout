@@ -40,6 +40,8 @@ func _run() -> void:
 	root.add_child(lens)
 	while not client._started or not client.player.ready_to_play:
 		await process_frame
+	client.quality.fixed = true  # a film has all the time it wants for a frame
+	client.quality.set_level(0)
 	room = client._host.room
 	seat = room.seats[0]
 	words = client.get_children().filter(func(n: Node) -> bool: return n is CanvasLayer)[0]

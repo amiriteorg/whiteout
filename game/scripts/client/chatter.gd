@@ -15,6 +15,7 @@ var people := {}  # id -> name of everybody else
 var writing := false
 var inset := Vector4.ZERO
 var touch := false
+var caption := Rect2()  # the spoken line at the foot of the screen; ours stand above it
 var _box: PanelContainer
 var _edit: LineEdit
 var _to := -1
@@ -137,6 +138,8 @@ func _draw() -> void:
 	var y := size.y - (96.0 if touch else 190.0) - inset.w
 	if writing and not touch:
 		y -= 20.0
+	if caption.has_area() and caption.position.x < left + inset.x + 342.0:
+		y = minf(y, caption.position.y - 16.0)
 	for i in range(shown.size() - 1, maxi(shown.size() - 6, -1), -1):
 		var l: Array = shown[i]
 		var a := 1.0 if writing else clampf(l[3], 0.0, 1.0)

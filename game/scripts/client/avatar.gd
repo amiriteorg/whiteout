@@ -119,9 +119,11 @@ func _build(armed: bool) -> void:
 	add_child(_pivot)
 	_model = (load(RIG % character) as PackedScene).instantiate()
 	_pivot.add_child(_model)
-	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+	var meshes := _model.find_children("*", "MeshInstance3D", true, false)
+	for mesh: MeshInstance3D in meshes:
 		mesh.material_override = paint(mesh)
 		_cast(mesh)
+	Face.attach(self, meshes)
 	skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
 	var player: AnimationPlayer = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	for clip in player.get_animation_list():
@@ -571,7 +573,8 @@ func drive(delta: float, m: Dictionary) -> void:
 			_take(m.weapon, spare)
 		_carry(delta, m.aiming or m.guard or m.drawn > 0.0 or m.reload)
 		for hand in _hands:
-			hand.visible = not m.downed
+			hand.visible = not m.downed and not m.get("talking", false)
+		_back.visible = not m.get("talking", false)  # a staff over the shoulder would stand before the other's face
 	_steps(delta, speed, m.grounded and not m.sliding and not m.dash and m.mount == 0)
 
 
