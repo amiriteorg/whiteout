@@ -75,6 +75,21 @@ func _run() -> void:
 		client.input.pitch = -0.75
 		await _wait(0.5)
 		await _shot("tracks_down")
+	for who: String in ["Kira", "Silva", "Boden", "Eli", "Freya"]:
+		if not _wants("angel_" + who.to_lower()):
+			continue
+		_become(who)
+		_put("cabin", Vector3(17, 0, 30), 0.4)
+		await _wait(0.8)
+		_hold(Vector2.ZERO, Config.B_ANGEL)
+		await _wait(0.3)
+		client.input.bot = null
+		client.input.release_all()
+		client.input.pitch = -0.6
+		await _wait(1.55)
+		await _shot("angel_" + who.to_lower())
+		await _wait(2.6)
+		await _shot("angel_" + who.to_lower() + "_after")
 	if _wants("spray"):
 		for on_elk: bool in [false, true]:
 			_put("lake", Vector3(66, 0, 34), 1.2)

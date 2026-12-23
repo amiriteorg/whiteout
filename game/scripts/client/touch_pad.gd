@@ -14,6 +14,7 @@ const BUTTONS := [
 	[&"dash", Vector2(-237, -184), 41.0, Config.B_DASH],
 	[&"aim", Vector2(-130, -258), 38.0, Config.B_AIM],
 	[&"slide", Vector2(-334, -60), 35.0, Config.B_SLIDE],
+	[&"angel", Vector2(-334, -60), 35.0, Config.B_ANGEL],  # where the slide is while one runs
 	[&"swap", Vector2(-43, -250), 35.0, Config.B_SWAP],
 	[&"spell_a", Vector2(-335, -151), 37.0, Config.B_SPELL_A],
 	[&"spell_b", Vector2(-334, -241), 37.0, Config.B_SPELL_B],
@@ -31,6 +32,7 @@ var inset := Vector4.ZERO:
 	get: return inset / scale.x
 var aim_toggle := true
 var can_slide := false
+var can_angel := false
 var in_party := false
 var mounted := false
 var who := -1
@@ -86,6 +88,8 @@ func _available(key: StringName) -> bool:
 			return not mounted
 		&"slide":
 			return mounted or can_slide
+		&"angel":
+			return can_angel and not can_slide and not mounted
 		&"spell_a":
 			return not mounted or Kit.spell_id(who, false) != "frostline"
 		&"ping":

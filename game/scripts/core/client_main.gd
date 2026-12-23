@@ -9,6 +9,7 @@ const PLAYER_VIEW := 220.0
 const PORT := 9080
 const SEAT_FILE := "user://seat.json"
 const SEAT_AGE := 900.0  # seconds since it was last in use; the host decides whether the seat is still there
+var _still := 0.0  # seconds they have stood on snow doing nothing
 const WING_REACH := 1.7  # metres above the snow at which wing tips still touch it
 const WING_SPAN := 1.15  # and how far out they do
 const NIGHT_FILE := "user://night.json"
@@ -1769,7 +1770,7 @@ func _update_avatars(delta: float) -> void:
 		magic.skim(me, a.position, m.vel, m.skim, sky.darkness())
 		a.drive(delta, {"vel": tends[2], "facing": tends[1], "helps": tends[3], "turn": m.turn, "grounded": m.grounded or m.coyote > 3, "sliding": m.sliding, "flying": m.flying,
 			"windrun": m.windrun, "dash": m.dash > 0, "aiming": input.aiming(), "downed": player.downed, "pitch": input.pitch, "flaring": m.flaring,
-			"weapon": player.weapon.id(), "spare": player.weapon.ids[1 - player.weapon.slot], "drawn": player.weapon.drawn(), "guard": player.weapon.blocking(), "reload": player.weapon.reload > 0, "mount": m.mount, "thread": magic.threading(me) != "", "talking": _talking != ""})
+			"weapon": player.weapon.id(), "spare": player.weapon.ids[1 - player.weapon.slot], "drawn": player.weapon.drawn(), "guard": player.weapon.blocking(), "reload": player.weapon.reload > 0, "mount": m.mount, "thread": magic.threading(me) != "", "talking": _talking != "", "angel": m.angel > 0})
 		if player.weapon.drawn() > 0.0 and not _drawing:
 			sound.play("draw" if player.weapon.id() == 2 else "thread", a.position + Vector3.UP, -8.0, 1.0 if player.weapon.id() == 2 else 1.8)
 		_drawing = player.weapon.drawn() > 0.0
@@ -1777,6 +1778,7 @@ func _update_avatars(delta: float) -> void:
 			battle.charge(me, a.muzzle_position(), player.weapon.drawn())
 		_bleeding(me, a.position, hud.hp, m.who)
 		a.lantern(delta, states.has(me) and int(states[me][9]) >> 18 & 1 != 0, sky.darkness())
+		_lie(a, delta, m.angel > 0)
 		_press(a, me, m.vel, player.view_facing, m.grounded, m.sliding, m.flying, m.mount != 0)
 		_breathe(a, delta, m.vel.length())
 		# Too close to a wall the camera would sit inside the player's own head.
@@ -1801,10 +1803,11 @@ func _update_avatars(delta: float) -> void:
 		a.drive(delta, {"vel": tends[2], "facing": tends[1], "helps": tends[3], "grounded": bits & 1 != 0, "sliding": bits & 4 != 0, "flying": bits & 128 != 0,
 			"windrun": bits & 256 != 0, "dash": bits & 512 != 0, "aiming": bits & 8 != 0, "downed": bits & 16 != 0, "pitch": now[2][1],
 			"weapon": now[2][3], "drawn": now[2][4], "turn": now[2][5], "guard": bits >> 17 & 1 != 0, "reload": bits & 64 != 0, "mount": bits >> 13 & 3,
-			"thread": bits >> 16 & 1 != 0, "flaring": bits >> 23 & 1 != 0})
+			"thread": bits >> 16 & 1 != 0, "flaring": bits >> 23 & 1 != 0, "angel": bits >> 24 & 1 != 0})
 		if now[2][4] > 0.0 and now[2][3] == 4 and a.visible:
 			battle.charge(id, a.muzzle_position(), now[2][4])
 		a.lantern(delta, bits >> 18 & 1 != 0, sky.darkness())
+		_lie(a, delta, bits >> 24 & 1 != 0)
 		_press(a, id, now[2][0], now[1], bits & 1 != 0, bits & 4 != 0, bits & 128 != 0, bits >> 13 & 3 != 0)
 		_breathe(a, delta, now[2][0].length())
 		if bits & 1:
@@ -1839,6 +1842,28 @@ func _press(a: Avatar, id: int, vel: Vector3, facing: float, grounded: bool, sli
 		fx.furrow([id, "right"], hit.position + right, hit.normal, 0.035, 0.05, 0.3 if ice else 1.0)
 	elif sliding and grounded:
 		fx.furrow([id, "body"], hit.position, hit.normal, 0.05 if ice else 0.19, 0.03 if ice else 0.11, 0.35 if ice else 1.0)
+
+
+## Lying in the snow, arms and legs going, and what that leaves.
+func _lie(a: Avatar, delta: float, lies: bool) -> void:
+	var it: SnowAngel = a.get_meta(&"angel") if a.has_meta(&"angel") else null
+	if it == null:
+		if not lies:
+			return
+		it = SnowAngel.upon(a.skeleton)
+		a.set_meta(&"angel", it)
+	it.advance(delta, lies)
+	if not lies or it.age < 0.35 or a.position.distance_to(rig.camera.global_position) > 45.0:
+		return
+	var hips := a.skeleton.global_transform * a.skeleton.get_bone_global_pose(a.skeleton.find_bone("hips")).origin
+	var neck := a.skeleton.global_transform * a.skeleton.get_bone_global_pose(a.skeleton.find_bone("neck")).origin
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(hips + Vector3.UP * 0.6, hips + Vector3.DOWN * 0.8, Config.LAYER_WORLD))
+	if hit.is_empty() or WorldBuilder.wet(world, hit.position) or WorldBuilder.on_boards(world, hit.position):
+		return
+	fx.angel(hit.position, hit.normal, atan2(neck.x - hips.x, neck.z - hips.z), it.most)
+	if randf() < delta * 7.0:
+		for bone: String in ["hand_l", "hand_r"]:
+			fx.puff(a.skeleton.global_transform * a.skeleton.get_bone_global_pose(a.skeleton.find_bone(bone)).origin, 3, 0.7, 0.07, Color(0.95, 0.94, 0.99), 0.5, 0.1, 0.5)
 
 
 ## Warm breath in the cold: slow when standing, quick after a run.
@@ -2022,6 +2047,8 @@ func _update_hud() -> void:
 		if roster.has(id):
 			hud.waypoints.append({"at": _ways[id], "name": _name_of(id), "mine": id == me})
 	map.waypoints = hud.waypoints
+	_still = _still + get_process_delta_time() if m.grounded and not m.on_ice and m.vel.length_squared() < 0.05 and m.angel == 0 and m.mount == 0 and not player.downed and not input.aiming() else 0.0
+	touch.can_angel = _still > 2.5
 	touch.can_slide = m.sliding or (m.grounded and Vector2(m.vel.x, m.vel.z).length() > PlayerMotor.SLIDE_MIN_SPEED)
 	hud.threats.clear()
 	for h: Dictionary in creatures.hostiles.values():

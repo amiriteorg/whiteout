@@ -39,7 +39,8 @@ const B_SWAP := 1024
 const B_SPELL_A := 2048  # which spells these are depends on who you are: Kit.PEOPLE
 const B_SPELL_B := 4096
 const B_LANTERN := 8192  # lights it or puts it out
-const B_MASK := 16383
+const B_ANGEL := 16384  # down on one's back in the snow
+const B_MASK := 32767
 
 # Player capsule
 const CAPSULE_RADIUS := 0.32

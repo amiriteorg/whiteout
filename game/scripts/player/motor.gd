@@ -82,6 +82,7 @@ const LUNGE_TICKS := 13
 const PLUNGE_SPEED := 27.0  # out of the air with a blade first
 const PLUNGE_HEIGHT := 2.3  # from at least this far up
 const PLUNGE_LONGEST := 240  # ticks
+const ANGEL_TICKS := 250  # a snow angel takes this long, unless something comes up
 const TAILWIND_TICKS := 18
 const TAILWIND_SPEED := 6.0
 
@@ -162,6 +163,7 @@ class MotorState:
 	var stun := 0  # ticks of being thrown about: hardly any grip or steering
 	var lunge := 0  # ticks left of a step into a blow
 	var plunge := 0  # ticks since diving at the ground, blade first
+	var angel := 0  # ticks left of lying in the snow
 
 	func wing_flags() -> int:
 		return skim | int(flaring) << 4
@@ -173,7 +175,7 @@ class MotorState:
 			snappedf(facing, 0.0001),
 			int(grounded) | int(on_ice) << 1 | int(sliding) << 2 | int(flying) << 3 | int(windrun) << 4 | int(can_shorten) << 5 | wing_flags() << 6,
 			coyote, jump_buffer, held, snappedf(breath, 0.001), air_jumps, dash, snappedf(lift, 0.0001), mount, cast,
-			who, snappedf(turn, 0.0001), snappedf(tip, 0.0001), flap, stun, charms, slide_buffer, aid, tailwind, lunge, plunge,
+			who, snappedf(turn, 0.0001), snappedf(tip, 0.0001), flap, stun, charms, slide_buffer, aid, tailwind, lunge, plunge, angel,
 		]
 
 	static func unpack(a: Array) -> MotorState:
@@ -210,6 +212,7 @@ class MotorState:
 		s.tailwind = int(a[25]) if a.size() > 25 else 0
 		s.lunge = int(a[26]) if a.size() > 26 else 0
 		s.plunge = int(a[27]) if a.size() > 27 else 0
+		s.angel = int(a[28]) if a.size() > 28 else 0
 		# The wire carries decimals. Restore the exact same Vector3 rounding as the
 		# live tick, or a single float bit can change the next contact on a seam.
 		s.settle()
@@ -232,7 +235,7 @@ class MotorState:
 	func differs(o: MotorState) -> bool:
 		return pos.distance_squared_to(o.pos) > 0.0004 or vel.distance_squared_to(o.vel) > 0.01 \
 			or sliding != o.sliding or grounded != o.grounded or flying != o.flying or dash != o.dash or mount != o.mount \
-			or aid != o.aid or tailwind != o.tailwind or lunge != o.lunge or plunge != o.plunge or absf(breath - o.breath) > 0.5
+			or aid != o.aid or tailwind != o.tailwind or lunge != o.lunge or plunge != o.plunge or absi(angel - o.angel) > 2 or absf(breath - o.breath) > 0.5
 
 
 # A second, slightly smaller capsule ignores ordinary surface contact. Its geometry never changes.
@@ -292,6 +295,11 @@ static func _advance(body: CharacterBody3D, s: MotorState, move: Vector2, yaw: f
 	s.cast = maxi(s.cast - 1, 0)
 	s.stun = maxi(s.stun - 1, 0)
 	s.lunge = maxi(s.lunge - 1, 0)
+	var stirs := move.length_squared() > 0.02 or not s.grounded or s.mount != NO_MOUNT or s.flying or s.stun > 0 or buttons & (Config.B_AIM | Config.B_FIRE) != 0
+	if s.angel > 0:
+		s.angel = 0 if stirs or pressed != 0 else s.angel - 1
+	elif pressed == Config.B_ANGEL and not stirs and not s.on_ice and s.vel.length_squared() < 0.4:
+		s.angel = ANGEL_TICKS
 	if s.grounded:
 		s.air_jumps = Kit.of(s.who, "air_jumps")
 	if not s.windrun:

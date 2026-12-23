@@ -7,7 +7,7 @@ signal ui_action(action: StringName)
 const KEYS := {
 	KEY_SPACE: Config.B_JUMP, KEY_C: Config.B_SLIDE, KEY_CTRL: Config.B_SLIDE, KEY_SHIFT: Config.B_SPRINT, KEY_ALT: Config.B_WALK,
 	KEY_Q: Config.B_DASH, KEY_F: Config.B_WINGS, KEY_R: Config.B_RELOAD, KEY_X: Config.B_SWAP,
-	KEY_1: Config.B_SPELL_A, KEY_2: Config.B_SPELL_B, KEY_L: Config.B_LANTERN,
+	KEY_1: Config.B_SPELL_A, KEY_2: Config.B_SPELL_B, KEY_L: Config.B_LANTERN, KEY_B: Config.B_ANGEL,
 }
 const UI_KEYS := {KEY_E: &"interact", KEY_V: &"sight", KEY_TAB: &"notebook", KEY_ESCAPE: &"menu", KEY_J: &"notebook", KEY_M: &"map", KEY_ENTER: &"chat"}
 const PAD := {

@@ -581,6 +581,8 @@ func drive(delta: float, m: Dictionary) -> void:
 	var next := "loco"
 	if m.downed:
 		next = "downed"
+	elif m.get("angel", false):
+		next = "dead"  # on their back
 	elif m.mount != 0:
 		next = "ride_fast" if speed > 9.0 else "ride"
 	elif m.get("helps", false):
