@@ -189,7 +189,7 @@ def effigy(name):
 class _Alone:
     """What ancient.write wants: a mesh and its colliders. There are none; people walk past these, not into them."""
     def __init__(self, m):
-        self.m, self.hulls = m, []
+        self.m, self.hulls, self.skin = m, [], []
 
 
 BUILD = {k: (lambda path, k=k: write(path, [(k.title().replace("_", ""), _Alone(effigy(k)), (0, 0, 0))], gen=GEN, dist=.35, strength=.55, ground=0.0)) for k in KIND}
