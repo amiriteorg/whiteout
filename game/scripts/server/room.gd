@@ -647,16 +647,23 @@ func _step_lances() -> void:
 		lance.life -= Config.DT
 		var end := Vector3.INF
 		var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(lance.pos, lance.pos + step, Config.LAYER_WORLD))
+		var reach := step.length()
 		if not wall.is_empty():
 			end = wall.position
+			reach = lance.pos.distance_to(end)
 		for s in seats:
 			if s == null or not s.alive() or not s.connected:
 				continue
 			var d := Aim.ray_capsule(lance.pos, step.normalized(), s.motor.pos, LANCE_RADIUS, Config.CAPSULE_HEIGHT)
-			if d <= step.length():
+			if d <= reach:
+				# The generous hit radius can protrude through cover before the tip reaches it.
+				var at := lance.pos + step.normalized() * d
+				var height := clampf(at.y - s.motor.pos.y, Config.CAPSULE_RADIUS, Config.CAPSULE_HEIGHT - Config.CAPSULE_RADIUS)
+				if senses.blocked(at, s.motor.pos + Vector3.UP * height):
+					continue
 				if _hurt(s, lance.damage, lance.pos - step * 20.0, lance.vel * 0.18):
 					_send_back(s, lance)
-				end = lance.pos + step.normalized() * d
+				end = at
 		if end != Vector3.INF or lance.life <= 0.0:
 			lances.erase(lance)
 			var at := end if end != Vector3.INF else lance.pos

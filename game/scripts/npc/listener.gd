@@ -153,7 +153,8 @@ func tick(targets: Dictionary, now: int, out: Array[Array]) -> void:
 			if _passed(SWEEP_LEFT):
 				for pid: int in targets:
 					var to := _flat(targets[pid] - global_position)
-					if to.length() < SWEEP_REACH and absf(targets[pid].y - global_position.y) < 2.4 and (to.length() < 1.4 or to.normalized().dot(_ahead()) > -0.1):
+					if to.length() < SWEEP_REACH and absf(targets[pid].y - global_position.y) < 2.4 \
+							and (to.length() < 1.4 or to.normalized().dot(_ahead()) > -0.1) and _sees(targets[pid]):
 						out.append(["strike", pid, roundi(spec.damage * might), to.normalized() * 11.0 + Vector3.UP * 4.0])
 			if timer == 0.0:
 				_rest()

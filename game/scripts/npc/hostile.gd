@@ -375,7 +375,8 @@ func _command(target: Vector3, gap: float) -> Vector3:
 
 ## Aims at where someone will be, not at where they are.
 func _cast_lance(target: Vector3, aside: float, share: float, out: Array[Array]) -> void:
-	var from := global_position + Vector3(0, 1.9, 0) + _ahead() * 0.7
+	var hand := global_position + Vector3.UP * 1.9 + _ahead() * 0.7
+	var from := Aim.sweep(get_world_3d().direct_space_state, Aim.probe(0.1), global_position + Vector3.UP, hand)
 	var goal := target + Vector3.UP
 	var flight := from.distance_to(goal) / LANCE_SPEED
 	goal += _drift * flight * 0.75
