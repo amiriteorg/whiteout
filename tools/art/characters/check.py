@@ -4,6 +4,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -35,6 +36,10 @@ FFIXED = {"slam": .7, "call": .9, "plant": .6, "mantle": .5, "stagger": .6, "ope
 NEWBONES = "hand_socket_l finger_l_1 finger_l_2 finger_r_1 finger_r_2".split()
 ELOOPS, ESHOTS = "lean sit_fire".split(), {"point": 1.2, "lift_lamp": 1.4, "laugh": 1.5}          # orm's own
 STAFF_DOWN = "idle idle_look talk talk_b interact sit downed revive lean point laugh sit_fire".split()       # his staff stands on one spot
+# what streams behind a player (docs/04e): bones of their own after all the older ones, for the springs of the game
+TAILS = ["skirt_%s_%d" % (k, i) for k in "fl fr l r bl br".split() for i in (1, 2)] + ["scarf_b_%d" % i for i in (1, 2, 3, 4)] + ["skirt_lamp"]
+LOCKS = ["hair_%s_%d" % (k, i) for k in "bc" for i in (1, 2, 3)]
+EXTRA = {"scout": TAILS + LOCKS, "tracker": TAILS + LOCKS, "ranger": TAILS + LOCKS, "courier": TAILS}
 PENDING = "sentinel warden".split()                    # rebuilt by the enemy artist: until then they lack the new bones
 AXE_HEAD, SHIELD_MID = (.012, .375, .065), (.098, 0, -.150)
 ARMS = {  # triangles, nodes, bones, clips, and the size the contract gives: axis, metres
@@ -334,6 +339,35 @@ def feats(name, g):
     return "leap %.2f m, ledge: hands %.0f mm, feet %.0f mm, lid %.0f mm" % (air, drift, deep * 1000, off * 1000)
 
 
+def trails(name, g):
+    """The swinging bones: the agreed ones and no other, last in the skin, posed in every clip, blown back at a run and never under the ground."""
+    J = [g.nodes[i]["name"] for i in g.j["skins"][0]["joints"]]
+    old = set(BONES + NEWBONES) | {b for b in J if re.fullmatch(r"hair_[1-4]|crown_1|root", b)}
+    more = [b for b in J if b not in old]
+    if sorted(more) != sorted(EXTRA.get(name, [])) or len(more) > 24:
+        bad("%s: extra bones %s, expected %s" % (name, " ".join(sorted(more)), " ".join(sorted(EXTRA.get(name, [])))))
+    if not more:
+        return None
+    if J[-len(more):] != more:
+        bad("%s: extra bones stand between the older ones" % name)
+    low = 9.0
+    for a in g.j["animations"]:
+        T, tr = g.clip(a["name"])
+        lack = [b for b in more if (g.id[b], "rotation") not in tr]
+        if lack:
+            bad("%s/%s: %s not posed" % (name, a["name"], " ".join(lack)))
+        for i in range(0, int(T * 30) + 1, 3):
+            f = pose(g, tr, i / 30)
+            low = min([low] + [f(g.id[b])[1, 3] for b in more if g.nodes[g.par[g.id[b]]]["name"] in more])          # the first joint of a chain sits on the body
+    if low < 0:
+        bad("%s: a swinging bone goes %.0f mm under the ground" % (name, -low * 1000))
+    # blown back: the last joints of the scarf lie further behind the neck at a run than when standing
+    z = {c: np.mean([(lambda f: f(g.id["neck"])[2, 3] - f(g.id[b])[2, 3])(pose(g, g.clip(c)[1], i / 10)) for i in range(5) for b in ("scarf_4", "scarf_b_4")]) for c in ("idle", "run")}
+    if z["run"] < z["idle"] + .15:
+        bad("%s: the scarf does not stream at a run (%.2f m behind, %.2f standing)" % (name, z["run"], z["idle"]))
+    return "%d swinging bones, scarf %.2f m behind at a run, lowest %.0f mm" % (len(more), z["run"], low * 1000)
+
+
 def elder(name, g, staff):
     """The Wayfarer's staff: it is in his fist in every clip, stands still where he stands, goes with the ground where he walks and never sinks into it."""
     P = staff.mesh()[1]["POSITION"]
@@ -520,6 +554,9 @@ for n in PEOPLE:
             bad("%s/%s: sole %.0f mm under the ground" % (n, c, -low * 1000))
     if el and "lamp_staff" in WG:
         o.append(elder(n, g, WG["lamp_staff"]))
+    if n in PLAY:
+        t = trails(n, g)
+        o += [t] if t else []
     if pl:
         o.append("seat %.1f mm, bar %.0f mm" % tuple(1000 * v for v in rider(n, g)))
         if "mantle" in man["files"].get(n, {}).get("clips", {}):

@@ -269,8 +269,8 @@
    "vertices": 2340
   },
   "courier": {
-   "bones": 42,
-   "bytes": 2818832,
+   "bones": 59,
+   "bytes": 3804160,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -643,9 +643,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "bf1cee4dc1eaf6e99d422e2a9c3d753ff0207aa0dd46ee8540af28a4735e7649",
-   "triangles": 10725,
-   "vertices": 25390
+   "sha256": "54c06ec7b62db8da2ad20c0997cae54dd2508d98b2575b15ae731a0a9200eb3b",
+   "triangles": 15562,
+   "vertices": 35722
   },
   "crossbow": {
    "bones": 4,
@@ -1965,8 +1965,8 @@
    "vertices": 13865
   },
   "ranger": {
-   "bones": 42,
-   "bytes": 2621680,
+   "bones": 65,
+   "bytes": 3933524,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -2339,9 +2339,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "41789ae704f1962405dd7a136e8183b70ac9d25481cd4c8e5d2f3397db563686",
-   "triangles": 8782,
-   "vertices": 21173
+   "sha256": "9c8882f95ed29bd47d9ccd47da175959edba8b65da3cb5740ee4f48f4d518f77",
+   "triangles": 15030,
+   "vertices": 34471
   },
   "raven": {
    "bones": 18,
@@ -2656,8 +2656,8 @@
    "vertices": 16474
   },
   "scout": {
-   "bones": 42,
-   "bytes": 2565476,
+   "bones": 65,
+   "bytes": 3827920,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -3030,9 +3030,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "d916b94e432cb1ba0d7fefe8d97f9392aa526d51c04a983ed7ae8770bec31bb3",
-   "triangles": 8669,
-   "vertices": 20753
+   "sha256": "cd3ed759f98a0bb97d67fc9b024a7767b90ccee5c153d286b4e05f3b544529cb",
+   "triangles": 14439,
+   "vertices": 33252
   },
   "sentinel": {
    "bones": 41,
@@ -3850,8 +3850,8 @@
    "vertices": 12649
   },
   "tracker": {
-   "bones": 42,
-   "bytes": 2565304,
+   "bones": 65,
+   "bytes": 3755368,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -4224,9 +4224,9 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "8e22ee880d2579eac0b12cb1b846aa3a72f76d2c9eaedeaf1b81c6f2c7c07c51",
-   "triangles": 8844,
-   "vertices": 21089
+   "sha256": "5af87715d7eaf9383cc5266cc7e824ed920d70993733ecb8cb800556a706df89",
+   "triangles": 14238,
+   "vertices": 32293
   },
   "warden": {
    "bones": 41,
