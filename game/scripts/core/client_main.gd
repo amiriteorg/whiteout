@@ -1386,7 +1386,10 @@ func _gather(delta: float) -> void:
 		a.footing.gaze = rig.camera.global_position
 		a.lantern(delta, i == 0, 1.0)
 	var window := get_viewport().get_visible_rect().size
-	rig.regard(at.origin + ahead * (7.2 if here.size() == 5 else 5.6) * maxf(1.0, 1.85 * window.y / window.x) - side * (0.9 + sin(_clock * 0.17) * 0.3) + Vector3.UP * 1.5, at.origin + Vector3.UP * 0.62 - side * 0.9, 42.0)
+	# The stories lie on the left and the chat on the right, so a full party stands further off and between them.
+	var crowd := clampf(here.size() - 2.0, 0.0, 3.0) / 3.0
+	var aside := lerpf(0.9, -0.12, crowd)
+	rig.regard(at.origin + ahead * lerpf(5.6, 9.9, crowd) * maxf(1.0, 1.85 * window.y / window.x) - side * (aside + sin(_clock * 0.17) * 0.3) + Vector3.UP * 1.5, at.origin + Vector3.UP * lerpf(0.62, 0.8, crowd) - side * aside, 42.0)
 
 
 func _on_setting(key: String) -> void:

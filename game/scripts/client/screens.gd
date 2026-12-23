@@ -233,7 +233,7 @@ func title(who: String, code: String, message := "", look := -1) -> void:
 	var mark := Look.label("WHITEOUT", Look.spaced(), 52 if compact else 74, Look.IVORY)
 	mark.add_theme_constant_override("line_spacing", 0)
 	col.add_child(mark)
-	col.add_child(Look.paragraph("Aksel went out on the ice and didn't come back. One of four people knows why.", Look.serif_italic, 21 if compact else 25, Look.IVORY, 470))
+	col.add_child(Look.paragraph("Somebody went out into the snow and didn't come home. One of four people knows why.", Look.serif_italic, 21 if compact else 25, Look.IVORY, 470))
 	var who_edit := _field(_name, "Your name", 14)
 	who_edit.text_changed.connect(func(t: String) -> void: _name = t)
 	col.add_child(who_edit)
