@@ -672,7 +672,7 @@ func _places(middle: Vector2) -> void:
 	if touch:
 		occupied.append(Rect2(inset.x if flipped else size.x - inset.z - 380, size.y - inset.w - 390, 380, 390))
 	if _banner_age < 5.0 and _toasts.is_empty():
-		occupied.append(Rect2(middle.x - 250, minf(140.0, size.y * 0.21) - 42, 500, 70))
+		occupied.append(Rect2(middle.x - 250, _banner_at() - 42, 500, 70))
 	if not _toasts.is_empty():
 		var y := 110 + inset.y
 		occupied.append(Rect2(middle.x - 210, y, 420, maxf(_heard.end.y - y, _toasts.size() * 44)))
@@ -837,11 +837,17 @@ func _working() -> void:
 			draw_line(at + Vector2(-75, 13), at + Vector2(-75 + 150.0 * b[2], 13), Color(Look.AMBER, a), 2.5, true)
 
 
+## How far down the name of a place stands: below the height, for whoever is in the air.
+func _banner_at() -> float:
+	var y := minf(140.0, size.y * 0.21)
+	return lerpf(y, maxf(y, 146.0 + inset.y), minf(_flight, 1.0))
+
+
 func _words() -> void:
 	var named := _banner_age < 5.0 and _toasts.is_empty() and signs.is_empty() and hold <= 0.0  # the captive's signs stand where a place gives its name
 	if named:
 		var a := minf(_banner_age / 0.9, 1.0) * clampf(5.0 - _banner_age, 0.0, 1.0)
-		var at := Vector2(size.x * 0.5, minf(140.0, size.y * 0.21))
+		var at := Vector2(size.x * 0.5, _banner_at())
 		var said := tr(_banner).to_upper()
 		var points := 40
 		while points > 24 and Look.spaced().get_string_size(said, 0, -1, points).x > NOTICE + 40.0:
@@ -855,7 +861,7 @@ func _words() -> void:
 		Icons.diamond(self, at + Vector2(0, 16), 6, Color(Look.AMBER, a), true)
 	var y := 132.0 + inset.y + (22.0 if _flight > 0.0 else 0.0) + (44.0 if hold > 0.0 or gate >= 0.0 else 0.0)
 	if named:
-		y = maxf(y, minf(140.0, size.y * 0.21) + 58.0)
+		y = maxf(y, _banner_at() + 58.0)
 	if not signs.is_empty():
 		y = maxf(y, 176.0 + inset.y + 98.0)
 	if roof > 0.0:
@@ -869,7 +875,7 @@ func _words() -> void:
 		_row_of_flames(Vector2(size.x * 0.5, y - 4), 13.0, a)
 		_notice(y + 38, _flame_words, a)
 		y += 60.0 + tall
-	_heard = Rect2(size.x * 0.5 - _name_wide * 0.5 - 40, minf(140.0, size.y * 0.21) - 44, _name_wide + 80, 66) if named else Rect2()
+	_heard = Rect2(size.x * 0.5 - _name_wide * 0.5 - 40, _banner_at() - 44, _name_wide + 80, 66) if named else Rect2()
 	_shown = 0
 	var floor_ := (caption_box.position.y - 6.0 if caption_box.has_area() else _base().y - _lift()) if downed_for >= 0.0 else size.y * 0.5 - 24.0
 	for t in _toasts:

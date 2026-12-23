@@ -1088,7 +1088,7 @@ func notebook() -> void:
 	col.add_child(head)
 	var scroll := ScrollContainer.new()
 	_journal_scroll = scroll
-	scroll.custom_minimum_size = Vector2(820, minf(_tall() - 180.0, 440.0))
+	scroll.custom_minimum_size = Vector2(820, minf(_tall() - 180.0, 440.0 if facts.is_empty() else 700.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(scroll)
 	var list := Look.column(18)

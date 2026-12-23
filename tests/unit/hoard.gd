@@ -236,6 +236,9 @@ func _run() -> void:
 	check(one.motor.charms == 16, "falling doesn't cost what one carries")
 	room._restart()
 	check(one.relics.is_empty() and room.hoard.chests.is_empty(), "a new night starts empty-handed")
+	var bare := Weapon.KINDS.map(func(k: Dictionary) -> String: return k.model).filter(func(m: String) -> bool: return Look.gear(m) == null)
+	bare.append_array(Kit.RELICS.keys().filter(func(r: String) -> bool: return Look.relic(r) == null))
+	check(bare.is_empty(), "everything one can carry has its picture in the rucksack %s" % [bare])
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures > 0 else 0)
 
