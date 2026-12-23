@@ -283,6 +283,7 @@ func echo(key: String, actors: Array) -> void:
 			var anim: AnimationPlayer = node.find_children("*", "AnimationPlayer", true, false)[0]
 			anim.get_animation("walk").loop_mode = Animation.LOOP_LINEAR
 			anim.play("walk")
+			Limp.on(node, anim)
 			for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 				mesh.material_override = material
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -294,6 +295,33 @@ func echo(key: String, actors: Array) -> void:
 		_ghosts.append({"node": node, "material": material, "line": line, "a": a, "age": -0.6, "at": float(a.from), "turned": 0.0, "end": -1.0})
 	if not line.is_empty():
 		sound.play("echo", line[0], 6.0)
+
+
+## Keeps one forepaw off the ground and drops the head each time the other one takes the weight.
+class Limp:
+	extends SkeletonModifier3D
+	const LEG := [["front_upper_l", 0.2], ["front_lower_l", -1.15], ["front_cannon_l", 1.25], ["front_foot_l", 0.6]]  # how far each part is turned about the body's side, radians
+	var walk: AnimationPlayer
+
+	static func on(node: Node3D, anim: AnimationPlayer) -> void:
+		var it := Limp.new()
+		it.walk = anim
+		(node.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).add_child(it)
+
+	func _process_modification() -> void:
+		var skeleton := get_skeleton()
+		var phase := TAU * walk.current_animation_position / maxf(walk.current_animation_length, 0.01)
+		_turn(skeleton, skeleton.find_bone("neck"), 0.10 + 0.20 * cos(phase + 0.6))
+		for part: Array in LEG:
+			var bone := skeleton.find_bone(part[0])
+			# Nearly still: only a fifth of the stride is left in it.
+			skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_rest(bone).basis.get_rotation_quaternion().slerp(skeleton.get_bone_pose_rotation(bone), 0.2))
+			_turn(skeleton, bone, part[1])
+
+	func _turn(skeleton: Skeleton3D, bone: int, angle: float) -> void:
+		var now := skeleton.get_bone_global_pose(bone)
+		now.basis = Basis(Vector3.RIGHT, angle) * now.basis
+		skeleton.set_bone_global_pose(bone, now)
 
 
 static func _along(line: Array[Vector3], t: float) -> Vector3:
