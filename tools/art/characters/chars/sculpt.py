@@ -282,6 +282,57 @@ class Sculpt(Mesh):
             self.weigh(s0, w)
         return self
 
+    # ---- shade
+    people = False      # people take the finer bake below; everything else keeps the shared one
+
+    def bake(self, **k):
+        if not self.people:
+            return super().bake(**k)
+        return self._bake()
+
+    def _bake(self, near=.055, far=.26, rays=56):
+        """Two scales of baked shade: a tight one that draws the lines under collars, cuffs, belts and hems, and a wide one that sinks what lies under
+        something big. Painted marks (em > 0) shade nothing. Low planes that look down take a warm bounce."""
+        p, n, c, tri, w = super().bake(ao=False)
+        V = [Vector(v) for v in self.v]
+        tree = BVHTree.FromPolygons(V, [f[0] for f in self.f if not f[2][0] > 0])
+        k = np.arange(rays) + .5
+        ph, zz, rr = k * math.pi * (3 - math.sqrt(5)), np.sqrt(1 - k / rays), np.sqrt(k / rays)
+        hemi = np.stack([rr * np.cos(ph), rr * np.sin(ph), zz], 1)
+        cache = {}
+        top = max(v[1] for v in self.v)
+        ctr = np.zeros_like(p)
+        cnt = np.zeros(len(p))
+        for t in tri:                   # rays start a little inside the facet, so an edge shared with a neighbour does not go black
+            m = p[t].mean(0)
+            ctr[t] += m
+            cnt[t] += 1
+        ctr /= np.maximum(cnt, 1)[:, None]
+        for i in range(len(p)):
+            kk = (tuple(np.round(p[i], 4)), tuple(np.round(n[i], 2)), tuple(np.round(ctr[i], 3)))
+            if kk not in cache:
+                a = np.array([1.0, 0, 0]) if abs(n[i][0]) < .8 else np.array([0, 1.0, 0])
+                t = xf.unit(np.cross(a, n[i]))
+                b = np.cross(n[i], t)
+                q = p[i] + (ctr[i] - p[i]) * .12
+                o = Vector(q + n[i] * .003)
+                hn = hf = 0.0
+                for d in hemi:
+                    h = tree.ray_cast(o, Vector(t * d[0] + b * d[1] + n[i] * d[2]), far)
+                    if h[0] is not None:
+                        hf += 1 - .7 * h[3] / far
+                        if h[3] < near:
+                            hn += 1 - .6 * h[3] / near
+                cache[kk] = (hn / rays, hf / rays)
+            hn, hf = cache[kk]
+            if c[i, 3] < .9995:             # a painted mark on a face, or a lamp
+                hn, hf = 0, hf * (.35 if c[i, 3] > .99 else 0)
+            a = max(.30, 1 - .55 * min(1, hf * 1.05) - .34 * min(1, hn * 1.15))
+            lo = max(0, 1 - p[i][1] / top * 1.6) * (.5 - .5 * n[i][1])
+            tint = mix(np.array([.86, .90, 1.08]), np.ones(3), min(1, (a - .30) / .55)) * mix(np.ones(3), np.array([1.10, 1.02, .92]), lo)
+            c[i, :3] = np.clip(c[i, :3] * a * tint, 0, 1)
+        return p, n, c, tri, w
+
     # ---- finish
     def split(self):
         """Cut bent quads into triangles along the better diagonal, once, so later parts can rely on the real facets."""
@@ -327,8 +378,11 @@ class Sculpt(Mesh):
             if l < 1e-12:
                 continue
             n = n / l
-            v = 1 + rg.uniform(-var, var) + top * (.75 * n[1] + .35 * n[2])
+            v = 1 + rg.uniform(-var, var) * (.6 if self.people else 1) + top * (.75 * n[1] + .35 * n[2])
             hue = np.array([1 + .03 * n[1], 1.0, 1 - .035 * n[1]])
+            if self.people:         # gouache: the lighter wash runs warm, the darker one cool
+                u = v - 1
+                hue = hue * np.array([1 + .22 * u, 1 + .02 * u, 1 - .34 * u])
             if es[0] > 0:
                 v, hue = 1, 1
             out.append((tuple(idx), [np.clip(np.asarray(c) * v * hue * GAIN, 0, 1) for c in cs], es, sg))

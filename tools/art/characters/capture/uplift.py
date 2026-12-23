@@ -1,0 +1,39 @@
+"""Before-the-sheet proof: one person, three quarters, bust and back, 1600 px high, beside the crop of the reference sheet.
+python3 uplift.py MODELS_DIR OUT.jpg NAME [clip]   (needs Godot in .toolchain and ImageMagick)"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
+GODOT = os.path.join(ROOT, ".toolchain/Godot.app/Contents/MacOS/Godot")
+M, OUT, WHO = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), sys.argv[3]
+CLIP = sys.argv[4] if len(sys.argv) > 4 else "idle"
+SHEET = os.path.join(ROOT, "docs/concept")
+# sheet, crop; height shown, height of the eyes, half height of the bust
+REF = {"scout": ("expedition-cast.jpg", "390x590+20+150"), "tracker": ("expedition-cast.jpg", "410x590+410+150"), "courier": ("expedition-cast.jpg", "525x590+815+150"), "ranger": ("expedition-cast.jpg", "410x590+1350+150")}
+SIZE = {"scout": (1.86, 1.36), "tracker": (2.02, 1.60), "courier": (2.05, 1.61), "ranger": (2.04, 1.62), "mira": (2.0, 1.46), "ivar": (2.0, 1.53), "runa": (1.86, 1.31), "soren": (1.9, 1.35), "aksel": (2.0, 1.53), "orm": (2.1, 1.55), "edda": (2.0, 1.5), "tor": (2.0, 1.6)}
+h, ey = SIZE.get(WHO, (2.0, 1.5))
+tmp = tempfile.mkdtemp(prefix="wo_up_")
+item = lambda yaw: [dict(model="%s/characters/%s.glb" % (M, WHO), yaw=yaw, clip=CLIP, time=0.0)]
+bg = dict(bg="#ede0da", ground_color="#ede0da")
+shots = [dict(out=tmp + "/a.png", size=(1000, 1600), items=item(33), cam=dict(pos=[0, h * .56, 9], target=[0, h * .475, 0], ortho=h), **bg),
+         dict(out=tmp + "/b.png", size=(1000, 1600), items=item(28), ground=False, cam=dict(pos=[0, ey - .02, 6], target=[0, ey - .10, 0], ortho=.80), **bg),
+         dict(out=tmp + "/c.png", size=(1000, 1600), items=item(188), cam=dict(pos=[0, h * .56, 9], target=[0, h * .475, 0], ortho=h), **bg)]
+for f in ("project.godot", "main.tscn", "capture.gd", "painterly.gdshader"):
+    shutil.copy(os.path.join(HERE, f), tmp)
+json.dump(dict(shots=shots, brush=os.path.join(ROOT, "game/assets/textures/brush.png"), sun_energy=.42, ambient=.80, sun=40, sun_pitch=30), open(tmp + "/shots.json", "w"))
+r = subprocess.run([GODOT, "--path", tmp, "--rendering-method", "gl_compatibility", "--", tmp + "/shots.json"], capture_output=True, text=True)
+print("\n".join(l for l in (r.stdout + r.stderr).splitlines() if "ERROR" in l.upper())[:2000])
+cmd = ["magick", tmp + "/a.png", tmp + "/b.png", tmp + "/c.png"]
+if WHO in REF:
+    f, crop = REF[WHO]
+    cmd += ["(", os.path.join(SHEET, f), "-crop", crop, "+repage", "-resize", "x1600", ")"]
+for q in range(88, 40, -6):
+    subprocess.run(cmd + ["+append", "-resize", "x1600", "-quality", str(q), OUT], check=True)
+    if os.path.getsize(OUT) < 400e3:
+        break
+print("wrote", OUT, os.path.getsize(OUT))
+shutil.rmtree(tmp)

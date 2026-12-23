@@ -14,6 +14,21 @@ class Out(Glb):
         self.g["accessors"].append({"bufferView": self._view(a.tobytes()), "componentType": SHORT, "count": int(a.shape[0]), "type": typ, "normalized": True})
         return len(self.g["accessors"]) - 1
 
+    def mesh(self, name, pos, nrm, col, idx, mat, joints=None, weights=None):
+        """Adds TEXCOORD_0: metres on the bind pose, seen along the axis each facet faces most (y: x,z; x: z,y; z: x,y). The painterly shader lays its
+        brush strokes with them. A corner shared by facets that face different axes is doubled."""
+        pos, idx = np.asarray(pos, float), np.asarray(idx).reshape(-1, 3)
+        fn = np.abs(np.cross(pos[idx[:, 1]] - pos[idx[:, 0]], pos[idx[:, 2]] - pos[idx[:, 0]]))
+        ax = np.where((fn[:, 1] >= fn[:, 0]) & (fn[:, 1] >= fn[:, 2]), 1, np.where(fn[:, 0] >= fn[:, 2], 0, 2))
+        key, inv = np.unique(idx.reshape(-1) * 3 + np.repeat(ax, 3), return_inverse=True)
+        src, a = key // 3, key % 3
+        pick = lambda q: None if q is None else np.asarray(q)[src]
+        p = pos[src]
+        uv = np.where((a == 1)[:, None], p[:, [0, 2]], np.where((a == 0)[:, None], p[:, [2, 1]], p[:, [0, 1]]))
+        i = super().mesh(name, p, pick(nrm), pick(col), inv.reshape(-1), mat, pick(joints), pick(weights))
+        self.g["meshes"][i]["primitives"][0]["attributes"]["TEXCOORD_0"] = self.accessor(uv, FLOAT, "VEC2", 34962)
+        return i
+
     def clip(self, name, t, tracks):
         """tracks: [(node, path, array)]; tracks that never move keep a single key."""
         cache = {}
