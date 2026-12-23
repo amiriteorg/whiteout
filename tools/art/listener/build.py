@@ -444,6 +444,11 @@ leaf([c[1] for c in chain], [.030, .036, .032, .034, .0], V(1, 0, -.2), .007, [R
 
 # --- into the file -------------------------------------------------------------------------------------------------------
 P, N, C, W = (np.concatenate(x) for x in (OUT_P, OUT_N, OUT_C, OUT_W))
+feet = np.isin(W.argmax(1), [BONES.index("foot_l"), BONES.index("foot_r")])
+# The clips roll the foot over a sole that lies on the ground from z -0.066 to 0.082 and from x 0.045 to 0.135 and lifts towards the toes. Flesh and ice are cut
+# off along that sole, and beyond it they rise like the edge of a boot, or a rolling foot would push them into the snow.
+beyond = np.hypot(.25 * np.maximum(np.abs(np.abs(P[:, 0]) - .090) - .045, 0), np.maximum(.25 * (-.066 - P[:, 2]), np.maximum(.4 * (P[:, 2] - .082), 0)))
+P[feet, 1] = np.maximum(P[feet, 1], beyond[feet])
 top4 = np.argsort(-W, 1)[:, :4]
 w4 = np.take_along_axis(W, top4, 1)
 w4[w4 < .03] = 0

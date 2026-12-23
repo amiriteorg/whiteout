@@ -3411,7 +3411,7 @@
   },
   "sentinel": {
    "bones": 41,
-   "bytes": 1791692,
+   "bytes": 1791672,
    "clips": {
     "aim_idle": {
      "duration": 2.4,
@@ -3643,7 +3643,7 @@
    "kind": "person",
    "licence": "project-owned original work",
    "materials": 1,
-   "sha256": "85fe67bc62ec2deb458ee8352bb9707167296776110c63b1eec07a098ced92ee",
+   "sha256": "a1e9f1709b352d55d0421806b245fc2d955984753c3b3dfa6cf11e8ee8f63672",
    "triangles": 5473,
    "vertices": 16343
   },
