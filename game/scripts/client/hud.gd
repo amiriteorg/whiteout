@@ -834,6 +834,17 @@ func _pin(where: Vector3, icon: StringName, name_: String, colour: Color, a: flo
 	if at == Vector2.INF:
 		return
 	at = at.clamp(Vector2(60 + inset.x, 120), Vector2(size.x - 60 - inset.z, size.y - 130))
+	if touch:  # not under a thumb: above the buttons on one side and above the stick on the other
+		var left := Vector2(240, 275)
+		var right := Vector2(385, 375)
+		if Prefs.on("left_handed"):
+			var other := left
+			left = right
+			right = other
+		if at.x < inset.x + left.x:
+			at.y = minf(at.y, size.y - inset.w - left.y)
+		elif at.x > size.x - inset.z - right.x:
+			at.y = minf(at.y, size.y - inset.w - right.y)
 	draw_circle(at, 15.0, Color(Look.INK, 0.6 * a))
 	draw_arc(at, 15.0, 0, TAU, 32, Color(colour, a), 2.0, true)
 	Icons.draw(self, icon, at, 8.0, Color(colour, a))
