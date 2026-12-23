@@ -628,6 +628,8 @@ func _vistas() -> void:
 		await _blind()
 	if _wants("giants"):
 		await _giants()
+	if _wants("tame"):
+		await _tame()
 	# Marks to the lower right and lower left, where the thumbs are.
 	await _scene("pings", 0.4, func() -> void:
 		_place(room._ground(room.world.landmarks["lake"] + Vector3(34, 8, 26)), 0.6)
@@ -1351,6 +1353,31 @@ func _hunter() -> void:
 	_toward(at, 0.0)
 	await _wait(1.6)
 	await _keep("ring_outside", 0.8)
+
+
+## The creatures one can befriend, each by itself on the snow by the cabin.
+func _tame() -> void:
+	_become("Kira")
+	client.sky.change("clear", true)
+	for h in room.hostiles:
+		h.global_position += Vector3(0, 0, 900)
+	for kind: String in ["spirit_wolf", "lynx", "elk", "bear"]:
+		_clear_spirits()
+		_put("cabin", Vector3(16, 0, 20), 0.5)
+		await _wait(0.4)
+		if not Spirit.KINDS.has(kind):
+			print(kind, " has no manners yet")
+			continue
+		var one := _spirit(kind, 5.0, PI * 0.72)
+		one.awake = true
+		one.state = {"spirit_wolf": Spirit.State.HOWL, "lynx": Spirit.State.CROUCH}.get(kind, Spirit.State.IDLE)  # two of them keep out of sight otherwise
+		one.timer = 99.0
+		for k in 60:
+			one.pos = one.home + Vector3.FORWARD.rotated(Vector3.UP, client.input.yaw - 0.7) * 1.2
+			one.yaw = client.input.yaw + PI * 0.72
+			await process_frame
+		client.input.pitch = -0.02
+		await _keep("tame_" + kind, 0.2)
 
 
 ## The stone guardian risen on the open snow, walked round, and the manta overhead.
