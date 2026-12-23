@@ -170,7 +170,7 @@ def inlay(S, at, look, a, b, tilt, col, seed=0, corners=6, shape=None, base=None
 
 
 def wmix_(a, b, t):
-    return {k: a.get(k, 0) * (1 - t) + b.get(k, 0) * t for k in {*a, *b}}
+    return {k: a.get(k, 0) * (1 - t) + b.get(k, 0) * t for k in dict.fromkeys([*a, *b])}
 
 
 def build():

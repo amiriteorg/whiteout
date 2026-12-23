@@ -303,40 +303,6 @@ def ear(S, k, inner, outer, tip, back, col, inn, rim=None, belly=(.10, .16), dee
     put((n - 2, h, h2), col, P[h] - ctr)
 
 
-def toes(S, form, col, claw=None, n=4, high=.80, w=.84, gap=.12, reach=1.0, clawl=.10, pad=None, square=.62):
-    """Round toes on the front half of every paw, on the ground; claws as small dark wedges."""
-    for e, k, s in LEGS:
-        x0, y0, z0, rx, ry, rz = form[e + "_paw"]
-        b = {"%s_foot_%s" % (e, k): 1.0}
-        h = (y0 + ry) * high
-        for i in range(n):
-            t = (i + .5) / n * 2 - 1
-            x = s * x0 + t * rx * w
-            a = rx * w / n * (1 - gap)
-            zf = z0 + rz * reach * (1 - .30 * t * t)
-            zb, zm = z0 - rz * .15, z0 + rz * .58
-            xb = s * x0 + t * rx * w * .60
-            f = lambda z, y, k_, x=x: Q([[x - a * k_, 0, z], [x - a * square * k_, y, z], [x + a * square * k_, y, z], [x + a * k_, 0, z]])
-            R = [f(zb, h * .74, .70, xb), f(zm, h * .92, 1.05), f(zf, h * .46, .72)]
-            j = [S.add_v(r, b) for r in R]
-            for q in (0, 1):
-                for g in range(3):
-                    F = [j[q] + g, j[q] + g + 1, j[q + 1] + g + 1, j[q + 1] + g]
-                    p = [S.v[c] for c in F]
-                    o = np.cross(p[1] - p[0], p[2] - p[0]) @ (np.mean(p, 0) - Q([x, h * .3, zb]))
-                    cs = [col if pad is None or S.v[c][1] > 0 else mix(col, pad, .75) for c in F]
-                    S.add_f(F if o > 0 else F[::-1], cs if o > 0 else cs[::-1])
-            F = [j[2] + g for g in range(4)]
-            F = F if np.cross(S.v[F[1]] - S.v[F[0]], S.v[F[2]] - S.v[F[0]])[2] > 0 else F[::-1]
-            S.add_f(F, [col if pad is None or S.v[c][1] > 0 else mix(col, pad, .75) for c in F])
-            if claw is not None:
-                c = Q([x, h * .26, zf - .02 * rz])
-                q = [c + [-a * .42, h * .10, 0], c + [a * .42, h * .10, 0], c + [0, -h * .22, 0], c + [0, -h * .20, rz * clawl]]
-                j2 = S.add_v(q, b)
-                _face(S, j2, q, [((0, 1, 3), claw)], Q([0, 1.0, .4]))
-                _face(S, j2, q, [((0, 1, 2), claw)], Q([0, 0, 1.0]))
-
-
 def paws(S, form, col, sole, n=4, high=1.8, band=.16, w=1.0, heel=1.25, gap=.16, claw=None, dark=.30, toe=(.80, .66, .30), clawy=(.20, .02, .13)):
     """Paws over the masses called front_paw and hind_paw: a broad instep, and in front of it n toes with a gap between them that one can see.
     high: height of the instep in half heights of the mass; band: height of the dark sole; gap: share of a toe's width. The masses are drawn in, so that the
@@ -396,54 +362,6 @@ def hooves(S, form, col, top, cleft, high=2.0, claws=True, spread=1.0, block=Fal
                 _face(S, i, V, [((0, 1, 2), col)], Q([0, .2, -1.0]))
                 _face(S, i, V, [((1, 3, 2), col)], Q([1.0 * q, 0, .2]))
         m.n[3:] *= .72, .85, .70
-
-
-def lock(S, form, net, root, tip, wide, col, side=True, w=None, tipcol=None, ridge=.13, back=None, sink=.10, wideat=.40, both=True, lift=.02, lay_=.0, dark=None, blunt=.0):
-    """A pointed lock of fur: a kite with a ridge, from a place on the skin to its tip. Metres.
-    side: the way the skin is looked at to find the root (True: from the side, False: from the front, or a direction). tip: a place, or (y, z) / (x, y) in the
-    same view, then it hugs the skin and stands off it by lift (share of its length). back: a rear face for locks that stand free of the skin."""
-    H = form.scale
-    d0 = Q([1.0, 0, 0]) if side is True else Q([0, 0, 1.0]) if side is False else xf.unit(Q(side, float))
-    free = len(tip) == 3
-    back = free if back is None else back
-    for s in (1, -1) if both else (1,):
-        M = Q([s, 1.0, 1.0])
-        d = d0 * M
-
-        def see(q):
-            h = net.ray(q + d * H, -d)
-            return h if h is not None else net.near(q)
-        full = lambda q: Q(q, float) if len(q) == 3 else Q([0, q[0], q[1]], float) if side is True else Q([q[0], q[1], 0], float)
-        p, n = see(full(root) * M)
-        e = Q(tip, float) * M if free else None
-        if e is None:
-            e, n2 = see(full(tip) * M)
-            n = xf.unit(n + n2)
-            e = e + n * lift * np.linalg.norm(e - p)
-        L = np.linalg.norm(e - p)
-        t = (e - p) / L
-        n = xf.unit(n - t * (n @ t))
-        g = np.cross(t, n)
-        m = p + (e - p) * wideat
-
-        def seat(q, up):                                                    # onto the skin where it is near, else on the straight way to the tip
-            h, _ = see(q)
-            k = (h - q) @ n
-            return q + n * ((k if k > -.35 * wide else 0.0) + up * wide)
-        v = [p - n * sink * wide, seat(m - g * wide / 2, -lay_), seat(m, ridge), seat(m + g * wide / 2, -lay_), e]
-        ww = form.weights(p[None])[0] if w is None else w if s > 0 or not isinstance(w, dict) else {k[:-2] + ("_r" if k.endswith("_l") else "_l") if k[-2:] in ("_l", "_r") else k: x for k, x in w.items()}
-        i = S.add_v(v, ww)
-        a, b = (1, 3) if (v[1] - v[3])[1] >= 0 else (3, 1)                  # the upper flank catches the light
-        tc = col if tipcol is None else tipcol
-        dc = dk(col, .20) if dark is None else dark
-        dt = dk(tc, .20) if dark is None else dark
-        rc = dk(col, .22)
-        for f, cs in (((0, a, 2), (rc, col, col)), ((0, 2, b), (dk(rc, .1), dc, dc)), ((a, 4, 2), (col, lt(tc, .04), col)), ((2, 4, b), (dc, dt, dc))):
-            q = [v[x] for x in f]
-            ok = np.cross(q[1] - q[0], q[2] - q[0]) @ n > 0
-            S.add_f([i + x for x in (f if ok else f[::-1])], list(cs if ok else cs[::-1]))
-        if back:
-            _face(S, i, v, [((1, 3, 4), dk(tc, .30)), ((0, 1, 3), dk(col, .35))], -n)
 
 
 def flip(w):
