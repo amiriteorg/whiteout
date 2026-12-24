@@ -36,7 +36,7 @@ func _run() -> void:
 	await _ticks(30)
 	room.caller._until = 1 << 40
 	room.blind._until = 1 << 40
-	open = room._ground(Vector3(8, 20, -240), 60.0)
+	open = room._ground(Vector3(92, 60, 268), 60.0)
 	_place()
 	_table()
 	await _when()

@@ -1,6 +1,6 @@
 class_name Resident
 extends RefCounted
-## One of the four suspects, living out the night near their post: working, pacing, warming their hands, keeping an eye on you.
+## One of the people here, living out the night near their post: working, pacing, warming their hands, keeping an eye on you.
 ## Everybody grows uneasy when questioned or when shots fall, the guilty no more than the rest: a mannerism must never be evidence.
 
 enum Act { WORK, STROLL, WATCH, TALK, FLINCH, STARE, SIT }

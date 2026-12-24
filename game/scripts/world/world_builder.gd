@@ -26,8 +26,11 @@ const BOARDS := {
 const LAYOUT := "res://public_content/world_metadata/valley_layout.json"
 const MODELS := "res://assets/models/%s.glb"
 const CELL := 40.0  # scatter is batched per cell so what is behind the camera or far away costs nothing
-const RANGES := {"grass": 42.0, "shrub": 70.0, "berry": 70.0, "rock": 190.0, "snowbank": 150.0}  # metres; trees switch to LODs instead
+const RANGES := {"grass": 42.0, "shrub": 70.0, "berry": 70.0, "rock": 190.0, "snowbank": 150.0,
+	"tent": 190.0, "firepit": 120.0, "crate": 130.0, "barrel": 130.0, "woodpile": 150.0, "fence": 170.0, "lantern": 170.0, "banner": 190.0, "scarf_branch": 190.0}  # metres; trees switch to LODs instead
 const TREE_NEAR := 62.0
+const FAINT := 330.0  # metres from which these are a few dots: only somebody in the wide land is ever that far from them
+const SLIGHT := ["cabin", "storage_office", "hamlet_house_a", "hamlet_house_b", "pier", "boat", "floes", "shore", "wayside", "stones", "arch", "sanctuary", "eyrie", "pass_gate", "perch", "bones"]
 
 
 const LOOSE := ["barrel", "crate"]
@@ -37,20 +40,26 @@ class World:
 	var root: Node3D
 	var spawns: Array[Transform3D] = []
 	var landmarks := {}
-	var bounds := 200.0
+	var bounds := 400.0  # how far the authored land goes
+	var core := 200.0  # how far the old valley goes, where both stories are played
+	var starts: Array[Transform3D] = []  # where people who are lost can wake: far apart, on level ground, each with something in sight
 	var spots := {}
 	var enemies: Array = []
 	var wildlife := {}
+	var far_wildlife := {}  # and in the wide land
 	var seals := {}  # key -> {pos, yaw, node}
 	var perches: Array = []
 	var memories := {}
 	var secrets: Array = []
-	var paths := {}  # manta, walker, serpent
+	var far_secrets: Array = []  # one at each place in the wide land, in the order of the stories in the case
+	var paths := {}  # manta, manta_far, walker, serpent
+	var chests: Array = []  # [x, z] of where one may stand in the wide land
 	var moth_trails := {}
 	var ground: Wilds.Ground  # the landscape beyond the rim
 	var loose: Array[Dictionary] = []  # what stands about unfastened: {model, at, scale, shape}
 	var trunks := {}  # model -> how thick and tall it is, for the same trees beyond the rim
 	var fold: Array[RID] = []  # the bodies of trees that fold away in front of the camera (foliage.gdshader), see CameraRig.past
+	var rooted := 0  # as many of them as stand there every night
 	var wilds: Wilds
 	var wilds_root: Node3D
 	var valley_lifts: Array[Array] = []
@@ -79,6 +88,9 @@ static func build(parent: Node, visual: bool) -> World:
 	world.root.name = "World"
 	parent.add_child(world.root)
 	world.bounds = layout.bounds
+	world.core = layout.get("core", 200.0)
+	for s: Array in layout.get("starts", []):
+		world.starts.append(Transform3D(Basis(Vector3.UP, s[3]), Vector3(s[0], s[1], s[2])))
 	for s: Array in layout.spawns:
 		world.spawns.append(Transform3D(Basis(Vector3.UP, s[3]), Vector3(s[0], s[1], s[2])))
 	for key: String in layout.landmarks:
@@ -88,14 +100,17 @@ static func build(parent: Node, visual: bool) -> World:
 	world.spots = layout.spots
 	world.enemies = layout.enemies
 	world.wildlife = layout.wildlife
+	world.far_wildlife = layout.get("far_wildlife", {})
 	world.perches = layout.get("perches", [])
 	world.memories = layout.get("memories", {})
 	world.secrets = layout.get("secrets", [])
+	world.far_secrets = layout.get("far_secrets", [])
 	world.effigies = layout.get("effigies", [])
 	for p: Array in layout.get("lead", {}).get("outline", []):
 		world.lead.append(Vector2(p[0], p[1]))
+	world.chests = layout.get("chests", [])
 	world.moth_trails = layout.get("moth_trails", {})
-	for key: String in ["manta", "walker", "serpent"]:
+	for key: String in ["manta", "manta_far", "walker", "serpent"]:
 		world.paths[key] = points(layout.get(key + "_path", []))
 	var updrafts: Array[Array] = []
 	for u: Array in layout.updrafts:
@@ -106,6 +121,8 @@ static func build(parent: Node, visual: bool) -> World:
 
 	_place(world.root, "terrain", Transform3D.IDENTITY, visual)
 	_place(world.root, "ice", Transform3D.IDENTITY, visual)
+	_place(world.root, "wide", Transform3D.IDENTITY, visual)
+	_place(world.root, "ice_wide", Transform3D.IDENTITY, visual)
 	_place_outer(world, visual)
 	if visual:
 		_place(world.root, "backdrop", Transform3D.IDENTITY, visual)
@@ -113,6 +130,10 @@ static func build(parent: Node, visual: bool) -> World:
 		var basis := Basis(Vector3.UP, item.yaw).scaled(Vector3.ONE * float(item.scale))
 		var at := Transform3D(basis, Vector3(item.pos[0], item.pos[1], item.pos[2]))
 		var node := _place(world.root, item.model, at, visual)
+		if visual and item.model in SLIGHT:
+			for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+				if mesh.visibility_range_end == 0.0:
+					mesh.visibility_range_end = FAINT
 		if visual:
 			Lamps.add(world.root, item.model, node, at, world.lamps)
 			if Lamps.ROOMS.has(item.model):
@@ -156,6 +177,7 @@ static func build(parent: Node, visual: bool) -> World:
 					Lamps.add(world.root, model, one, _item_transform(i), world.lamps)
 				one.free()
 	_far_nodes(world, world.root, far, TREE_NEAR)
+	_furnish_wide(world, layout.get("wide", {}), visual)
 	if visual:
 		_scatter_visuals(world, world.root, "rock_b", wedged(), {}, CELL, TREE_NEAR)
 		for model: String in layout.get("lamps", {}):  # built into the scenery, but they still burn
@@ -172,6 +194,45 @@ static func build(parent: Node, visual: bool) -> World:
 		_close_trees(world)
 	set_detail(world, 1.0)
 	return world
+
+
+## What stands about in the wide land: in cells as large as those beyond the rim, one body a cell for all that is solid.
+static func _furnish_wide(world: World, all: Dictionary, visual: bool) -> void:
+	var root := Node3D.new()
+	root.name = "WideLand"
+	world.root.add_child(root)
+	var bodies := {}
+	var trunks := {}  # the bodies of those that fold away
+	var shapes := {}  # [model, size to the nearest fifth] -> Shape3D
+	var far := {}
+	var near := TREE_NEAR + Wilds.CELL * 0.35
+	for model: String in all:
+		var c: Variant = all[model].collider
+		if c != null:
+			for i: Array in all[model].items:
+				var size := snappedf(i[4], 0.2)
+				var shape: Shape3D = shapes.get([model, size])
+				if shape == null:
+					if c.shape == "box":
+						shape = BoxShape3D.new()
+						shape.size = Vector3(c.size[0], c.size[1], c.size[2]) * size
+					else:
+						shape = CylinderShape3D.new()
+						shape.radius = c.r * size
+						shape.height = c.h * size
+					shapes[[model, size]] = shape
+				_solid(root, trunks if model.begins_with("spruce") or model.begins_with("birch") else bodies, [i], shape, (shape.size.y if shape is BoxShape3D else shape.height) * 0.5)
+		if visual:
+			_scatter_visuals(world, root, model, all[model].items, far, Wilds.CELL, near)
+			if model in ["lantern", "firepit"]:
+				var one: Node3D = (load(MODELS % model) as PackedScene).instantiate()
+				for i: Array in all[model].items:
+					Lamps.add(world.root, model, one, _item_transform(i), world.lamps)
+				one.free()
+	for body: StaticBody3D in trunks.values():
+		world.fold.append(body.get_rid())
+	world.rooted = world.fold.size()
+	_far_nodes(world, root, far, near)
 
 
 ## The origin of a loose thing is its middle, so it tumbles round it.
@@ -229,7 +290,7 @@ static func _far_node(world: World, root: Node3D, called: String, mesh: Mesh, ne
 	return node
 
 
-## The landscape round the valley: scenery on the horizon, and solid ground for whoever gets there.
+## The landscape round the wide land: scenery on the horizon, and solid ground for whoever gets there.
 static func _place_outer(world: World, visual: bool) -> void:
 	var scene: Node3D = (load(MODELS % "outer") as PackedScene).instantiate()
 	var mesh: Mesh = (scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
@@ -258,7 +319,7 @@ static func grow(world: World, with_seed: int, visual: bool) -> void:
 		world.near_nodes = world.near_nodes.filter(func(n: Node) -> bool: return not world.wilds_root.is_ancestor_of(n))
 		world.far_nodes = world.far_nodes.filter(func(n: Node) -> bool: return not world.wilds_root.is_ancestor_of(n))
 		world.wilds_root.free()
-	world.fold.resize(1)  # the valley's own trees stay
+	world.fold.resize(world.rooted)  # the valley's own trees stay
 	world.wilds = Wilds.grow(with_seed, world.ground)
 	world.wilds_root = Node3D.new()
 	world.wilds_root.name = "Wilds"
@@ -270,14 +331,14 @@ static func grow(world: World, with_seed: int, visual: bool) -> void:
 		var trunk := CylinderShape3D.new()
 		trunk.radius = float(size.r) * 1.1
 		trunk.height = float(size.h) * 1.1
-		_solid(world, bodies, world.wilds.trees[model], trunk, trunk.height * 0.5)
+		_solid(world.wilds_root, bodies, world.wilds.trees[model], trunk, trunk.height * 0.5)
 	for body: StaticBody3D in bodies.values():
 		world.fold.append(body.get_rid())
 	bodies = {}
 	for model: String in ["rock_a", "rock_b"]:
 		var block := BoxShape3D.new()
 		block.size = Vector3(2.3, 1.5, 1.8) if model == "rock_a" else Vector3(1.4, 2.4, 1.3)
-		_solid(world, bodies, world.wilds.rocks[model], block, block.size.y * 0.5)
+		_solid(world.wilds_root, bodies, world.wilds.rocks[model], block, block.size.y * 0.5)
 	if visual:
 		var far := {}
 		var near := TREE_NEAR + Wilds.CELL * 0.35
@@ -302,7 +363,7 @@ static func _close_trees(world: World) -> void:
 
 
 ## Thousands of trunks: one body per cell and one shared shape per kind, straight into the physics server.
-static func _solid(world: World, bodies: Dictionary, items: Array, shape: Shape3D, lift: float) -> void:
+static func _solid(root: Node3D, bodies: Dictionary, items: Array, shape: Shape3D, lift: float) -> void:
 	for i: Array in items:
 		var key := Vector2i(floori(i[0] / Wilds.CELL), floori(i[2] / Wilds.CELL))
 		if not bodies.has(key):
@@ -310,7 +371,7 @@ static func _solid(world: World, bodies: Dictionary, items: Array, shape: Shape3
 			body.collision_layer = Config.LAYER_WORLD
 			body.collision_mask = 0
 			body.set_meta(&"shapes", [])
-			world.wilds_root.add_child(body)
+			root.add_child(body)
 			bodies[key] = body
 		bodies[key].get_meta(&"shapes").append(shape)  # keeps the shared shape alive as long as the body
 		PhysicsServer3D.body_add_shape((bodies[key] as StaticBody3D).get_rid(), shape.get_rid(), Transform3D(Basis(Vector3.UP, i[3]), Vector3(i[0], i[1] + lift, i[2])))
@@ -435,7 +496,7 @@ static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -
 			mesh.mesh = null
 	else:
 		paint(node, model)
-	if visual and model in ["backdrop", "outer", "ice"]:
+	if visual and model in ["backdrop", "outer", "ice", "ice_wide"]:
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
@@ -444,7 +505,7 @@ static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -
 ## The GLBs carry vertex colour only; the game decides which painted material each one gets.
 static func paint(node: Node, model: String) -> void:
 	var which := "paint"
-	for rule: Array in [["terrain", "snow_terrain"], ["ice_arch", "paint"], ["ice", "ice"], ["spruce", "spruce"], ["pine", "spruce"], ["sapling", "spruce"], ["birch", "birch"],
+	for rule: Array in [["terrain", "snow_terrain"], ["wide", "snow_terrain"], ["ice_arch", "paint"], ["ice", "ice"], ["spruce", "spruce"], ["pine", "spruce"], ["sapling", "spruce"], ["birch", "birch"],
 			["grass", "grass"], ["shrub", "grass"], ["berry", "grass"], ["reeds", "grass"], ["rushes", "grass"], ["willow", "grass"], ["outer", "snow_terrain"], ["backdrop", "backdrop"]]:
 		if model.begins_with(rule[0]):
 			which = rule[1]

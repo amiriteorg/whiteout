@@ -175,7 +175,7 @@ func _chapters() -> void:
 	c.console("console_a", 4)
 	c.console("console_b", 6)
 	_greet("relay")
-	check(room.residents.size() == 4 and room.residents.all(func(r: Resident) -> bool: return r.act == Resident.Act.STARE and r.goal == room.world.landmarks.relay), "all four turn to the relay")
+	check(room.residents.size() == 5 and room.residents.all(func(r: Resident) -> bool: return r.act == Resident.Act.STARE and r.goal == room.world.landmarks.relay), "all five turn to the relay")
 	c.examine(one.id, "clue_relay_a")
 	c.share(one.id, "e02")
 	c.examine(two.id, "clue_ridge")
