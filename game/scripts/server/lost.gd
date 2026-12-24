@@ -1,6 +1,6 @@
 class_name Lost
-## The first thing a party has to do: find each other. The snow has scattered them over the valley, and until everybody stands together nothing
-## hunts anyone. Nobody waits for ever: finding Aksel first ends it too, and so does time.
+## The first thing a party has to do: find each other. The snow has scattered them over the valley, and until three of them (or both, if they
+## are two) stand together nothing hunts anyone. Whoever is still missing then is shown on the compass. Nobody waits for ever: finding Aksel first ends it too, and so does time.
 
 const PLACES := [Vector2(-84, 104), Vector2(122, 94), Vector2(-58, 18), Vector2(66, 88), Vector2(14, -80), Vector2(108, 24), Vector2(-20, 60)]
 const MET := 14.0  # metres at which two have found each other
@@ -76,14 +76,6 @@ func step() -> void:
 	if not shown and room.tick - _since > SHOWN:
 		shown = true
 		room.events.append(["lost", 2])
-	# Who can be reached from the first of them, going from friend to friend.
-	var group := [here[0]]
-	for s: Room.Seat in group:
-		for o: Room.Seat in here:
-			if s == o or s.below != o.below or s.motor.pos.distance_to(o.motor.pos) > MET:
-				continue
-			if not o in group:
-				group.append(o)
 	for i in here.size():
 		for k in range(i + 1, here.size()):
 			var a: Room.Seat = here[i]
@@ -92,8 +84,21 @@ func step() -> void:
 			if not _met.has(pair) and a.below == b.below and a.motor.pos.distance_to(b.motor.pos) <= MET:
 				_met[pair] = true
 				room.events.append(["met", a.id, b.id])
-	if group.size() == here.size():
+	if _largest(here) >= mini(here.size(), Config.TEAM):
 		_done(true)
+
+
+## How many stand together in the largest group, going from friend to friend.
+func _largest(here: Array) -> int:
+	var most := 0
+	for first: Room.Seat in here:
+		var group := [first]
+		for s: Room.Seat in group:
+			for o: Room.Seat in here:
+				if not o in group and s.below == o.below and s.motor.pos.distance_to(o.motor.pos) <= MET:
+					group.append(o)
+		most = maxi(most, group.size())
+	return most
 
 
 ## Now the night begins, for all of them at once.
@@ -103,4 +108,4 @@ func _done(together: bool) -> void:
 		room.caller.reset()
 	room.blind.reset()
 	room.pace.reset()
-	room.events.append(["lost", 0, int(together)])
+	room.events.append(["lost", 0, int(together), int(together and _largest(_here()) < _here().size())])

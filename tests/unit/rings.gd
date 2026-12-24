@@ -83,7 +83,9 @@ func _glide(s: Room.Seat, target: Vector3) -> void:
 	check(s.motor.pos.distance_to(target) < IceDance.RADIUS and s.motor.on_ice, "skated to the next ring on foot")
 
 
-func _game(n: int) -> void:
+## However many have come, three circles at most: the others stand in the middle and may jump along without spoiling it.
+func _game(people: int) -> void:
+	var n := mini(people, Config.TEAM)
 	var lead := seats[0]
 	var game := room.skipping
 	var stage := room.case.stage_id()
@@ -100,8 +102,10 @@ func _game(n: int) -> void:
 		var at := IceDance.circle(n, 0, i)
 		check(room._ground(at + Vector3.UP * 2).distance_to(at) < 0.1 and not WorldBuilder.wet(room.world, at), "clear, solid ice under circle %d of %d" % [i + 1, n])
 		_stand(seats[i], at)
+	for i in range(n, people):
+		_stand(seats[i], IceDance.MIDDLE + Vector3(i - 3.5, 0, 0))
 	await _wait(22)
-	if n == 3:
+	if people == 3:
 		var third := seats[2]
 		room.drop(third)
 		await _wait(2)
@@ -110,7 +114,7 @@ func _game(n: int) -> void:
 		await _wait(2)
 		check(back.resumed and game.count == 3 and game.due > room.tick, "a returning dancer gets a fresh count")
 		check(Protocol.parse_server(room.welcome(third)).skipping == game.state().map(func(v: int) -> float: return float(v)), "the welcome carries the same bell time")
-	if n == 2:
+	if people == 2:
 		_jump(seats[1])
 		await _wait(game.due - room.tick)
 		_jump(lead)
@@ -133,7 +137,7 @@ func _game(n: int) -> void:
 		if beat < 2:
 			check(pages.is_empty() and room.hoard.find("chest_ice").is_empty(), "all three beats are needed")
 	check(room.case.stage_id() == stage and room.case.tokens.is_empty() and room.case._comparisons().is_empty(), "no change to the investigation")
-	check(pages.size() == n and pages[lead.id].text == page.text, "everyone gets the page")
+	check(pages.size() == people and pages[lead.id].text == page.text, "everyone gets the page")
 	if n > 1:
 		check(pages[1].text != page.text and pages[1].text == room.company.said_in("da", page.text), "the page arrives in Danish")
 	pages.clear()

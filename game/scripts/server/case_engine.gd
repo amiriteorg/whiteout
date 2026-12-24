@@ -9,6 +9,8 @@ signal forced(spot: String)
 
 const STORIES := ["silent_relay", "borrowed_light"]
 const HOLD_SECONDS := 70.0
+const CHOICES := 3  # questions offered at a time
+const ONE_HAND := 40.0  # seconds the dials take to turn for somebody who has set both, though there are others to help
 const BALLOT_SECONDS := 90.0
 
 var data: Dictionary
@@ -25,6 +27,8 @@ var _proposals := 0  # the same accusation put again is a new question
 var hold_left := 0.0
 var outcome := ""
 var party_size := 1
+var dials_left := ONE_HAND
+var _set_by := {"channel": -1, "bearing": -1}  # who turned which dial last
 var traces := {}  # floor positions of extra props, never their contents
 var last_return := {}  # the last traveller brought back this night
 var pinned := {}  # shared comparisons on the lodge board
@@ -136,7 +140,8 @@ func _unlock(player: int, spot: String, lock: Dictionary, answer: String, opens:
 	return false
 
 
-func console(which: String, value: int) -> String:
+## In a party the two dials want two people. Somebody who set both alone waits, so that no one who has gone can hold up the night.
+func console(which: String, value: int, by := -1) -> String:
 	var dial: String = data.puzzle.get(which, "")
 	if dial == "":
 		return "unknown"
@@ -145,6 +150,8 @@ func console(which: String, value: int) -> String:
 	if value < 1 or value > int(data.puzzle.max):
 		return "range"
 	consoles[dial] = value
+	_set_by[dial] = by
+	dials_left = ONE_HAND
 	_try_relay()
 	public.emit("obj", objective())
 	return ""
@@ -152,8 +159,24 @@ func console(which: String, value: int) -> String:
 
 ## The dials may already have stood right before the party found what the story asks for first.
 func _try_relay() -> void:
-	if not tokens.has("relay_on") and consoles.channel == int(data.puzzle.channel) and consoles.bearing == int(data.puzzle.bearing) and _met(data.puzzle.get("requires", ["seen:body"]), -1):
+	if not tokens.has("relay_on") and _dials_right() and (party_size < 2 or _set_by.channel != _set_by.bearing or _set_by.channel < 0 or dials_left <= 0.0):
 		_mark("relay_on")
+
+
+func _dials_right() -> bool:
+	return consoles.channel == int(data.puzzle.channel) and consoles.bearing == int(data.puzzle.bearing) and _met(data.puzzle.get("requires", ["seen:body"]), -1)
+
+
+## Both stand right, and a second person is all that is missing.
+func waits_for_hands() -> bool:
+	return not tokens.has("relay_on") and _dials_right()
+
+
+func tick_dials(delta: float) -> void:
+	if dials_left > 0.0 and not tokens.has("relay_on") and _dials_right():
+		dials_left -= delta
+		if dials_left <= 0.0 or party_size < 2:
+			_try_relay()
 
 
 func talk(player: int, npc: String, first_up := false) -> String:
@@ -191,6 +214,14 @@ func share(player: int, id: String) -> String:
 	if not facts[id].shared:
 		facts[id].shared = true
 		_announce(id)
+	return ""
+
+
+## Evidence this player carries and hasn't shown to anybody, or "".
+func held_by(player: int) -> String:
+	for id: String in facts:
+		if not facts[id].shared and facts[id].holders.has(player) and data.facts[id].has("group"):
+			return id
 	return ""
 
 
@@ -406,10 +437,12 @@ func _public_proposal() -> Dictionary:
 
 func _dialogue(player: int, npc: String, text: String) -> void:
 	var topics := []
-	for t: Dictionary in data.npcs[npc].topics:
-		if _can_ask(t, player):
-			topics.append([t.id, t.label, tokens.has("asked:%s.%s" % [npc, t.id])])
-	private.emit(player, "dlg", {"npc": npc, "name": data.suspects[npc], "text": text, "topics": topics})
+	# Few at a time, and what matters first. Once somebody has asked, only what the party may need to hear again is still offered.
+	for again: bool in [false, true]:
+		for t: Dictionary in data.npcs[npc].topics:
+			if topics.size() < CHOICES and _can_ask(t, player) and tokens.has("asked:%s.%s" % [npc, t.id]) == again and (not again or t.has("gives") or t.has("sets")):
+				topics.append([t.id, t.label, again])
+	private.emit(player, "dlg", {"npc": npc, "name": data.npcs[npc].get("title", data.suspects.get(npc, "")), "text": text, "topics": topics})
 
 
 ## Earned together. A page of Orm’s has no group, clue token or place on the board.

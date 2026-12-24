@@ -1038,9 +1038,13 @@ func _on_event(e: Array) -> void:
 		"lost":
 			_set_lost(int(e[1]))
 			if e.size() > 2 and int(e[2]):
-				hud.toast("You have all found each other. The night can begin", 6.0)
+				var missing := e.size() > 3 and int(e[3])
+				hud.toast("Three of you are together, and the night begins. The compass shows the others" if missing else "You have all found each other. The night can begin", 6.0)
 				sound.ui("bell", -4.0)
 				_buzz(60)
+		"hands":
+			hud.toast("Both dials are right. Now one of you at each dial", 6.0)
+			sound.ui("clue", -8.0, 0.9)
 		"met":
 			if me in [int(e[1]), int(e[2])]:
 				hud.toast(tr("You found %s") % _name_of(int(e[2]) if int(e[1]) == me else int(e[1])), 4.0)
