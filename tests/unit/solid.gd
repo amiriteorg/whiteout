@@ -84,11 +84,10 @@ const OPEN := [
 ## The ground beyond the old valley and what stands there, as first counted on 2026-12-24. Nobody has put these right yet.
 const WIDE := [
 	["through", "fringe", 23, "along the old rim, x or z near 199: overhangs, one skin like the cliffs"],
-	["through", "far_fall", 12, "x 299..339, z -316..-303: ice at the foot of the fall"],
 	["through", "crags", 5, "single places at the outer rim, one skin like the cliffs"],
 	["invisible", "WideLand", 17, "(339, -319.5), (-31, 324.7), (301.5, 252), (292.8, 272): not looked into"],
-	["invisible", "far_fall", 16, "x 297..339, z -315..-303: not looked into"],
-	["feet", "far_fall", 31, "in the ice, up to 0.35 m"],
+	["invisible", "far_fall", 10, "x 297..339, z -315..-303: corners of boxes that stand out of the ice"],
+	["feet", "far_fall", 6, "in the ice, up to 0.35 m"],
 	["feet", "fringe", 19, "edges of rock"],
 	["feet", "WideLand", 8, "ground up to 1 m above the drawn snow at (340, -319), (302, 253), (292.8, 271.5): not looked into"],
 	["feet", "trunk_a", 1, "(5.7, 198.9)"],
