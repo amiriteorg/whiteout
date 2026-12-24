@@ -39,6 +39,8 @@ const CHILL := 8  # what a wrong stone costs whoever is inside
 const LOUD := 60.0
 const NEAREST := 40.0
 const FARTHEST := 210.0
+## Level open snow beside the ways. The chests take five of their eight places, and on some nights that left no room for a ring anywhere.
+const SITES := [[34, -154], [-146, -42], [118, 110], [30, -62], [-58, 30], [-54, 118], [138, 42], [74, 130]]
 const CLEAR := 9.0  # a ring never closes round a chest, or puts a stone on one
 
 var room: Room
@@ -266,19 +268,27 @@ func rung(at: Vector3, reach: float) -> void:
 # --- the ring ------------------------------------------------------------------------------------------------------
 
 func _shut_in(seat: Room.Seat) -> bool:
-	var near := Hoard.ANCHORS.duplicate()
+	var near := Hoard.ANCHORS + SITES
 	near.sort_custom(func(a: Array, b: Array) -> bool: return Vector2(a[0], a[1]).distance_squared_to(Vector2(seat.motor.pos.x, seat.motor.pos.z)) < Vector2(b[0], b[1]).distance_squared_to(Vector2(seat.motor.pos.x, seat.motor.pos.z)))
 	for clear: bool in [true, false]:  # round a tree only where there is nothing better: its branches hide the signs
 		for a: Array in near:
 			var far := Vector2(a[0], a[1]).distance_to(Vector2(seat.motor.pos.x, seat.motor.pos.z))
 			if far < NEAREST or far > FARTHEST:
 				continue
-			var at := room.level_ground(a[0], a[1], 3.4)
-			if at == Vector3.INF or room.hoard.chests.any(func(c: Dictionary) -> bool: return c.pos.distance_to(at) < CLEAR) or not _roomy(at) or clear and _wooded(at):
+			var at := _place_at(a, clear)
+			if at == Vector3.INF:
 				continue
 			_build(seat, at)
 			return true
 	return false
+
+
+## Where the ring would stand there tonight, or INF.
+func _place_at(a: Array, clear: bool) -> Vector3:
+	var at := room.level_ground(a[0], a[1], 3.4)
+	if at == Vector3.INF or room.hoard.chests.any(func(c: Dictionary) -> bool: return c.pos.distance_to(at) < CLEAR) or not _roomy(at) or clear and _wooded(at):
+		return Vector3.INF
+	return at
 
 
 ## Something grows inside the ring.

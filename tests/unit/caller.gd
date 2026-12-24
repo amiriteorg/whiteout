@@ -307,6 +307,15 @@ func _at_stone(c: Caller, i: int) -> void:
 ## What a player's own game makes of the messages, in the order the host sends them.
 func _seen_by(c: Caller) -> void:
 	c._free("test")  # nothing is shut: nothing happens
+	for a: Array in Caller.SITES:
+		check(c._place_at(a, true) != Vector3.INF, "a ring has room at %s, in the open" % str(a))
+	for mark: String in room.world.landmarks:  # whichever places the chests have taken tonight
+		var from: Vector3 = room.world.landmarks[mark]
+		if maxf(absf(from.x), absf(from.z)) > 200.0:  # the Caller takes nobody out of the wide land: no ring is near enough
+			continue
+		check(Caller.SITES.any(func(a: Array) -> bool:
+			var far := Vector2(a[0], a[1]).distance_to(Vector2(from.x, from.z))
+			return far >= Caller.NEAREST and far <= Caller.FARTHEST), "somewhere to shut somebody in from " + mark)
 	told.clear()
 	_apart()
 	var shut := c._shut_in(one)
