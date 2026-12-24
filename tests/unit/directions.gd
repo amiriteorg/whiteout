@@ -60,6 +60,9 @@ func _stages() -> void:
 		var nudge: String = words.get("nudge", {}).get("text", "")
 		check(room.world.landmarks.has(c.objective().marker), stage + " points to a real place")
 		check(not nudge.is_empty() and words.get("help", []).size() == 3, stage + " has three replies and a timed hint")
+		for goal: Dictionary in [{"text": c.data.stages[index].objective}] + c.data.stages[index].get("via", []):
+			var danish := str(room.company.said_in("da", goal.text))
+			check(maxi(goal.text.length(), danish.length()) <= 82 and danish != goal.text, stage + " is said in a line or two: " + goal.text)
 		if nudge.is_empty():
 			continue
 		var at := room.guide._post(words)
@@ -103,6 +106,7 @@ func _cabin() -> void:
 	c.examine(one.id, "clue_cabin")
 	check(_last(one).marker == "woods" and _last(two).marker == "cabin", "only the reader knows where to look next")
 	check(_seen(one) == "clue_woods" and _seen(two) == "clue_cabin", "and each of them is shown the very place")
+	check(_last(one).text.contains("scarf") and not _last(one).text.contains("journal") and not _last(two).text.contains("tørklæde"), "and told only that one thing")
 	room.baseline(one)
 	room.baseline(two)
 	check(_last(one).marker == "woods" and _last(two).marker == "cabin", "both directions survive a reconnect")

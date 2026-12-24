@@ -88,6 +88,10 @@ func objective(player := -1) -> Dictionary:
 	var s: Dictionary = data.stages[stage]
 	var target := marker(player)
 	var text: String = data.sharing.text if target == "" else s.objective
+	for stop: Dictionary in s.get("via", []) if target != "" else []:
+		if not _knows(stop.fact, player):
+			text = stop.text  # one thing at a time: the one the mark is on
+			break
 	return {"stage": s.id, "text": text, "marker": target, "sought": sought(player), "weather": s.weather, "hold": snappedf(hold_left, 0.1),
 		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome,
 		"open": open_spots(), "traces": traces, "body": data.scenes.has("body")}

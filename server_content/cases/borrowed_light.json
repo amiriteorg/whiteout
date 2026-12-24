@@ -43,7 +43,7 @@
   "stages": [
     {
       "id": "crossing",
-      "objective": "Edda went to look after the lamp on the railway bridge in the west. Find her bag in the middle of the bridge.",
+      "objective": "Edda went to look after the lamp on the railway bridge. Look for her bag there.",
       "marker": "bridge",
       "weather": "clear",
       "done": {
@@ -54,16 +54,18 @@
     },
     {
       "id": "flags",
-      "objective": "Read the flags at the south end of the bridge, and find the key to them in the birch wood. Open the lamp book in the hamlet and share the page.",
+      "objective": "Open the lamp book in the hamlet, and show the others the page.",
       "marker": "hamlet",
       "via": [
         {
           "fact": "b01",
-          "marker": "bridge"
+          "marker": "bridge",
+          "text": "Read the signal flags at the south end of the bridge."
         },
         {
           "fact": "b02",
-          "marker": "woods"
+          "marker": "woods",
+          "text": "Find the key to the flags in the birch wood."
         }
       ],
       "weather": "clear",
@@ -75,12 +77,13 @@
     },
     {
       "id": "windows",
-      "objective": "Find the brass strip by the radio east of the observatory. Use it with the lamp book to open the letter box at the pass, and share the letter.",
+      "objective": "Open the letter box at the pass with the brass strip and the lamp book.",
       "marker": "pass",
       "via": [
         {
           "fact": "b04",
-          "marker": "archive"
+          "marker": "archive",
+          "text": "Find the brass strip by the radio east of the observatory."
         }
       ],
       "weather": "haze",
@@ -92,7 +95,7 @@
     },
     {
       "id": "relay",
-      "objective": "Go to the relay in the northwest. Channel in the lamp book, bearing on the envelope. Take one dial each.",
+      "objective": "Go up to the relay. Channel in the lamp book, bearing on the envelope.",
       "marker": "relay",
       "weather": "haze",
       "done": {
@@ -103,7 +106,7 @@
     },
     {
       "id": "station_records",
-      "objective": "Listen to the radio under the relay dish. Share the night watch’s report about the bridge.",
+      "objective": "Listen to the radio under the dish. Show the others the report.",
       "marker": "relay",
       "weather": "dusk",
       "done": {
@@ -114,16 +117,18 @@
     },
     {
       "id": "laundry",
-      "objective": "Ask Mira at the relay and Ivar in the birch wood about the knocks. Open the pulley box on the lodge porch, and share what you find.",
+      "objective": "Open the pulley box on the lodge porch, and show the others.",
       "marker": "refuge",
       "via": [
         {
           "fact": "b16",
-          "marker": "relay"
+          "marker": "relay",
+          "text": "Ask Mira at the relay about the knocks."
         },
         {
           "fact": "b12",
-          "marker": "woods"
+          "marker": "woods",
+          "text": "Ask Ivar in the birch wood about the knocks."
         }
       ],
       "weather": "night",
@@ -135,7 +140,7 @@
     },
     {
       "id": "accuse",
-      "objective": "Take four clues to the board on the lodge porch. Who sent Edda out there, and why?",
+      "objective": "Take four clues to the board on the lodge porch. Who sent Edda, and why?",
       "marker": "refuge",
       "weather": "night",
       "done": {
@@ -147,7 +152,7 @@
     },
     {
       "id": "pass",
-      "objective": "Start the winch at the pass in the northeast, or wake the First at the bell stones on the lake.",
+      "objective": "Start the winch at the pass, or wake the First at the bell stones on the lake.",
       "marker": "pass",
       "weather": "storm",
       "done": {
@@ -158,7 +163,7 @@
     },
     {
       "id": "hold",
-      "objective": "Two or three at the winch turn it faster. The rest keep the Still Ones away.",
+      "objective": "Two or three turn the winch. The rest keep the Still Ones away.",
       "marker": "pass",
       "weather": "whiteout",
       "done": {
@@ -169,7 +174,7 @@
     },
     {
       "id": "leave",
-      "objective": "The gate at the pass in the northeast is open. Get everyone there.",
+      "objective": "The gate at the pass is open. Get everyone through.",
       "marker": "pass",
       "weather": "lull",
       "done": {

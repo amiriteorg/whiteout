@@ -33,15 +33,15 @@
     "leave": {"title": "Daylight", "text": "On the other side of the pass, the wind has dropped."}
   },
   "stages": [
-    {"id": "find_aksel", "objective": "Aksel’s flare went up by the red cabin on the east shore. Look for him out on the ice.", "marker": "cabin", "weather": "clear", "done": {"any": ["seen:body"]}},
-    {"id": "his_last_day", "objective": "Aksel is dead. Take the tag from his bag. Then find the channel at the red cabin and the bearing in the birch wood to the west.", "marker": "woods", "via": [{"fact": "e01", "marker": "cabin"}], "weather": "clear", "done": {"any": ["relay_on"], "all": ["code:channel", "code:bearing"]}},
-    {"id": "relay", "objective": "Go up to the relay in the northwest. Set the channel and the bearing. Take one dial each.", "marker": "relay", "weather": "haze", "done": {"any": ["relay_on"]}},
-    {"id": "station_records", "objective": "Open the radio drawer at the relay. Show the others the manifest and the transcript.", "marker": "relay", "weather": "dusk", "done": {"all": ["team:motive", "team:contradiction"]}},
-    {"id": "observatory", "objective": "Follow the ridge east to the observatory. Read the back of the archive copy, find the right place on the tape and share it with the others.", "marker": "archive", "weather": "night", "done": {"all": ["team:corroboration"]}},
-    {"id": "accuse", "objective": "Go to the board on the lodge porch. Name the killer and the motive, and prove it with four clues.", "marker": "refuge", "weather": "night", "done": {"any": ["solved", "unsolved"]}},
-    {"id": "pass", "objective": "Start the winch at the pass in the northeast, or strike a bell stone on the lake to wake the First.", "marker": "pass", "weather": "storm", "done": {"any": ["winch"]}},
-    {"id": "hold", "objective": "Two or three at the winch turn it faster. The rest keep their eyes on the Still Ones.", "marker": "pass", "weather": "whiteout", "done": {"any": ["gate_open"]}},
-    {"id": "leave", "objective": "Meet at the open gate at the pass in the northeast. Get everyone through.", "marker": "pass", "weather": "lull", "done": {"any": ["escaped"]}}
+    {"id": "find_aksel", "objective": "Aksel’s flare went up by the red cabin. Look for him out on the ice.", "marker": "cabin", "weather": "clear", "done": {"any": ["seen:body"]}},
+    {"id": "his_last_day", "objective": "Look for a torn scarf on a branch in the birch wood.", "marker": "woods", "via": [{"fact": "e01", "marker": "cabin", "text": "Aksel is dead. Take the tag from his bag, and read his journal in the red cabin."}], "weather": "clear", "done": {"any": ["relay_on"], "all": ["code:channel", "code:bearing"]}},
+    {"id": "relay", "objective": "Go up to the relay. Set the channel and the bearing, one dial each.", "marker": "relay", "weather": "haze", "done": {"any": ["relay_on"]}},
+    {"id": "station_records", "objective": "Open the radio drawer. Show the others the manifest and the transcript.", "marker": "relay", "weather": "dusk", "done": {"all": ["team:motive", "team:contradiction"]}},
+    {"id": "observatory", "objective": "Find the right place on the tape, and show the others.", "marker": "archive", "via": [{"fact": "e08", "marker": "archive", "text": "Follow the ridge to the observatory. Read the back of the archive copy."}], "weather": "night", "done": {"all": ["team:corroboration"]}},
+    {"id": "accuse", "objective": "Name the killer at the board on the lodge porch. Bring four clues.", "marker": "refuge", "weather": "night", "done": {"any": ["solved", "unsolved"]}},
+    {"id": "pass", "objective": "Start the winch at the pass, or wake the First at the bell stones on the lake.", "marker": "pass", "weather": "storm", "done": {"any": ["winch"]}},
+    {"id": "hold", "objective": "Two or three turn the winch. The rest watch the Still Ones.", "marker": "pass", "weather": "whiteout", "done": {"any": ["gate_open"]}},
+    {"id": "leave", "objective": "The gate at the pass is open. Get everyone through.", "marker": "pass", "weather": "lull", "done": {"any": ["escaped"]}}
   ],
   "facts": {
     "ice_page": {"category": "orm", "spot": "", "title": "The long rope", "text": "Aksel and I turned a long rope for the children to jump over. When I went home, the rope kept turning. I went back to see who was holding my end. Nobody was."},
