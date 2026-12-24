@@ -13,7 +13,7 @@ const PINCHES: Array[Vector3] = [
 	Vector3(-127.75, 3.9, -82.22), Vector3(-65.59, 21.8, -110.08), Vector3(114.65, 5.21, -51.76), Vector3(-95.04, 10.03, -19.33),
 	Vector3(-95.85, 10.27, -18.39), Vector3(-148.85, 51.5, 190.1),
 	Vector3(-86.09, 3.5, -17.59), Vector3(-92.79, 6.38, 36.81), Vector3(-98.02, 7.78, 35.91), Vector3(16.4, 15.56, 140.9),
-	Vector3(140.33, 15.73, -94.37), Vector3(98.7, 37.49, -124.32), Vector3(142.36, 7.03, -50.76),
+	Vector3(140.33, 15.73, -94.37), Vector3(98.7, 37.49, -124.32), Vector3(142.36, 7.03, -50.76), Vector3(-309.62, 11.01, -47.17),
 ]
 ## Decks and porches of bare planks (tools/art/structures.py), as boxes round what stands on them. Rooms are in Lamps.ROOMS.
 const BOARDS := {
@@ -556,7 +556,7 @@ static func _plug(body: StaticBody3D, at: Vector3) -> void:
 static func wedged() -> Array:
 	var out := []
 	for i in PINCHES.size():
-		out.append([PINCHES[i].x, PINCHES[i].y - 0.3, PINCHES[i].z, i * 2.4, 0.8, 1.2])  # as wide as its post, and as tall
+		out.append([PINCHES[i].x, PINCHES[i].y - 0.3, PINCHES[i].z, i * 0.7, 0.8, 1.2])  # as wide as its post, and as tall
 	return out
 
 

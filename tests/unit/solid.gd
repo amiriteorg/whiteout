@@ -23,14 +23,15 @@ const SOFT := ["spruce", "pine", "birch", "sapling", "shrub", "berry", "grass", 
 const SNOW := ["terrain_drift", "snowbank"]  # soft, but what stands out of the ground holds whoever steps on it
 const SLIVER := 0.06  # twigs, wires, ropes and the tips of icicles: thinner than this and a body brushes past
 const GROUND := ["terrain", "ice", "wide", "ice_wide"]
+const SKIN := ["cliffs", "terrain", "wide", "crags", "fringe"]  # ground and rock that are one skin, with nothing behind it
 const UP := 2.0  # with a jump and one in the air
 const PLACE := 1.5
 
 ## Places left as they are: [kind, model, how many, why].
 const LEFT := [
-	["through", "cliffs", 22, "overhangs at head height: the rock is one skin, and a head goes a little way under its edge"],
+	["through", "cliffs", 15, "overhangs at head height: the rock is one skin, and a head goes a little way under its edge"],
 	["through", "places/bell_stone", 1, "the foot of a leaning stone, which has no collider of its own"],
-	["through", "falls", 15, "tips of ice along the lip and the foot"],
+	["through", "falls", 13, "tips of ice along the lip and the foot"],
 	["through", "wayside", 6, "cloth: banners and a scarf"],
 	["through", "verge_b", 5, "the thin edge of a boulder outside its solid"],
 	["through", "ice_arch", 2, "the thinnest ropes of ice"],
@@ -38,23 +39,19 @@ const LEFT := [
 	["through", "eyrie", 15, "low spikes of ice before the bays the seal closes"],
 	["through", "boat", 1, "the broken collar of ice round the hull"],
 	["through", "relay_station", 1, "the edge of a door leaf"],
-	["invisible", "birch_c", 13, "a leaning stem in an upright collider: it stands beside the stem at head height"],
+	["invisible", "birch_c", 11, "a leaning stem in an upright collider: it stands beside the stem at head height"],
 	["invisible", "falls", 21, "the ropes of ice are straight between their joints, the solids too, but thicker"],
 	["invisible", "pine_a", 5, "a leaning stem in an upright collider"],
-	["invisible", "stones", 2, "the hollow side of a boulder"],
 	["invisible", "wayside", 9, "the solid of a fence goes on where a rail is broken off"],
-	["invisible", "sanctuary", 2, "a ruined jamb with a straight solid"],
 	["invisible", "trestle", 3, "the end of the railing is solid a little further than it is drawn"],
 	["invisible", "ice_arch", 10, "the hollows between two stations of the arch"],
 	["invisible", "arch", 2, "the hollows of a rough pillar"],
-	["invisible", "shore", 1, "the corner of a sledge"],
 	["feet", "verge_a", 62, "low snow round the stones, less than 0.3 m out of the ground: the foot goes in"],
 	["feet", "verge_b", 61, "low snow round the stones: the foot goes in"],
 	["feet", "verge_d", 25, "low snow round the stones: the foot goes in"],
 	["feet", "falls", 116, "the raised rims of the windows in the snow, up to 0.2 m, and tips of ice"],
-	["feet", "terrain_drift", 18, "drifts kept passable in front of something people use, and their ends"],
-	["feet", "snowbank_a", 1, "the end of a bank"],
-	["feet", "wayside", 15, "standing on the solid of a fence where the top rail is gone"],
+	["feet", "terrain_drift", 4, "drifts kept passable in front of something people use, and their ends"],
+	["feet", "wayside", 13, "standing on the solid of a fence where the top rail is gone"],
 	["feet", "storage_office", 5, "mats, a crate and the edge of the step"],
 	["feet", "sanctuary", 5, "broken edges of the steps"],
 	["feet", "viaduct", 5, "the skirts of snow heaps on the piers"],
@@ -67,25 +64,49 @@ const LEFT := [
 	["feet", "pier", 1, "a coil on the planks"],
 	["feet", "floes", 34, "the snow round a floe where it meets the ice, up to 0.2 m"],
 	["feet", "relay_station", 1, "the edge of the table"],
-	["feet", "pine_a", 9, "standing on the root of a leaning pine"],
+	["feet", "pine_a", 7, "standing on the root of a leaning pine"],
 	["trap", "cliffs", 2, "the back of the rim in the south-east, 17 m under the edge: only by flying; the server puts people back"],
 ]
 
 ## Not right yet, as counted on 2026-12-23. The check holds these where they are; it does not say they are good.
 const OPEN := [
-	["through", "verge_b", 17, "boulders on the shore lean out over the ice: a head goes into the overhang"],
-	["through", "verge_d", 2, "a log on the ice in the west, thicker than its solid"],
-	["through", "rock_b", 2, "a corner of a boulder drawn round a filled cleft"],
 	["through", "effigy_a", 1, "the arm of a straw figure"],
 	["invisible", "wayside", 11, "the solid of a fence goes on where a rail is broken off, and a banner"],
-	["invisible", "stones", 7, "boulders at the edge of the ice: their hulls (stones.glb) go straight over a hollow side"],
 	["feet", "verge_a", 81, "low snow round the stones: the foot goes in up to 0.25 m"],
 	["feet", "verge_b", 65, "low snow round the stones: the foot goes in"],
-	["feet", "verge_d", 38, "low snow round the stones: the foot goes in"],
+	["feet", "verge_d", 36, "low snow round the stones: the foot goes in"],
 	["feet", "falls", 117, "the raised rims of the windows in the snow, up to 0.2 m, and tips of ice"],
 	["feet", "observatory", 9, "cushions, rugs and the snow against the wall"],
 	["feet", "boat", 2, "snow in the hull, up to 0.37 m"],
 	["trap", "terrain", 1, "the back of the rim in the west, only by flying; the server puts people back"],
+]
+
+## The ground beyond the old valley and what stands there, as first counted on 2026-12-24. Nobody has put these right yet.
+const WIDE := [
+	["through", "bones", 79, "x 309..326, z 7..41: ribs and vertebrae, bent, with straight boxes in them"],
+	["through", "wreck", 37, "x 14..31, z -314..-288: slanting deck and loose planks"],
+	["through", "fringe", 23, "along the old rim, x or z near 199: overhangs, one skin like the cliffs"],
+	["through", "old_tree", 12, "x -25..-19, z 313..319: trunk and roots, whose boxes are a fifth thinner"],
+	["through", "far_fall", 12, "x 299..339, z -316..-303: ice at the foot of the fall"],
+	["through", "steeple", 7, "x -323..-315, z -58..-52: at the foot of the tower"],
+	["through", "crags", 5, "single places at the outer rim, one skin like the cliffs"],
+	["invisible", "steeple", 22, "x -324..-313, z -57..-46: at the foot of the tower; not looked into"],
+	["invisible", "old_tree", 21, "x -26..-19, z 314..321: corners of boxes"],
+	["invisible", "WideLand", 17, "(339, -319.5), (-31, 324.7), (301.5, 252), (292.8, 272): not looked into"],
+	["invisible", "far_fall", 16, "x 297..339, z -315..-303: not looked into"],
+	["invisible", "wreck", 7, "x 15..20, z -294..-285: not looked into"],
+	["invisible", "giants", 4, "(-286, 228): not looked into"],
+	["invisible", "bones", 1, "(317.6, -0.2)"],
+	["feet", "bones", 92, "bones lying in the snow"],
+	["feet", "wreck", 47, "the slanting deck: feet above it or in it"],
+	["feet", "far_fall", 31, "in the ice, up to 0.35 m"],
+	["feet", "old_tree", 20, "roots"],
+	["feet", "fringe", 19, "edges of rock"],
+	["feet", "steeple", 17, "at the foot of the tower and 3 m up"],
+	["feet", "giants", 12, "1.5 m up on the figures"],
+	["feet", "WideLand", 8, "ground up to 1 m above the drawn snow at (340, -319), (302, 253), (292.8, 271.5): not looked into"],
+	["feet", "trunk_a", 1, "(5.7, 198.9)"],
+	["trap", "crags", 8, "x 358..362, z 338..341, 68 m up on the outer rim: neither the grid nor the motor finds a way out"],
 ]
 
 var limit := 196.0
@@ -403,7 +424,12 @@ func _buried(feet: Vector3) -> bool:
 	for h: float in [0.3, 0.9, 1.4]:
 		var from := feet + Vector3.UP * h
 		var hit := _hit(from, from + Vector3.UP * 60.0, SEEN)
-		if hit.is_empty() or _model_of(hit) not in ["cliffs", "terrain"]:
+		for i in 8:  # past what is sunk into the ground from above
+			if hit.is_empty() or _model_of(hit) in SKIN:
+				break
+			from = hit.position + Vector3.UP * 0.01
+			hit = _hit(from, from + Vector3.UP * 60.0, SEEN)
+		if hit.is_empty() or _model_of(hit) not in SKIN:
 			continue
 		_ray.hit_back_faces = false
 		var front := _hit(from, from + Vector3.UP * 60.0, SEEN)
@@ -562,7 +588,7 @@ func _report(list: bool, took: int) -> void:
 		for model: String in found[kind]:
 			var places: Dictionary = found[kind][model]
 			var allowed := 0
-			for rule: Array in LEFT + OPEN:  # the later one counts
+			for rule: Array in LEFT + OPEN + WIDE:  # the later one counts
 				if rule[0] == kind and rule[1] == model:
 					allowed = rule[2]
 			total += places.size()
