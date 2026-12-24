@@ -11,7 +11,7 @@ static func bearing(at: Vector3, to: Vector3) -> float:
 
 
 ## `marks`: [{"at" degrees, "kind" &"goal"|&"mate"|&"ping"|&"clue"|&"air", "colour", "icon"?}]
-static func draw(on: CanvasItem, c: Vector2, width: float, heading: float, marks: Array[Dictionary], alpha: float) -> void:
+static func draw(on: Variant, c: Vector2, width: float, heading: float, marks: Array[Dictionary], alpha: float) -> void:
 	var half := width * 0.5
 	Look.smoke(on, Rect2(c + Vector2(-half - 90.0, -44), Vector2(width + 180.0, 104)), Look.solid(0.52) * alpha)
 	for side: float in [-1.0, 1.0]:
@@ -43,7 +43,7 @@ static func draw(on: CanvasItem, c: Vector2, width: float, heading: float, marks
 			on.draw_polyline(PackedVector2Array([at + Vector2(s * 12, -4), at + Vector2(s * 16, 0), at + Vector2(s * 12, 4)]), colour, 1.8, true)
 
 
-static func _word(on: CanvasItem, at: Vector2, words: String, font: Font, points: int, colour: Color) -> void:
+static func _word(on: Variant, at: Vector2, words: String, font: Font, points: int, colour: Color) -> void:
 	var p := at - Vector2(font.get_string_size(words, 0, -1, points).x * 0.5, 0)
 	on.draw_string_outline(font, p, words, 0, -1, points, 4, Color(Look.INK, colour.a * 0.6))
 	on.draw_string(font, p, words, 0, -1, points, colour)

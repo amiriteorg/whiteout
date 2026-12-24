@@ -103,6 +103,7 @@ var _breath_seen := 0.0
 var _hp_seen := 0.0
 var _flight := 0.0
 var _toasts: Array[Array] = []
+var _pen := Brush.new()
 var _shown := 3  # how many of them there was room for; the others wait their turn
 var roof := 0.0  # nothing in the middle stands higher than this while a line is being written
 var _heard := Rect2()  # where the notices stood a moment ago, so that a prompt goes under them
@@ -424,6 +425,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	_pen.begin(self)
 	var middle := size * 0.5
 	var weak := hp * 100 < full * 35
 	if _hurt > 0.0 or weak or downed_for >= 0.0:
@@ -435,29 +437,35 @@ func _draw() -> void:
 		_reticle(middle)
 		_directions(middle)
 	_places(middle)
+	_pen.flush()  # what is going on lies over the names
 	_blows_dealt()
 	_working()
 	if held_at != Vector3.INF and eye.distance_to(held_at) > 14.0:
 		_pin(held_at + Vector3.UP * 7.0, &"needle", held_name, Look.BLOOD.lightened(0.25), 0.95, middle)
+	_pen.flush()
 	if not signs.is_empty():
 		_signs()
 	if wheel != &"closed":
+		_pen.flush()
 		for c: Array in [[&"danger", Vector2(-96, 10)], [&"look", Vector2(0, -84)], [&"gather", Vector2(96, 10)]]:
 			var at: Vector2 = middle + c[1]
-			draw_circle(at, 32.0, Color(Look.SLATE, 0.9))
-			draw_arc(at, 32.0, 0, TAU, 48, Look.AMBER if c[0] == wheel else Color(Look.IVORY, 0.5), 3.0 if c[0] == wheel else 1.5, true)
-			Icons.draw(self, StringName(PINGS[c[0]][0]), at, 14.0, Look.BLOOD.lightened(0.25) if c[0] == &"danger" else Look.IVORY)
+			_pen.draw_circle(at, 32.0, Color(Look.SLATE, 0.9))
+			_pen.draw_arc(at, 32.0, 0, TAU, 48, Look.AMBER if c[0] == wheel else Color(Look.IVORY, 0.5), 3.0 if c[0] == wheel else 1.5, true)
+			Icons.draw(_pen, StringName(PINGS[c[0]][0]), at, 14.0, Look.BLOOD.lightened(0.25) if c[0] == &"danger" else Look.IVORY)
 			_centred(at + Vector2(0, 50), tr(PINGS[c[0]][1]), Look.sans_bold, 14, Look.IVORY)
+	_pen.flush()  # what belongs to the view lies under what belongs to the glass
 	_strip()
 	_party()
 	_vitals()
 	_corner_buttons()
+	_pen.flush()
 	if prompt != "" and downed_for < 0.0:
 		_prompt()
 	if fond > 0.0 and downed_for < 0.0 and Rect2(Vector2.ZERO, size).grow(20.0).has_point(_see(fond_at)):  # at the edge of the view it can be a million pixels away
-		Kinship.heart(self, _see(fond_at), 13.0, fond)
+		Kinship.heart(_pen, _see(fond_at), 13.0, fond)
 	if downed_for >= 0.0:
 		_down(middle)
+	_pen.flush()
 	if gate >= 0.0 and hold <= 0.0:
 		var at := Vector2(middle.x, 128 + inset.y)
 		_band(at + Vector2(0, -6), 460, 46, 1.0)
@@ -467,13 +475,14 @@ func _draw() -> void:
 		var at := Vector2(middle.x, 128 + inset.y)
 		_band(at + Vector2(0, -6), 460, 46, 1.0)
 		_centred(at, tr("Gate opens in %d") % ceili(hold), Look.serif, 27, Look.IVORY)
-		draw_rect(Rect2(at.x - w * 0.5, at.y + 12, w, 3), Color(Look.IVORY, 0.25))
-		draw_rect(Rect2(at.x - w * 0.5, at.y + 12, w * (1.0 - hold / 70.0), 3), Look.AMBER)
+		_pen.draw_rect(Rect2(at.x - w * 0.5, at.y + 12, w, 3), Color(Look.IVORY, 0.25))
+		_pen.draw_rect(Rect2(at.x - w * 0.5, at.y + 12, w * (1.0 - hold / 70.0), 3), Look.AMBER)
 	if _progress_seen > 0.0:
 		var c := middle + Vector2(0, 74)
-		draw_circle(c, 24.0, Color(Look.INK, 0.45))
-		draw_arc(c, 22, -PI * 0.5, -PI * 0.5 + TAU * _progress, 48, Look.GLACIER, 4.0, true)
+		_pen.draw_circle(c, 24.0, Color(Look.INK, 0.45))
+		_pen.draw_arc(c, 22, -PI * 0.5, -PI * 0.5 + TAU * _progress, 48, Look.GLACIER, 4.0, true)
 	_words()
+	_pen.flush()
 	var hint := tip()
 	if hint != _hint:
 		_hint = hint
@@ -481,7 +490,9 @@ func _draw() -> void:
 	if hint != "" and fmod(_hint_age, HINT_EVERY) < HINT_FOR:  # it stands in front of whoever they are playing
 		caption_box = _pill(_base() - Vector2(0, maxf(76.0, _lift() + 27.0)), tr(hint), Look.IVORY, Look.AMBER)  # never at the same time as a spoken line
 	if connection != "":
+		_pen.flush()
 		_pill(Vector2(middle.x, middle.y - 90), tr(connection), Look.IVORY, Look.AMBER)
+	_pen.flush()
 
 
 ## Whether somebody's whereabouts are known.
@@ -513,13 +524,13 @@ func _strip() -> void:
 	var width := clampf(size.x - 2.0 * maxf(260.0 + inset.x, (366.0 if touch else 300.0) + inset.z), 220.0, 480.0)
 	if mates.is_empty():  # the objective stands beside it then
 		width = minf(width, NOTICE + 20.0)
-	Compass.draw(self, Vector2(size.x * 0.5, 34 + inset.y), width, -rad_to_deg(yaw), marks, 0.95)
+	Compass.draw(_pen, Vector2(size.x * 0.5, 34 + inset.y), width, -rad_to_deg(yaw), marks, 0.95)
 	if _flight > 0.0:
 		var at := Vector2(size.x * 0.5, 90 + inset.y)
 		var words := tr("%d m up") % maxi(roundi(height), 0)
 		var w := Look.sans_bold.get_string_size(words, 0, -1, 17).x
 		_band(at, w + 120, 28, _flight)
-		Icons.draw(self, &"height", at + Vector2(-w * 0.5 - 8, 0), 10, Color(Look.GLACIER, _flight))
+		Icons.draw(_pen, &"height", at + Vector2(-w * 0.5 - 8, 0), 10, Color(Look.GLACIER, _flight))
 		_text(at + Vector2(-w * 0.5 + 10, 6), words, Look.sans_bold, 17, Color(Look.IVORY, _flight), 0.0, false)
 
 
@@ -530,23 +541,25 @@ func _party() -> void:
 		var c := at + Vector2(PORTRAIT, 0)
 		_band(at + Vector2(105, 0), 360, 48, 0.95)
 		var ring: Color = Look.BLOOD if m.down else Color(Look.IVORY, 0.85)
-		draw_circle(c, PORTRAIT, Look.SLATE)
+		_pen.draw_circle(c, PORTRAIT, Look.SLATE)
 		var face := Look.portrait(m.face)
 		if face != null:
-			draw_texture_rect(face, Rect2(c - Vector2.ONE * PORTRAIT, Vector2.ONE * PORTRAIT * 2.0), false, Color(1, 0.6, 0.6) if m.down else Color.WHITE)
+			_pen.draw_texture_rect(face, Rect2(c - Vector2.ONE * PORTRAIT, Vector2.ONE * PORTRAIT * 2.0), false, Color(1, 0.6, 0.6) if m.down else Color.WHITE)
 		else:
 			_centred(c + Vector2(0, 8), String(m.name).left(1).to_upper(), Look.serif, 24, Look.IVORY)
-		draw_arc(c, PORTRAIT, 0, TAU, 48, ring, 2.0, true)
+		_pen.over = true
+		_pen.draw_arc(c, PORTRAIT, 0, TAU, 48, ring, 2.0, true)
+		_pen.over = false
 		var x := c.x + PORTRAIT + 12
 		_text(Vector2(x, c.y - 2), m.name, Look.sans_bold, 15, Look.IVORY)
 		if m.talking:
-			Icons.draw(self, &"voice", Vector2(x + Look.sans_bold.get_string_size(m.name, 0, -1, 15).x + 16, c.y - 7), 7, Look.GLACIER)
+			Icons.draw(_pen, &"voice", Vector2(x + Look.sans_bold.get_string_size(m.name, 0, -1, 15).x + 16, c.y - 7), 7, Look.GLACIER)
 		if m.down:
 			# Bearing relative to the camera. This stays visible even when the friend is behind us.
 			var feet: Vector3 = m.at - Vector3.UP * 2.1
 			var turn := deg_to_rad(Compass.bearing(eye, feet)) + yaw
 			var distance := "%d m" % roundi(eye.distance_to(feet))
-			MapView.arrow(self, Vector2(x + 9, c.y + 11), -turn, 8)
+			MapView.arrow(_pen, Vector2(x + 9, c.y + 11), -turn, 8)
 			_text(Vector2(x + 26, c.y + 16), distance + "  " + tr("needs help"), Look.sans_bold, 14, Look.IVORY)
 		else:
 			_segments(Vector2(x, c.y + 7), 92, 4, 4.0, m.hp, Look.BLOOD if m.hp < 0.35 else Look.IVORY, 1.0)
@@ -567,7 +580,7 @@ func _party() -> void:
 	var aside := "" if lost else goal  # one thing at a time: first they have to find each other
 	_told = Rect2(at.x, at.y - 12, wide + 34, tall + (28 if aside != "" else 8))
 	_band(at + Vector2(210, tall * 0.5 - 2 + (11 if aside != "" else 0)), 680, tall + 20 + (24 if aside != "" else 0), a)
-	Icons.diamond(self, at + Vector2(12, 8), 9.0, Color(Look.AMBER, a), true)
+	Icons.diamond(_pen, at + Vector2(12, 8), 9.0, Color(Look.AMBER, a), true)
 	_text(at + Vector2(34, 15), words, Look.serif, 23, Color(Look.IVORY, a), wide)
 	if aside != "":
 		_text(at + Vector2(34, 15 + tall - 4), aside, Look.sans, 14, Color(Look.IVORY, a * 0.85))
@@ -577,10 +590,10 @@ func _party() -> void:
 func _lives() -> void:
 	var c := lives_at()
 	var fresh := _flame_left > 0.0 and flames != _flame_was
-	draw_circle(c, 24, Color(Look.INK, Look.solid(0.52)))
+	_pen.draw_circle(c, 24, Color(Look.INK, Look.solid(0.52)))
 	if fresh:
-		draw_arc(c, 26, 0, TAU, 40, Look.AMBER, 3.0, true)
-	Icons.flame(self, c + Vector2(-8, 0), 11, 1.0, flames > 0)
+		_pen.draw_arc(c, 26, 0, TAU, 40, Look.AMBER, 3.0, true)
+	Icons.flame(_pen, c + Vector2(-8, 0), 11, 1.0, flames > 0)
 	_text(c + Vector2(4, 7), str(flames), Look.sans_bold, 19, Look.BLOOD.lightened(0.35) if flames <= 2 else Look.IVORY, 0.0, false)
 
 
@@ -592,16 +605,16 @@ func _corner_buttons() -> void:
 	_lives()
 	if not touch:
 		if unread > 0:
-			Icons.draw(self, &"chat", corner(0), 11, Look.GLACIER)
+			Icons.draw(_pen, &"chat", corner(0), 11, Look.GLACIER)
 			_text(corner(0) + Vector2(-54, 5), tr("Enter"), Look.sans, 13, Look.IVORY)
 		return
 	for i in (4 if Prefs.on("chat") and not mates.is_empty() else 3):
 		var c := corner(i)
-		draw_circle(c, 24, Color(Look.INK, Look.solid(0.52)))
-		draw_arc(c, 24, 0, TAU, 40, Color(Look.IVORY, 0.45), 1.5, true)
-		Icons.draw(self, [&"gear", &"map", &"book", &"chat"][i], c, 11, Look.IVORY)
+		_pen.draw_circle(c, 24, Color(Look.INK, Look.solid(0.52)))
+		_pen.draw_arc(c, 24, 0, TAU, 40, Color(Look.IVORY, 0.45), 1.5, true)
+		Icons.draw(_pen, [&"gear", &"map", &"book", &"chat"][i], c, 11, Look.IVORY)
 		if (i == 2 and unshared > 0) or (i == 3 and unread > 0):
-			Icons.diamond(self, c + Vector2(18, -18), 7, Look.AMBER, true)
+			Icons.diamond(_pen, c + Vector2(18, -18), 7, Look.AMBER, true)
 
 
 # --- bottom of the view -------------------------------------------------------------------------------------------
@@ -631,12 +644,12 @@ func _blows_dealt() -> void:
 		if at == Vector2.INF or eye.distance_to(f[0]) > 90.0 or not get_rect().grow(60.0).has_point(at):
 			continue
 		var a := clampf(f[3], 0.0, 1.0)
-		draw_rect(Rect2(at - Vector2(47, 5), Vector2(94, 10)), Color(Look.INK, 0.7 * a))
-		draw_rect(Rect2(at - Vector2(45, 3), Vector2(90 * clampf(f[1], 0.0, 1.0), 6)), Color(Look.BLOOD.lightened(0.12), a))
+		_pen.draw_rect(Rect2(at - Vector2(47, 5), Vector2(94, 10)), Color(Look.INK, 0.7 * a))
+		_pen.draw_rect(Rect2(at - Vector2(45, 3), Vector2(90 * clampf(f[1], 0.0, 1.0), 6)), Color(Look.BLOOD.lightened(0.12), a))
 		_centred(at + Vector2(0, 21), tr(f[2]), Look.sans_bold, 14, Color(Look.IVORY, a))  # the numbers rise above it
 		for i: int in f[4]:
 			var mark := at + Vector2(-42.0 + i * 11.0, -12.0)  # over the bar, where its body can't hide them
-			draw_colored_polygon(PackedVector2Array([mark + Vector2(0, -4), mark + Vector2(4, 0), mark + Vector2(0, 4), mark + Vector2(-4, 0)]), Color(Look.AMBER, a))
+			_pen.draw_colored_polygon(PackedVector2Array([mark + Vector2(0, -4), mark + Vector2(4, 0), mark + Vector2(0, 4), mark + Vector2(-4, 0)]), Color(Look.AMBER, a))
 	for d in _dealt:
 		var at := _see(d[0])
 		if at == Vector2.INF:
@@ -671,14 +684,14 @@ func _vitals() -> void:
 		for bar: Array in [[x + 13 + heart_w * 0.5, heart_w, life], [x + 43 + heart_w + breath_w * 0.5, breath_w, wind]]:
 			_band(Vector2(bar[0], y), bar[1] + 110, 26, bar[2] * 0.62)
 	if life > 0.0:
-		Icons.heart(self, Vector2(x + 9, y), 9, Color(Look.BLOOD, life))
+		Icons.heart(_pen, Vector2(x + 9, y), 9, Color(Look.BLOOD, life))
 		if _hp_was > float(hp) / full + 0.005:  # what the last blow took, before it fades
 			_segments(Vector2(x + 26, y - 4), heart_w, 5, 9.0, _hp_was, Look.AMBER, life)
 		_segments(Vector2(x + 26, y - 4), heart_w, 5, 9.0, float(hp) / full, Color(Look.BLOOD.lightened(0.12) if weak else Look.BLOOD, 1), life)
 		if bound >= 0:
 			_text(Vector2(x + 26, y - 12), tr("Bleeding. Stand still"), Look.sans_bold, 13, Color(Look.IVORY, life))
 			for i in 5:
-				draw_rect(Rect2(x + 26 + i * 12, y - 34, 9, 4), Look.AMBER if i < bound else Color(Look.IVORY, 0.3))
+				_pen.draw_rect(Rect2(x + 26 + i * 12, y - 34, 9, 4), Look.AMBER if i < bound else Color(Look.IVORY, 0.3))
 		elif weak:
 			_text(Vector2(x + 26, y - 12), tr("Badly hurt"), Look.sans_bold, 13, Color(Look.IVORY, life))
 	var up := y - _pockets() - (30.0 if not relics.is_empty() else -6.0)
@@ -694,31 +707,33 @@ func _vitals() -> void:
 	var kept := clampf(maxf(relics_seen, _fight), 0.0, 1.0)
 	for i in relics.size() if kept > 0.0 else 0:
 		var c := Vector2(x + 14 + i * 36, y - _pockets())
-		draw_circle(c, 16, Color(Look.INK, 0.55 * kept))
-		draw_arc(c, 16, 0, TAU, 40, Color(Look.AMBER, 0.55 * kept), 1.5, true)
-		draw_texture_rect(Look.relic(relics[i]), Rect2(c - Vector2.ONE * 14, Vector2.ONE * 28), false, Color(1, 1, 1, kept))
+		_pen.draw_circle(c, 16, Color(Look.INK, 0.55 * kept))
+		_pen.draw_arc(c, 16, 0, TAU, 40, Color(Look.AMBER, 0.55 * kept), 1.5, true)
+		_pen.draw_texture_rect(Look.relic(relics[i]), Rect2(c - Vector2.ONE * 14, Vector2.ONE * 28), false, Color(1, 1, 1, kept))
 	x += 26 + heart_w + 34
 	if wind > 0.0:
-		Icons.draw(self, &"bolt", Vector2(x - 12, y), 10, Color(Look.IVORY, wind))
+		Icons.draw(_pen, &"bolt", Vector2(x - 12, y), 10, Color(Look.IVORY, wind))
 		_segments(Vector2(x, y - 3), breath_w, 4, 7.0, breath / PlayerMotor.BREATH_MAX, Look.IVORY, wind)
 	x += breath_w + 18
 	if not touch:
 		for i in 2:
-			spell(self, Vector2(x + 25 + i * 58, y - 6), 25, who, i == 1, cast, cast_of, breath, maxf(arms, 0.0 if wind < 1.0 else 0.6))
-			if arms > 0.0:
+			spell(_pen, Vector2(x + 25 + i * 58, y - 6), 25, who, i == 1, cast, cast_of, breath, maxf(arms, 0.0 if wind < 1.0 else 0.6))
+		if arms > 0.0:
+			_pen.flush()  # the keys lie over the rings
+			for i in 2:
 				if pad:
-					PadNames.key(self, Vector2(x + 25 + i * 58, y + 20), "RB" if i == 1 else "LB", arms)
+					PadNames.key(_pen, Vector2(x + 25 + i * 58, y + 20), "RB" if i == 1 else "LB", arms)
 				else:
 					_key(Vector2(x + 25 + i * 58, y + 20), str(i + 1), arms)
 		x += slots
 	x += 16
 	if arms > 0.0:
 		var box := Rect2(x, y - 17, ammo_w, 34)
-		draw_style_box(Look.plate(Color(Look.INK, 0.62 * arms), 17, Color(Look.IVORY, 0.3 * arms)), box)
+		_pen.draw_style_box(Look.plate(Color(Look.INK, 0.62 * arms), 17, Color(Look.IVORY, 0.3 * arms)), box)
 		var icon: StringName = [&"bullets", &"bullets", &"arrow", &"arrow", &"orb", &"axe", &"mace", &"sword"][weapon.id()]
-		Icons.draw(self, icon, Vector2(x + 22, y), 9, Color(Look.IVORY, arms))
+		Icons.draw(_pen, icon, Vector2(x + 22, y), 9, Color(Look.IVORY, arms))
 		if weapon.reload > 0:
-			draw_arc(Vector2(x + 66, y), 9, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - float(weapon.reload) / maxf(kind.reload, 1.0)), 32, Color(Look.AMBER, arms), 3.0, true)
+			_pen.draw_arc(Vector2(x + 66, y), 9, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - float(weapon.reload) / maxf(kind.reload, 1.0)), 32, Color(Look.AMBER, arms), 3.0, true)
 		elif counted:
 			var n := str(weapon.ammo[weapon.slot])
 			var w := Look.sans_bold.get_string_size(n, 0, -1, 20).x
@@ -729,7 +744,7 @@ func _vitals() -> void:
 
 
 ## A spell in its ring. The ring empties and fills again while the hands recover; it dims when there isn't breath for it.
-static func spell(on: CanvasItem, c: Vector2, r: float, whom: int, second: bool, wait: int, of: int, wind: float, alpha: float, down := false) -> void:
+static func spell(on: Variant, c: Vector2, r: float, whom: int, second: bool, wait: int, of: int, wind: float, alpha: float, down := false) -> void:
 	if alpha <= 0.0:
 		return
 	var id := Kit.spell_id(whom, second)
@@ -776,15 +791,15 @@ func _prompt() -> void:
 	var half := Vector2(wide * 0.5, 31 if touch else 23)
 	var box := Rect2(c - half, half * 2)
 	_prompt_box = box
-	draw_style_box(Look.plate(Color(Look.INK, 0.8), 23, Look.AMBER, 2), box)
+	_pen.draw_style_box(Look.plate(Color(Look.INK, 0.8), 23, Look.AMBER, 2), box)
 	if pointing:
-		draw_polyline(PackedVector2Array([c + Vector2(-9, half.y + 4), c + Vector2(0, half.y + 12), c + Vector2(9, half.y + 4)]), Look.AMBER, 2.5, true)
+		_pen.draw_polyline(PackedVector2Array([c + Vector2(-9, half.y + 4), c + Vector2(0, half.y + 12), c + Vector2(9, half.y + 4)]), Look.AMBER, 2.5, true)
 	var x := box.position.x + 28
-	Icons.draw(self, &"hand", Vector2(x, c.y), 12, Look.IVORY)
+	Icons.draw(_pen, &"hand", Vector2(x, c.y), 12, Look.IVORY)
 	x += 22
 	if not touch:
 		if pad:
-			PadNames.key(self, Vector2(x + 13, c.y), "X", 1.0)
+			PadNames.key(_pen, Vector2(x + 13, c.y), "X", 1.0)
 		else:
 			_key(Vector2(x + 13, c.y), "E", 1.0)
 		x += 32
@@ -816,9 +831,9 @@ func _places(middle: Vector2) -> void:
 			continue
 		var colour := Look.BLOOD.lightened(0.25) if m.down else Look.GLACIER
 		if box.get_center().distance_to(at) > 34:
-			draw_line(at, box.get_center(), Color(Look.INK, 0.65), 1.5, true)
-		draw_style_box(Look.plate(Color(Look.INK, 0.72), 10), box)
-		Icons.diamond(self, box.position + Vector2(12, 12), 6, colour, true)
+			_pen.draw_line(at, at.clamp(box.position, box.end), Color(Look.INK, 0.65), 1.5, true)
+		_pen.draw_style_box(Look.plate(Color(Look.INK, 0.72), 10), box)
+		Icons.diamond(_pen, box.position + Vector2(12, 12), 6, colour, true)
 		_text(box.position + Vector2(21, 17), m.name, Look.sans_bold, 15, Look.IVORY, 0.0, false)
 	for w in waypoints:
 		_pin(w.at + Vector3.UP * 3.0, &"flag", w.name, Look.IVORY if w.mine else Look.GLACIER, 0.9, middle)
@@ -830,7 +845,7 @@ func _places(middle: Vector2) -> void:
 	var at := _see(marker)
 	if at == Vector2.INF or not Rect2(60, 90, size.x - 120, size.y - 200).has_point(at):
 		return  # the compass has it
-	Icons.diamond(self, at, 11.0, Color(Look.AMBER, a), true)
+	Icons.diamond(_pen, at, 11.0, Color(Look.AMBER, a), true)
 	_centred(at + Vector2(0, 29), "%d m" % int(eye.distance_to(marker)), Look.sans_bold, 14, Color(Look.IVORY, a))
 
 
@@ -851,9 +866,9 @@ func _pin(where: Vector3, icon: StringName, name_: String, colour: Color, a: flo
 			at.y = minf(at.y, size.y - inset.w - left.y)
 		elif at.x > size.x - inset.z - right.x:
 			at.y = minf(at.y, size.y - inset.w - right.y)
-	draw_circle(at, 15.0, Color(Look.INK, 0.6 * a))
-	draw_arc(at, 15.0, 0, TAU, 32, Color(colour, a), 2.0, true)
-	Icons.draw(self, icon, at, 8.0, Color(colour, a))
+	_pen.draw_circle(at, 15.0, Color(Look.INK, 0.6 * a))
+	_pen.draw_arc(at, 15.0, 0, TAU, 32, Color(colour, a), 2.0, true)
+	Icons.draw(_pen, icon, at, 8.0, Color(colour, a))
 	_centred(at + Vector2(0, 31), "%s  %d m" % [name_, int(eye.distance_to(where))], Look.sans_bold, 13, Color(Look.IVORY, a))
 
 
@@ -861,8 +876,8 @@ func _pin(where: Vector3, icon: StringName, name_: String, colour: Color, a: flo
 func _reticle(c: Vector2) -> void:
 	var armed := clampf(_fight, 0.0, 1.0)
 	var colour := Color("ffb09c") if on_target else Look.IVORY
-	draw_circle(c, 3.4, Color(Look.INK, 0.55))
-	draw_circle(c, 1.9, Color(colour, 0.95))
+	_pen.draw_circle(c, 3.4, Color(Look.INK, 0.55))
+	_pen.draw_circle(c, 1.9, Color(colour, 0.95))
 	if armed > 0.0:
 		var a := armed * (1.0 if aiming else 0.6)
 		# As wide as the next shot may stray, and a jump for the one that just went.
@@ -870,23 +885,23 @@ func _reticle(c: Vector2) -> void:
 		var stray := tan(weapon.wander(aiming)) / tan(deg_to_rad(camera.fov * 0.5)) * size.y * 0.5 if camera != null else 0.0
 		var gap := 7.0 + _spread * 5.0 + maxf(stray - 5.0, 0.0) + (0.0 if aiming else 4.0)
 		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			draw_line(c + d * gap, c + d * (gap + 8.0), Color(Look.INK, a * 0.7), 5.0, true)
-			draw_line(c + d * gap, c + d * (gap + 8.0), Color(colour, a), 2.0, true)
+			_pen.draw_line(c + d * gap, c + d * (gap + 8.0), Color(Look.INK, a * 0.7), 5.0, true)
+			_pen.draw_line(c + d * gap, c + d * (gap + 8.0), Color(colour, a), 2.0, true)
 	var drawn := weapon.drawn()
 	if drawn > 0.0:
-		draw_arc(c, 21.0, -PI * 0.5, -PI * 0.5 + TAU * drawn, 40, Color(Look.INK, 0.6), 6.0, true)
-		draw_arc(c, 21.0, -PI * 0.5, -PI * 0.5 + TAU * drawn, 40, Look.AMBER if drawn >= 1.0 else Look.IVORY, 3.0, true)
+		_pen.draw_arc(c, 21.0, -PI * 0.5, -PI * 0.5 + TAU * drawn, 40, Color(Look.INK, 0.6), 6.0, true)
+		_pen.draw_arc(c, 21.0, -PI * 0.5, -PI * 0.5 + TAU * drawn, 40, Look.AMBER if drawn >= 1.0 else Look.IVORY, 3.0, true)
 		var low := _see(lands) if lands != Vector3.INF else Vector2.INF
 		if low != Vector2.INF and low.y - c.y > 6.0:
 			# Not enough yet for what is under the cross: this is as far up as it would come.
 			for wide: Array in [[5.0, Color(Look.INK, 0.6)], [2.5, Look.AMBER]]:
-				draw_line(low + Vector2(-7, 0), low + Vector2(7, 0), wide[1], wide[0], true)
-			draw_line(c + Vector2(0, 26), low, Color(Look.AMBER, 0.35), 1.5, true)
+				_pen.draw_line(low + Vector2(-7, 0), low + Vector2(7, 0), wide[1], wide[0], true)
+			_pen.draw_line(c + Vector2(0, 26), low, Color(Look.AMBER, 0.35), 1.5, true)
 	if _hit > 0.0:
 		var h := Color("ff8a70") if _hit_last else (Look.AMBER.lightened(0.2) if _hit_heavy else Look.IVORY)
 		var out := 5.0 * (1.0 - _hit / _hit_long) if _hit_last else 0.0
 		for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-			draw_line(c + d * (9.0 + out), c + d * ((20.0 if _hit_heavy or _hit_last else 16.0) + out), Color(h, _hit / _hit_long), 3.5 if _hit_last else 2.5, true)
+			_pen.draw_line(c + d * (9.0 + out), c + d * ((20.0 if _hit_heavy or _hit_last else 16.0) + out), Color(h, _hit / _hit_long), 3.5 if _hit_last else 2.5, true)
 
 
 ## Round the crosshair: a solid crimson arc for where a blow came from, an amber arrowhead for one that is on its way.
@@ -897,14 +912,14 @@ func _directions(c: Vector2) -> void:
 	for b in _blows:
 		var a := _turn(camera, b[0])
 		var fade := clampf(b[1], 0.0, 1.0)
-		draw_arc(c, 88.0, a - 0.26, a + 0.26, 14, Color(Look.INK, fade * 0.6), 11.0, true)
-		draw_arc(c, 88.0, a - 0.24, a + 0.24, 14, Color(Look.BLOOD, fade), 6.0, true)
+		_pen.draw_arc(c, 88.0, a - 0.26, a + 0.26, 14, Color(Look.INK, fade * 0.6), 11.0, true)
+		_pen.draw_arc(c, 88.0, a - 0.24, a + 0.24, 14, Color(Look.BLOOD, fade), 6.0, true)
 	for t in threats:
 		var a := _turn(camera, t)
 		var d := Vector2.from_angle(a)
 		var side := d.orthogonal() * 11.0
-		draw_colored_polygon(PackedVector2Array([c + d * 108.0, c + d * 90.0 + side, c + d * 95.0, c + d * 90.0 - side]), Look.AMBER)
-		draw_arc(c, 84.0, a - 0.2, a + 0.2, 12, Color(Look.AMBER, 0.85), 3.0, true)
+		_pen.draw_colored_polygon(PackedVector2Array([c + d * 108.0, c + d * 90.0 + side, c + d * 95.0, c + d * 90.0 - side]), Look.AMBER)
+		_pen.draw_arc(c, 84.0, a - 0.2, a + 0.2, 12, Color(Look.AMBER, 0.85), 3.0, true)
 
 
 func _turn(camera: Camera3D, to: Vector3) -> float:
@@ -939,7 +954,7 @@ func _row_of_flames(c: Vector2, r: float, a: float) -> void:
 		var burns := i < flames
 		var fresh := i >= mini(flames, _flame_was) and i < maxi(flames, _flame_was) and _flame_left > 0.0
 		var k := 1.0 + (0.5 * exp(-(FLAME_FOR - _flame_left) * 2.2) if fresh and not Prefs.on("steady") else 0.0)
-		Icons.flame(self, c + Vector2((i - (Flames.ALL - 1) * 0.5) * r * 2.6, 0), r * k, a, burns)
+		Icons.flame(_pen, c + Vector2((i - (Flames.ALL - 1) * 0.5) * r * 2.6, 0), r * k, a, burns)
 
 
 ## What glows inside the ring. Only the one in there sees it, and it is no use to them alone.
@@ -953,8 +968,8 @@ func _signs() -> void:
 			var out := PackedVector2Array()
 			for k in line.size() / 2:
 				out.append(at + Vector2(line[k * 2], line[k * 2 + 1]) * 25.0)
-			draw_polyline(out, Color(Look.INK, 0.6), 9.0, true)
-			draw_polyline(out, tint, 5.0, true)
+			_pen.draw_polyline(out, Color(Look.INK, 0.6), 9.0, true)
+			_pen.draw_polyline(out, tint, 5.0, true)
 		if i > 0:
 			_text(at + Vector2(-50, 6), "›", Look.sans_bold, 20, Color(Look.IVORY, 0.6))
 	_centred(c + Vector2(0, 50), tr("Tell the others: these stones, in this order"), Look.serif_italic, 19, Look.IVORY)
@@ -973,9 +988,9 @@ func _working() -> void:
 		at.y -= 46.0  # clear of the prompt
 		_band(at + Vector2(0, -4), w + 90, 44, a * 0.75)
 		_centred(at, said, Look.serif_italic, 20, Color(Look.IVORY, a))
-		draw_line(at + Vector2(-75, 13), at + Vector2(75, 13), Color(Look.IVORY, a * 0.28), 2.0, true)
+		_pen.draw_line(at + Vector2(-75, 13), at + Vector2(75, 13), Color(Look.IVORY, a * 0.28), 2.0, true)
 		if b[2] > 0.005:
-			draw_line(at + Vector2(-75, 13), at + Vector2(-75 + 150.0 * b[2], 13), Color(Look.AMBER, a), 2.5, true)
+			_pen.draw_line(at + Vector2(-75, 13), at + Vector2(-75 + 150.0 * b[2], 13), Color(Look.AMBER, a), 2.5, true)
 
 
 ## How far down the name of a place stands: below the height, for whoever is in the air.
@@ -998,8 +1013,8 @@ func _words() -> void:
 		_band(at + Vector2(0, -12), w + 260, 66, a * 0.45)
 		_centred(at, said, Look.spaced(), points, Color(Look.IVORY, a))
 		var line := (w * 0.5 + 40) * minf(_banner_age / 1.2, 1.0)
-		draw_line(at + Vector2(-line, 16), at + Vector2(line, 16), Color(Look.AMBER, a * 0.8), 1.2, true)
-		Icons.diamond(self, at + Vector2(0, 16), 6, Color(Look.AMBER, a), true)
+		_pen.draw_line(at + Vector2(-line, 16), at + Vector2(line, 16), Color(Look.AMBER, a * 0.8), 1.2, true)
+		Icons.diamond(_pen, at + Vector2(0, 16), 6, Color(Look.AMBER, a), true)
 	var y := 132.0 + inset.y + (22.0 if _flight > 0.0 else 0.0) + (44.0 if hold > 0.0 or gate >= 0.0 else 0.0)
 	if named:
 		y = maxf(y, _banner_at() + 58.0)
@@ -1028,8 +1043,8 @@ func _words() -> void:
 			break  # the aim stays free: this one comes when there is room
 		_shown += 1
 		_band(Vector2(size.x * 0.5, y + more * 0.5), w + 190, 38 + more, a)
-		draw_line(Vector2(size.x * 0.5 - w * 0.5 - 30, y + 19 + more), Vector2(size.x * 0.5 + w * 0.5 + 30, y + 19 + more), Color(Look.AMBER, a * 0.6), 1.0, true)
-		Icons.diamond(self, Vector2(size.x * 0.5 - w * 0.5 - 16, y), 8, Color(Look.AMBER, a), true)
+		_pen.draw_line(Vector2(size.x * 0.5 - w * 0.5 - 30, y + 19 + more), Vector2(size.x * 0.5 + w * 0.5 + 30, y + 19 + more), Color(Look.AMBER, a * 0.6), 1.0, true)
+		Icons.diamond(_pen, Vector2(size.x * 0.5 - w * 0.5 - 16, y), 8, Color(Look.AMBER, a), true)
 		_notice(y + 7, t[0], a)
 		var line := Rect2(size.x * 0.5 - w * 0.5 - 30, y - 18, w + 60, 38 + more)
 		_heard = _heard.merge(line) if _heard.has_area() else line
@@ -1040,11 +1055,11 @@ func _words() -> void:
 		var points := roundi(18 * k)
 		var by := tr(_caption_by) + ":  " if _caption_by != "" and Prefs.on("speakers") else ""
 		var free := size.x - (700.0 + inset.x + inset.z if touch else 480.0)
-		caption_box = subtitle(self, Vector2(_base().x, _base().y - _lift()), by, tr(_caption), points, clampf(free, 360.0, 760.0), clampf(_caption_left, 0.0, 1.0))
+		caption_box = subtitle(_pen, Vector2(_base().x, _base().y - _lift()), by, tr(_caption), points, clampf(free, 360.0, 760.0), clampf(_caption_left, 0.0, 1.0))
 
 
 ## One spoken line on its own dark ground, bottom edge at `at`.
-static func subtitle(on: CanvasItem, at: Vector2, by: String, words: String, points: int, width: float, a: float) -> Rect2:
+static func subtitle(on: Variant, at: Vector2, by: String, words: String, points: int, width: float, a: float) -> Rect2:
 	var said := by + words
 	var extent := Look.sans.get_multiline_string_size(said, HORIZONTAL_ALIGNMENT_CENTER, width, points)
 	var box := Rect2(at.x - extent.x * 0.5 - 18, at.y - extent.y - 20, extent.x + 36, extent.y + 20)
@@ -1068,29 +1083,29 @@ func words_end() -> float:
 ## Shade in the middle, gone all round.
 func _band(c: Vector2, width: float, tall: float, a: float) -> void:
 	var area := Vector2(width * 1.1, tall * 2.1)
-	Look.smoke(self, Rect2(c - area * 0.5, area), Look.solid(0.62) * a)
+	Look.smoke(_pen, Rect2(c - area * 0.5, area), Look.solid(0.62) * a)
 
 
 func _segments(at: Vector2, width: float, n: int, tall: float, amount: float, colour: Color, a: float) -> void:
 	var each := (width - (n - 1) * 3.0) / n
 	for i in n:
 		var r := Rect2(at + Vector2(i * (each + 3.0), 0), Vector2(each, tall))
-		draw_rect(r, Color(Look.IVORY, 0.2 * a))
+		_pen.draw_rect(r, Color(Look.IVORY, 0.2 * a))
 		var filled := clampf(amount * n - i, 0.0, 1.0)
 		if filled > 0.0:
-			draw_rect(Rect2(r.position, Vector2(each * filled, tall)), Color(colour, a))
+			_pen.draw_rect(Rect2(r.position, Vector2(each * filled, tall)), Color(colour, a))
 
 
 func _key(c: Vector2, name_: String, a: float) -> void:
 	var w := maxf(Look.sans_bold.get_string_size(name_, 0, -1, 13).x + 10, 20)
-	draw_style_box(Look.plate(Color(Look.IVORY, 0.9 * a), 4), Rect2(c - Vector2(w * 0.5, 10), Vector2(w, 20)))
-	draw_string(Look.sans_bold, c + Vector2(-Look.sans_bold.get_string_size(name_, 0, -1, 13).x * 0.5, 5), name_, 0, -1, 13, Color(Look.INK, a))
+	_pen.draw_style_box(Look.plate(Color(Look.IVORY, 0.9 * a), 4), Rect2(c - Vector2(w * 0.5, 10), Vector2(w, 20)))
+	_pen.draw_string(Look.sans_bold, c + Vector2(-Look.sans_bold.get_string_size(name_, 0, -1, 13).x * 0.5, 5), name_, 0, -1, 13, Color(Look.INK, a))
 
 
 func _pill(c: Vector2, words: String, colour: Color, line: Color) -> Rect2:
 	var w := Look.sans_bold.get_string_size(words, 0, -1, 17).x + 48
 	var box := Rect2(c - Vector2(w * 0.5, 21), Vector2(w, 42))
-	draw_style_box(Look.plate(Color(Look.INK, 0.85), 21, line), box)
+	_pen.draw_style_box(Look.plate(Color(Look.INK, 0.85), 21, line), box)
 	_text(c + Vector2(-w * 0.5 + 24, 6), words, Look.sans_bold, 17, colour, 0.0, false)
 	return box
 
@@ -1098,15 +1113,15 @@ func _pill(c: Vector2, words: String, colour: Color, line: Color) -> Rect2:
 func _text(at: Vector2, words: String, font: Font, points: int, colour: Color, width := 0.0, shade := true) -> void:
 	var w := width if width > 0.0 else -1.0
 	if shade:
-		draw_multiline_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, w, points, -1, 8 if Prefs.on("contrast") else 5, Color(Look.INK, colour.a * 0.75))
-	draw_multiline_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, w, points, -1, colour)
+		_pen.draw_multiline_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, w, points, -1, 8 if Prefs.on("contrast") else 5, Color(Look.INK, colour.a * 0.75))
+	_pen.draw_multiline_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, w, points, -1, colour)
 
 
 ## Words in the middle of the view, on as many lines as they need.
 func _notice(y: float, words: String, a: float) -> void:
 	var at := Vector2((size.x - NOTICE) * 0.5, y)
-	draw_multiline_string_outline(Look.serif, at, words, HORIZONTAL_ALIGNMENT_CENTER, NOTICE, 23, -1, 8 if Prefs.on("contrast") else 5, Color(Look.INK, a * 0.75))
-	draw_multiline_string(Look.serif, at, words, HORIZONTAL_ALIGNMENT_CENTER, NOTICE, 23, -1, Color(Look.IVORY, a))
+	_pen.draw_multiline_string_outline(Look.serif, at, words, HORIZONTAL_ALIGNMENT_CENTER, NOTICE, 23, -1, 8 if Prefs.on("contrast") else 5, Color(Look.INK, a * 0.75))
+	_pen.draw_multiline_string(Look.serif, at, words, HORIZONTAL_ALIGNMENT_CENTER, NOTICE, 23, -1, Color(Look.IVORY, a))
 
 
 func _centred(at: Vector2, words: String, font: Font, points: int, colour: Color) -> void:

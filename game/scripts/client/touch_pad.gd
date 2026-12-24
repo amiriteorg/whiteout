@@ -57,6 +57,7 @@ var _taps := 0
 var _look := Vector2.ZERO
 var _fingers := {}  # index -> {"kind", "origin", "last", "bit", "name"}
 var _aim_on := false
+var _pen := Brush.new()
 
 
 func _ready() -> void:
@@ -277,6 +278,7 @@ func _refresh() -> void:
 
 
 func _draw() -> void:
+	_pen.begin(self)
 	var held := {}
 	var choosing := false
 	for f: Dictionary in _fingers.values():
@@ -286,15 +288,15 @@ func _draw() -> void:
 			choosing = true
 	var base: Vector2 = held.origin if not held.is_empty() else _side(Vector2(150 + (inset.z if Prefs.on("left_handed") else inset.x), size.y - 150 - inset.w))
 	var a := 1.0 if not held.is_empty() else 0.6
-	draw_circle(base, STICK_RADIUS, Color(Look.INK, 0.5 * a))
-	draw_arc(base, STICK_RADIUS, 0, TAU, 64, Color(Look.IVORY, 0.55 * a), 1.5, true)
+	_pen.draw_circle(base, STICK_RADIUS, Color(Look.INK, 0.5 * a))
+	_pen.draw_arc(base, STICK_RADIUS, 0, TAU, 64, Color(Look.IVORY, 0.55 * a), 1.5, true)
 	for i in 4:
 		var d := Vector2.UP.rotated(i * PI * 0.5)
 		var tip := base + d * (STICK_RADIUS - 11.0)
-		draw_colored_polygon(PackedVector2Array([tip + d * 5.0, tip + d.orthogonal() * 5.0 - d * 2.0, tip - d.orthogonal() * 5.0 - d * 2.0]), Color(Look.IVORY, 0.55 * a))
-	draw_circle(base + stick * STICK_RADIUS, 29.0, Color(Look.IVORY, 0.8 * a))
+		_pen.draw_colored_polygon(PackedVector2Array([tip + d * 5.0, tip + d.orthogonal() * 5.0 - d * 2.0, tip - d.orthogonal() * 5.0 - d * 2.0]), Color(Look.IVORY, 0.55 * a))
+	_pen.draw_circle(base + stick * STICK_RADIUS, 29.0, Color(Look.IVORY, 0.8 * a))
 	if stick.length() > 0.96:
-		draw_arc(base, STICK_RADIUS + 5.0, stick.angle() - 0.5, stick.angle() + 0.5, 20, Look.AMBER, 3.0, true)
+		_pen.draw_arc(base, STICK_RADIUS + 5.0, stick.angle() - 0.5, stick.angle() + 0.5, 20, Look.AMBER, 3.0, true)
 	for b: Array in BUTTONS:
 		if not _available(b[0]) or (choosing and not b[0] in [&"tools", &"fire", &"jump"]):
 			continue
@@ -302,15 +304,15 @@ func _draw() -> void:
 		var at := centre(b)
 		var r: float = b[2] * (0.94 if down else 1.0)
 		if b[0] in [&"spell_a", &"spell_b"]:
-			Hud.spell(self, at, r, who, b[0] == &"spell_b", cast, cast_of, breath, 1.0, down)
+			Hud.spell(_pen, at, r, who, b[0] == &"spell_b", cast, cast_of, breath, 1.0, down)
 			continue
 		if b[0] == &"fire":
-			draw_circle(at, r, Color(Look.BLOOD if down else Look.CRIMSON, 0.72 if down else Look.solid(0.52)))
-			draw_arc(at, r, 0, TAU, 64, Color(Look.IVORY, 0.7), 2.0, true)
-			draw_arc(at, r - 5.0, 0, TAU, 64, Color(Look.BLOOD, 0.8), 1.5, true)
+			_pen.draw_circle(at, r, Color(Look.BLOOD if down else Look.CRIMSON, 0.72 if down else Look.solid(0.52)))
+			_pen.draw_arc(at, r, 0, TAU, 64, Color(Look.IVORY, 0.7), 2.0, true)
+			_pen.draw_arc(at, r - 5.0, 0, TAU, 64, Color(Look.BLOOD, 0.8), 1.5, true)
 		else:
-			draw_circle(at, r, Color(Look.SLATE.lerp(Look.GLACIER, 0.5), 0.75) if down else Color(Look.INK, Look.solid(0.5)))
-			draw_arc(at, r, 0, TAU, 48, Look.AMBER if down else Color(Look.IVORY, 0.5), 1.5, true)
+			_pen.draw_circle(at, r, Color(Look.SLATE.lerp(Look.GLACIER, 0.5), 0.75) if down else Color(Look.INK, Look.solid(0.5)))
+			_pen.draw_arc(at, r, 0, TAU, 48, Look.AMBER if down else Color(Look.IVORY, 0.5), 1.5, true)
 		var icon: StringName = b[0]
 		var ink := Look.IVORY
 		if icon == &"slide" and mounted:
@@ -319,17 +321,17 @@ func _draw() -> void:
 			icon = &"ward"
 			if guarded > 0.0:
 				ink = Color(Look.IVORY, 0.45)
-				draw_arc(at, r, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - guarded), 48, Look.AMBER, 3.0, true)
+				_pen.draw_arc(at, r, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - guarded), 48, Look.AMBER, 3.0, true)
 		elif icon == &"jump" and aloft and not mounted:
 			icon = &"wings"
 		elif icon == &"tools":
 			icon = &"sight"
 			if sight_wait > 0.0:
 				ink = Color(Look.IVORY, 0.45)
-				draw_arc(at, r, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clampf(sight_wait / 12.0, 0.0, 1.0)), 48, Look.AMBER, 3.0, true)
+				_pen.draw_arc(at, r, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clampf(sight_wait / 12.0, 0.0, 1.0)), 48, Look.AMBER, 3.0, true)
 			for i in 3:  # there is more under it
-				draw_circle(at + Vector2((i - 1) * 8.0, r * 0.66), 2.0, Color(Look.IVORY, 0.7))
-		Icons.draw(self, icon, at, r * 0.48, ink)
+				_pen.draw_circle(at + Vector2((i - 1) * 8.0, r * 0.66), 2.0, Color(Look.IVORY, 0.7))
+		Icons.draw(_pen, icon, at, r * 0.48, ink)
 	for f: Dictionary in _fingers.values():
 		if f.kind == "tools" and f.held >= HOLD:
 			var kind := _chosen(f)
@@ -338,10 +340,11 @@ func _draw() -> void:
 					continue
 				var named: Array = NAMES[c[0]] if NAMES.has(c[0]) else Hud.PINGS[c[0]]
 				var at: Vector2 = f.origin + _flip(c[1])
-				draw_circle(at, 34.0, Color(Look.SLATE, 0.9))
-				draw_arc(at, 34.0, 0, TAU, 48, Look.AMBER if c[0] == kind else Color(Look.IVORY, 0.5), 3.0 if c[0] == kind else 1.5, true)
-				Icons.draw(self, StringName(named[0]), at, 15.0, Look.BLOOD.lightened(0.25) if c[0] == &"danger" else Look.IVORY)
+				_pen.draw_circle(at, 34.0, Color(Look.SLATE, 0.9))
+				_pen.draw_arc(at, 34.0, 0, TAU, 48, Look.AMBER if c[0] == kind else Color(Look.IVORY, 0.5), 3.0 if c[0] == kind else 1.5, true)
+				Icons.draw(_pen, StringName(named[0]), at, 15.0, Look.BLOOD.lightened(0.25) if c[0] == &"danger" else Look.IVORY)
 				var words := tr(named[1])
 				var w := Look.sans_bold.get_string_size(words, 0, -1, 14).x
-				draw_string_outline(Look.sans_bold, at + Vector2(-w * 0.5, 50), words, 0, -1, 14, 5, Color(Look.INK, 0.8))
-				draw_string(Look.sans_bold, at + Vector2(-w * 0.5, 50), words, 0, -1, 14, Look.IVORY)
+				_pen.draw_string_outline(Look.sans_bold, at + Vector2(-w * 0.5, 50), words, 0, -1, 14, 5, Color(Look.INK, 0.8))
+				_pen.draw_string(Look.sans_bold, at + Vector2(-w * 0.5, 50), words, 0, -1, 14, Look.IVORY)
+	_pen.flush()

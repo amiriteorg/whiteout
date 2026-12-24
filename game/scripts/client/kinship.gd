@@ -166,7 +166,7 @@ func climbed(kind: String, touch: bool, pad: bool) -> void:
 
 
 ## A small heart, filled from the bottom.
-static func heart(on: CanvasItem, at: Vector2, r: float, share: float) -> void:
+static func heart(on: Variant, at: Vector2, r: float, share: float) -> void:
 	var shape := outline(at, r)
 	on.draw_colored_polygon(shape.slice(0, 24), Color(Look.INK, 0.6))
 	for part in filled(at, r, share):

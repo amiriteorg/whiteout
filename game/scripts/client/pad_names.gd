@@ -17,7 +17,7 @@ static func word(button: String) -> String:
 
 
 ## On the drawn key. Shapes are drawn, not written: no font has to have them.
-static func key(on: CanvasItem, c: Vector2, button: String, a: float) -> void:
+static func key(on: Variant, c: Vector2, button: String, a: float) -> void:
 	var r := 13.0
 	var wide := 0.0 if button.length() == 1 else 8.0
 	on.draw_style_box(Look.plate(Color(Look.IVORY, 0.92 * a), 13), Rect2(c - Vector2(r + wide, r), Vector2(r + wide, r) * 2.0))

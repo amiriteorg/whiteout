@@ -384,7 +384,7 @@ func _draw_over(on: Control) -> void:
 		x += 58.0 + Look.sans.get_string_size(words, 0, -1, 14).x
 
 
-static func arrow(on: CanvasItem, at: Vector2, facing: float, r: float) -> void:
+static func arrow(on: Variant, at: Vector2, facing: float, r: float) -> void:
 	var d := Vector2.UP.rotated(-facing)
 	var side := d.orthogonal()
 	var shape := PackedVector2Array([at + d * r * 1.25, at - d * r * 0.8 + side * r * 0.85, at - d * r * 0.35, at - d * r * 0.8 - side * r * 0.85])

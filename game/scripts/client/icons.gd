@@ -68,7 +68,10 @@ const LINES := {
 }
 
 
-static func draw(on: CanvasItem, which: StringName, c: Vector2, r: float, colour: Color) -> void:
+static func draw(on: Variant, which: StringName, c: Vector2, r: float, colour: Color) -> void:
+	if on is Brush and c != Vector2.ZERO:
+		on.stamp([which, r, colour], c, func(b: Brush) -> void: draw(b, which, Vector2.ZERO, r, colour))
+		return
 	var w := maxf(r * 0.12, 1.6)
 	for line: Array in LINES.get(which, []):
 		var out := PackedVector2Array()
@@ -135,7 +138,7 @@ static func draw(on: CanvasItem, which: StringName, c: Vector2, r: float, colour
 
 
 ## A flame that burns, or the bare wick and the shape it had.
-static func flame(on: CanvasItem, c: Vector2, r: float, a: float, burns: bool) -> void:
+static func flame(on: Variant, c: Vector2, r: float, a: float, burns: bool) -> void:
 	var line: Array = LINES[&"hearth"][0]
 	var out := PackedVector2Array()
 	for i in line.size() / 2 - (1 if burns else 0):
@@ -150,7 +153,7 @@ static func flame(on: CanvasItem, c: Vector2, r: float, a: float, burns: bool) -
 	on.draw_colored_polygon(core, Color(1.0, 0.95, 0.78, a))
 
 
-static func heart(on: CanvasItem, c: Vector2, r: float, colour: Color) -> void:
+static func heart(on: Variant, c: Vector2, r: float, colour: Color) -> void:
 	var out := PackedVector2Array()
 	for i in 28:
 		var t := i * TAU / 28.0
@@ -159,7 +162,7 @@ static func heart(on: CanvasItem, c: Vector2, r: float, colour: Color) -> void:
 
 
 ## The mark for anything that wants to be found: a dark diamond with a bright edge, and a bright heart when it is chosen.
-static func diamond(on: CanvasItem, c: Vector2, r: float, colour: Color, full := false) -> void:
+static func diamond(on: Variant, c: Vector2, r: float, colour: Color, full := false) -> void:
 	var points := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
 	on.draw_colored_polygon(points, Color(Look.INK, colour.a * 0.7))
 	points.append(points[0])
