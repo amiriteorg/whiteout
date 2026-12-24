@@ -184,7 +184,7 @@ PADS = [(300, 262, 24.0, 18, 9), (318, 27, 47.0, 24, 9), (-292, 238, 59.0, 13, 9
 # Lost people wake here: x, z, height, and what they see first. The ground is made level for them.
 STARTS = [
     (222, 216, 13.4, "farm"), (224, 92, 10.6, "hamlet"), (284, -58, 22.4, "lake"), (268, -178, 24.6, "canyon"), (-58, -236, 13.6, "wreck"),
-    (-262, 96, 21.0, "steeple"), (-196, 214, 27.9, "stones"), (92, 268, 21.8, "oldwood"), (-300, -168, 21.0, "steeple"), (-84, 276, 22.3, "oldwood")]
+    (-262, 96, 21.0, "steeple"), (-196, 214, 27.9, "oldwood"), (92, 268, 21.8, "oldwood"), (-300, -168, 21.0, "steeple"), (-84, 276, 22.3, "steeple")]
 
 
 def _open_ground(x, z):
