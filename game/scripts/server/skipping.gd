@@ -1,7 +1,7 @@
 class_name Skipping
 extends RefCounted
-## When everyone has a place, a ripple runs out across the ice. Only a jump from your own
-## circle counts. A missed beat costs this try, never a beat the party has already cleared.
+## When every circle has somebody in it, a ripple runs out across the ice. There are never more than three, for
+## whoever wants to play. Only a jump from your own circle counts. A missed beat costs this try, never a beat the party has already cleared.
 
 const EARLY := 28
 const LATE := 48
@@ -12,7 +12,6 @@ var standing := 0
 var score := 0
 var due := 0
 var jumped := 0
-var _players := 0
 var _places := {}  # seat -> circle bit at the start of this beat
 
 
@@ -44,15 +43,13 @@ func _stop() -> void:
 func step() -> void:
 	if room.ended or score == IceDance.ROUNDS:
 		return
-	var players := 0
 	var n := 0
 	for s in room.seats:
 		if s != null and s.connected:
-			players |= 1 << s.id
 			n += 1
-	var changed := players != _players
+	n = mini(n, Config.TEAM)
+	var changed := n != count
 	if changed:
-		_players = players
 		count = n
 		_stop()
 	var before := standing
@@ -67,11 +64,13 @@ func step() -> void:
 				standing |= bit
 				if bit != 0:
 					_places[s.id] = bit
+				else:
+					_places.erase(s.id)
 		if count > 0 and standing == all:
 			due = room.tick + IceDance.windup(count, score)
 	else:
 		for s in room.seats:
-			if s != null and s.connected and _place(s) == _places[s.id]:
+			if s != null and s.connected and _places.has(s.id) and _place(s) == _places[s.id]:
 				standing |= _places[s.id]
 		if standing != all or room.tick > due + LATE:
 			_stop()

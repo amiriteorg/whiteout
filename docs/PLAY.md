@@ -56,7 +56,8 @@ In the lobby, a phone that falls asleep gets its place and hero back for a minut
 A controller works too: the game names the buttons of yours on screen, and Settings lists them all.
 
 ## Worth knowing
-- **Find each other first.** You start in different places. Hold the eye (G on a Mac) and choose Gather here: the others see for half a minute where you are. Nothing hunts you until you stand together, and after three and a half minutes the compass helps.
+- **Find each other first.** You start in different places. Hold the eye (G on a Mac) and choose Gather here: the others see for half a minute where you are. Nothing hunts you until three of you stand together (or both, if you are two), and after three and a half minutes the compass helps.
+- **Split up.** No task needs more than three of you. The relay wants one person at each of its two dials; if one of you has set both, it takes most of a minute. The winch at the pass turns fastest with three beside it, while the others hold off the Still Ones.
 - **You share seven lives.** The seven flames at the lodge, and the number at the top right. One goes out when somebody lies in the snow too long. Get your friends up. A sealed chest or a friend freed from the ice lights one again. When the last goes out, everybody loses.
 - **They come in waves.** You hear a howl and see from where. Small Frostlings first, then worse. The amber marks over them say how dangerous each is. Afterwards you have at least a minute and a half of peace; finding something gives you more. They never come near the lodge.
 - **Make friends with the animals.** Go near one slowly and stay calm. A small heart over it fills as it gets used to you; when it is full, tap Make friends. Then it goes with you, warns you, and carries you if you ask. You can have one friend at a time. A hurt one limps off, rests and comes back.
@@ -67,7 +68,7 @@ A controller works too: the game names the buttons of yours on screen, and Setti
 - **Know each other by the wings.** Kira has a moth's, Eli ice, Boden birch and cloth, Silva an owl's, Freya the aurora.
 - **Use the ice.** You run a quarter faster on it, slide much further and dash further for less breath, but you stop and turn slowly.
 - **Fly in formation.** Stay close behind a friend to keep your speed. The leader can tap Dash or press Q to give everyone in their slipstream a burst of speed. Pull back or turn away to drop out.
-- **Talk to each other.** What you find is yours until you share it, and no single person has the whole answer. An accusation stays open for a minute and a half; then those who have answered decide.
+- **Talk to each other.** What you find is yours until you share it. Stand beside a friend for three seconds and it is shown by itself. An accusation stays open for a minute and a half; then those who have answered decide.
 - **Fight up close.** Hold fire for three blows; the third, from above, is the heaviest. Push the stick forward to step into them. Raise the guard at the last moment to turn a blow away. Strike while the guard is up: a shield knocks them off their feet, and the sword reaches further. After a blow you turned away with either, the next one lands harder.
 - **Come down on them.** With an axe, mace or sword in hand, fire while high in the air or gliding to dive at the ground. The further you fall, the harder it lands on everything around you.
 - **Shoot in short bursts.** The gust launcher's first shot goes exactly where you point; hold on and the crosshair opens up. Firing also breaks off a reload while something is still loaded.
