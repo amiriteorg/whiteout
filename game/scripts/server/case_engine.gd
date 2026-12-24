@@ -60,7 +60,7 @@ func marker(player: int) -> String:
 ## The errand this reader is on before the goal itself. A party divides them: nobody is sent for what somebody else is
 ## fetching or has found, as long as there is something else to look for.
 func _stop(player: int) -> Dictionary:
-	var missing: Array = data.stages[stage].get("via", []).filter(func(stop: Dictionary) -> bool: return not _knows(stop.fact, player))
+	var missing: Array = data.stages[stage].get("via", []).filter(func(stop: Dictionary) -> bool: return not _has(stop, player))
 	var unfound := _unfound(missing)
 	if not unfound.is_empty():
 		return unfound[_turn(player) % unfound.size()]
@@ -70,16 +70,30 @@ func _stop(player: int) -> Dictionary:
 func _unfound(stops: Array) -> Array:
 	return stops.filter(func(stop: Dictionary) -> bool:
 		var gives: Array = data.facts[stop.fact].get("gives", [])
-		return not facts.has(stop.fact) and (gives.is_empty() or not tokens.has_all(gives)))
+		return not facts.keys().any(func(id: String) -> bool: return _same(id, stop)) and (gives.is_empty() or not tokens.has_all(gives)))
 
 
-## Everything is found, but in different pockets: this one holds a part, and lacks another's.
+## Everything is found, but in different pockets: this one holds a part, and lacks another's. Once somebody has what it all
+## leads to, the parts no longer matter.
 func _half(player: int) -> bool:
 	if player < 0 or here.size() < 2 or not data.has("sharing"):
 		return false
 	var via: Array = data.stages[stage].get("via", [])
-	return via.any(func(stop: Dictionary) -> bool: return _knows(stop.fact, player) and not facts[stop.fact].shared) \
-		and via.any(func(stop: Dictionary) -> bool: return not _knows(stop.fact, player)) and _unfound(via).is_empty()
+	var part := func(id: String) -> bool: return via.any(func(stop: Dictionary) -> bool: return _same(id, stop))
+	if not _unfound(via).is_empty() or via.all(func(stop: Dictionary) -> bool: return _has(stop, player)):
+		return false
+	if facts.keys().any(func(id: String) -> bool: return not part.call(id) and "team:" + data.facts[id].get("group", "") in data.stages[stage].done.get("all", [])):
+		return false
+	return facts.keys().any(func(id: String) -> bool: return part.call(id) and not facts[id].shared and _knows(id, player))
+
+
+## Some evidence lies in two places; one of them is enough.
+func _same(id: String, stop: Dictionary) -> bool:
+	return id == stop.fact or data.facts[id].get("duplicate_of", "") == stop.fact
+
+
+func _has(stop: Dictionary, player: int) -> bool:
+	return facts.keys().any(func(id: String) -> bool: return _same(id, stop) and _knows(id, player))
 
 
 func _turn(player: int) -> int:

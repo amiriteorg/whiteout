@@ -62,6 +62,21 @@ func _run() -> void:
 	check(_to() == ["clue_woods", "clue_woods"], "whoever is done first comes to help %s" % [_to()])
 	room.case.examine(1, "clue_woods")
 	check(last[0].stage == "relay" and last[1].marker == "relay", "and both go on")
+	room.case.console("console_a", 4)
+	room.case.console("console_b", 6)
+	check(_to() == ["clue_relay_a", "clue_relay_b"] and last[0].text != last[1].text, "one reads the manifest, one is at the drawer that needs it %s" % [_to()])
+	room.case.examine(0, "clue_relay_a")
+	room.case.examine(1, "clue_relay_b", "force")
+	check(range(2).all(func(i: int) -> bool: return last[i].marker == "" and last[i].text == room.case.data.sharing.text), "a record each, so they are told to show each other")
+	room.case.share(0, "e02")
+	room.case.share(1, "e03")
+	check(last[0].stage == "observatory" and last[1].marker == "archive", "then on to the observatory")
+
+	await _night("silent_relay", 2)
+	room.case.stage = 3
+	room.case.tokens.relay_on = true
+	room.case.examine(0, "clue_archive_a")
+	check(range(2).all(func(i: int) -> bool: return room.case.sought(i) == "clue_relay_b"), "the archive copy will do for the manifest")
 
 	await _night("silent_relay", 2)
 	room.case.examine(0, "body")
@@ -79,6 +94,14 @@ func _run() -> void:
 	check(last[1].marker == "hamlet" and last[0].marker == "woods", "whoever has both goes on; the other can still fetch it, should nobody show them")
 	room.case.share(1, "b02")
 	check(range(3).all(func(i: int) -> bool: return last[i].marker == "hamlet"), "all of them, once everything is on the table")
+
+	await _night("borrowed_light", 3)
+	room.case.examine(0, "clue_bag")
+	room.case.examine(0, "clue_flags")
+	room.case.examine(1, "clue_woods")
+	check(last[1].marker == "", "half each, before the book is open")
+	room.case._grant(2, "b03")
+	check(last[1].marker != "" and last[2].marker == "", "once somebody has the page, only that one is told to show something")
 
 	await _night("borrowed_light", 2)
 	room.case.examine(0, "clue_bag")
