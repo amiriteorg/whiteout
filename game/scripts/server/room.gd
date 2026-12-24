@@ -7,7 +7,7 @@ signal send(seat: Seat, text: String)
 
 const COMMAND_BURST := 30.0
 const NEUTRAL_AFTER := 15  # ticks without a command before the server steps the player itself
-const DOWNED_TICKS := 14 * Config.TICK_RATE
+const DOWNED_TICKS := 20 * Config.TICK_RATE  # long enough to be reached in the big valley; alone it is 3 s, there is nobody to wait for
 const INTERACT_RANGE := 3.0
 const LOBBY_HOLD := 60 * Config.TICK_RATE  # a phone that falls asleep before the start finds its place and its hero again for a minute
 const UNHEARD := 40  # ticks; a client that got its welcome answers within a round trip
