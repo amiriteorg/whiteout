@@ -57,6 +57,13 @@ func _run() -> void:
 	if (seat.motor.pos - trapped).dot(Vector3.FORWARD.rotated(Vector3.UP, 0.9)) < 1.0:
 		failures += 1
 		print(" FAIL  stuck between the observatory and the hill at ", seat.motor.pos)
+	# Bots walked on one spot until time ran out: lifted onto a stone's edge too steep to stand on, they slid back every other tick.
+	for at: Vector3 in [Vector3(142.7981, 8.6988, -58.2782), Vector3(142.7276, 8.5676, -58.2557), Vector3(142.7583, 8.6335, -58.2654)]:
+		for d: int in [0, 13]:
+			var far := _goes(body, at, TAU * d / 16.0)
+			if far < 8.0:
+				failures += 1
+				print(" FAIL  sprinting on from the stones at %s toward %d/16 gets %.1f m in 2 s" % [at, d, far])
 	# The clefts that once held people: run at each from all round, and leave again.
 	for at in WorldBuilder.PINCHES:
 		var held := 0
@@ -117,3 +124,13 @@ func _free(body: CharacterBody3D, at: Vector3, who: int) -> bool:
 			if Vector2(s.pos.x - at.x, s.pos.z - at.z).length() > 1.0:
 				return true
 	return false
+
+
+## How far 2 s of holding the stick one way takes somebody.
+func _goes(body: CharacterBody3D, at: Vector3, yaw: float) -> float:
+	var s := PlayerMotor.MotorState.new()
+	s.pos = at
+	s.grounded = true
+	for i in 120:
+		PlayerMotor.step(body, s, Vector2(0, -1), yaw, 0.0, Config.B_SPRINT)
+	return Vector2(s.pos.x - at.x, s.pos.z - at.z).length()
