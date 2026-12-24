@@ -54,7 +54,7 @@ var clue_marks: Array[Array] = []  # [where, seconds left]
 var air: Array[Vector3] = []  # where the wind goes up
 var connection := ""
 var lost := false  # nobody knows where the others are; whoever isn't near isn't shown
-var mates: Array[Dictionary] = []  # {"id", "name", "at", "hp" 0..1, "down", "face", "talking"}
+var mates: Array[Dictionary] = []  # {"id", "name", "at", "hp" 0..1, "down", "face", "talking", "away"}
 var touch := false
 var pad := false  # a controller is in use
 var on_glass := false  # a phone or a tablet, whatever it is played with: its words are larger
@@ -545,7 +545,7 @@ func _party() -> void:
 		_pen.draw_circle(c, PORTRAIT, Look.SLATE)
 		var face := Look.portrait(m.face)
 		if face != null:
-			_pen.draw_texture_rect(face, Rect2(c - Vector2.ONE * PORTRAIT, Vector2.ONE * PORTRAIT * 2.0), false, Color(1, 0.6, 0.6) if m.down else Color.WHITE)
+			_pen.draw_texture_rect(face, Rect2(c - Vector2.ONE * PORTRAIT, Vector2.ONE * PORTRAIT * 2.0), false, Color(1, 0.6, 0.6) if m.down else Color(0.5, 0.55, 0.65) if m.get("away", false) else Color.WHITE)
 		else:
 			_centred(c + Vector2(0, 8), String(m.name).left(1).to_upper(), Look.serif, 24, Look.IVORY)
 		_pen.over = true
@@ -566,6 +566,8 @@ func _party() -> void:
 			_segments(Vector2(x, c.y + 7), 92, 4, 4.0, m.hp, Look.BLOOD if m.hp < 0.35 else Look.IVORY, 1.0)
 			if m.get("bleeds", false):
 				_text(Vector2(x + 100, c.y + 13), tr("bleeding"), Look.sans_bold, 13, Look.BLOOD.lightened(0.35))
+			elif m.get("away", false):  # they have put it down, or lost the connection
+				_text(Vector2(x + 100, c.y + 13), tr("away"), Look.sans_bold, 13, Look.IVORY)
 		at.y += PORTRAIT * 2.0 + 10
 	# The objective: full strength when it changes, then it steps back.
 	var a := clampf(10.0 - _objective_age, 0.0, 1.0)

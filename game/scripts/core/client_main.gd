@@ -2200,7 +2200,7 @@ func _update_hud() -> void:
 		if not avatars.has(id) or not states.has(id):
 			continue
 		var down: bool = int(states[id][9]) & 16 != 0
-		hud.mates.append({"id": id, "name": _name_of(id), "at": avatars[id].position + Vector3.UP * 2.1, "down": down, "face": avatars[id].character, "talking": false, "bleeds": _bleeds.has(id),
+		hud.mates.append({"id": id, "name": _name_of(id), "at": avatars[id].position + Vector3.UP * 2.1, "down": down, "face": avatars[id].character, "talking": false, "bleeds": _bleeds.has(id), "away": int(states[id][9]) & (1 << 25 | 32) != 0,
 			"hp": float(states[id][10]) / float(Kit.of(Kit.by_model(avatars[id].character), "hp"))})
 		if down and avatars[id].position.distance_to(player.motor.pos) < 2.8:
 			_friend_down = id

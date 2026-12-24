@@ -10,6 +10,7 @@ var seat: Room.Seat
 var friend: Room.Seat
 var seq := 0
 var failed := 0
+var seen := 0  # what the friend last heard about this one
 
 
 func _initialize() -> void:
@@ -27,6 +28,9 @@ func _run() -> void:
 	room.pace._next = 1 << 40
 	room.caller.state = Caller.AWAY
 	room._spawn(seat)
+	room.send.connect(func(s: Room.Seat, raw: String) -> void:
+		if s == friend and raw.contains("\"me\""):
+			seen = Protocol.parse_server(raw).p[seat.id][9])
 	seat.watching_until = 0
 	friend.watching_until = 0
 	for h in room.hostiles:
@@ -61,8 +65,10 @@ func _run() -> void:
 
 	await _wait(LONG + 5)
 	_check("it comes back", seat.alive() and not room.caller._fit(seat))
+	_check("and the others are told", await _shown_away())
 	await _wait(3, Vector2.ZERO, Config.B_JUMP)
 	_check("a button ends it", room.caller._fit(seat))
+	_check("and that too", not await _shown_away())
 	await _wait(LONG + 5, Vector2.ZERO, Config.B_SPRINT)
 	_check("a button that has stuck does not count for ever", seat.alive() and not room.caller._fit(seat))
 	room.act(seat, 1, "self", "mark", "here")
@@ -84,3 +90,9 @@ func _wait(ticks: int, stick := Vector2.ZERO, buttons := 0, yaw := 0.0) -> void:
 		seq += 1
 		room.commands(seat, [[seq, stick, yaw, 0.0, buttons]], room.tick)
 		await physics_frame
+
+
+func _shown_away() -> bool:
+	for i in Config.SNAPSHOT_EVERY * 2:
+		await physics_frame
+	return seen >> 25 & 1 == 1
