@@ -562,11 +562,7 @@ func _fieldwork() -> void:
 	await _act(a, "eyrie", "thread", "off")
 	for animal in room.animals:
 		if animal is Spirit and animal.kind == "elk":
-			_near(a, animal.pos)
-			animal.trust[0] = 1.0
-			animal.fear = 0.0
-			animal.state = Animal.State.BOW
-			await _act(a, str(animal.id), "ride")
+			await _ask_a_ride(a, animal)
 			await _until(func() -> bool: return s.steed == animal, "mounted")
 			a.driver.stick = Vector2.UP
 			await _wait(35)
@@ -576,3 +572,32 @@ func _fieldwork() -> void:
 			await _wait(6)
 			return
 	_fail("no elk")
+
+
+## A wild elk with an enemy awake within 22 m is afraid and rightly carries nobody, and in the storm one may come out of the dark at any moment.
+## That is the only refusal there may be; anything else is a fault.
+func _ask_a_ride(a: App, elk: Animal) -> void:
+	for tries in 5:
+		var level := room.level_ground(elk.pos.x, elk.pos.z, 1.7)
+		if level != Vector3.INF:
+			elk.pos = level
+		_near(a, elk.pos)
+		for h in room.hostiles:
+			if not h is Listener and not h.parked and h.global_position.distance_to(elk.pos) < 60.0:
+				h.park(room.world.landmarks.lake + Vector3.UP * 300.0)
+		elk.trust[0] = 1.0
+		elk.fear = 0.0
+		elk.state = Animal.State.BOW
+		a._act(str(elk.id), "ride", "")
+		var req := a._req
+		await _until(func() -> bool: return a.replies.has(req), "answer to ride")
+		var said: String = a.replies.get(req, "missing")
+		if said == "":
+			actions["ride"] = true
+			return
+		var close := room.senses.hunters.filter(func(h: Dictionary) -> bool: return h.pos.distance_to(elk.pos) < 23.0)
+		if said != "wary" or elk.fear <= 0.3 or close.is_empty():
+			_fail("elk %d refused %s: fear %.2f, state %d, enemies near %s, at %s" % [elk.id, said, elk.fear, elk.state, close, elk.pos])
+			return
+		print("afraid tick=%d of %s" % [room.tick, close])
+	_fail("an elk that stays afraid")
