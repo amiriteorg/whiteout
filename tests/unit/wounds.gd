@@ -130,8 +130,49 @@ func _run() -> void:
 		d[1] = room.tick - Wounds.LASTS - 1
 	await _ticks(2)
 	check(not w.drops.has(one.id), "snow covers them in the end")
+	# Whoever the cold has had is hurt less for a while, so that one of them doesn't put out every flame at the same place.
+	_put(one, ice)
+	_put(two, ice + Vector3(60, 0, 0))
+	check(_cost() == 20, "a blow costs what it says")
+	await _freeze()
+	check(_cost() == 15, "a quarter less after waking at a shelter")
+	check(_cost(two) == 20, "and nothing less for the others")
+	await _freeze()
+	check(_cost() == 10, "half after the second time")
+	await _freeze()
+	check(_cost() == 10, "and never less than half")
+	one.hp = 1
+	room._hurt(one, 20)
+	one.woke_at = room.tick - Wounds.SPARED - 1
+	one.downed_until = 0
+	one.grace_until = 0
+	check(_cost() == 20, "it is over after five minutes")
+	await _freeze()
+	check(_cost() == 15, "and begins from the start again")
+	room._restart()
+	await _ticks(1)
+	check(_cost() == 20, "another night begins without it")
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures > 0 else 0)
+
+
+## What a blow of twenty takes from somebody unhurt.
+func _cost(seat := one) -> int:
+	seat.grace_until = 0
+	seat.weapon.guard = 0
+	seat.hp = seat.full()
+	room._hurt(seat, 20)
+	return seat.full() - seat.hp
+
+
+## They fall and nobody comes.
+func _freeze() -> void:
+	one.grace_until = 0
+	one.hp = 1
+	room._hurt(one, 20)
+	one.downed_until = room.tick + 1
+	await _ticks(3)
+	check(one.alive(), "they wake")
 
 
 func _wound() -> void:

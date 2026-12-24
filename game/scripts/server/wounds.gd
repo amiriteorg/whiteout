@@ -2,6 +2,9 @@ class_name Wounds
 ## A deep wound bleeds. It doesn't kill, but it doesn't close by itself either: whoever bleeds mends only halfway and leaves drops in the snow,
 ## and a Still One that has nobody in sight follows the drops to where they end.
 ##
+## Whoever the cold has had is hurt less for a while. The way back leads past the same ones who felled them, and it is everybody's flames
+## that go out.
+##
 ## It is bound by standing still for a while, much sooner with a friend beside, and by itself where it is warm.
 
 const DEEP := 0.35  # a blow that leaves less than this opens it
@@ -11,6 +14,8 @@ const HELPED := 3.0  # so many times faster with somebody beside
 const BESIDE := 2.8
 const STILL := 0.6  # metres a second; anything slower is standing
 const AFTER_BLOW := 60  # nobody binds anything while they are being hit
+const SPARED := 300 * Config.TICK_RATE  # this long after waking at a shelter
+const SHARES := [1.0, 0.75, 0.5]  # what a blow still takes, by how often they have woken there
 const APART := 1.7  # between two drops
 const LASTS := 70 * Config.TICK_RATE
 const MOST := 48
@@ -38,6 +43,18 @@ func bleeds(seat: Room.Seat) -> bool:
 ## The most health they can mend to by themselves now.
 func ceiling(seat: Room.Seat) -> int:
 	return roundi(seat.full() * MENDS) if bleeds(seat) else seat.full()
+
+
+## The cold has had them.
+func spare(seat: Room.Seat) -> void:
+	seat.woke = seat.woke + 1 if seat.woke > 0 and room.tick - seat.woke_at < SPARED else 1
+	seat.woke_at = room.tick
+
+
+func spared(seat: Room.Seat, amount: int) -> int:
+	if seat.woke == 0 or room.tick - seat.woke_at >= SPARED:
+		return amount
+	return ceili(amount * SHARES[mini(seat.woke, SHARES.size() - 1)])
 
 
 func struck(seat: Room.Seat) -> void:

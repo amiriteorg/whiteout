@@ -90,6 +90,8 @@ class Seat:
 	var pressing := 0
 	var line: Variant = null  # whom the Frostline under way has cut already
 	var unseen_until := 0  # nobody looks for them before this tick
+	var woke := 0  # times the cold has had them lately, and when it last did: see Wounds
+	var woke_at := 0
 	var grace_until := 0  # just back on their feet: neither found nor hurt, unless they strike first
 	var lang := "en"
 	var ready := false  # in the lobby
@@ -502,6 +504,7 @@ func _step_seat(seat: Seat) -> void:
 	seat.budget = minf(seat.budget + 1.0, COMMAND_BURST)
 	if not seat.alive() and tick >= seat.downed_until and _helped(seat) == null:  # nobody is taken out of a friend's hands
 		seven.lose("snow", seat)
+		wounds.spare(seat)
 		_spawn(seat)
 		seat.grace_until = tick + GRACE
 		events.append(["respawn", seat.id])
@@ -1387,7 +1390,7 @@ func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO, w
 	if seat == null or not seat.alive() or seat.escaped or first.over() or tick < maxi(seat.watching_until, seat.grace_until):
 		return false
 	seat.hurt_at = tick
-	amount = friends.softened(seat, amount)
+	amount = wounds.spared(seat, friends.softened(seat, amount))
 	if from != Vector3.INF and seat.weapon.blocking():
 		var to := Hostile._flat(from - seat.motor.pos)
 		if to.length() < 0.5 or to.normalized().dot(Vector3.FORWARD.rotated(Vector3.UP, seat.yaw)) > 0.1:
@@ -1595,6 +1598,7 @@ func _restart() -> void:
 		s.darkened = 0
 		s.reviving = -1
 		s.grace_until = 0
+		s.woke = 0
 		s.stats = {"flown": 0.0, "befriended": 0, "downs": 0, "found": 0, "shots": 0, "hits": 0, "falls": 0}
 		s.personal = case.data.personal[(s.id + rng.randi()) % case.data.personal.size()]
 		s.weapon = Weapon.WeaponState.of(s.look)

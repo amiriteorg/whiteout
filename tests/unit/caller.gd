@@ -252,6 +252,7 @@ func _alone(c: Caller) -> void:
 	room.drop(two)
 	await _ticks(2)
 	await _ticks(maxi(one.grace_until - room.tick, 0))  # they woke at the shelter only just now
+	one.woke = 0  # and whoever has just woken is hurt less: see wounds.gd
 	_put(one, spot)
 	one.hp = one.full()
 	c.leave("")
