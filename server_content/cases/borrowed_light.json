@@ -1,7 +1,9 @@
 {
   "id": "borrowed_light",
   "version": 2,
-  "sharing": {"text": "You have the evidence. Open your rucksack and show the others."},
+  "sharing": {
+    "text": "You have the evidence. Open your rucksack and show the others."
+  },
   "title": "The Borrowed Light",
   "card": {
     "text": "Edda’s lamp came home last night. Edda didn’t."
@@ -54,7 +56,16 @@
       "id": "flags",
       "objective": "Read the flags at the south end of the bridge, and find the key to them in the birch wood. Open the lamp book in the hamlet and share the page.",
       "marker": "hamlet",
-      "via": [{"fact": "b01", "marker": "bridge"}, {"fact": "b02", "marker": "woods"}],
+      "via": [
+        {
+          "fact": "b01",
+          "marker": "bridge"
+        },
+        {
+          "fact": "b02",
+          "marker": "woods"
+        }
+      ],
       "weather": "clear",
       "done": {
         "all": [
@@ -66,7 +77,12 @@
       "id": "windows",
       "objective": "Find the brass strip by the radio east of the observatory. Use it with the lamp book to open the letter box at the pass, and share the letter.",
       "marker": "pass",
-      "via": [{"fact": "b04", "marker": "archive"}],
+      "via": [
+        {
+          "fact": "b04",
+          "marker": "archive"
+        }
+      ],
       "weather": "haze",
       "done": {
         "all": [
@@ -76,7 +92,7 @@
     },
     {
       "id": "relay",
-      "objective": "Go to the relay in the northwest. The channel is in the lamp book, and the bearing is on the envelope.",
+      "objective": "Go to the relay in the northwest. Channel in the lamp book, bearing on the envelope. Take one dial each.",
       "marker": "relay",
       "weather": "haze",
       "done": {
@@ -100,7 +116,16 @@
       "id": "laundry",
       "objective": "Ask Mira at the relay and Ivar in the birch wood about the knocks. Open the pulley box on the lodge porch, and share what you find.",
       "marker": "refuge",
-      "via": [{"fact": "b16", "marker": "relay"}, {"fact": "b12", "marker": "woods"}],
+      "via": [
+        {
+          "fact": "b16",
+          "marker": "relay"
+        },
+        {
+          "fact": "b12",
+          "marker": "woods"
+        }
+      ],
       "weather": "night",
       "done": {
         "all": [
@@ -133,7 +158,7 @@
     },
     {
       "id": "hold",
-      "objective": "Guard the gate at the pass. Keep the Still Ones away until it opens.",
+      "objective": "Two or three at the winch turn it faster. The rest keep the Still Ones away.",
       "marker": "pass",
       "weather": "whiteout",
       "done": {
@@ -231,7 +256,12 @@
     }
   },
   "facts": {
-    "ice_page": {"category": "orm", "spot": "", "title": "The last pair of boots", "text": "I looked after a little girl’s boots once while she was skipping. I carried them for a very long time. I put them down in April."},
+    "ice_page": {
+      "category": "orm",
+      "spot": "",
+      "title": "The last pair of boots",
+      "text": "I looked after a little girl’s boots once while she was skipping. I carried them for a very long time. I put them down in April."
+    },
     "b01": {
       "category": "signal",
       "spot": "clue_flags",
@@ -564,42 +594,42 @@
       "greeting": [
         {
           "requires": [],
-          "text": "Don’t answer if it calls you. Not even if it knows your name.",
+          "text": "If it calls you, don’t answer. Not even to your name.",
           "first_up": true
         },
         {
           "requires": [
             "solved"
           ],
-          "text": "I had made Liv’s bed and put a warm brick in it. I really thought she was coming home."
+          "text": "I had made Liv’s bed. I really thought she was coming home."
         },
         {
           "requires": [
             "unsolved"
           ],
-          "text": "Edda’s father needs to sit down. Please find him a chair, one that faces away from the door."
+          "text": "Edda’s father needs a chair. Facing away from the door."
         },
         {
           "requires": [
             "group:fall"
           ],
-          "text": "Did Tor stay with her? I hate to think of her lying there all alone."
+          "text": "Did Tor stay with her? I hate to think she was alone."
         },
         {
           "requires": [
             "relay_on"
           ],
-          "text": "Is that the night watch on the radio? Please turn it down a little."
+          "text": "Is that the night watch? Please turn it down."
         },
         {
           "requires": [
             "seen:clue_bag"
           ],
-          "text": "Yes, that’s Edda’s bag. She was always leaving her things behind."
+          "text": "Yes, that’s Edda’s bag. She left things everywhere."
         },
         {
           "requires": [],
-          "text": "I’m Runa, and I look after people when they’re ill. Edda came home last night. I saw her red lamp go past the windows."
+          "text": "I’m Runa. Edda came home last night. I saw her red lamp."
         }
       ],
       "topics": [
@@ -607,7 +637,7 @@
           "id": "red",
           "requires": [],
           "label": "How did you know it was Edda?",
-          "text": "I knew her by her lamp. There’s only one red lamp, and Edda coloured the glass herself. Ask anybody.",
+          "text": "By her lamp. It’s the only red one. Ask anybody.",
           "until": "solved",
           "gives": "b11"
         },
@@ -617,7 +647,7 @@
             "group:issue"
           ],
           "label": "Why did you fix the snuffer open?",
-          "text": "Snuffers get stuck in this cold. And yes, I know what comes when it sees a light. I’ve set plenty of broken arms."
+          "text": "They stick in the cold. And yes, I know what comes to a light."
         },
         {
           "id": "liv",
@@ -625,13 +655,7 @@
             "group:exchange"
           ],
           "label": "Who was Liv?",
-          "text": "Liv was my daughter. She once lost a tooth in an apple, and we looked for it all through supper. I still have that apple."
-        },
-        {
-          "id": "orm",
-          "requires": [],
-          "label": "Do you know Orm?",
-          "text": "The old man with the lamp? I once washed a coat just like his. The pockets were sewn shut from the inside."
+          "text": "My daughter. She lost a tooth in an apple once. I still have it."
         }
       ]
     },
@@ -640,42 +664,42 @@
       "greeting": [
         {
           "requires": [],
-          "text": "The dogs can hear it breathing out there. Look how they’re pulling at the lead.",
+          "text": "The dogs hear it breathing. Look how they pull.",
           "first_up": true
         },
         {
           "requires": [
             "solved"
           ],
-          "text": "I fell through the ice when we were looking for Liv. If Runa had asked me, I would have gone out again."
+          "text": "I fell through the ice looking for Liv. I’d have gone again."
         },
         {
           "requires": [
             "unsolved"
           ],
-          "text": "I’m going down to bring Edda home. I know where it’s safe to climb."
+          "text": "I’m going down to bring Edda home."
         },
         {
           "requires": [
             "group:fall"
           ],
-          "text": "Edda could get her lamp off in two seconds, even in the dark. I timed her once."
+          "text": "Edda could get that lamp off in two seconds. I timed her."
         },
         {
           "requires": [
             "relay_on"
           ],
-          "text": "That’s Tor on the radio. You can tell by the click, because he always bumps his tooth on the microphone."
+          "text": "That’s Tor on the radio. He always bumps the microphone."
         },
         {
           "requires": [
             "seen:clue_bag"
           ],
-          "text": "Those flags are from the store in the hamlet. They stand for numbers, and the key to them hangs here in the wood."
+          "text": "Those flags are numbers. The key hangs here in the wood."
         },
         {
           "requires": [],
-          "text": "I’m Ivar, and I show people the way through the valley. Edda and I were going to get married, but we got a dog instead. Ask me about the light last night."
+          "text": "I’m Ivar. Edda and I were nearly married. Ask about the light."
         }
       ],
       "topics": [
@@ -683,14 +707,8 @@
           "id": "windows",
           "requires": [],
           "label": "What did you see and hear?",
-          "text": "The red light went past the windows without moving up and down, but Edda always jumped over the broken step. That morning I heard her set the porch lock through the bell stone. I counted three knocks, then five, then eight, but there’s an echo in it.",
+          "text": "The light never bobbed at the broken step. Edda always jumped it. That morning she knocked three, five, eight, with an echo in it.",
           "gives": "b12"
-        },
-        {
-          "id": "insurance",
-          "requires": [],
-          "label": "Did Edda leave you anything?",
-          "text": "Only the dog, and she won’t eat anything but fish. The life insurance is at the observatory if you want to see it."
         },
         {
           "id": "signs",
@@ -698,13 +716,13 @@
             "seen:clue_bag"
           ],
           "label": "How do you read the flags?",
-          "text": "The chart is here in the birch wood, and it gives you a number for each flag. Start at the frayed end of the cord and finish at the knot."
+          "text": "Use the chart here. Start at the frayed end, finish at the knot."
         },
         {
           "id": "voices",
           "requires": [],
           "label": "What is calling out on the ice?",
-          "text": "We call it the Gaunt. It can copy voices. Once it sounded just like my father, and he was standing right next to me."
+          "text": "The Gaunt. It copies voices. Once it was my father’s."
         }
       ]
     },
@@ -713,20 +731,20 @@
       "greeting": [
         {
           "requires": [],
-          "text": "The First is awake. Stay under cover if your lamp is lit.",
+          "text": "The First is awake. If your lamp is lit, stay under cover.",
           "first_up": true
         },
         {
           "requires": [
             "solved"
           ],
-          "text": "I sold Runa that rivet for a penny. I wrote it in the book, but I never asked what it was for."
+          "text": "I sold Runa that rivet. I never asked what it was for."
         },
         {
           "requires": [
             "unsolved"
           ],
-          "text": "Leave the lamp book here with me. Somebody will want to look at it again."
+          "text": "Leave the lamp book with me. Somebody will want it again."
         },
         {
           "requires": [
@@ -738,45 +756,39 @@
           "requires": [
             "relay_on"
           ],
-          "text": "I have one spare battery for that radio. Take it if you need it."
+          "text": "I have a spare battery for that radio. Take it."
         },
         {
           "requires": [
             "seen:clue_bag"
           ],
-          "text": "Anyone who takes a lamp has to sign for it in the lamp book. Read all of it, even the small print."
+          "text": "Every lamp is signed for in the lamp book. Read the small print."
         },
         {
           "requires": [],
-          "text": "I’m Soren, and I keep count of everything in the store. Edda made the lamp book, and I write down who takes which lamp."
+          "text": "I’m Soren. I keep the store and the lamp book."
         }
       ],
       "topics": [
-        {
-          "id": "bridge",
-          "requires": [],
-          "label": "Did you want the bridge closed?",
-          "text": "Yes, before somebody got killed. The permit came to the relay yesterday, so you can read it there."
-        },
         {
           "id": "pass",
           "requires": [
             "group:issue"
           ],
           "label": "Where is the strip for the stencil?",
-          "text": "It’s on the radio on the ridge, east of the observatory. Turn the strip round, but keep the stencil still."
+          "text": "On the ridge radio, east of the observatory. Turn the strip, not the stencil."
         },
         {
-          "id": "mira",
+          "id": "bridge",
           "requires": [],
-          "label": "Why was Mira taking oil?",
-          "text": "She needs it for the red cabin. She pays cash and keeps every receipt."
+          "label": "Did you want the bridge closed?",
+          "text": "Yes, before somebody got killed. The permit is at the relay."
         },
         {
           "id": "seven",
           "requires": [],
           "label": "What are the seven flames?",
-          "text": "One goes out every time the snow takes somebody and they come back. I’ve tried pouring oil on, but it doesn’t help."
+          "text": "One goes out each time the snow takes somebody."
         }
       ]
     },
@@ -785,42 +797,42 @@
       "greeting": [
         {
           "requires": [],
-          "text": "The needles on all my radios point to the right. Even on the one with no battery.",
+          "text": "All my needles point right. Even with no battery.",
           "first_up": true
         },
         {
           "requires": [
             "solved"
           ],
-          "text": "I once took the receiver away from Runa. She sat there and went on listening."
+          "text": "I took the receiver from Runa once. She went on listening."
         },
         {
           "requires": [
             "unsolved"
           ],
-          "text": "I’ll stay by the radio. Somebody might still want to tell us something."
+          "text": "I’ll stay by the radio. Somebody might still call."
         },
         {
           "requires": [
             "group:fall"
           ],
-          "text": "I asked Tor to say it again, to be certain. I wish I hadn’t."
+          "text": "I asked Tor to say it again. I wish I hadn’t."
         },
         {
           "requires": [
             "relay_on"
           ],
-          "text": "That’s the right setting. You can hear Tor on the far bank on the radio to the right."
+          "text": "That’s it. The night watch is on the radio to the right."
         },
         {
           "requires": [
             "seen:clue_bag"
           ],
-          "text": "The night watch can see that bridge, so ask him. The channel is in the lamp book, and the bearing is at the pass."
+          "text": "The night watch sees that bridge. Channel in the lamp book, bearing at the pass."
         },
         {
           "requires": [],
-          "text": "I’m Mira, and I run the relay. I’ve been on duty all night. If you’re looking for Edda, try the railway bridge in the west."
+          "text": "I’m Mira. Looking for Edda? Try the railway bridge, west."
         }
       ],
       "topics": [
@@ -831,49 +843,75 @@
           ],
           "gives": "b16",
           "label": "How do the knocks on the porch work?",
-          "text": "Edda knocked a new number into the lock every morning. The bell stone repeats each knock one round later, so you have to subtract the echo."
+          "text": "The bell stone repeats each knock one round later. Subtract the echo."
         },
         {
           "id": "sky",
           "requires": [],
           "label": "What is attacking people with lamps?",
-          "text": "Drifters. They circle over lit lamps in the dark. When you hear one scream, put your lamp out, or get to a roof or a fire."
-        },
-        {
-          "id": "lake",
-          "requires": [],
-          "label": "What is that out on the lake?",
-          "text": "I don’t know, but it listens to us. I can hear it breathe in just before somebody speaks."
-        },
-        {
-          "id": "orm",
-          "requires": [],
-          "label": "Does Orm ever call you?",
-          "text": "Once every winter. He only ever asks what the date is."
-        },
-        {
-          "id": "liv",
-          "requires": [
-            "group:exchange"
-          ],
-          "label": "Did you hear Liv on the radio?",
-          "text": "I heard somebody ask to be let in. Runa ran outside in her stockings before I could put the receiver down."
+          "text": "Drifters. They dive at lit lamps. Put yours out when one screams."
         }
       ]
     },
-    "tor": {"spot": "npc_tor", "greeting": [
-        {"requires": [], "text": "It’s awake. Put your lamp out before you sit down here.", "first_up": true},
-        {"requires": ["solved"], "text": "So that’s how it was. I’ll go on keeping watch, but I won’t trust a colour again."},
-        {"requires": ["unsolved"], "text": "I’ve told you what I saw. I wish it had been enough."},
-        {"requires": ["group:fall"], "text": "You’ve heard my report. I stayed with her for a long time. Tell Runa she wasn’t alone."},
-        {"requires": ["relay_on"], "text": "Can you hear me on the radio at the relay now? I always bump the microphone."},
-        {"requires": ["seen:clue_bag"], "text": "I made that strap for her bag. She wore out two of them every winter."},
-        {"requires": [], "text": "I’m Tor, and I keep the night watch. I sent a report to the relay. Listen to it there, because I can’t say it twice."}
-      ], "topics": [
-        {"id": "animals", "requires": [], "label": "How do I make friends with an animal?", "text": "Walk up slowly, and stop if it gets scared. When it has got used to you, hold out your hand. Then it’ll stay with you, even in a fight."},
-        {"id": "lonely", "requires": [], "label": "Isn’t it lonely out here?", "text": "Sometimes. Then I put another log on the fire, so I have something to talk to."},
-        {"id": "drifter", "requires": [], "label": "What do I do if a Drifter comes?", "text": "Put your lamp out, or get under a roof. A fire is good too. That’s why I sit here."}
-      ]}
+    "tor": {
+      "spot": "npc_tor",
+      "title": "Tor, trapper",
+      "greeting": [
+        {
+          "requires": [],
+          "text": "It’s awake. Put your lamp out before you sit down.",
+          "first_up": true
+        },
+        {
+          "requires": [
+            "solved"
+          ],
+          "text": "So that’s how it was. I’ll never trust a colour again."
+        },
+        {
+          "requires": [
+            "unsolved"
+          ],
+          "text": "I told you what I saw. I wish it had been enough."
+        },
+        {
+          "requires": [
+            "group:fall"
+          ],
+          "text": "I stayed with her for a long time. Tell Runa that."
+        },
+        {
+          "requires": [
+            "relay_on"
+          ],
+          "text": "Can you hear me at the relay? I always bump the microphone."
+        },
+        {
+          "requires": [
+            "seen:clue_bag"
+          ],
+          "text": "I made the strap on that bag. She wore out two a winter."
+        },
+        {
+          "requires": [],
+          "text": "I’m Tor, the night watch. My report is at the relay. I can’t say it twice."
+        }
+      ],
+      "topics": [
+        {
+          "id": "animals",
+          "requires": [],
+          "label": "How do I make friends with an animal?",
+          "text": "Walk slowly. Stop if it’s scared. Hold out your hand when it trusts you."
+        },
+        {
+          "id": "drifter",
+          "requires": [],
+          "label": "What do I do if a Drifter comes?",
+          "text": "Put your lamp out, or get to a roof or a fire."
+        }
+      ]
+    }
   },
   "guide": {
     "name": {
@@ -883,7 +921,7 @@
       "text": "I’m still here if you need me. I’ve got plenty of time."
     },
     "share": {
-      "text": "You’ve found something the others haven’t seen. Open your book and share it with them."
+      "text": "The others haven’t seen what you found. Stand by them and show them."
     },
     "asks": [
       {
@@ -903,16 +941,16 @@
           100,
           20
         ],
-        "text": "I’m Orm. I’ve walked these mountains for a long time, so ask me if you get lost. That bell is ringing for Edda, who never came home.",
+        "text": "I’m Orm. Ask me if you get lost. That bell is for Edda, who never came home.",
         "help": [
           {
             "text": "Go west, to the big railway bridge."
           },
           {
-            "text": "Go through the birch wood and under the stone arch. Then walk out on top of the bridge, not underneath it."
+            "text": "Through the birch wood, under the stone arch, then out on top of the bridge."
           },
           {
-            "text": "Edda’s bag is in the middle of the bridge. Use Echo Sight there, and you’ll see it."
+            "text": "Her bag is in the middle of the bridge, up on the tracks."
           }
         ],
         "nudge": {
@@ -925,16 +963,16 @@
           -52,
           120
         ],
-        "text": "Those are Edda’s signal flags. She used to send me rude messages with them, and I miss that.",
+        "text": "Edda’s signal flags. She used to send me rude messages. I miss that.",
         "help": [
           {
-            "text": "Look at the flags at the south end of the bridge. The key to them hangs on a branch in the birch wood."
+            "text": "Split up. Flags at the south end of the bridge, the key to them in the birch wood."
           },
           {
-            "text": "Read the flags from the loose end to the knot, and find the number for each one. The lamp book is in the store in the hamlet."
+            "text": "Read them from the loose end to the knot. The lamp book is in the hamlet store."
           },
           {
-            "text": "The lamp book has one wheel for each flag, starting at the frayed end. You can also force it open. Then share the page with the others."
+            "text": "One wheel for each flag, from the frayed end. Or force the book open."
           }
         ],
         "nudge": {
@@ -947,16 +985,16 @@
           -105,
           200
         ],
-        "text": "People leave their letters in a box at the pass, and somebody takes them down to the valley. One of them never got sent.",
+        "text": "There’s a letter box at the pass. One letter never got sent.",
         "help": [
           {
-            "text": "You need the brass strip on the ridge radio, east of the observatory. It goes with the stencil in the lamp book."
+            "text": "Get the brass strip from the ridge radio. It fits the stencil in the lamp book."
           },
           {
-            "text": "Keep the stencil still and turn the strip round, so both notches are on the left. That means you read the strip backwards."
+            "text": "Turn the strip so both notches are on the left. You read it backwards."
           },
           {
-            "text": "Count from the right on the strip, and take the first, fourth and sixth numbers. Use them on the box at the pass in the northeast. You can also force the lid open."
+            "text": "From the right: the first, fourth and sixth numbers. Use them at the pass, or force the lid."
           }
         ],
         "nudge": {
@@ -969,13 +1007,13 @@
           -122,
           160
         ],
-        "text": "Tor keeps watch on the far bank, and he can see the bridge from there. You can reach him from the relay.",
+        "text": "Tor keeps watch on the far bank. He saw the bridge. Call him from the relay.",
         "help": [
           {
-            "text": "Go to the relay in the northwest. You’ve already got the two numbers you need."
+            "text": "Go to the relay in the northwest. You have both numbers."
           },
           {
-            "text": "The channel is in the lamp book, and the bearing is on the envelope from the pass."
+            "text": "Channel in the lamp book, bearing on the envelope. One of you at each dial."
           },
           {
             "text": "Use channel seven and bearing two. Take your time, the dials don’t reset."
@@ -991,7 +1029,7 @@
           -122,
           160
         ],
-        "text": "That’s Tor on the radio. He was at school with my grandson, and he doesn’t make things up.",
+        "text": "That’s Tor. He doesn’t make things up.",
         "help": [
           {
             "text": "Tor is on the radio under the dish. Go and listen to him."
@@ -1000,7 +1038,7 @@
             "text": "The radio is close to the dials, next to the papers."
           },
           {
-            "text": "Use the radio at the relay to get the night watch’s report. Then share it with the others."
+            "text": "Listen to the radio at the relay, then stand by the others and show them."
           }
         ],
         "nudge": {
@@ -1013,16 +1051,16 @@
           134,
           90
         ],
-        "text": "Somebody hung a sheet out at the lodge last night. It was already dry, so I wonder why.",
+        "text": "Somebody hung out a dry sheet at the lodge last night. I wonder why.",
         "help": [
           {
-            "text": "Talk to Ivar in the birch wood, because he counted the knocks. Then ask Mira at the relay about the echo."
+            "text": "Split up. Ivar in the birch wood counted knocks. Mira at the relay knows the echo."
           },
           {
-            "text": "Ivar gave you three numbers. The first one is right. Subtract it from the second, and you have the next number for the lock."
+            "text": "Ivar’s first number is right. Subtract it from the second, and you have the next."
           },
           {
-            "text": "Now subtract that new number from Ivar’s last one. Use the three numbers on the box on the lodge porch, or force it open."
+            "text": "Subtract that one from Ivar’s last. Use all three on the porch box, or force it."
           }
         ],
         "nudge": {
@@ -1035,16 +1073,16 @@
           134,
           90
         ],
-        "text": "Edda’s father is waiting at the lodge. Go and tell him what happened to her.",
+        "text": "Edda’s father is waiting at the lodge. Tell him what happened.",
         "help": [
           {
-            "text": "Find out what happened to each of the two red lamps. Then think about what the letter was asking for."
+            "text": "Where did the two red lamps go? And what did the letter ask for?"
           },
           {
-            "text": "You need four clues: the lamp book, the letter, Tor’s report and the washing line."
+            "text": "Four clues: lamp book, letter, Tor’s report, washing line."
           },
           {
-            "text": "Take those four clues to the board on the lodge porch. Who signed for both lamps? What did the letter ask for?"
+            "text": "Bring them to the porch board. Who signed for both lamps?"
           }
         ],
         "nudge": {
@@ -1057,16 +1095,16 @@
           96,
           10
         ],
-        "text": "There are two ways to end this night. You can leave over the pass, or you can go down to the lake.",
+        "text": "Two ways to end this night: over the pass, or down on the lake.",
         "help": [
           {
-            "text": "Start the winch at the pass in the northeast, or ring the bell stones on the lake."
+            "text": "The winch at the pass, or the bell stones on the lake."
           },
           {
-            "text": "On the lake, strike a stone and stay close until the thread holds. Do the same at two more. If somebody makes noise further away, the First will go there instead."
+            "text": "Strike a stone and stay until the thread holds. Three times. Somebody else makes noise far away."
           },
           {
-            "text": "When the First kneels, stand close to it, all of you, and keep still for six seconds. Then it falls asleep. Or use the winch at the pass in the northeast."
+            "text": "When the First kneels, stand close, up to three of you, and keep still for six seconds. Or use the winch."
           }
         ],
         "nudge": {
@@ -1079,7 +1117,7 @@
           -148,
           90
         ],
-        "text": "The winch is turning, but it’s slow. You need to look after the gate until it opens.",
+        "text": "The winch is slow. Two or three turn it, the rest guard the gate.",
         "nudge": {
           "text": "Stay by the gate at the pass, and watch the slope behind you."
         },
@@ -1113,37 +1151,19 @@
             "text": "The open gate is right beside the winch."
           },
           {
-            "text": "Go through together. When the first of you is through, the rest have forty-five seconds."
+            "text": "When the first of you is through, the rest have forty-five seconds."
           }
         ]
       }
     },
     "tales": [
       {
-        "id": "voices",
-        "requires": [],
-        "label": "What do I do if somebody calls me?",
-        "text": "Ask about something that only the two of you know, and wait for the answer. The Gaunt can copy a voice, but it can’t answer you."
-      },
-      {
-        "id": "lamps",
-        "requires": [],
-        "label": "Why should I put out my lamp?",
-        "text": "The Drifters can see it when you’re out in the open in the dark. When you hear one scream, put the lamp out or get under a roof. Otherwise it’ll take the light and throw you away."
-      },
-      {
-        "id": "flames",
-        "requires": [],
-        "label": "How many flames do we have?",
-        "text": "You start with seven. If you reach a friend before the snow takes them, you save a flame."
-      },
-      {
         "id": "stones",
         "requires": [
           "stage:pass"
         ],
         "label": "How do we ring the stones?",
-        "text": "Strike a stone and stay close until the thread holds. After three, the First kneels. It goes towards the loudest sound, so let somebody shout from another part of the ice. If nobody distracts it, it undoes your threads."
+        "text": "Strike one and stay until the thread holds. Somebody else makes noise far away. After three, it kneels."
       },
       {
         "id": "knee",
@@ -1151,7 +1171,25 @@
           "stage:pass"
         ],
         "label": "What happens when it kneels?",
-        "text": "You have one minute to choose. Stand still beside it together, and it falls asleep. Or one of you can keep a hand on the stone and take its place. You can also break it, but that wakes everything it has kept quiet."
+        "text": "Stand still beside it, up to three of you, and it sleeps. Or one takes its place. Or break it."
+      },
+      {
+        "id": "lamps",
+        "requires": [],
+        "label": "Why should I put out my lamp?",
+        "text": "Drifters see it from above. When one screams, put it out or find a roof."
+      },
+      {
+        "id": "voices",
+        "requires": [],
+        "label": "What do I do if somebody calls me?",
+        "text": "Ask something only you two know. The Gaunt can copy a voice. It can’t answer."
+      },
+      {
+        "id": "flames",
+        "requires": [],
+        "label": "How many flames do we have?",
+        "text": "Seven. Reach a friend before the snow does, and you save one."
       }
     ]
   },

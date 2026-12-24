@@ -35,12 +35,12 @@
   "stages": [
     {"id": "find_aksel", "objective": "Aksel’s flare went up by the red cabin on the east shore. Look for him out on the ice.", "marker": "cabin", "weather": "clear", "done": {"any": ["seen:body"]}},
     {"id": "his_last_day", "objective": "Aksel is dead. Take the tag from his bag. Then find the channel at the red cabin and the bearing in the birch wood to the west.", "marker": "woods", "via": [{"fact": "e01", "marker": "cabin"}], "weather": "clear", "done": {"any": ["relay_on"], "all": ["code:channel", "code:bearing"]}},
-    {"id": "relay", "objective": "Go up to the relay in the northwest. Set the channel and the bearing on the two dials.", "marker": "relay", "weather": "haze", "done": {"any": ["relay_on"]}},
+    {"id": "relay", "objective": "Go up to the relay in the northwest. Set the channel and the bearing. Take one dial each.", "marker": "relay", "weather": "haze", "done": {"any": ["relay_on"]}},
     {"id": "station_records", "objective": "Open the radio drawer at the relay. Show the others the manifest and the transcript.", "marker": "relay", "weather": "dusk", "done": {"all": ["team:motive", "team:contradiction"]}},
     {"id": "observatory", "objective": "Follow the ridge east to the observatory. Read the back of the archive copy, find the right place on the tape and share it with the others.", "marker": "archive", "weather": "night", "done": {"all": ["team:corroboration"]}},
     {"id": "accuse", "objective": "Go to the board on the lodge porch. Name the killer and the motive, and prove it with four clues.", "marker": "refuge", "weather": "night", "done": {"any": ["solved", "unsolved"]}},
     {"id": "pass", "objective": "Start the winch at the pass in the northeast, or strike a bell stone on the lake to wake the First.", "marker": "pass", "weather": "storm", "done": {"any": ["winch"]}},
-    {"id": "hold", "objective": "Defend the pass until the gate is open. Keep your eyes on the Still Ones.", "marker": "pass", "weather": "whiteout", "done": {"any": ["gate_open"]}},
+    {"id": "hold", "objective": "Two or three at the winch turn it faster. The rest keep their eyes on the Still Ones.", "marker": "pass", "weather": "whiteout", "done": {"any": ["gate_open"]}},
     {"id": "leave", "objective": "Meet at the open gate at the pass in the northeast. Get everyone through.", "marker": "pass", "weather": "lull", "done": {"any": ["escaped"]}}
   ],
   "facts": {
@@ -98,88 +98,74 @@
   },
   "npcs": {
     "mira": {"spot": "npc_mira", "greeting": [
-        {"requires": [], "text": "It has got up! It can hear us through the floor, so take your boots off and be quiet.", "first_up": true},
+        {"requires": [], "text": "It’s up! It hears us through the floor. Be quiet.", "first_up": true},
         {"requires": ["solved"], "text": "Yes, I did it. I kept my finger on the key until it was over."},
         {"requires": ["unsolved"], "text": "So you couldn’t prove who did it. You can leave the board as it is."},
         {"requires": ["group:corroboration"], "text": "I know what I sound like on tape. Please put it away."},
-        {"requires": ["relay_on"], "text": "So you got the relay running. You shouldn’t be in here while it’s on."},
-        {"requires": ["seen:body"], "text": "Did Aksel have both his gloves on? He was always losing one of them."},
-        {"requires": [], "text": "I’m Mira, and I run the radio relay. It’s been silent for days. If you’re looking for Aksel, try the lake."}],
-      "topics": [
-        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "I locked the station and was down in the hamlet by six. You can ask Soren.", "until": "solved"},
-        {"id": "still", "label": "What are the statues out there?", "requires": [], "text": "We call them the Still Ones. They don’t move while you’re looking at them, so don’t look away."},
-        {"id": "meeting", "label": "Did you meet Aksel, as he wrote in his journal?", "requires": ["group:identity"], "text": "He wanted to, but I said no. He must have gone up there anyway.", "until": "solved"},
-        {"id": "key", "label": "Why was your key used to send the tone at 21:14?", "requires": ["group:contradiction"], "text": "Somebody else must have used it. It hangs by the door, and everybody knows that.", "until": "solved"},
-        {"id": "drums", "label": "What happened to the forty drums of fuel?", "requires": ["group:motive"], "text": "You have no idea what a winter up here costs. Put that list back where you found it.", "until": "solved"},
-        {"id": "lake", "label": "What’s that tall figure on the ice?", "requires": [], "text": "I don’t know. The dish used to point right past it, so I moved the dish."},
-        {"id": "lamps", "label": "Why are there seven lamps at the lodge?", "requires": [], "text": "I don’t know. They stay lit in a storm, but sometimes one goes out on a still night."},
-        {"id": "orm", "label": "Have you seen Orm?", "requires": [], "text": "No, but I’ve heard a man on the radio. He always waits for me to speak first."},
-        {"id": "neighbour", "label": "How do you get on with Runa?", "requires": [], "text": "She’s kind. Every night she sends me a hot brick wrapped in a towel."}]},
-    "ivar": {"spot": "npc_ivar", "greeting": [
-        {"requires": [], "text": "Can you see the ice lift every time it takes a step? The ice is thick, but keep your distance.", "first_up": true},
-        {"requires": ["solved"], "text": "Aksel would have come back for Mira, even if he knew what she’d done. That’s how he was."},
-        {"requires": ["unsolved"], "text": "I can follow any animal in this valley, but I can’t tell which of us is lying."},
-        {"requires": ["group:corroboration"], "text": "Please don’t play that tape near my dog. She’s still waiting for Aksel to come home."},
-        {"requires": ["relay_on"], "text": "The dish is turning again, isn’t it? My dog is hiding her head under the bed."},
-        {"requires": ["seen:body"], "text": "Aksel taught me to know this valley. Ask me anything you like."},
-        {"requires": [], "text": "Hi, I’m Ivar, and I’m the guide here. Stay on the tracks, and if the birds go quiet, stop and look behind you."}],
-      "topics": [
-        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "In the birch wood. My dog was hurt, so I stayed with her. You can find the note I left there."},
-        {"id": "bearing", "label": "How do you aim the dish?", "requires": ["seen:body"], "sets": ["code:bearing"], "text": "You choose a bearing from one to nine. The lake is 6. We always use that one, because sound carries well over the ice."},
-        {"id": "quarrel", "label": "Didn’t you argue with Aksel about the route?", "requires": ["seen:body"], "text": "Yes, every week for nine years, and he was usually right. I’d give anything to argue with him one more time."},
-        {"id": "tone", "label": "What happens if you send a low tone over the ice?", "requires": ["group:contradiction"], "text": "My grandmother told us never to whistle low notes out there. I thought she just wanted us to be quiet."},
-        {"id": "lake", "label": "What’s that tall figure on the ice?", "requires": [], "text": "I don’t know, but my dog keeps to the left of it. She won’t walk between it and the bell stones."},
-        {"id": "lamps", "label": "Why are there seven lamps at the lodge?", "requires": [], "text": "They help people find their way home. I’ve counted them myself on the way up."},
-        {"id": "orm", "label": "Have you seen Orm?", "requires": [], "text": "Maybe. I once followed a lamp home along the ridge, but I never saw who was carrying it."},
-        {"id": "neighbour", "label": "How do you get on with Soren?", "requires": [], "text": "Soren’s a good man. He weighs out food for my dog and writes it down as her wages."}]},
-    "runa": {"spot": "npc_runa", "greeting": [
-        {"requires": [], "text": "Can you feel that beat through the floor? I thought it was my own pulse.", "first_up": true},
-        {"requires": ["solved"], "text": "Mira asked me to sit with her tonight. What she did was terrible, but I said yes."},
-        {"requires": ["unsolved"], "text": "I’ve made tea, but nobody dares to drink it now."},
-        {"requires": ["group:corroboration"], "text": "You’ve heard that tape once, and that’s enough."},
-        {"requires": ["relay_on"], "text": "I can hear the relay from here. Everything on the ridge has turned to face it."},
-        {"requires": ["seen:body"], "text": "I’d put out a blanket to warm Aksel. I’ll lay it over him anyway."},
-        {"requires": [], "text": "I’m Runa, and I take care of people who are ill or hurt. You look frozen. Warm up by the fire before you go out again."}],
-      "topics": [
-        {"id": "alibi", "label": "Why were you away on the 14th?", "requires": ["seen:body"], "text": "I was up at the pass, waiting for medicine that never came. I signed in at the gatehouse. I should have told someone, but I was angry."},
-        {"id": "medicine", "label": "What medicine were you waiting for?", "requires": ["seen:body"], "text": "All our medicine for the winter. Mira said the sled was lost, but sleds usually leave tracks."},
-        {"id": "channel", "label": "Which channel did Aksel use?", "requires": ["seen:body"], "sets": ["code:channel"], "text": "Four. He always used channel 4, because it was the only one that never crackled."},
-        {"id": "spool", "label": "Did the gatehouse record anything that night?", "requires": ["group:contradiction"], "gives": "e11", "text": "Yes, and I took the tape. I was afraid of what was on it, and I haven’t listened to the end. Here, you have it."},
-        {"id": "lake", "label": "What’s that tall figure on the ice?", "requires": [], "text": "I don’t know. When there’s snow on its shoulders, I can see which way it’s facing."},
-        {"id": "lamps", "label": "Why are there seven lamps at the lodge?", "requires": [], "text": "I’m not sure. We once pulled a girl out of the ice, and one of them lit by itself."},
-        {"id": "orm", "label": "Have you seen Orm?", "requires": [], "text": "No, but there’s a cup by the door that’s always warm. I think it’s his."},
-        {"id": "neighbour", "label": "How do you get on with Ivar?", "requires": [], "text": "He’s a good man. He carried his hurt dog all the way here on his back."}]},
-    "soren": {"spot": "npc_soren", "greeting": [
-        {"requires": [], "text": "Every hook in the store is swinging, and the door is shut. What’s going on out there?", "first_up": true},
-        {"requires": ["solved"], "text": "I’ve crossed Mira off the key list. She’s still on the list for supper."},
-        {"requires": ["unsolved"], "text": "I’ve collected all four keys, and I’m sleeping here tonight."},
-        {"requires": ["group:corroboration"], "text": "You can put that tape in my safe. I’ll give you both keys."},
-        {"requires": ["relay_on"], "text": "Can you hear the cups rattling? They do that when the relay is running."},
-        {"requires": ["seen:body"], "text": "It’s terrible about Aksel. He didn’t owe me anything, but I owed him everything."},
-        {"requires": [], "text": "I’m Soren, and I look after the stores. Ask me if you want to know what we have. I count everything twice."}],
-      "topics": [
-        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "I was here. I’d counted the flour twice by mistake, so I did it again. Aksel signed the correction, and the slip is in the office."},
-        {"id": "mira", "label": "Was Mira in the hamlet by six that evening?", "requires": ["asked:mira.alibi"], "text": "No, her window was dark all evening. I remember because I wanted company."},
-        {"id": "fuel", "label": "What do you know about the fuel?", "requires": ["group:motive"], "text": "Mira wrote that all forty drums were lost on the way. But how do you lose forty drums and still have the sled?"},
-        {"id": "lake", "label": "What’s that tall figure on the ice?", "requires": [], "text": "I don’t know, but it’s in a photograph I have from before the lodge was built."},
-        {"id": "lamps", "label": "Why are there seven lamps at the lodge?", "requires": [], "text": "There are seven hooks. But every spring I get a bill for eight wicks, and I can’t explain it."},
-        {"id": "orm", "label": "Have you seen Orm?", "requires": [], "text": "I’m not sure. There’s an O in the guest book, but it could be a ring from a cup."},
-        {"id": "neighbour", "label": "How do you get on with Mira?", "requires": [], "text": "She’s good at her job. I’ve seen her repair a radio with a hairpin."}]},
-    "tor": {"spot": "npc_tor", "greeting": [
-        {"requires": [], "text": "It’s awake. I felt it in the ground before I heard it. Walk softly.", "first_up": true},
-        {"requires": ["solved"], "text": "I heard it on the radio. Now at least I know what to say when I light a candle for Aksel."},
-        {"requires": ["unsolved"], "text": "So nobody knows for certain. That’s hard to live next door to."},
-        {"requires": ["group:corroboration"], "text": "There’s a tape? Then don’t play it out here. Sound carries a long way over snow."},
-        {"requires": ["relay_on"], "text": "My radio has started humming again. I’d forgotten how loud it was."},
-        {"requires": ["seen:body"], "text": "You found Aksel? I’m sorry. He taught me to tie my snowshoes."},
-        {"requires": [], "text": "I’m Tor. I set traps out here, and I keep a fire going for anyone who gets lost. Sit down and get warm."}
+        {"requires": ["relay_on"], "text": "So the relay is running. You shouldn’t be in here."},
+        {"requires": ["seen:body"], "text": "Did Aksel have both his gloves on? He always lost one."},
+        {"requires": [], "text": "I’m Mira. I run the relay. Looking for Aksel? Try the lake."}
       ], "topics": [
-        {"id": "animals", "requires": [], "label": "How do I make friends with an animal?", "text": "Walk up slowly, and stop if it gets scared. When it has got used to you, hold out your hand. Then it’ll stay with you, even in a fight."},
-        {"id": "lonely", "requires": [], "label": "Isn’t it lonely out here?", "text": "Sometimes. Then I put another log on the fire, so I have something to talk to."},
-        {"id": "lake", "requires": [], "label": "What’s that tall figure on the ice?", "text": "I don’t know. I set my traps so I never have to turn my back on it."},
-        {"id": "lamps", "requires": [], "label": "Why are there seven lamps at the lodge?", "text": "No idea. I count them from here before I go to sleep. I don’t like it when I only get to six."},
-        {"id": "orm", "requires": [], "label": "Have you seen Orm?", "text": "I’ve seen his tracks. They start in the middle of a field, and there are none leading up to it."},
-        {"id": "neighbour", "requires": [], "label": "How do you get on with Mira?", "text": "Fine. She lets me know on the radio when there’s bad weather coming, and I bring her a hare."}
+        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "In the hamlet by six. Ask Soren.", "until": "solved"},
+        {"id": "meeting", "label": "Did you meet Aksel, as he wrote in his journal?", "requires": ["group:identity"], "text": "He wanted to. I said no. He must have gone anyway.", "until": "solved"},
+        {"id": "key", "label": "Why was your key used to send the tone at 21:14?", "requires": ["group:contradiction"], "text": "Somebody else used it. It hangs by the door.", "until": "solved"},
+        {"id": "drums", "label": "What happened to the forty drums of fuel?", "requires": ["group:motive"], "text": "You have no idea what a winter up here costs.", "until": "solved"},
+        {"id": "still", "label": "What are the statues out there?", "requires": [], "text": "The Still Ones. They only move when you look away."}
+      ]},
+    "ivar": {"spot": "npc_ivar", "greeting": [
+        {"requires": [], "text": "See the ice lift when it steps? Keep your distance.", "first_up": true},
+        {"requires": ["solved"], "text": "Aksel would have gone back for Mira. That’s how he was."},
+        {"requires": ["unsolved"], "text": "I can follow any animal here. I can’t follow a lie."},
+        {"requires": ["group:corroboration"], "text": "Don’t play that near my dog. She’s still waiting for him."},
+        {"requires": ["relay_on"], "text": "The dish is turning, isn’t it? My dog is hiding."},
+        {"requires": ["seen:body"], "text": "Aksel taught me this valley. Ask me anything."},
+        {"requires": [], "text": "I’m Ivar, the guide. If the birds go quiet, look behind you."}
+      ], "topics": [
+        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "In the birch wood with my hurt dog. I left a note there."},
+        {"id": "bearing", "label": "How do you aim the dish?", "requires": ["seen:body"], "sets": ["code:bearing"], "text": "The lake is bearing 6. We always use that one."},
+        {"id": "tone", "label": "What happens if you send a low tone over the ice?", "requires": ["group:contradiction"], "text": "My grandmother said never to whistle low notes out there."},
+        {"id": "lake", "label": "What’s that tall figure on the ice?", "requires": [], "text": "I don’t know. My dog won’t walk past it."}
+      ]},
+    "runa": {"spot": "npc_runa", "greeting": [
+        {"requires": [], "text": "Feel that beat in the floor? I thought it was my pulse.", "first_up": true},
+        {"requires": ["solved"], "text": "Mira asked me to sit with her tonight. I said yes."},
+        {"requires": ["unsolved"], "text": "I made tea. Nobody dares to drink it."},
+        {"requires": ["group:corroboration"], "text": "You’ve heard that tape once, and that’s enough."},
+        {"requires": ["relay_on"], "text": "Everything on the ridge has turned to face the relay."},
+        {"requires": ["seen:body"], "text": "I put out a blanket for Aksel. I’ll lay it over him."},
+        {"requires": [], "text": "I’m Runa, the healer. You look frozen. Warm up first."}
+      ], "topics": [
+        {"id": "alibi", "label": "Why were you away on the 14th?", "requires": ["seen:body"], "text": "At the pass, waiting for medicine that never came. I signed in at the gatehouse."},
+        {"id": "medicine", "label": "What medicine were you waiting for?", "requires": ["seen:body"], "text": "All we had for the winter. Mira said the sled was lost."},
+        {"id": "channel", "label": "Which channel did Aksel use?", "requires": ["seen:body"], "sets": ["code:channel"], "text": "Always channel 4. It never crackled."},
+        {"id": "spool", "label": "Did the gatehouse record anything that night?", "requires": ["group:contradiction"], "gives": "e11", "text": "Yes. I took the tape, and I was afraid to finish it. Here."},
+        {"id": "lamps", "label": "Why are there seven lamps at the lodge?", "requires": [], "text": "I’m not sure. One lit by itself when we saved a girl."}
+      ]},
+    "soren": {"spot": "npc_soren", "greeting": [
+        {"requires": [], "text": "Every hook in here is swinging, and the door is shut.", "first_up": true},
+        {"requires": ["solved"], "text": "I’ve crossed Mira off the key list. Not off supper."},
+        {"requires": ["unsolved"], "text": "I’ve collected all the keys. I’m sleeping here tonight."},
+        {"requires": ["group:corroboration"], "text": "Put that tape in my safe. You can have both keys."},
+        {"requires": ["relay_on"], "text": "Hear the cups rattle? They do that when the relay runs."},
+        {"requires": ["seen:body"], "text": "Poor Aksel. I owed him everything."},
+        {"requires": [], "text": "I’m Soren. I run the stores, and I count everything twice."}
+      ], "topics": [
+        {"id": "alibi", "label": "Where were you on the 14th?", "requires": ["seen:body"], "text": "Here, counting flour. Aksel signed the slip in the office."},
+        {"id": "mira", "label": "Was Mira in the hamlet by six that evening?", "requires": ["asked:mira.alibi"], "text": "No. Her window was dark all evening."},
+        {"id": "fuel", "label": "What do you know about the fuel?", "requires": ["group:motive"], "text": "Forty drums were lost, she wrote. So why is the sled still here?"},
+        {"id": "orm", "label": "Have you seen Orm?", "requires": [], "text": "There’s an O in the guest book. It could be from a cup."}
+      ]},
+    "tor": {"spot": "npc_tor", "title": "Tor, trapper", "greeting": [
+        {"requires": [], "text": "It’s awake. I felt it in the ground. Walk softly.", "first_up": true},
+        {"requires": ["solved"], "text": "I heard it on the radio. I’ll light a candle for Aksel."},
+        {"requires": ["unsolved"], "text": "So nobody knows for certain. That’s hard to live beside."},
+        {"requires": ["group:corroboration"], "text": "There’s a tape? Don’t play it here. Sound carries over snow."},
+        {"requires": ["relay_on"], "text": "My radio is humming again. I’d forgotten the noise."},
+        {"requires": ["seen:body"], "text": "You found Aksel? He taught me to tie my snowshoes."},
+        {"requires": [], "text": "I’m Tor. My fire is for anyone who’s lost. Sit down."}
+      ], "topics": [
+        {"id": "animals", "requires": [], "label": "How do I make friends with an animal?", "text": "Walk slowly. Stop if it’s scared. Hold out your hand when it trusts you."},
+        {"id": "orm", "requires": [], "label": "Have you seen Orm?", "text": "Only his tracks. They start in the middle of a field."}
       ]}
   },
   "resolution": {
@@ -253,267 +239,309 @@
       ]}
   },
   "guide": {
-   "name": {
-    "title": "Orm, the Wayfarer"
-   },
-   "again": {
-    "text": "I’m still standing here, and so are you. One of us should get going, and I think it’s you."
-   },
-   "share": {"text": "You’ve found something the others haven’t seen. Open your rucksack and show them. Aksel can’t tell them, so you’ll have to."},
-   "asks": [
-    {
-     "label": "What would you do?"
+    "name": {
+      "title": "Orm, the Wayfarer"
     },
-    {
-     "label": "Can you say that more clearly?"
+    "again": {
+      "text": "Still here? One of us should get going. I think it’s you."
     },
-    {
-     "label": "Just tell us what to do, Orm."
-    }
-   ],
-   "stages": {
-    "find_aksel": {
-     "nudge": {"text": "Follow the east shore to the red cabin. Aksel is a few steps north of it, out on the ice."},
-     "at": [
-      12,
-      100,
-      20
-     ],
-     "text": "You’re late, but everybody is late up here. Aksel is on the other side of the lake, and he isn’t in a hurry any more. Go over to him, and be gentle.",
-     "help": [
+    "share": {
+      "text": "The others haven’t seen what you found. Stand by them and show them."
+    },
+    "asks": [
       {
-       "text": "Look for smoke from a stove across the lake, and walk towards it."
+        "label": "What would you do?"
       },
       {
-       "text": "Go to the red cabin on the far shore. He isn’t inside, but he’s close by."
+        "label": "Can you say that more clearly?"
       },
       {
-       "text": "He’s on the ice, a few steps from the red cabin. Take a good look at him when you get there."
+        "label": "Just tell us what to do, Orm."
       }
-     ]
-    },
-    "his_last_day": {
-     "nudge": {"text": "Aksel’s journal is at the red cabin. After that, look for a torn scarf on a branch in the birch wood west of the lake."},
-     "at": [
-      86,
-      -12,
-      -60
-     ],
-     "text": "Now you’ve seen him. I know what killed him, but I can’t tell you who was behind it. I’m good with dead people. The liars are your job.",
-     "help": [
-      {
-       "text": "Aksel was a careful man, and he wrote things down. Start by finding his journal."
+    ],
+    "stages": {
+      "find_aksel": {
+        "nudge": {
+          "text": "Follow the east shore to the red cabin. Aksel is a few steps north of it, out on the ice."
+        },
+        "at": [
+          12,
+          100,
+          20
+        ],
+        "text": "You’re late, but so is everybody up here. Aksel is across the lake. Be gentle.",
+        "help": [
+          {
+            "text": "Look for smoke from a stove across the lake, and walk towards it."
+          },
+          {
+            "text": "Go to the red cabin on the far shore. He’s close by."
+          },
+          {
+            "text": "He’s on the ice, a few steps north of the red cabin."
+          }
+        ]
       },
-      {
-       "text": "His journal is at the red cabin. There’s also a note hanging on a branch in the birch wood."
+      "his_last_day": {
+        "nudge": {
+          "text": "Aksel’s journal is at the red cabin. After that, look for a torn scarf on a branch in the birch wood west of the lake."
+        },
+        "at": [
+          86,
+          -12,
+          -60
+        ],
+        "text": "I know what killed him, but not who was behind it. The dead I can manage. The liars are yours.",
+        "help": [
+          {
+            "text": "Aksel wrote things down. Start with his journal."
+          },
+          {
+            "text": "Split up. The journal is at the red cabin, a note hangs in the birch wood."
+          },
+          {
+            "text": "Two numbers. The channel is in the journal at the red cabin. The bearing is by the torn scarf in the birch wood."
+          }
+        ]
       },
-      {
-       "text": "You need two numbers. The channel is in his journal at the red cabin. The bearing is on the note by the torn scarf, in the birch wood west of the lake."
+      "relay": {
+        "nudge": {
+          "text": "Go northwest to the big dish. The journal and the note by the scarf give you one number each. Set them on the two dials."
+        },
+        "at": [
+          -88,
+          -52,
+          120
+        ],
+        "text": "The relay has been quiet, and I’ve slept well. That’s over now. Turn it on.",
+        "help": [
+          {
+            "text": "It needs two numbers: a channel and a bearing."
+          },
+          {
+            "text": "Two dials, one on each side of the dish. Put one of you at each."
+          },
+          {
+            "text": "Set channel four and bearing six, one of you at each dial."
+          }
+        ]
+      },
+      "station_records": {
+        "nudge": {
+          "text": "His bag on the ice has a tag with a number on it. You also need his journal at the cabin and the manifest at the relay. Together they give you the code for the drawer."
+        },
+        "at": [
+          -40,
+          -122,
+          160
+        ],
+        "text": "Feel that hum in your teeth? So can the Still Ones. Don’t run. Keep looking at them.",
+        "help": [
+          {
+            "text": "Start with the manifest at the relay. A lot of fuel is missing."
+          },
+          {
+            "text": "The tag on Aksel’s bag has a number. His journal says where it goes."
+          },
+          {
+            "text": "Put the lot number between the two digits of the number of drums. Or break the drawer. That’s loud."
+          }
+        ]
+      },
+      "observatory": {
+        "nudge": {
+          "text": "Go to the observatory and read the back of the archive copy. The radio log says when the tone stopped, but the recorder’s clock is wrong."
+        },
+        "at": [
+          81,
+          -105,
+          200
+        ],
+        "text": "Climbing a mountain in the dark to hear a dead man. I’ve had worse evenings. Not many.",
+        "help": [
+          {
+            "text": "Find the minute when Aksel stopped answering."
+          },
+          {
+            "text": "The radio log shows when the tone stopped. The archive copy says how slow the clock is."
+          },
+          {
+            "text": "Time the tone started, plus its minutes, minus the minutes the clock is slow. Wind the tape to that."
+          }
+        ]
+      },
+      "accuse": {
+        "nudge": {
+          "text": "Take your evidence to the board on the lodge porch. If you don’t know who Aksel was meeting, look at the notepad on the porch table."
+        },
+        "at": [
+          -20,
+          134,
+          90
+        ],
+        "text": "You’ve gone quiet. You know who it was. Go to the board on the porch and say it.",
+        "help": [
+          {
+            "text": "A name isn’t enough. Bring a reason, and proof."
+          },
+          {
+            "text": "Who was he meeting? Who gained? Whose times don’t fit? What recorded it?"
+          },
+          {
+            "text": "Journal, manifest, radio log, recording. Who is in all four?"
+          }
+        ]
+      },
+      "pass": {
+        "nudge": {
+          "text": "The winch is by the gate in the northeast. Or go out on the lake, strike a bell stone and stay by it until the thread holds. Do that with three stones, and the First will kneel."
+        },
+        "at": [
+          13,
+          96,
+          10
+        ],
+        "text": "The storm is here. Go home over the pass, or go down on the ice and end this.",
+        "help": [
+          {
+            "text": "Winch at the pass: slow, and they are fast. Bell stones on the lake: the First is listening."
+          },
+          {
+            "text": "Strike a stone and stay until the thread holds. You need three. Let somebody make noise far away."
+          },
+          {
+            "text": "When the First kneels, stand close, up to three of you, and keep still. Or two or three turn the winch."
+          }
+        ]
+      },
+      "hold": {
+        "at": [
+          151,
+          -148,
+          90
+        ],
+        "text": "I can hear the winch. So can the Still Ones. Two or three turn it, the rest keep watch.",
+        "nudge": {
+          "text": "Stay by the gate at the pass. Keep looking at the Still Ones coming up the road."
+        },
+        "help": [
+          {
+            "text": "Stand with your backs to the gate."
+          },
+          {
+            "text": "Look straight at the Still Ones, and they’ll stop where they are."
+          },
+          {
+            "text": "The winch runs by itself. Guard the gate until it’s open."
+          }
+        ]
+      },
+      "leave": {
+        "at": [
+          151,
+          -148,
+          90
+        ],
+        "text": "The gate is open. I’m counting. Leave nobody behind.",
+        "nudge": {
+          "text": "Go northeast, back to the pass, and walk right up to the open gate. I’m still one person short."
+        },
+        "help": [
+          {
+            "text": "The way out is through the pass in the northeast."
+          },
+          {
+            "text": "Go to the open gate beside the winch."
+          },
+          {
+            "text": "When the first of you goes through, the rest have forty-five seconds."
+          }
+        ]
       }
-     ]
     },
-    "relay": {
-     "nudge": {"text": "Go northwest to the big dish. The journal and the note by the scarf give you one number each. Set them on the two dials."},
-     "at": [
-      -88,
-      -52,
-      120
-     ],
-     "text": "The relay has been quiet for days, and I’ve slept very well. I suppose that’s over now. Go up and turn it on.",
-     "help": [
+    "tales": [
       {
-       "text": "The relay needs two numbers: a channel to send on and a bearing to point the dish."
+        "id": "bind",
+        "label": "How do we stop it?",
+        "requires": [
+          "stage:pass"
+        ],
+        "text": "It’s blind. One of you strikes a stone and stands quiet. Another makes noise far away. Three stones, and it kneels."
       },
       {
-       "text": "There are two dials under the dish, one on each side. The channel is in the journal, and the bearing is on the note by the scarf."
+        "id": "choose",
+        "label": "What do we do when it kneels?",
+        "requires": [
+          "stage:pass"
+        ],
+        "text": "Stand still beside it, up to three of you, and it sleeps. Or one of you stays and listens for ever. Or break it."
       },
       {
-       "text": "Set it to channel four and bearing six. And stand away from the window when it starts."
+        "id": "ice",
+        "label": "What’s that standing on the lake?",
+        "requires": [
+          "stage:pass"
+        ],
+        "text": "The First. It promised to listen to the mountain. The others hear what it hears."
+      },
+      {
+        "id": "stood",
+        "label": "How do you know so much about it?",
+        "requires": [
+          "stage:pass"
+        ],
+        "text": "I stood and listened for eleven winters. A dog licked my hand until I moved. Be that dog."
+      },
+      {
+        "id": "serpent",
+        "label": "What sleeps under the hall?",
+        "requires": [
+          "opened:sanctuary"
+        ],
+        "text": "Somebody who bites. Walk softly and light the bowls. If she lifts her head, stand still."
+      },
+      {
+        "id": "tone",
+        "label": "Why do they come when the relay hums?",
+        "requires": [
+          "relay_on"
+        ],
+        "text": "They come when they’re called. Somebody found that out, and used it."
+      },
+      {
+        "id": "still",
+        "label": "What are the Still Ones?",
+        "requires": [],
+        "until": [
+          "relay_on"
+        ],
+        "text": "Look at one, and it stands still. Look away, and it comes closer."
+      },
+      {
+        "id": "doors",
+        "label": "How do we open the sealed doors?",
+        "requires": [],
+        "text": "Hold a thread of light on the seal until it breaks. Two of you are quicker."
+      },
+      {
+        "id": "tall",
+        "label": "What’s the tall thing that’s following us?",
+        "requires": [],
+        "text": "It follows whoever is alone. If a friend calls but won’t turn round, it isn’t your friend."
+      },
+      {
+        "id": "who",
+        "label": "Who are you?",
+        "requires": [],
+        "text": "I’m Orm. I carry a lamp so people can see there’s a way through."
+      },
+      {
+        "id": "lamp",
+        "label": "Why is your lamp always lit?",
+        "requires": [],
+        "text": "If it goes out, I can’t find it."
       }
-     ]
-    },
-    "station_records": {
-     "nudge": {"text": "His bag on the ice has a tag with a number on it. You also need his journal at the cabin and the manifest at the relay. Together they give you the code for the drawer."},
-     "at": [
-      -40,
-      -122,
-      160
-     ],
-     "text": "Can you feel the humming in your teeth? The Still Ones can feel it too. Don’t run from them. Keep looking at them, because then they stand still.",
-     "help": [
-      {
-       "text": "Start with the manifest at the relay. A lot of fuel is missing."
-      },
-      {
-       "text": "There’s a tag with a number on Aksel’s bag, near his body. His journal tells you where to put that number."
-      },
-      {
-       "text": "Put the lot number between the two digits of the number of drums. You can also break the drawer open, but the Still Ones will hear it. Then show the others both papers."
-      }
-     ]
-    },
-    "observatory": {
-     "nudge": {"text": "Go to the observatory and read the back of the archive copy. The radio log says when the tone stopped, but the recorder’s clock is wrong."},
-     "at": [
-      81, -105, 200
-     ],
-     "text": "It’s dark, and you’re climbing a mountain to listen to a dead man. I’ve had worse evenings, but not many.",
-     "help": [
-      {
-       "text": "The tape recorder is at the observatory. You need to find the minute when Aksel stopped answering."
-      },
-      {
-       "text": "The radio log shows when the tone stopped. The back of the archive copy tells you how many minutes slow the clock is."
-      },
-      {
-       "text": "Take the time the tone started and add the minutes it lasted. Then subtract the minutes the clock is slow. Set the recorder to that time and share the tape."
-      }
-     ]
-    },
-    "accuse": {
-     "nudge": {"text": "Take your evidence to the board on the lodge porch. If you don’t know who Aksel was meeting, look at the notepad on the porch table."},
-     "at": [
-      -20,
-      134,
-      90
-     ],
-     "text": "You’ve all gone quiet, so I think you know who it was. Go to the board on the lodge porch and say the name. I won’t say it for you.",
-     "help": [
-      {
-       "text": "A name isn’t enough. You need a name, a reason and the evidence to prove it."
-      },
-      {
-       "text": "You have to answer four questions. Who was Aksel going to meet? Who had something to gain from his death? Whose story doesn’t match the times? And what recorded it?"
-      },
-      {
-       "text": "Look at the journal, the manifest, the radio log and the recording. Who is in all four? More than half of you have to agree at the board."
-      }
-     ]
-    },
-    "pass": {
-     "nudge": {"text": "The winch is by the gate in the northeast. Or go out on the lake, strike a bell stone and stay by it until the thread holds. Do that with three stones, and the First will kneel."},
-     "at": [
-      13,
-      96,
-      10
-     ],
-     "text": "You’ve given your answer, and now the storm is here. You can go over the pass and get home. Or you can go down on the ice and put an end to this.",
-     "help": [
-      {
-       "text": "There’s a gate and a winch at the pass. The winch is slow, and the Still Ones are fast. On the lake there are five stones, and the First is listening to them."
-      },
-      {
-       "text": "On the lake, strike a stone and stay close to it. When the thread holds, go on to the next one. You need three. You can lure the First away with noise."
-      },
-      {
-       "text": "When the First kneels, stand close to it and keep still, and it will fall asleep. Or start the winch at the pass and get everyone through the gate."
-      }
-     ]
-    },
-    "hold": {
-     "at": [
-      151,
-      -148,
-      90
-     ],
-     "text": "I can hear the winch from here, and so can the Still Ones. Stay by the gate, because they’re coming.",
-     "nudge": {
-      "text": "Stay by the gate at the pass. Keep looking at the Still Ones coming up the road."
-     },
-     "help": [
-      {
-       "text": "Stand with your backs to the gate."
-      },
-      {
-       "text": "Look straight at the Still Ones, and they’ll stop where they are."
-      },
-      {
-       "text": "The winch runs by itself. Guard the gate until it’s open."
-      }
-     ]
-    },
-    "leave": {
-     "at": [
-      151,
-      -148,
-      90
-     ],
-     "text": "The gate is open. I’m counting everyone who goes through, so don’t leave anybody behind.",
-     "nudge": {
-      "text": "Go northeast, back to the pass, and walk right up to the open gate. I’m still one person short."
-     },
-     "help": [
-      {
-       "text": "The way out is through the pass in the northeast."
-      },
-      {
-       "text": "Go to the open gate beside the winch."
-      },
-      {
-       "text": "Get everyone to the gate. When the first person goes through, the rest of you have forty-five seconds."
-      }
-     ]
-    }
-   },
-   "tales": [
-    {
-     "id": "who",
-     "label": "Who are you?",
-     "requires": [],
-     "text": "I’m Orm. I walk around up here with a lamp, so people can see that there’s a way through. It’s not much of a job, but nobody else wants it."
-    },
-    {
-     "id": "lamp",
-     "label": "Why is your lamp always lit?",
-     "requires": [],
-     "text": "If it goes out, I can’t find it."
-    },
-    {
-     "id": "tall",
-     "label": "What’s the tall thing that’s following us?",
-     "requires": [],
-     "text": "It follows people who go off alone, so stay together. If all the deer stop and look the same way, don’t look there yourself. And if a friend calls you but won’t turn round, it isn’t your friend. Go and find one who will."
-    },
-    {
-     "id": "still",
-     "label": "What are the Still Ones?",
-     "requires": [],
-     "until": [
-      "relay_on"
-     ],
-     "text": "They stand still and listen. If you look at one, it doesn’t move. If you look away, it comes closer."
-    },
-    {
-     "id": "tone",
-     "label": "Why do they come when the relay hums?",
-     "requires": [
-      "relay_on"
-     ],
-     "text": "They’ve stood here and listened since before the railway, and they come when they’re called. Somebody found that out. It’s a bad thing to know, and a worse thing to use."
-    },
-    {
-     "id": "doors",
-     "label": "How do we open the sealed doors?",
-     "requires": [],
-     "text": "There’s one in the old hall by the stone arch, and one at the owls’ tower. Hold a thread of light on the seal until it gives way. It’s quicker with two of you. I’m not saying you should do it, only how."
-    },
-    {
-     "id": "serpent",
-     "label": "What sleeps under the hall?",
-     "requires": [
-      "opened:sanctuary"
-     ],
-     "text": "Somebody you don’t want to wake, because she bites. Walk quietly and light the bowls. If she lifts her head, stand completely still."
-    },
-    {"id": "ice", "label": "What’s that standing on the lake?", "requires": ["stage:pass"],
-     "text": "That’s the First. It promised to listen to the mountain, long before there were people with names. The others learned it from the First, and they hear everything it hears."},
-    {"id": "bind", "label": "How do we stop it?", "requires": ["stage:pass"],
-     "text": "It can’t see you, so it goes after whoever makes the most noise. One of you strikes a stone and stands quietly beside it, while another runs and shouts on the far side of the ice. When three stones hold it, it kneels. But if nobody makes any noise, it goes back and pulls the threads out."},
-    {"id": "choose", "label": "What do we do when it kneels?", "requires": ["stage:pass"],
-     "text": "You have one minute to choose. If you all stand still beside it, it falls asleep. If one of you keeps a hand on its stone, that person must stay and listen from now on. You can also break it, but it’s the one keeping the others quiet."},
-    {"id": "stood", "label": "How do you know so much about it?", "requires": ["stage:pass"],
-     "text": "I stood next to it and listened for eleven winters, I think. Then a dog came and licked my hand until I got annoyed and moved. So if one of you gets stuck, go and be a nuisance."}
-   ]
+    ]
   },
   "hollow": {"title": "What was behind the door", "text": "A small bronze bell, wrapped in seven scarves. Someone has carved neatly into the stone beneath it: “We did not kill it. We sang until it slept. Then we stopped, so that nothing would wake it. If you take this bell, you take the quiet with you. Look after it.”\n\nYour own footsteps sound further away than before."},
   "secrets": [

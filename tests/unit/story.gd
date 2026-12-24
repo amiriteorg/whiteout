@@ -213,14 +213,37 @@ func _greet(moment: String) -> void:
 		earlier[moment] = line
 
 
+## Nobody makes a speech, in either story or language. Only what gives a clue away may be a little longer.
+func _brevity() -> void:
+	for id: String in ["silent_relay", "borrowed_light"]:
+		var base := ProjectSettings.globalize_path("res://").path_join("../server_content/cases/")
+		var story: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(base + id + ".json"))
+		var danish: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(base + id + ".da.json"))
+		var long: Array[String] = []
+		for npc: String in story.npcs:
+			for line: Dictionary in story.npcs[npc].greeting + story.npcs[npc].topics:
+				for text: String in [line.text, danish[line.text]]:
+					if text.split(" ").size() > (24 if line.has("gives") else 18):
+						long.append(text)
+		check(long.is_empty(), "short answers in %s %s" % [id, long])
+
+
 func _voices() -> void:
 	var c := room.case
 	c.talk(one.id, "mira")
 	var topics: Array = _messages(one, "dlg").back().topics
 	check(not topics.any(func(t: Array) -> bool: return t[0] == "alibi") and c.ask(one.id, "mira", "alibi") != "", "Mira cannot repeat her alibi after confessing")
 	for npc: String in c.data.npcs:
-		for topic: String in ["orm", "lamps", "lake", "neighbour"]:
-			check(c.ask(one.id, npc, topic) == "" and _messages(one, "dlg").back().text != "", npc + " answers about " + topic)
+		c.talk(one.id, npc)
+		var offered: Array = _messages(one, "dlg").back().topics
+		check(not offered.is_empty() and offered.size() <= CaseEngine.CHOICES, "%s offers a few questions (%d)" % [npc, offered.size()])
+		for t: Array in offered:
+			check(c.ask(one.id, npc, t[0]) == "" and _messages(one, "dlg").back().text != "", npc + " answers about " + t[0])
+		var left: Array = _messages(one, "dlg").back().topics
+		for t: Array in offered:
+			var again: bool = c.data.npcs[npc].topics.any(func(d: Dictionary) -> bool: return d.id == t[0] and (d.has("gives") or d.has("sets")))
+			check(again or not left.any(func(l: Array) -> bool: return l[0] == t[0]), "%s isn't asked about %s twice" % [npc, t[0]])
+	_brevity()
 	one.motor.pos = room.first.stones[0].pos
 	check(room._act(one, "stone_0", "strike", "") == "" and room.first.state == First.UP, "the party wakes the First")
 	for r in room.residents:
@@ -357,7 +380,7 @@ func _borrowed_light() -> void:
 	c.examine(one.id, "clue_refuge", "326")
 	check(c.waiting_cue == "", "the line in one pocket cannot start the crossing")
 	c.share(one.id, "b07")
-	check(room.residents.all(func(r: Resident) -> bool: return r.goal == room.world.landmarks.refuge), "the pulley sends four pairs of eyes towards the lodge")
+	check(room.residents.all(func(r: Resident) -> bool: return r.goal == room.world.landmarks.refuge), "the pulley sends every pair of eyes towards the lodge")
 	one.motor.pos = room.world.landmarks.lake
 	two.motor.pos = one.motor.pos
 	room._step_case()
