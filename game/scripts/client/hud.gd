@@ -564,12 +564,13 @@ func _party() -> void:
 	if flipped:
 		at.x = size.x - inset.z - 62.0 - wide
 	var tall := Look.serif.get_multiline_string_size(words, 0, wide, 23).y
-	_told = Rect2(at.x, at.y - 12, wide + 34, tall + (28 if goal != "" else 8))
-	_band(at + Vector2(210, tall * 0.5 - 2 + (11 if goal != "" else 0)), 680, tall + 20 + (24 if goal != "" else 0), a)
+	var aside := "" if lost else goal  # one thing at a time: first they have to find each other
+	_told = Rect2(at.x, at.y - 12, wide + 34, tall + (28 if aside != "" else 8))
+	_band(at + Vector2(210, tall * 0.5 - 2 + (11 if aside != "" else 0)), 680, tall + 20 + (24 if aside != "" else 0), a)
 	Icons.diamond(self, at + Vector2(12, 8), 9.0, Color(Look.AMBER, a), true)
 	_text(at + Vector2(34, 15), words, Look.serif, 23, Color(Look.IVORY, a), wide)
-	if goal != "":
-		_text(at + Vector2(34, 15 + tall - 4), goal, Look.sans, 14, Color(Look.IVORY, a * 0.85))
+	if aside != "":
+		_text(at + Vector2(34, 15 + tall - 4), aside, Look.sans, 14, Color(Look.IVORY, a * 0.85))
 
 
 ## The lives the whole party has left: always there, and a tap says what they are.
