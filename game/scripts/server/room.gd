@@ -6,6 +6,7 @@ extends Node3D
 signal send(seat: Seat, text: String)
 
 const COMMAND_BURST := 30.0
+const AWAY := 45 * Config.TICK_RATE  # without touching anything: they have put it down, and are left alone until they pick it up
 const NEUTRAL_AFTER := 15  # ticks without a command before the server steps the player itself
 const DOWNED_TICKS := 20 * Config.TICK_RATE  # long enough to be reached in the big valley; alone it is 3 s, there is nobody to wait for
 const INTERACT_RANGE := 3.0
@@ -68,6 +69,7 @@ class Seat:
 	var last_queued := 0
 	var budget := COMMAND_BURST
 	var idle_ticks := 0
+	var still := 0  # commands since they last touched anything
 	var yaw := 0.0
 	var pitch := 0.0
 	var buttons := 0
@@ -88,6 +90,7 @@ class Seat:
 	var lamp := 0  # 0: lit whenever it is dark, 1: lit, 2: put out
 	var darkened := 0  # until this tick their lantern has nothing left to burn
 	var pressing := 0
+	var pushed := 0  # the same, but also while they lie in the snow
 	var line: Variant = null  # whom the Frostline under way has cut already
 	var unseen_until := 0  # nobody looks for them before this tick
 	var woke := 0  # times the cold has had them lately, and when it last did: see Wounds
@@ -542,6 +545,10 @@ func _step_seat(seat: Seat) -> void:
 			seat.lamp = 2 if lit(seat) else 1
 		if seat.steed != null and seat.buttons & ~seat.pressing & Config.B_DASH:
 			friends.protect(seat)
+		# The view turns by itself at times and a held button can stick, so neither says that anybody is there.
+		var touched: bool = c[1].length() > 0.1 or c[4] != seat.pushed or c[4] & (Config.B_FIRE | Config.B_AIM) != 0
+		seat.pushed = c[4]
+		seat.still = 0 if touched else seat.still + 1
 		seat.pressing = seat.buttons
 		wish = c[1]
 		var before := seat.motor.pos
@@ -654,7 +661,7 @@ func _step_hostiles() -> void:
 	for seat in seats:
 		if seat != null and seat.connected:
 			eyes.append(seat)
-			if seat.alive() and not seat.escaped and not seat.hidden and not seat.below and tick >= maxi(maxi(seat.unseen_until, seat.grace_until), seat.watching_until) and not caller.holds(seat):
+			if seat.alive() and not away(seat) and not seat.escaped and not seat.hidden and not seat.below and tick >= maxi(maxi(seat.unseen_until, seat.grace_until), seat.watching_until) and not caller.holds(seat):
 				targets[seat.id] = seat.motor.pos
 	targets.merge(spells.bait())
 	var views := {}
@@ -1387,7 +1394,7 @@ func _close(fields: Dictionary) -> void:
 ## `why` is what did it, for the words on their screen: a kind of creature, or "water", "lance", "ring" ...
 func _hurt(seat: Seat, amount: int, from := Vector3.INF, push := Vector3.ZERO, why := "") -> bool:
 	seat.motor.angel = 0
-	if seat == null or not seat.alive() or seat.escaped or first.over() or tick < maxi(seat.watching_until, seat.grace_until):
+	if seat == null or not seat.alive() or seat.escaped or away(seat) or first.over() or tick < maxi(seat.watching_until, seat.grace_until):
 		return false
 	seat.hurt_at = tick
 	amount = wounds.spared(seat, friends.softened(seat, amount))
@@ -1425,7 +1432,12 @@ func _wound(seat: Seat, amount: int, from: Vector3, push: Vector3, why: String) 
 	return false
 
 
+func away(seat: Seat) -> bool:
+	return seat.still > AWAY
+
+
 func _act(seat: Seat, target: String, action: String, arg: String) -> String:
+	seat.still = 0
 	if action == "again":
 		if not ended:
 			return "too_early"

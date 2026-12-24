@@ -109,7 +109,7 @@ func _quiet(seat: Room.Seat) -> bool:
 
 
 func _fit(seat: Room.Seat) -> bool:
-	return seat != null and seat.connected and seat.alive() and not seat.below and not seat.escaped
+	return seat != null and seat.connected and seat.alive() and not room.away(seat) and not seat.below and not seat.escaped
 
 
 ## Metres to the nearest friend who could help; INF for somebody on their own.
