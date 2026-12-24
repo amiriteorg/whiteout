@@ -33,7 +33,7 @@
     "leave": {"title": "Daylight", "text": "On the other side of the pass, the wind has dropped."}
   },
   "stages": [
-    {"id": "find_aksel", "objective": "Aksel’s flare went up by the red cabin. Look for him out on the ice.", "marker": "cabin", "weather": "clear", "done": {"any": ["seen:body"]}},
+    {"id": "find_aksel", "objective": "Follow the red smoke by the lake. Aksel’s flare is still burning there.", "marker": "cabin", "weather": "clear", "done": {"any": ["seen:body"]}},
     {"id": "his_last_day", "objective": "Look for a torn scarf on a branch in the birch wood.", "marker": "woods", "via": [{"fact": "e01", "marker": "cabin", "text": "Aksel is dead. Take the tag from his bag, and read his journal in the red cabin."}, {"fact": "e05", "marker": "woods", "text": "Aksel is dead. Look for a torn scarf on a branch in the birch wood."}], "weather": "clear", "done": {"any": ["relay_on"], "all": ["code:channel", "code:bearing"]}},
     {"id": "relay", "objective": "Go up to the relay. Set the channel and the bearing, one dial each.", "marker": "relay", "weather": "haze", "done": {"any": ["relay_on"]}},
     {"id": "station_records", "objective": "Open the radio drawer. Show the others the manifest and the transcript.", "marker": "relay", "via": [{"fact": "e02", "marker": "relay", "text": "Read the manifest at the relay. The radio drawer needs the number of drums."}, {"fact": "e03", "marker": "relay", "text": "Open the radio drawer. The manifest, the journal and the tag give the code."}], "weather": "dusk", "done": {"all": ["team:motive", "team:contradiction"]}},

@@ -9,6 +9,8 @@ class Markers extends Hud:
 		labels.clear()
 		_pen.begin(self)
 		_places(size * 0.5)
+		if mates.is_empty():
+			_party()
 		_pen.flush()
 
 	func _text(_at: Vector2, words: String, _font: Font, _points: int, _colour: Color, _width := 0.0, _shade := true) -> void:
@@ -54,6 +56,14 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	ok = _tell("10 m" in hud.labels, "ten metres from him the mark is still there %s" % [hud.labels]) and ok
+	hud.set_objective("Follow the smoke")
+	for wait: float in [0.0, 60.0]:
+		hud._objective_age = wait
+		hud.queue_redraw()
+		await process_frame
+		await process_frame
+		ok = _tell(hud.labels.count("Follow the smoke") == 1 and hud._told.has_area(), "%d seconds on, the goal is there to be read" % wait) and ok
+	hud.set_objective("")
 	hud.marker_close = client.goal_at("relay", "", marks, layout.spots)[1]
 	hud.queue_redraw()
 	await process_frame

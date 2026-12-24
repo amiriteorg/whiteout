@@ -569,16 +569,21 @@ func _party() -> void:
 			elif m.get("away", false):  # they have put it down, or lost the connection
 				_text(Vector2(x + 100, c.y + 13), tr("away"), Look.sans_bold, 13, Look.IVORY)
 		at.y += PORTRAIT * 2.0 + 10
-	# The objective: full strength when it changes, then it steps back.
+	# The objective: full strength when it changes, then it steps back to a small line. It never goes: somebody who had lost sight
+	# of it flew about for ten minutes and passed the place at sixteen metres.
 	var a := clampf(10.0 - _objective_age, 0.0, 1.0)
 	_told = Rect2()
-	if objective == "" or a <= 0.0 or downed_for >= 0.0:  # whoever is down has one thing to read
+	if objective == "" or downed_for >= 0.0:  # whoever is down has one thing to read
 		return
 	at.y += 6.0 if not mates.is_empty() else -8.0
 	var words := tr(objective)
 	var wide := clampf(size.x * 0.5 - NOTICE * 0.5 - 30.0 - (inset.z if flipped else inset.x) - 62.0, 230.0, 380.0)  # the notices stand in the middle
 	if flipped:
 		at.x = size.x - inset.z - 62.0 - wide
+	if a < 1.0:
+		_remind(at, words, minf(wide, 270.0), 1.0 - a)
+	if a <= 0.0:
+		return
 	var tall := Look.serif.get_multiline_string_size(words, 0, wide, 23).y
 	var aside := "" if lost else goal  # one thing at a time: first they have to find each other
 	_told = Rect2(at.x, at.y - 12, wide + 34, tall + (28 if aside != "" else 8))
@@ -587,6 +592,14 @@ func _party() -> void:
 	_text(at + Vector2(34, 15), words, Look.serif, 23, Color(Look.IVORY, a), wide)
 	if aside != "":
 		_text(at + Vector2(34, 15 + tall - 4), aside, Look.sans, 14, Color(Look.IVORY, a * 0.85))
+
+
+func _remind(at: Vector2, words: String, wide: float, a: float) -> void:
+	var tall := Look.sans_bold.get_multiline_string_size(words, 0, wide, 15).y
+	_told = Rect2(at.x, at.y - 12, wide + 34, tall + 8)
+	_band(at + Vector2(140, tall * 0.5 - 6), 360, tall + 14, a * 0.75)
+	Icons.diamond(_pen, at + Vector2(12, 5), 6.0, Color(Look.AMBER, a), true)
+	_text(at + Vector2(28, 10), words, Look.sans_bold, 15, Color(Look.IVORY, a * 0.9), wide)
 
 
 ## The lives the whole party has left: always there, and a tap says what they are.
@@ -815,8 +828,9 @@ func _places(middle: Vector2) -> void:
 	var flipped := touch and Prefs.on("left_handed")
 	var party_x := size.x - inset.z - 300 if flipped else inset.x
 	occupied.append(Rect2(party_x, inset.y, 300, 30 + mates.size() * 56))
-	if _objective_age < 10 and objective != "":
-		occupied.append(Rect2(size.x - inset.z - 430 if flipped else inset.x, inset.y + 26 + mates.size() * 56, 430, 105))
+	if objective != "":
+		var wide := 430.0 if _objective_age < 10 else 330.0
+		occupied.append(Rect2(size.x - inset.z - wide if flipped else inset.x, inset.y + 26 + mates.size() * 56, wide, 105 if _objective_age < 10 else 60))
 	if touch:
 		occupied.append(Rect2(inset.x if flipped else size.x - inset.z - 380, size.y - inset.w - 390, 380, 390))
 	if _banner_age < 5.0 and _toasts.is_empty():
@@ -844,10 +858,11 @@ func _places(middle: Vector2) -> void:
 		_pin(p.at + Vector3.UP * 1.2, StringName(PINGS[p.kind][0]), p.name, Look.BLOOD.lightened(0.15) if p.kind == &"danger" else Look.GLACIER, minf(p.left, 1.0), middle)
 	if marker == Vector3.INF or eye.distance_to(marker) < marker_close:
 		return
-	var a := 0.95 if _objective_age < 14.0 else 0.55
+	var a := 0.95 if _objective_age < 14.0 else 0.85  # pale gold on snow: any fainter and nobody sees it
 	var at := _see(marker)
 	if at == Vector2.INF or not Rect2(60, 90, size.x - 120, size.y - 200).has_point(at):
 		return  # the compass has it
+	_pen.draw_circle(at, 18.0, Color(Look.INK, 0.45 * a))
 	Icons.diamond(_pen, at, 11.0, Color(Look.AMBER, a), true)
 	_centred(at + Vector2(0, 29), "%d m" % int(eye.distance_to(marker)), Look.sans_bold, 14, Color(Look.IVORY, a))
 

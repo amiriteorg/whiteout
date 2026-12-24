@@ -16,7 +16,7 @@ slate with a hairline border and a diamond where something is chosen. Things fad
 ## What is on screen, and when
 | Doing | On screen |
 |---|---|
-| Exploring | compass strip at the top, objective (fades after 9 s), party portraits top left |
+| Exploring | compass strip at the top, objective (steps back to a small line after 9 s, and stays), party portraits top left |
 | Fighting | crosshair, health, breath, ammunition, spells with radial cooldowns |
 | Flying | height above ground, breath, heading and rising air on the compass |
 | Investigating | one prompt at the thing itself, a clue mark on the compass while Echo Sight lasts |

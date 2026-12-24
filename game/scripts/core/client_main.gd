@@ -1293,6 +1293,8 @@ func _on_objective(m: Dictionary) -> void:
 		creatures.heed(world.landmarks.relay + Vector3.UP * 8.0, 60.0)  # they all turned their heads at once
 	case_state = m
 	_ice_scene.visible = m.get("body", true)
+	if world.spots.has("body"):
+		vapour.signal_at(_spot("body") + Vector3(1.1, 0.0, 0.7), m.get("sought", "") == "body")
 	for key: String in m.get("traces", {}):
 		world.spots[key] = m.traces[key]
 		if not spot_nodes.has(key) and PROPS.has(key):
@@ -1694,7 +1696,7 @@ func _process(delta: float) -> void:
 	magic.moving_air(PlayerMotor.moving_air.filter(func(c: Array) -> bool: return c[1] == 13.0))
 	whale.update(_render_tick() / Config.TICK_RATE, sky.now)
 	vapour.attend(whale)
-	vapour.update(sky.wind, sky.now)
+	vapour.update(sky.wind, sky.now, delta)
 	battle.update(delta, _render_tick())
 	if _started:
 		procession.update(rig.camera, player.view_position)
@@ -2774,7 +2776,8 @@ func _keep(s: Dictionary) -> void:
 	_kept += 1
 	s.merge({"t": Time.get_ticks_msec() / 1000.0, "window": str(DisplayServer.window_get_size()), "safe": str(DisplayServer.get_display_safe_area()),
 		"inset": str(hud.inset), "memory": roundi(OS.get_static_memory_usage() / 1e6), "video": roundi(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1e6),
-		"at": str(player.view_position.round()), "without": options.get("trial", ""), "goal": case_state.get("stage", "")})
+		"at": str(player.view_position.round()), "without": options.get("trial", ""), "goal": case_state.get("stage", ""),
+		"step": case_state.get("sought", ""), "off": -1 if map.goal == Vector3.INF else roundi(map.goal.distance_to(player.view_position))})
 	var file := FileAccess.open("user://perf.jsonl", FileAccess.WRITE if _kept == 1 else FileAccess.READ_WRITE)
 	file.seek_end()
 	file.store_line(JSON.stringify(s))

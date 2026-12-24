@@ -17,10 +17,16 @@ const BANKS := [
 const WISPS := [[-0.72, -0.10, 0.52, 0.13, 1], [0.05, -0.19, 0.74, 0.14, 4]]
 const HEAPS := [Vector4(0.120, 0.300, 0.140, 0.335), Vector4(0.335, 0.300, 0.120, 0.300), Vector4(0.535, 0.455, 0.165, 0.265), Vector4(0.735, 0.275, 0.160, 0.355), Vector4(0.475, 0.655, 0.100, 0.175)]
 
+const FLARE := 75.0  # m, how high the smoke of a flare stands
+
 var _smoke := ShaderMaterial.new()
 var _cloud := ShaderMaterial.new()
 var _banks := MultiMesh.new()
 var _wisps := 0
+var _flare: MeshInstance3D
+var _ember: MeshInstance3D
+var _burning := 0.0
+var _burns := false
 
 
 func setup(world: WorldBuilder.World) -> void:
@@ -31,6 +37,17 @@ func setup(world: WorldBuilder.World) -> void:
 	strip.orientation = PlaneMesh.FACE_Z
 	strip.size = Vector2.ONE
 	strip.subdivide_depth = 14
+	var red := ShaderMaterial.new()
+	red.shader = _smoke.shader
+	for value: Array in [["tall", FLARE], ["wide", 1.7], ["own", 0.75], ["lit", Vector3(0.93, 0.45, 0.38)], ["shade", Vector3(0.55, 0.15, 0.20)]]:
+		red.set_shader_parameter(value[0], value[1])
+	_flare = _add(strip, red, Transform3D(Basis(Vector3.RIGHT, Vector3.DOWN, Vector3.BACK), Vector3.ZERO), AABB(Vector3(-50, -FLARE, -50), Vector3(100, FLARE, 100)), 0.0)
+	_flare.visible = false
+	var glow := ShaderMaterial.new()
+	glow.shader = load("res://assets/materials/glow.gdshader")
+	glow.set_shader_parameter("colour", Color(1.0, 0.30, 0.22))
+	_ember = _add(QuadMesh.new(), glow, Transform3D.IDENTITY, AABB(Vector3(-20, -20, -20), Vector3(40, 40, 40)), 0.0)
+	_ember.visible = false
 	for model: String in STACKS:
 		var house: Node3D = world.root.get_node_or_null(model)
 		if house != null:
@@ -54,6 +71,14 @@ func setup(world: WorldBuilder.World) -> void:
 	all.custom_aabb = AABB(Vector3(-3000, -100, -3000), Vector3(6000, 1500, 6000))
 	all.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(all)
+
+
+## Somebody's flare still burns there: a red thread of smoke that the whole valley can see.
+func signal_at(at: Vector3, burns: bool) -> void:
+	_burns = burns
+	if burns:
+		_flare.position = at
+		_ember.position = at + Vector3.UP * 0.15
 
 
 func _cut(heap: int) -> Color:
@@ -93,7 +118,18 @@ func _add(mesh: Mesh, material: Material, at: Transform3D, room: AABB, end: floa
 	return node
 
 
-func update(wind: Vector3, mood: Dictionary) -> void:
+func update(wind: Vector3, mood: Dictionary, delta: float) -> void:
+	_burning = move_toward(_burning, 1.0 if _burns else 0.0, delta / 6.0)
+	_flare.visible = _burning > 0.0
+	_ember.visible = _burning > 0.0
+	var eye := get_viewport().get_camera_3d()
+	if _burning > 0.0 and eye != null:
+		var red: ShaderMaterial = _flare.material_override
+		red.set_shader_parameter("lean", Vector2(wind.x, wind.z) * 0.10)
+		red.set_shader_parameter("tall", FLARE * maxf(_burning, 0.02))
+		var flicker := 1.0 if Prefs.on("steady") else 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.013) * sin(Time.get_ticks_msec() * 0.0071)
+		_ember.global_basis = eye.global_basis.scaled(Vector3.ONE * (1.6 + _ember.position.distance_to(eye.global_position) * 0.03))
+		(_ember.material_override as ShaderMaterial).set_shader_parameter("strength", 0.9 * _burning * flicker)
 	_smoke.set_shader_parameter("lean", Vector2(wind.x, wind.z) * 0.16)
 	_smoke.set_shader_parameter("lit", _rgb(mood.cloud_lit.lerp(Color.WHITE, 0.3 * (1.0 - mood.night))))
 	_smoke.set_shader_parameter("shade", _rgb(mood.ambient))
