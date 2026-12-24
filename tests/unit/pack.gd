@@ -178,6 +178,7 @@ func _heard(_to: Room.Seat, text: String) -> void:
 
 func _ticks(n: int, move := Vector2.ZERO) -> void:
 	for i in n:
+		seat.still = 0  # somebody is there, though they don't move: whoever has put the phone down is left alone (away.gd)
 		_seq += 1
 		seat.hp = 1000
 		room.commands(seat, [[_seq, move, seat.yaw, 0.0, 0]], room.tick)

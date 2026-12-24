@@ -50,6 +50,7 @@ func _run() -> void:
 	_check("nobody is after them", foe.target_id != seat.id and not room.caller._fit(seat) and not room.pace._fit(seat))
 	_check("their friend is still fair game", room.caller._fit(friend))
 
+	foe.park(Vector3.UP * 500.0)  # they can be found again from here on, and lying in the snow would look the same as being away
 	await _wait(3, Vector2.ZERO, 0, 1.3)
 	_check("a view that turns by itself is no touch", not room.caller._fit(seat))
 	await _wait(3, Vector2(0, -1))
@@ -59,11 +60,11 @@ func _run() -> void:
 	_check("and blows count again", seat.hp == hp - 10)
 
 	await _wait(LONG + 5)
-	_check("it comes back", not room.caller._fit(seat))
-	await _wait(1, Vector2.ZERO, Config.B_JUMP)
+	_check("it comes back", seat.alive() and not room.caller._fit(seat))
+	await _wait(3, Vector2.ZERO, Config.B_JUMP)
 	_check("a button ends it", room.caller._fit(seat))
 	await _wait(LONG + 5, Vector2.ZERO, Config.B_SPRINT)
-	_check("a button that has stuck does not count for ever", not room.caller._fit(seat))
+	_check("a button that has stuck does not count for ever", seat.alive() and not room.caller._fit(seat))
 	room.act(seat, 1, "self", "mark", "here")
 	_check("something done ends it", room.caller._fit(seat))
 	await _wait(LONG + 5, Vector2.ZERO, Config.B_FIRE)
