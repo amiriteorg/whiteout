@@ -124,14 +124,14 @@ static func build(parent: Node, visual: bool) -> World:
 
 	world.bell_stones = Rite.build(world, visual)
 
-	var colliders := StaticBody3D.new()
-	colliders.name = "ScatterCollidersFirm"
-	colliders.collision_layer = Config.LAYER_WORLD
-	colliders.collision_mask = 0
-	world.root.add_child(colliders)
-	var trunks: StaticBody3D = colliders.duplicate()
+	var trunks := StaticBody3D.new()
 	trunks.name = "ScatterColliders"
+	trunks.collision_layer = Config.LAYER_WORLD
+	trunks.collision_mask = 0
+	var colliders: StaticBody3D = trunks.duplicate()
+	colliders.name = "ScatterCollidersFirm"
 	world.root.add_child(trunks)
+	trunks.add_child(colliders)  # whoever goes through all that is scattered finds these too
 	world.fold.append(trunks.get_rid())
 	for at in PINCHES:
 		_plug(colliders, at)

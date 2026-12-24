@@ -143,7 +143,7 @@ func _name_colliders(world: WorldBuilder.World, layout: Dictionary) -> void:
 		stands[Vector2(e.pos[0], e.pos[2])] = String(e.model)
 	for body: StaticBody3D in world.root.find_children("*", "StaticBody3D", true, false):
 		if String(body.name).begins_with("ScatterColliders"):
-			for shape: CollisionShape3D in body.get_children():
+			for shape: CollisionShape3D in body.find_children("*", "CollisionShape3D", false, false):
 				shape.set_meta(&"model", "pinch" if shape.shape is CapsuleShape3D else String(stands[Vector2(shape.position.x, shape.position.z)]))
 				_mark_shape(shape)
 			continue

@@ -845,6 +845,7 @@ static func _move(body: CharacterBody3D, s: MotorState, leaving: bool) -> void:
 	body.move_and_slide()
 	# A capsule can come to rest a hair inside a facet, and then every direction is refused, jumping included.
 	# It may still be pushed up by less than a tenth of a millimetre, so ask whether it got anywhere, not whether it moved at all.
+	var from := start
 	if s.vel.length_squared() > 0.01 and body.global_position.distance_to(start) < s.vel.length() * Config.DT * 0.05:
 		var retry := Vector3.UP * 0.002
 		# A wall meeting a slope can squeeze the capsule much deeper. Only lift out
@@ -861,7 +862,8 @@ static func _move(body: CharacterBody3D, s: MotorState, leaving: bool) -> void:
 				# Lifting alone leaves the capsule caught on a steep facet, e.g. of a floe: out of it the way it faces.
 				var normal := hit.get_normal()
 				retry += Vector3(normal.x, 0, normal.z) * (clampf(hit.get_depth(), 0.0, 0.03) + 0.002)
-		body.global_position = start + retry
+		from = start + retry
+		body.global_position = from
 		body.velocity = s.vel
 		body.move_and_slide()
 
@@ -869,11 +871,15 @@ static func _move(body: CharacterBody3D, s: MotorState, leaving: bool) -> void:
 	if was_grounded and body.is_on_wall() and absf(body.get_wall_normal().y) < 0.2:
 		var wall := Vector3(body.get_wall_normal().x, 0.0, body.get_wall_normal().z).normalized()
 		var along := Vector3(s.vel.x, 0.0, s.vel.z).slide(wall)
-		var gone := body.global_position - start
-		if along.length() > 0.5 and Vector2(gone.x, gone.z).length() < along.length() * Config.DT * 0.5:
+		var enough := along.length() * Config.DT * 0.5
+		if along.length() > 0.5 and _strode(body, start) < enough:
 			body.global_position = start + wall * 0.002
 			body.velocity = along + Vector3.UP * s.vel.y
 			body.move_and_slide()
+			if _strode(body, start) < enough:  # a corner: what the first wall allows, a step up perhaps, counts again
+				body.global_position = from
+				body.velocity = s.vel
+				body.move_and_slide()
 
 	var held_up := false
 	if was_grounded:
@@ -905,6 +911,10 @@ static func _move(body: CharacterBody3D, s: MotorState, leaving: bool) -> void:
 	if s.grounded:
 		s.vel.y = 0.0
 	_floor_probe(body, s)
+
+
+static func _strode(body: CharacterBody3D, start: Vector3) -> float:
+	return Vector2(body.global_position.x - start.x, body.global_position.z - start.z).length()
 
 
 ## A fast glide can finish a slide inside a thin roof or the back of a cliff triangle.
@@ -1004,19 +1014,43 @@ static func _try_step(body: CharacterBody3D, start: Vector3, wanted: Vector3) ->
 	var travel := Vector3(wanted.x, 0.0, wanted.z) * Config.DT
 	if travel.length() < 0.01 or body.get_wall_normal().dot(travel) > -0.0001:
 		return false
-	var top := _floor_ahead(body, start + travel, travel, STEP_HEIGHT + 0.02)
-	if top == Vector3.INF or top.y <= start.y + 0.01:
+	var rise := _rise(body, start, travel)
+	if rise == 0.0:
 		return false
-	var rise := Vector3.UP * (top.y - start.y + 0.01)
-	var from := Transform3D(Basis.IDENTITY, start)
-	if body.test_move(from, rise) or body.test_move(from.translated(rise), travel):
-		return false
+	body.global_position = start + Vector3.UP * rise + travel
 	# Down again onto the edge itself: at first only the toes are over it, and all of the step at once is a hop and a drop.
+	# Not where it is too steep to stand and there is no way on: the body would slide back again, over and over.
 	var down := KinematicCollision3D.new()
-	body.test_move(from.translated(rise + travel), -rise, down)
-	body.global_position = start + rise + travel + down.get_travel()
+	if body.test_move(body.global_transform, Vector3.DOWN * rise, down):
+		var edge := body.global_position + down.get_travel()
+		if down.get_normal().y >= cos(FLOOR_ANGLE) or _leads_on(body, edge, travel.normalized() * 0.1):
+			body.global_position = edge
 	body.velocity = Vector3(wanted.x, 0.0, wanted.z)
 	return true
+
+
+## How far up it is onto the floor just past an edge, with room to get there. 0 where there is no such step.
+static func _rise(body: CharacterBody3D, start: Vector3, travel: Vector3) -> float:
+	var top := _floor_ahead(body, start + travel, travel, STEP_HEIGHT + 0.02)
+	if top == Vector3.INF or top.y <= start.y + 0.01:
+		return 0.0
+	var rise := top.y - start.y + 0.01
+	var from := Transform3D(Basis.IDENTITY, start)
+	return 0.0 if body.test_move(from, Vector3.UP * rise) or body.test_move(from.translated(Vector3.UP * rise), travel) else rise
+
+
+## Whether going on from an edge that is too steep to stand on ends on a floor.
+static func _leads_on(body: CharacterBody3D, at: Vector3, stride: Vector3) -> bool:
+	var down := KinematicCollision3D.new()
+	for i in 4:
+		var rise := _rise(body, at, stride)
+		if rise == 0.0:
+			return false
+		at += Vector3.UP * rise + stride
+		if not body.test_move(Transform3D(Basis.IDENTITY, at), Vector3.DOWN * rise, down) or down.get_normal().y >= cos(FLOOR_ANGLE):
+			return true
+		at += down.get_travel()
+	return false
 
 
 ## While the capsule's centre is still short of a step's edge, only its leading side is over the higher floor.
