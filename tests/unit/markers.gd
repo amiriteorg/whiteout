@@ -7,7 +7,9 @@ class Markers extends Hud:
 
 	func _draw() -> void:
 		labels.clear()
+		_pen.begin(self)
 		_places(size * 0.5)
+		_pen.flush()
 
 	func _text(_at: Vector2, words: String, _font: Font, _points: int, _colour: Color, _width := 0.0, _shade := true) -> void:
 		labels.append(words)
