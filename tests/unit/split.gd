@@ -62,8 +62,10 @@ func _run() -> void:
 	check(_to() == ["clue_woods", "clue_woods"], "whoever is done first comes to help %s" % [_to()])
 	room.case.examine(1, "clue_woods")
 	check(last[0].stage == "relay" and last[1].marker == "relay", "and both go on")
-	room.case.console("console_a", 4)
-	room.case.console("console_b", 6)
+	check(_to() == ["console_a", "console_b"], "a dial each %s" % [_to()])
+	room.case.console("console_b", 6, 1)
+	check(_to() == ["console_a", "console_b"], "whoever has turned one stays at it %s" % [_to()])
+	room.case.console("console_a", 4, 0)
 	check(_to() == ["clue_relay_a", "clue_relay_b"] and last[0].text != last[1].text, "one reads the manifest, one is at the drawer that needs it %s" % [_to()])
 	room.case.examine(0, "clue_relay_a")
 	room.case.examine(1, "clue_relay_b", "force")
@@ -82,6 +84,33 @@ func _run() -> void:
 	room.case.examine(0, "body")
 	room.case.ask(1, "ivar", "bearing")
 	check(_to() == ["clue_cabin", "clue_cabin"], "nobody is sent for a number that somebody has told them %s" % [_to()])
+
+	for story: String in CaseEngine.STORIES:
+		await _night(story, 1)
+		await _ticks(20)
+		var c := room.case
+		for i in c.data.stages.size():
+			c.stage = i
+			if c.stage_id() == "station_records":
+				c.tokens.relay_on = true
+			var at: String = c.sought(0)
+			var where: Array = room.world.spots.get(at, [])
+			check(not where.is_empty(), "%s/%s: the mark is on a thing, not on a neighbourhood (%s)" % [story, c.stage_id(), at])
+			if where.is_empty():
+				continue
+			var lies := Vector3(where[0], where[1], where[2])
+			var shown: Array = load("res://scripts/core/client_main.gd").goal_at(c.marker(0), at, room.world.landmarks, room.world.spots)
+			check(shown[0].distance_to(lies) < 0.1 and shown[1] <= 10.0, "and stays until they are at it")
+
+	await _night("silent_relay", 1)
+	room.case.stage = 2
+	room.case.console("console_a", 3, 0)
+	check(room.case.sought(0) == "console_b", "somebody alone turns one dial, then the other")
+	await _night("borrowed_light", 2)
+	room.case.stage = 5
+	room.case.regroup([])
+	room.case.regroup([0, 1])
+	check(room.case.sought(0) == "npc_mira" and room.case.sought(1) == "npc_ivar", "one asks the keeper, the other the guide, and the mark is on them")
 
 	await _night("borrowed_light", 3)
 	room.case.examine(0, "clue_bag")

@@ -12,6 +12,7 @@ const HOLD_SECONDS := 70.0
 const CHOICES := 3  # questions offered at a time
 const ONE_HAND := 40.0  # seconds the dials take to turn for somebody who has set both, though there are others to help
 const BALLOT_SECONDS := 90.0
+const PLACES := {"solved": "board", "winch": "lift", "gate_open": "lift", "escaped": "extract"}  # where a goal is reached that is no clue
 
 var data: Dictionary
 var stage := 0
@@ -119,11 +120,15 @@ func sought(player: int) -> String:
 	var open := open_spots()
 	var stop := _stop(player)
 	if not stop.is_empty():
-		return data.facts[stop.fact].spot if data.facts[stop.fact].spot in open else ""
+		return _told_by(stop.fact) if data.facts[stop.fact].spot == "" else data.facts[stop.fact].spot if data.facts[stop.fact].spot in open else ""
 	for need: String in s.done.get("any", []) + s.done.get("all", []):
 		var what := need.get_slice(":", 1)
 		if need.begins_with("seen:") and what in open:
 			return what
+		if need == "relay_on" and not tokens.has(need) and marker(player) == "relay":
+			return _dial(player)
+		if PLACES.has(need):
+			return PLACES[need]
 		if tokens.has(need) or need.begins_with("team:") and _has_group(what, player):
 			continue
 		for id: String in data.facts:
@@ -131,6 +136,27 @@ func sought(player: int) -> String:
 			if f.spot in open and not _knows(id, player) and (need in f.get("gives", []) or need.begins_with("team:") and f.get("group", "") == what):
 				return f.spot
 	return ""
+
+
+## Whom to ask, for what is nowhere to be found.
+func _told_by(id: String) -> String:
+	for who: String in data.npcs:
+		if data.npcs[who].topics.any(func(t: Dictionary) -> bool: return t.get("gives", "") == id):
+			return "npc_" + who
+	return ""
+
+
+## A dial each. Who has turned one stays at it; somebody alone goes to the other. It never says whether one stands right.
+func _dial(player: int) -> String:
+	var dials := ["console_a", "console_b"]
+	var untouched := dials.filter(func(which: String) -> bool: return _set_by[data.puzzle[which]] < 0)
+	if here.size() > 1:
+		for which: String in dials:
+			if player >= 0 and _set_by[data.puzzle[which]] == player:
+				return which
+	if not untouched.is_empty():
+		return untouched[_turn(player) % untouched.size()]
+	return dials[_turn(player) % 2]
 
 
 func _knows(id: String, player: int) -> bool:

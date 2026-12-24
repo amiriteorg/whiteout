@@ -1260,7 +1260,7 @@ static func goal_at(marker: String, sought: String, landmarks: Dictionary, spots
 	if spots.has(sought):
 		var lies := Vector3(spots[sought][0], spots[sought][1], spots[sought][2])
 		if lies.distance_to(at) < 40.0:
-			return [lies, 4.0 if sought == "body" else 10.0]
+			return [lies, 10.0 if sought.begins_with("clue") else 4.0]  # a clue has a glimmer of its own
 	return [at, 18.0]
 
 
