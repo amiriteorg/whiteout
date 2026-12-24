@@ -81,6 +81,25 @@ class Ground:
         return best
 
 
+def slits(glb, prefix):
+    """Places in a sheet of ice with nothing under them and ice within a hand's breadth all round: a ray goes through, and so does whatever is put down by one."""
+    out = []
+    for n in [n for n in glb.g["nodes"] if n["name"].startswith(prefix)]:
+        v, f = glb.tris(n)
+        flat = Ground(glb, n["name"], cell=1.0)
+        at = {(round(v[i][0] + r * math.cos(a), 4), round(v[i][2] + r * math.sin(a), 4)) for t in f for i in t for r in (.02, .06, .12) for a in [k * math.pi / 6 + .1 for k in range(12)]}
+        for t in f:
+            for i, j in ((0, 1), (1, 2), (2, 0)):
+                (x, _, z), (x2, _, z2) = v[t[i]], v[t[j]]
+                d = math.hypot(x2 - x, z2 - z) or 1
+                for k in range(int(d / .1)):
+                    for s in (-.012, .012):
+                        at.add((round(x + (x2 - x) * k * .1 / d - (z2 - z) / d * s, 4), round(z + (z2 - z) * k * .1 / d + (x2 - x) / d * s, 4)))
+        ice = lambda x, z: flat.at(x, z) is not None
+        out += [p for p in at if not ice(*p) and all(ice(p[0] + .25 * math.cos(k * math.pi / 4), p[1] + .25 * math.sin(k * math.pi / 4)) for k in range(8))]
+    return sorted(out)
+
+
 class Convex:
     """World-space convex collider as face planes; distance test by the most separating plane."""
     def __init__(self, v, f, pos, yaw):
@@ -184,6 +203,8 @@ def main():
     tn = [n["name"] for n in G["wide"].g["nodes"]]
     ok(len(tn) == 16 and all(n.startswith("Wide_") and n.endswith("-col") for n in tn), "the wide land has %d Wide_*-col tiles round them" % len(tn))
     ok({n["name"] for n in G["ice_wide"].g["nodes"]} == {"IceFjord-col", "IceSteeple-col"}, "ice_wide.glb has the fjord's ice and the long lake's")
+    gaps = {k: slits(G[k], "Ice") for k in ("ice", "ice_wide")}
+    ok(not any(gaps.values()), "no slits between the plates of ice %s" % ({k: (len(p), p[:2]) for k, p in gaps.items() if p} or ""))
     ok(any(n["name"] == "IceLake-col" for n in G["ice"].g["nodes"]), "ice.glb has IceLake-col")
     ok(all(not n["name"].endswith(("-col", "-colonly", "-convcolonly")) for k in ("outer", "backdrop") for n in G[k].g["nodes"]), "outer and backdrop have no colliders")
     # the pieces the game puts down itself

@@ -458,7 +458,7 @@ def build_ice(path, terrain_path):
             wd = r2.choice([.04, .06, .08, .12, .18, .28, .45])
             cell = clip(cell, (px + qx) / 2, (pz + qz) / 2, nx, nz, -wd)
             full = clip(full, (px + qx) / 2, (pz + qz) / 2, nx, nz, .01)
-        cell, full = tidy(cell), tidy(full)
+        cell, full = tidy(cell), tidy(full, .002)          # a corner taken off the sheet underneath leaves a slit one can see and shoot through
         if len(cell) < 3:
             continue
         kept += 1
