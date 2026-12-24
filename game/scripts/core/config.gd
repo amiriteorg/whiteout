@@ -9,6 +9,7 @@ static var _build := ""
 
 const TICK_RATE := 60
 const TEAM := 3  # no task needs more of them than this, however many have come; the others scout, fight or find something else
+const WIND_REACH := 6.0  # how far around a befriended animal its wind throws enemies back; the ring is drawn as wide
 const DT := 1.0 / TICK_RATE
 const SNAPSHOT_EVERY := 4  # ticks: 15 Hz
 const INPUT_EVERY := 2  # ticks: 30 frames per second, two commands each

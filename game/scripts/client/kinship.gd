@@ -137,7 +137,7 @@ func heard(e: Array) -> bool:
 			var at := Vector3(e[3], e[4], e[5])
 			var sign: Array = SIGNS[a.kind]
 			var p: Dictionary = Beasts.TABLE[a.kind].protects
-			fx.ring(at + Vector3.UP * 0.3, p.get("reach", Friends.WIND_REACH if p.has("wind") else 3.0), Color(sign[0], 0.9), 0.7)
+			fx.ring(at + Vector3.UP * 0.3, p.get("reach", Config.WIND_REACH if p.has("wind") else 3.0), Color(sign[0], 0.9), 0.7)
 			fx.puff(at + Vector3.UP * 0.8, 34, float(p.get("reach", 4.0)) * 1.1, 0.35, sign[0], 0.5, 1.0, 1.1)
 			sound.play(sign[1], at, 3.0, sign[2])
 			if int(e[1]) == me and a.rider == me:

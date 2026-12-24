@@ -24,7 +24,6 @@ const RAM_SPEED := 5.0
 const RAM_REACH := 1.9
 const RAM_AGAIN := 90
 const LIFT_EVERY := 26 * Config.TICK_RATE  # a manta raises the air under a friend who flies
-const WIND_REACH := 6.0
 
 
 class Bond:
@@ -566,7 +565,7 @@ func step() -> void:
 		elif room.tick % 12 == 0:
 			for h in room.hostiles:
 				var to: Vector3 = _flat(h.global_position - w.seat.motor.pos)
-				if h.active and not h is Listener and not h.state in [Hostile.State.STILL, Hostile.State.DOWN] and to.length() < WIND_REACH and not h.figure:
+				if h.active and not h is Listener and not h.state in [Hostile.State.STILL, Hostile.State.DOWN] and to.length() < Config.WIND_REACH and not h.figure:
 					h.damage(0, -1, to.normalized() * 6.0)
 
 
@@ -657,7 +656,7 @@ func softened(seat: Room.Seat, amount: int) -> int:
 ## A lance is blown aside by a manta's wind, and breaks on a guardian.
 func stops(lance: Room.Lance) -> bool:
 	for w in _winds:
-		if lance.pos.distance_to(w.seat.motor.pos + Vector3.UP) < WIND_REACH:
+		if lance.pos.distance_to(w.seat.motor.pos + Vector3.UP) < Config.WIND_REACH:
 			return true
 	for b: Bond in bonds.values():
 		if b.how.has("cover") and b.hurt == 0.0:
