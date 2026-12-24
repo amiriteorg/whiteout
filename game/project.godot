@@ -35,6 +35,10 @@ pointing/emulate_mouse_from_touch=true
 3d_physics/layer_2="players"
 3d_physics/layer_3="npcs"
 
+[memory]
+
+limits/message_queue/max_size_mb=128
+
 [physics]
 
 common/physics_ticks_per_second=60

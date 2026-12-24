@@ -470,9 +470,13 @@ func _flood(from: Vector3) -> void:
 				if rise > maxf(run * 0.95, PlayerMotor.STEP_HEIGHT) or rise < -run * 1.2:
 					continue
 				if rise > PlayerMotor.STEP_HEIGHT:  # a slope has ground halfway up; the edge of a table doesn't
-					var half := (here + there) * 0.5
-					var under := space.intersect_ray(PhysicsRayQueryParameters3D.create(half + Vector3.UP, half + Vector3.DOWN, Config.LAYER_WORLD))
-					if under.is_empty() or absf(under.position.y - half.y) > 0.25:
+					var walkable := true
+					for part: float in [0.25, 0.5, 0.75]:  # nor is there a strip across it that is too steep to climb
+						var half := here.lerp(there, part)
+						var under := space.intersect_ray(PhysicsRayQueryParameters3D.create(half + Vector3.UP, half + Vector3.DOWN, Config.LAYER_WORLD))
+						if under.is_empty() or part == 0.5 and absf(under.position.y - half.y) > 0.25 or under.normal.y < cos(PlayerMotor.FLOOR_ANGLE):
+							walkable = false
+					if not walkable:
 						continue
 				var up := Vector3.UP * 0.75
 				if not space.intersect_ray(PhysicsRayQueryParameters3D.create(here + up, there + up, Config.LAYER_WORLD)).is_empty():
