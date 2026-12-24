@@ -76,7 +76,7 @@ func setup(world: WorldBuilder.World) -> void:
 ## Somebody's flare still burns there: a red thread of smoke that the whole valley can see.
 func signal_at(at: Vector3, burns: bool) -> void:
 	_burns = burns
-	if burns:
+	if burns and _flare != null:
 		_flare.position = at
 		_ember.position = at + Vector3.UP * 0.15
 
@@ -119,6 +119,8 @@ func _add(mesh: Mesh, material: Material, at: Transform3D, room: AABB, end: floa
 
 
 func update(wind: Vector3, mood: Dictionary, delta: float) -> void:
+	if _flare == null:
+		return  # nothing is drawn on this machine
 	_burning = move_toward(_burning, 1.0 if _burns else 0.0, delta / 6.0)
 	_flare.visible = _burning > 0.0
 	_ember.visible = _burning > 0.0
