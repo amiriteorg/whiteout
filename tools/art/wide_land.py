@@ -192,7 +192,7 @@ def sheet(sd, y, box, size, seed, name, g, mat):
             full = T.clip(full, (px + qx) / 2, (pz + qz) / 2, nx, nz, .01)
         for nx, nz, keep in ((1, 0, x1), (-1, 0, -x0), (0, 1, z1), (0, -1, -z0)):          # the sheet ends where its box does
             cell, full = T.clip(cell, 0, 0, nx, nz, keep), T.clip(full, 0, 0, nx, nz, keep)
-        cell, full = T.tidy(cell), T.tidy(full)
+        cell, full = T.tidy(cell), T.tidy(full, .002)
         if len(cell) < 3 or len(full) < 3 or min(float(sd(*p)) for p in full + [(px, pz)]) > 3:
             continue
         t = rnd.random()
