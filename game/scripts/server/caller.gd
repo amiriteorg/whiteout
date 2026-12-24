@@ -366,6 +366,7 @@ func _free(how: String) -> void:
 
 func _drop_ring() -> void:
 	if not ring.is_empty():
+		ring.body.collision_layer = 0  # broken ice stops nobody, not even for the rest of this tick
 		ring.body.queue_free()
 		ring = {}
 
