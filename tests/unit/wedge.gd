@@ -64,6 +64,16 @@ func _run() -> void:
 			if far < 8.0:
 				failures += 1
 				print(" FAIL  sprinting on from the stones at %s toward %d/16 gets %.1f m in 2 s" % [at, d, far])
+	# There was a way out, but half of all directions went nowhere: inside the bare edge of a cliff, where a bot stood until its game was over,
+	# and between a trunk and the rock behind it. Along a plain wall it is five of sixteen at most, in a corner of two things seven.
+	for q: Array in [[Vector3(77.66, 37.62, -120.57), 5], [Vector3(93.94, 41.43, -175.45), 5], [Vector3(149.71, 3.96, 59.09), 5], [Vector3(-79.95, 6.07, 45.62), 5],
+			[Vector3(-158.68, 10.48, -68.61), 5], [Vector3(-152.17, 17.64, 108.36), 5], [Vector3(344.93, 38.57, -31.66), 5], [Vector3(-85.65, 3.79, -16.67), 7]]:
+		var shut := 0
+		for d in 16:
+			shut += int(_goes(body, q[0], TAU * d / 16.0) < 0.4)
+		if shut > q[1]:
+			failures += 1
+			print(" FAIL  %d of 16 directions go nowhere at %s" % [shut, q[0]])
 	# The clefts that once held people: run at each from all round, and leave again.
 	for at in WorldBuilder.PINCHES:
 		var held := 0

@@ -23,6 +23,7 @@ var _seq := {}
 var _paths := {}
 var _leap := {}  # until when they hold the jump button
 var _stuck := {}
+var _held := {}  # seat id -> [where they last had to leap, how often in a row]
 var _duels := {}  # [seat id, hostile] -> [its health when last hurt, since when, leave it alone until]
 var _last := {}
 var _taken := {}  # seat id -> when the ring closed on them
@@ -307,9 +308,13 @@ func _walk(seat: Room.Seat, to: Vector3) -> void:
 	if _stuck[seat.id] > 40:
 		_leap[seat.id] = ticks + 24
 		_stuck[seat.id] = 0
+		var held: Array = _held.get(seat.id, [pos, 0])
+		_held[seat.id] = [pos, held[1] + 1 if pos.distance_to(held[0]) < 1.0 else 0]
 		_paths.erase(seat.id)
 	if ticks < _leap.get(seat.id, 0):  # held, as a person would: letting go at once makes a hop that clears nothing
 		buttons |= Config.B_JUMP
+		if _held.has(seat.id) and _held[seat.id][1] > 2:  # and nobody goes on leaping at the same rock: they try every other way
+			yaw += TAU * 3.0 / 8.0 * _held[seat.id][1]
 	_send(seat, Vector2(0, -1), yaw, 0.0, buttons)
 
 

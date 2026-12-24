@@ -14,6 +14,8 @@ const PINCHES: Array[Vector3] = [
 	Vector3(-95.85, 10.27, -18.39), Vector3(-148.85, 51.5, 190.1),
 	Vector3(-86.09, 3.5, -17.59), Vector3(-92.79, 6.38, 36.81), Vector3(-98.02, 7.78, 35.91), Vector3(16.4, 15.56, 140.9),
 	Vector3(140.33, 15.73, -94.37), Vector3(98.7, 37.49, -124.32), Vector3(142.36, 7.03, -50.76), Vector3(-309.62, 11.01, -47.17),
+	Vector3(78.35, 47.3, -181.75), Vector3(-376.9, 58.4, 87.7), Vector3(-353.25, 68.59, 357.26), Vector3(181.9, 28.5, -111.4),
+	Vector3(78.25, 50.3, -181.4), Vector3(-377.2, 61.3, 88.05), Vector3(-353.23, 71.6, 357.45),  # the same three clefts, further up
 ]
 ## Bent, leaning and broken things, that no box fits: what is drawn is what one bumps into. Each is a single mesh of at most 3300 triangles.
 ## The far fall keeps its boxes as well: they fill the pockets between its icicles, where somebody would be caught.
@@ -494,6 +496,8 @@ static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -
 		body.collision_mask = 0
 		if String(body.name).begins_with("Ice") or String(body.get_parent().name).begins_with("Ice"):
 			body.add_to_group(&"ice")
+		if String(body.get_parent().name).begins_with("Cliffs") or String(body.get_parent().name).begins_with("Crags"):
+			_both_sides(body)
 	if model == "boat":
 		_collar(node)
 	if model in AS_DRAWN:
@@ -577,6 +581,13 @@ static func _pole(body: StaticBody3D, e: Dictionary) -> void:
 	node.shape = pole
 	node.position = Vector3(e.pos[0], e.pos[1] + pole.height * 0.5, e.pos[2])
 	body.add_child(node)
+
+
+## A cliff is an open sheet of rock with bare ends. Whoever came at one from behind walked into it, and then could go nowhere.
+static func _both_sides(body: StaticBody3D) -> void:
+	for node: CollisionShape3D in body.find_children("*", "CollisionShape3D", true, false):
+		if node.shape is ConcavePolygonShape3D:
+			(node.shape as ConcavePolygonShape3D).backface_collision = true
 
 
 static func _as_drawn(node: Node3D, boxes := false) -> void:

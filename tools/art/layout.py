@@ -20,7 +20,22 @@ FOOT = {"grass_tuft": .12, "shrub_a": .30, "berry_a": .28, "willow_a": .32, "hea
 R3 = lambda v: round(float(v), 3)
 
 
+# Trees that stand so close to rock or to another tree that whoever gets in between finds half of all directions shut: left out.
+SNAGS = [(-166.82, -63.295), (-158.259, -69.489), (-158.072, -68.463), (-152.792, 108.223), (-151.575, 108.243), (-144.584, -99.27), (-119.06, 194.94), (-87.638, -15.319),
+         (-84.848, -16.355), (-84.682, 107.168), (-80.167, 45.035), (-76.905, -112.306), (-71.055, 84.845), (-54.105, -29.958), (-40.392, 172.572),
+         (-39.337, 172.536), (-10.652, 178.018), (-7.272, 148.709), (93.443, -175.087), (114.228, -159.081), (150.0, 60.0),
+         (180.568, 58.789), (199.782, -73.641), (233.9, -209.607), (242.88, -278.729), (345.666, -31.926)]
+
+
 SHOWS, BURIED = .12, -.03          # a mound stands at least this far out of the snow, or stays this far under it
+
+
+def without_snags(*groups):
+    """Takes the SNAGS out of the finished lists. One that isn't there any more is an error: the wood has moved, so look for new ones."""
+    for x, z in SNAGS:
+        found = [(e["items"], i) for g in groups for k, e in g.items() if k[:6] in ("spruce", "birch_") for i in e["items"] if math.hypot(i[0] - x, i[2] - z) < .01]
+        assert len(found) == 1, "no single tree at %s, %s" % (x, z)
+        found[0][0].remove(found[0][1])
 
 
 def mounds(name):
@@ -123,6 +138,7 @@ def build(models, path):
             sc[k]["lod"] = k + "_lod"
     out_there = {k: {"collider": wide_place.SOLID.get(k), "items": [[R3(x), R3(max(low(x, z, FOOT.get(k, .3) * s), ground(x, z) - .3)), R3(z), R3(yaw % (2 * math.pi)), R3(s)] for x, z, yaw, s in [*wide_place.scatter().get(k, []), *wide_place.props().get(k, [])]]}
                  for k in [*wide_place.scatter(), *wide_place.props()]}
+    without_snags(sc, out_there)
     wild = wilds.build(ground)
     wild["far_secrets"] = [far_page(ground, *q) for q in wide_place.PAGES]
     wild["manta_far_path"] = [[R3(v) for v in p] for p in FAR_RING]
