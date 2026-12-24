@@ -46,6 +46,7 @@ var prompt_at := Vector3.INF
 var fond := -1.0  # how far an animal has come to trust them, or -1
 var fond_at := Vector3.INF
 var marker := Vector3.INF
+var marker_close := 18.0  # nearer than this the mark goes out
 var marker_name := ""
 var waypoints: Array[Dictionary] = []  # {"at", "name", "mine"}
 var pings: Array[Dictionary] = []  # {"at", "kind", "name", "left"}
@@ -839,7 +840,7 @@ func _places(middle: Vector2) -> void:
 		_pin(w.at + Vector3.UP * 3.0, &"flag", w.name, Look.IVORY if w.mine else Look.GLACIER, 0.9, middle)
 	for p in pings:
 		_pin(p.at + Vector3.UP * 1.2, StringName(PINGS[p.kind][0]), p.name, Look.BLOOD.lightened(0.15) if p.kind == &"danger" else Look.GLACIER, minf(p.left, 1.0), middle)
-	if marker == Vector3.INF or eye.distance_to(marker) < 18.0:
+	if marker == Vector3.INF or eye.distance_to(marker) < marker_close:
 		return
 	var a := 0.95 if _objective_age < 14.0 else 0.55
 	var at := _see(marker)

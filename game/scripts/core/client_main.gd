@@ -1247,9 +1247,27 @@ func _go_under() -> void:
 		sky.underground({}, {}, 0.0)
 	for n: Node3D in [world.root, creatures, whale, vapour, procession, effigies]:
 		n.visible = not under
-	hud.marker = Vector3.INF
-	if not under and world.landmarks.has(case_state.get("marker", "")):
-		hud.marker = world.landmarks[case_state.marker] + Vector3.UP * 5.0
+	_mark_goal()
+
+
+## Where the goal is, and how near somebody has to be before the mark on it goes out. Somebody who has to be found is marked themselves:
+## the house they lie beside only leads people to the house.
+static func goal_at(marker: String, landmarks: Dictionary, spots: Dictionary, open: Array) -> Array:
+	if not landmarks.has(marker):
+		return [Vector3.INF, 18.0]
+	var at: Vector3 = landmarks[marker]
+	if "body" in open and spots.has("body"):
+		var lies := Vector3(spots.body[0], spots.body[1], spots.body[2])
+		if lies.distance_to(at) < 40.0:
+			return [lies, 4.0]
+	return [at, 18.0]
+
+
+func _mark_goal() -> void:
+	var goal := goal_at(case_state.get("marker", ""), world.landmarks, world.spots, open_spots)
+	map.goal = goal[0]
+	hud.marker_close = goal[1]
+	hud.marker = Vector3.INF if goal[0] == Vector3.INF or hud.lost or sky.under else goal[0] + Vector3.UP * (5.0 if goal[1] > 10.0 else 2.2)
 
 
 const LOST := "Find the others. They’re out here somewhere"
@@ -1280,9 +1298,8 @@ func _on_objective(m: Dictionary) -> void:
 			_place_prop(key)
 	open_spots = m.open
 	hud.set_objective(tr(LOST) if hud.lost else m.text)
-	hud.marker = world.landmarks[m.marker] + Vector3.UP * 5.0 if m.marker != "" and not hud.lost and world.landmarks.has(m.marker) and not sky.under else Vector3.INF
+	_mark_goal()
 	magic.light_trail(m.marker)
-	map.goal = world.landmarks[m.marker] if world.landmarks.has(m.marker) else Vector3.INF
 	map.objective = m.text
 	sky.change(options.get("sky", "night" if ritual.state != Ritual.QUIET else m.weather), before == "")
 	_refresh_props()

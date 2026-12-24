@@ -30,4 +30,34 @@ func _run() -> void:
 		await process_frame
 	var ok := hud.labels == ["Near"]
 	print("PASS" if ok else "FAIL", " teammate labels submitted for drawing: ", hud.labels)
+
+	# Two people walked up to the cabin and away again: the mark was on the cabin, went out 18 m from it, and Aksel lies 14 m further on.
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://public_content/world_metadata/valley_layout.json"))
+	var marks := {}
+	for key: String in layout.landmarks:
+		marks[key] = Vector3(layout.landmarks[key][0], layout.landmarks[key][1], layout.landmarks[key][2])
+	var body := Vector3(layout.spots.body[0], layout.spots.body[1], layout.spots.body[2])
+	var client: GDScript = load("res://scripts/core/client_main.gd")
+	var looking: Array = client.goal_at("cabin", marks, layout.spots, ["body", "clue_journal"])
+	ok = _tell(looking[0].distance_to(body) < 0.1, "while he isn't found the mark is on Aksel, not on the cabin") and ok
+	ok = _tell(client.goal_at("cabin", marks, layout.spots, ["clue_journal"])[0] == marks.cabin, "once he is found the cabin is the cabin again") and ok
+	ok = _tell(client.goal_at("relay", marks, layout.spots, ["body"])[0] == marks.relay, "a goal somewhere else stays where it is") and ok
+	ok = _tell(client.goal_at("", marks, layout.spots, ["body"])[0] == Vector3.INF, "no goal, no mark") and ok
+	hud.mates.clear()
+	hud.marker = Vector3(0, 0, -10)
+	hud.marker_close = looking[1]
+	hud.queue_redraw()
+	await process_frame
+	await process_frame
+	ok = _tell("10 m" in hud.labels, "ten metres from him the mark is still there %s" % [hud.labels]) and ok
+	hud.marker_close = client.goal_at("relay", marks, layout.spots, [])[1]
+	hud.queue_redraw()
+	await process_frame
+	await process_frame
+	ok = _tell(hud.labels.is_empty(), "ten metres from a building it isn't %s" % [hud.labels]) and ok
 	quit(0 if ok else 1)
+
+
+func _tell(good: bool, what: String) -> bool:
+	print("PASS " if good else "FAIL ", what)
+	return good
