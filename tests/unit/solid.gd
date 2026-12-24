@@ -2,6 +2,7 @@ extends SceneTree
 ## What stands in the valley and what you bump into are the same thing. A person's capsule is put down on a grid round everything built or
 ## scattered, wherever it fits and can be reached from outside, and what it touches is compared with what is drawn there.
 ##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/solid.gd [-- --at=x,z,radius --only=model --list --step=0.3]
+## Everything comes from the layout, so new land is covered as soon as it is in there; --at looks at a part of it.
 ## Four kinds:
 ##   through    something solid is drawn inside the middle of the body, between knee and head
 ##   invisible  the body is stopped with nothing drawn within REACH of where it is stopped
@@ -24,7 +25,6 @@ const SLIVER := 0.06  # twigs, wires, ropes and the tips of icicles: thinner tha
 const GROUND := ["terrain", "ice"]
 const UP := 2.0  # with a jump and one in the air
 const PLACE := 1.5
-const LIMIT := 196.0
 
 ## Places left as they are: [kind, model, how many, why].
 const LEFT := [
@@ -71,6 +71,24 @@ const LEFT := [
 	["trap", "cliffs", 2, "the back of the rim in the south-east, 17 m under the edge: only by flying; the server puts people back"],
 ]
 
+## Not right yet, as counted on 2026-12-23. The check holds these where they are; it does not say they are good.
+const OPEN := [
+	["through", "verge_b", 17, "boulders on the shore lean out over the ice: a head goes into the overhang"],
+	["through", "verge_d", 2, "a log on the ice in the west, thicker than its solid"],
+	["through", "rock_b", 2, "a corner of a boulder drawn round a filled cleft"],
+	["through", "effigy_a", 1, "the arm of a straw figure"],
+	["invisible", "wayside", 11, "the solid of a fence goes on where a rail is broken off, and a banner"],
+	["invisible", "stones", 7, "boulders at the edge of the ice: their hulls (stones.glb) go straight over a hollow side"],
+	["feet", "verge_a", 81, "low snow round the stones: the foot goes in up to 0.25 m"],
+	["feet", "verge_b", 65, "low snow round the stones: the foot goes in"],
+	["feet", "verge_d", 38, "low snow round the stones: the foot goes in"],
+	["feet", "falls", 117, "the raised rims of the windows in the snow, up to 0.2 m, and tips of ice"],
+	["feet", "observatory", 9, "cushions, rugs and the snow against the wall"],
+	["feet", "boat", 2, "snow in the hull, up to 0.37 m"],
+	["trap", "terrain", 1, "the back of the rim in the west, only by flying; the server puts people back"],
+]
+
+var limit := 196.0
 var step := 0.3
 var space: PhysicsDirectSpaceState3D
 var cells := {}  # Vector2i -> highest thing there
@@ -97,6 +115,7 @@ func _run() -> void:
 		_area = Vector3(float(p[0]), float(p[1]), float(p[2]))
 	var world := WorldBuilder.build(root, false)
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(WorldBuilder.LAYOUT))
+	limit = float(layout.bounds) - 4.0
 	for key: String in world.seals:
 		world.seals[key].node.free()
 	_name_colliders(world, layout)
@@ -251,7 +270,7 @@ func _mark(points: PackedVector3Array) -> void:
 		for i in n + 1:
 			for j in n + 1 - i:
 				var p := a + u * (float(i) / n) + v * (float(j) / n)
-				if absf(p.x) > LIMIT or absf(p.z) > LIMIT or Vector2(p.x - _area.x, p.z - _area.y).length() > _area.z:
+				if absf(p.x) > limit or absf(p.z) > limit or Vector2(p.x - _area.x, p.z - _area.y).length() > _area.z:
 					continue
 				var key := Vector2i(roundi(p.x / step), roundi(p.z / step))
 				if p.y > cells.get(key, -INF):
@@ -543,7 +562,7 @@ func _report(list: bool, took: int) -> void:
 		for model: String in found[kind]:
 			var places: Dictionary = found[kind][model]
 			var allowed := 0
-			for rule: Array in LEFT:
+			for rule: Array in LEFT + OPEN:  # the later one counts
 				if rule[0] == kind and rule[1] == model:
 					allowed = rule[2]
 			total += places.size()

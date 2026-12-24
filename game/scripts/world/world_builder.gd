@@ -430,6 +430,8 @@ static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -
 		body.collision_mask = 0
 		if String(body.name).begins_with("Ice") or String(body.get_parent().name).begins_with("Ice"):
 			body.add_to_group(&"ice")
+	if model == "boat":
+		_collar(node)
 	if not visual:
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			mesh.mesh = null
@@ -471,7 +473,10 @@ static func water() -> ShaderMaterial:
 
 
 static func _item_transform(i: Array) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, i[3]).scaled(Vector3.ONE * float(i[4])), Vector3(i[0], i[1], i[2]))
+	var size := Vector3.ONE * float(i[4])
+	if i.size() > 5:
+		size.y = i[5]
+	return Transform3D(Basis(Vector3.UP, i[3]).scaled(size), Vector3(i[0], i[1], i[2]))
 
 
 ## A round post, tall enough that nobody ends up on top of it, where two walls meet too tightly to walk out of again.
@@ -490,7 +495,7 @@ static func _plug(body: StaticBody3D, at: Vector3) -> void:
 static func wedged() -> Array:
 	var out := []
 	for i in PINCHES.size():
-		out.append([PINCHES[i].x, PINCHES[i].y - 0.3, PINCHES[i].z, i * 2.4, 0.8])  # as wide as its post
+		out.append([PINCHES[i].x, PINCHES[i].y - 0.3, PINCHES[i].z, i * 2.4, 0.8, 1.2])  # as wide as its post, and as tall
 	return out
 
 
@@ -504,6 +509,21 @@ static func _pole(body: StaticBody3D, e: Dictionary) -> void:
 	node.shape = pole
 	node.position = Vector3(e.pos[0], e.pos[1] + pole.height * 0.5, e.pos[2])
 	body.add_child(node)
+
+
+## The snow and broken ice blown up round the frozen hull carry whoever walks there, as they are drawn. The model has solids for the hull alone.
+static func _collar(boat: Node3D) -> void:
+	var drawn := (boat.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.get_faces()
+	var low := PackedVector3Array()
+	for t in range(0, drawn.size(), 3):
+		if minf(drawn[t].y, minf(drawn[t + 1].y, drawn[t + 2].y)) < 0.4:
+			low.append_array(drawn.slice(t, t + 3))
+	var heap := ConcavePolygonShape3D.new()
+	heap.set_faces(low)
+	var node := CollisionShape3D.new()
+	node.name = "collar"
+	node.shape = heap
+	boat.find_children("*", "StaticBody3D", true, false)[0].add_child(node)
 
 
 static func _scatter_colliders(body: StaticBody3D, entry: Dictionary) -> void:

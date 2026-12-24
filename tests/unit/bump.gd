@@ -1,6 +1,7 @@
 extends SceneTree
 ## What touching things feels like, on the paths people take. Where solid and drawn differ is solid.gd's business.
 ##   tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/bump.gd [-- --list]
+## Paths, houses and things come from the layout, so new land is covered as soon as it has routes, statics or scatter in there.
 ## Somebody sprints along every path and up to 4 m beside it, both ways, with the camera behind them:
 ##   hops     a small ledge is stepped onto, not jumped onto and dropped back from
 ##   camera   no tree beside or behind the path throws the camera into the hero's neck, and the lens stays out of everything else
@@ -75,8 +76,8 @@ func _run() -> void:
 	_check(_sum(jerks) == 0, "camera: thrown forward by a tree %d times" % _sum(jerks))
 	_check(_sum(inside) == 0, "camera: inside something %d times" % _sum(inside))
 	_rush(layout)
-	_along()
-	_roofs()
+	_along(_houses(layout, ["lodge", "cabin", "storage_office", "relay_station"]))
+	_roofs(_houses(layout, ["lodge", "cabin", "storage_office", "hamlet_house_a", "hamlet_house_b", "relay_station"]))
 	await _resident(room)
 	print("%s %d failures" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(mini(failures, 1))
@@ -232,11 +233,19 @@ func _wall_between(a: Vector3, b: Vector3) -> bool:
 	return a.distance_squared_to(b) > 0.0001 and not space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, Config.LAYER_WORLD)).is_empty()
 
 
+func _houses(layout: Dictionary, models: Array) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for item: Dictionary in layout.static:
+		if item.model in models:
+			out.append(Vector3(item.pos[0], item.pos[1], item.pos[2]))
+	return out
+
+
 ## The lodge's and the cabin's long walls, at three angles. Going along costs what the angle costs and no more.
-func _along() -> void:
+func _along(houses: Array[Vector3]) -> void:
 	var slow := 0
 	var tried := 0
-	for centre: Vector3 in [Vector3(-16.5, 14.0, 117.5), Vector3(95.5, 1.8, -10.0), Vector3(134.5, 2.67, 86.0), Vector3(-54.0, 38.0, -143.5)]:
+	for centre in houses:
 		for d in 16:
 			var into := Vector3.FORWARD.rotated(Vector3.UP, TAU * d / 16.0)
 			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(centre - into * 14.0 + Vector3.UP * 1.2, centre + Vector3.UP * 1.2, Config.LAYER_WORLD))
@@ -267,10 +276,10 @@ func _along() -> void:
 	_check(tried > 40 and slow <= STOPS, "wall: %d of %d stopped dead on a wall they met at an angle" % [slow, tried])
 
 
-func _roofs() -> void:
+func _roofs(houses: Array[Vector3]) -> void:
 	var bounced := 0
 	var landed := 0
-	for centre: Vector3 in [Vector3(-16.5, 14.0, 117.5), Vector3(95.5, 1.8, -10.0), Vector3(134.5, 2.67, 86.0), Vector3(144.0, 2.7, 69.0), Vector3(128.0, 3.0, 102.0), Vector3(-54.0, 38.0, -143.5)]:
+	for centre in houses:
 		for d in 24:
 			for out: float in [2.5, 3.5, 4.5, 5.5]:
 				var s := PlayerMotor.MotorState.new()
