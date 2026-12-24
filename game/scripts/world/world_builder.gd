@@ -15,6 +15,9 @@ const PINCHES: Array[Vector3] = [
 	Vector3(-86.09, 3.5, -17.59), Vector3(-92.79, 6.38, 36.81), Vector3(-98.02, 7.78, 35.91), Vector3(16.4, 15.56, 140.9),
 	Vector3(140.33, 15.73, -94.37), Vector3(98.7, 37.49, -124.32), Vector3(142.36, 7.03, -50.76), Vector3(-309.62, 11.01, -47.17),
 ]
+## Bent, leaning and broken things, that no box fits: what is drawn is what one bumps into (not far_fall: between its
+## icicles somebody would be caught). Each is a single mesh of at most 3300 triangles.
+const AS_DRAWN := ["bones", "wreck", "old_tree", "steeple", "giants"]
 ## Decks and porches of bare planks (tools/art/structures.py), as boxes round what stands on them. Rooms are in Lamps.ROOMS.
 const BOARDS := {
 	"lodge": [AABB(Vector3(-4.8, 0.1, 3.3), Vector3(9.6, 0.9, 2.7)), AABB(Vector3(-1.45, -0.4, 6.0), Vector3(2.9, 0.9, 1.15))],
@@ -493,6 +496,8 @@ static func _place(root: Node3D, model: String, at: Transform3D, visual: bool) -
 			body.add_to_group(&"ice")
 	if model == "boat":
 		_collar(node)
+	if model in AS_DRAWN:
+		_as_drawn(node)
 	if not visual:
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 			mesh.mesh = null
@@ -570,6 +575,23 @@ static func _pole(body: StaticBody3D, e: Dictionary) -> void:
 	node.shape = pole
 	node.position = Vector3(e.pos[0], e.pos[1] + pole.height * 0.5, e.pos[2])
 	body.add_child(node)
+
+
+static func _as_drawn(node: Node3D) -> void:
+	var bodies := node.find_children("*", "StaticBody3D", true, false)
+	for body: StaticBody3D in bodies.slice(1):
+		body.free()
+	for old: CollisionShape3D in bodies[0].find_children("*", "CollisionShape3D", true, false):
+		old.free()
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		var skin := ConcavePolygonShape3D.new()
+		skin.set_faces(mesh.mesh.get_faces())
+		skin.backface_collision = true
+		var shape := CollisionShape3D.new()
+		shape.name = "drawn"
+		shape.shape = skin
+		bodies[0].add_child(shape)
+		shape.global_transform = mesh.global_transform
 
 
 ## The snow and broken ice blown up round the frozen hull carry whoever walks there, as they are drawn. The model has solids for the hull alone.
