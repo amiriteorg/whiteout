@@ -113,6 +113,8 @@ func setup(built: WorldBuilder.World, effects: Fx, sounds: Sound, beasts: Creatu
 		holder.add_child(model)
 		holder.transform = item.at
 		add_child(holder)
+		for mesh: GeometryInstance3D in holder.find_children("*", "GeometryInstance3D", true, false):
+			mesh.visibility_range_end = 120.0  # a barrel is five pixels high there, and it was drawn from every end of the valley
 		_loose.append({"node": holder, "home": item.at, "pos": item.at.origin, "turn": item.at.basis.get_rotation_quaternion(), "still": true})
 
 
