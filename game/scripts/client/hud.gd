@@ -454,7 +454,7 @@ func _draw() -> void:
 	_corner_buttons()
 	if prompt != "" and downed_for < 0.0:
 		_prompt()
-	if fond > 0.0 and downed_for < 0.0 and _see(fond_at) != Vector2.INF:
+	if fond > 0.0 and downed_for < 0.0 and Rect2(Vector2.ZERO, size).grow(20.0).has_point(_see(fond_at)):  # at the edge of the view it can be a million pixels away
 		Kinship.heart(self, _see(fond_at), 13.0, fond)
 	if downed_for >= 0.0:
 		_down(middle)

@@ -167,18 +167,37 @@ func climbed(kind: String, touch: bool, pad: bool) -> void:
 
 ## A small heart, filled from the bottom.
 static func heart(on: CanvasItem, at: Vector2, r: float, share: float) -> void:
+	var shape := outline(at, r)
+	on.draw_colored_polygon(shape.slice(0, 24), Color(Look.INK, 0.6))
+	for part in filled(at, r, share):
+		on.draw_colored_polygon(part, Look.AMBER)
+	on.draw_polyline(shape, Color(Look.IVORY, 0.9), 1.8, true)
+
+
+static func outline(at: Vector2, r: float) -> PackedVector2Array:
 	var shape := PackedVector2Array()
 	for i in 25:
 		var t := i * TAU / 24.0
 		shape.append(at + Vector2(16.0 * pow(sin(t), 3.0), -(13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t))) * r / 16.0)
-	on.draw_colored_polygon(shape.slice(0, 24), Color(Look.INK, 0.6))
-	if share > 0.02:
-		var level := at.y + r - share * r * 2.0
-		var full := Geometry2D.intersect_polygons(shape.slice(0, 24), PackedVector2Array([Vector2(at.x - r * 2, level), Vector2(at.x + r * 2, level), at + Vector2(r * 2, r * 2), at + Vector2(-r * 2, r * 2)]))
-		for part in full:
-			if part.size() > 2 and absf(_area(part)) > 1.0:
-				on.draw_colored_polygon(part, Look.AMBER)
-	on.draw_polyline(shape, Color(Look.IVORY, 0.9), 1.8, true)
+	return shape
+
+
+## The part below the level, only as pieces that can be drawn: cut in the middle so that no notch is left in them, and without points on top of each other.
+static func filled(at: Vector2, r: float, share: float) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	if share <= 0.02:
+		return out
+	var level := at.y + r - share * r * 2.0
+	for side: float in [-1.0, 1.0]:
+		var half := PackedVector2Array([Vector2(at.x, level), Vector2(at.x + side * r * 2.0, level), at + Vector2(side * r * 2.0, r * 2.0), at + Vector2(0.0, r * 2.0)])
+		for part in Geometry2D.intersect_polygons(outline(at, r).slice(0, 24), half):
+			var clean := PackedVector2Array()
+			for p in part:
+				if clean.is_empty() or p.distance_to(clean[-1]) > 0.05 and p.distance_to(clean[0]) > 0.05:
+					clean.append(p)
+			if clean.size() > 2 and absf(_area(clean)) > 1.0 and not Geometry2D.triangulate_polygon(clean).is_empty():
+				out.append(clean)
+	return out
 
 
 static func _area(of: PackedVector2Array) -> float:
