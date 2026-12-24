@@ -13,7 +13,7 @@ enum { QUIET, UP, KNEELING, OVER }
 
 const NEED := 3
 const NEAR := 4.5  # this close to a struck stone it takes hold
-const TAKES := [3.5, 3.5, 4.5, 6.0, 7.5, 8.5, 9.5]  # seconds, by the size of the party; two there are quicker than one, more than two are not
+const TAKES := [3.5, 3.5, 4.5, 6.0]  # seconds, by the size of the party, up to three; two there are quicker than one, more than two are not
 const RESTS := 6 * Config.TICK_RATE  # a stone whose thread was pulled out
 const RINGS := 24.0  # how loud a stone is while it takes hold
 const KNEEL := 60 * Config.TICK_RATE
@@ -195,7 +195,7 @@ func _step_stones() -> void:
 		if by > 0 and i != turn:
 			continue  # it has to wait until the one before has hold
 		if by > 0:
-			s.taken += Config.DT / float(TAKES[clampi(room.player_count(), 0, TAKES.size() - 1)]) * (1.5 if by > 1 else 1.0)
+			s.taken += Config.DT / float(TAKES[clampi(room.player_count(), 0, Config.TEAM)]) * (1.5 if by > 1 else 1.0)
 			body.mind(s.pos, RINGS)
 		else:
 			s.taken -= Config.DT * 0.12
@@ -304,8 +304,10 @@ func _step_choice() -> void:
 			_say("hand", [holder, snappedf(hand, 0.01)])
 		return
 	var living := room.seats.filter(func(s: Room.Seat) -> bool: return s != null and s.connected and s.alive() and not s.escaped and not s.below and not room.caller.holds(s))
-	var still := room.tick - _knelt > WONDER and not living.is_empty() and living.all(func(s: Room.Seat) -> bool:
-		return s.motor.pos.distance_to(body.global_position) < BESIDE and s.motor.vel.length() < 0.4 and not s.weapon.blocking() and room.tick - s.hurt_at > 30)
+	# Three beside it are enough, or all there are. Whoever is near has to be still; the others may keep the Still Ones off.
+	var near := living.filter(func(s: Room.Seat) -> bool: return s.motor.pos.distance_to(body.global_position) < BESIDE)
+	var still := room.tick - _knelt > WONDER and not near.is_empty() and near.size() >= mini(living.size(), Config.TEAM) and near.all(func(s: Room.Seat) -> bool:
+		return s.motor.vel.length() < 0.4 and not s.weapon.blocking() and room.tick - s.hurt_at > 30)
 	hush = clampf(hush + Config.DT / HUSH if still else hush - Config.DT * 0.4, 0.0, 1.0)
 	if hush >= 1.0:
 		_end("sleep", -1)

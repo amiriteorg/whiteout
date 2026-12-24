@@ -11,6 +11,10 @@ const DOWNED_TICKS := 14 * Config.TICK_RATE
 const INTERACT_RANGE := 3.0
 const LOBBY_HOLD := 60 * Config.TICK_RATE  # a phone that falls asleep before the start finds its place and its hero again for a minute
 const UNHEARD := 40  # ticks; a client that got its welcome answers within a round trip
+const WINCH_REACH := 11.0
+const PULL := [0.35, 0.65, 1.0, 1.3]  # by how many stand at the winch
+const SHOWS := 7.0  # this near to each other
+const SHOWING := 3 * Config.TICK_RATE  # and this long, and they show what they have found
 const ONLY_AT := {"winch": "lift", "board": "board", "propose": "board"}  # what can only be done at one place
 const SIGHT_COOLDOWN := 9 * Config.TICK_RATE
 const SIGHT_RANGE := 60.0
@@ -71,6 +75,7 @@ class Seat:
 	var checkpoint := "refuge"
 	var sight_ready := 0
 	var escaped := false
+	var beside := 0  # ticks next to a friend with something to show
 	var personal := {}
 	var orm := {}  # stage -> number of hints heard, plus the tales this traveller asked for
 	var steed: Animal  # what this player is riding
@@ -185,7 +190,7 @@ func _ready() -> void:
 		senses.space = get_world_3d().direct_space_state
 		senses.helpers = spells.helpers
 		loose = Loose.new(self, world.loose)
-		Hostile.way = Way.new(world.bounds)
+		Hostile.way = Way.new(world.core)
 		_populate()
 	else:
 		set_physics_process(false)
@@ -406,14 +411,14 @@ func _physics_process(_delta: float) -> void:
 	if _unsettled and tick > 1:
 		_unsettled = false
 		for a in animals:
-			if a.kind == "eagle" or a is Spirit and a.kind not in ["elk", "guardian", "bear"]:
+			if a.kind == "eagle" or a is Spirit and a.kind not in ["elk", "guardian", "bear", "lynx"]:
 				continue
 			a.pos = _ground(a.pos + Vector3.UP * 25.0, 60.0)
 		animals = animals.filter(func(a: Animal) -> bool: return a.pos != Vector3.INF)
 		senses.animals = animals
 		senses.index()
 		for a in animals:
-			if a.kind != "eagle" and (not a is Spirit or a.kind in ["elk", "bear"]):
+			if a.kind != "eagle" and (not a is Spirit or a.kind in ["elk", "bear", "lynx"]):
 				senses.place(a)
 	Hostile.way.grow(get_world_3d().direct_space_state)
 	_step_magic()
@@ -988,6 +993,21 @@ func _populate_spirits(n: int) -> void:
 	luck.seed = tonight
 	animals.append(Spirit.new(n + _born, "bear", [-66.0, 30.0, 74.0, 16.0], luck))  # at the edge of the woods
 	_born += 1
+	for i in 2:  # and two mantas that fly the long way round, along the mountains
+		if world.paths.manta_far.size() > 2:
+			var far := Spirit.new(n + _born, "manta", [0, 0, 0, 0.0], luck)
+			_born += 1
+			far.spec = far.spec.duplicate()
+			far.spec.view = 260.0  # nobody in the old valley is told of them, so they cost its players nothing
+			far.path = world.paths.manta_far
+			far._leg = (i * far.path.size()) / 2
+			far.pos = far.path[far._leg]
+			animals.append(far)
+	for kind: String in world.far_wildlife:
+		for area: Array in world.far_wildlife[kind]:
+			for k in 1 if Spirit.KINDS.has(kind) else {"reindeer": 5, "wolf": 3, "raven": 3, "hare": 2, "musk_ox": 4, "ptarmigan": 5}.get(kind, 1):
+				animals.append(Spirit.new(n + _born, kind, area, luck) if Spirit.KINDS.has(kind) else Animal.new(n + _born, kind, area, luck))
+				_born += 1
 
 
 func deal_secrets() -> void:
@@ -1006,6 +1026,11 @@ func deal_secrets() -> void:
 			break
 		var pick: Dictionary = texts.pop_at(rng.randi() % texts.size())
 		secrets.append({"pos": at, "title": pick.title, "text": pick.text, "found": false})
+	# In the wide land each place has its own.
+	texts = case.data.get("far", [])
+	for i in mini(world.far_secrets.size(), texts.size()):
+		var at: Array = world.far_secrets[i]
+		secrets.append({"pos": Vector3(at[0], at[1], at[2]), "title": texts[i].title, "text": texts[i].text, "found": false})
 
 var _born := 0
 
@@ -1211,8 +1236,39 @@ func _recall(seat: Seat) -> void:
 		return
 
 
+## How fast the winch turns. Two or three at it are best; it never stops, so nobody can hold up the others.
+func _pull() -> float:
+	if case.hold_left <= 0.0 or player_count() < 2:
+		return 1.0
+	var near := 0
+	for s in seats:
+		near += int(s != null and s.connected and s.alive() and s.motor.pos.distance_to(_spot("lift")) < WINCH_REACH)
+	return PULL[mini(near, Config.TEAM)]
+
+
+## What somebody has found is shown to a friend by standing together for a moment. No page has to be opened for it.
+func _show_and_tell() -> void:
+	if tick % 15 != 0 or case.party_size < 2:
+		return
+	for s in seats:
+		if s == null or not s.connected:
+			continue
+		var beside := s.alive() and s.motor.mount == 0 and seats.any(func(o: Seat) -> bool:
+			return o != null and o != s and o.connected and o.alive() and o.below == s.below and o.motor.pos.distance_to(s.motor.pos) < SHOWS)
+		var held: String = case.held_by(s.id) if beside else ""
+		if held == "":
+			s.beside = 0
+			continue
+		s.beside += 15
+		if s.beside >= SHOWING:
+			s.beside = 0
+			case.share(s.id, held)
+
+
 func _step_case() -> void:
-	case.tick_hold(Config.DT)
+	case.tick_hold(Config.DT * _pull())
+	case.tick_dials(Config.DT)
+	_show_and_tell()
 	case.tick_ballot(Config.DT)
 	if case.waiting_cue == "windows":
 		var board := _spot("board")
@@ -1463,7 +1519,10 @@ func _act(seat: Seat, target: String, action: String, arg: String) -> String:
 			seat.stats.found += case.facts.size() - before
 			return code
 		"set":
-			return case.console(target, arg.to_int()) if arg.is_valid_int() else "range"
+			var code := case.console(target, arg.to_int(), seat.id) if arg.is_valid_int() else "range"
+			if code == "" and case.waits_for_hands():
+				events.append(["hands"])
+			return code
 		"board":
 			return case.board(seat.id)
 		"propose":

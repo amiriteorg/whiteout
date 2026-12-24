@@ -18,7 +18,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from soften import rounded
-from . import xf, folk, form, others, cloth, soft, wander
+from . import xf, folk, form, others, cloth, soft, wander, clearance
 from .form import sh
 from .parts import *
 from .players import dims
@@ -485,6 +485,13 @@ def adopt(name, st, wear=None, sim=None, **more):
     coat = np.any([of[q] for q in CLOTH], 0)
     sk = skirt_of(P[coat], belt, hem) if coat.any() else form.Skirt(belt, lambda a: hem, [(hem, .16), (belt, .12)], [(hem, .15), (belt, .11)], [(hem, -.14), (belt, -.09)], lambda y: (0, 0))
     lift = lambda L: [np.array(p, float) - [0, 0, z0] for p in L]
+    apron = []
+    if "apron" in js:                                # the piece coat_l is one, down to that height: the two front chains are its own then and begin at the belt; the coat has none in front
+        sk.AZ = tuple(q for q in sk.AZ if q[0] not in ("skirt_fl", "skirt_fr"))
+        q = P[of["coat_l"]]
+        for s, k in ((1, "l"), (-1, "r")):
+            J_ = [np.array([s * hx * .82, y, np.percentile(q[(np.abs(q[:, 1] - y) < .05) & (np.abs(np.abs(q[:, 0]) - hx * .82) < .04)][:, 2], 80)]) for y in np.append(belt - .025 - np.array([0, .48]) * (belt - .025 - js["apron"]), js["apron"])]
+            apron.append(dict(name="skirt_f" + k, parent="hips", cloth="skirt", joints=J_[:2], tip=J_[2], **dict(dict(k=60.0, k2=40.0, hits=()), **sim.get("apron", {}))))
     nk = J["neck"]
     sc = lift(js["scarf_back"]) if "scarf_back" in js else [nk + q for q in ((.070, -.015, -.095), (.125, -.090, -.160), (.145, -.265, -.215), (.158, -.465, -.205), (.140, -.645, -.250))]
     cape = lift(js["cape"]) if "cape" in js else None
@@ -509,13 +516,13 @@ def adopt(name, st, wear=None, sim=None, **more):
     hs = js.get("hand_s", float(np.linalg.norm(knu - wri)) / .066)
     d = dims(ank[1], kne[1] - ank[1], hip[1] - kne[1], hx, js["spine"], js["chest"], nk[1], J["head"][1], sho[0], sho[1], ua, fa, js.get("arms_at", 17.0),
              (heel, ball, toe, js.get("toe_y", .012)), tuple(cth), sc, belt, hem, js.get("coat_r", float(sk.X(hem))), js.get("body_r", .12),
-             **dict(dict(coat_open=1, twist=1, hand_s=hs, headz=float(J["head"][2]), calm=.30, thin=.022, trails=sk.trails() + [a_, b_] + locks + [wander.lamp_trail(hk, .56)], thigh_r=.088, shin_r=.078), **more))
+             **dict(dict(coat_open=1, twist=1, hand_s=hs, headz=float(J["head"][2]), calm=.30, thin=.022, trails=apron + sk.trails() + [a_, b_] + locks + [wander.lamp_trail(hk, .56)], thigh_r=.088, shin_r=.078), **more))
     rig = Human(d)
     rig.mouth = mouth(folder)
 
     # ---------------- who goes with what, where the mesh stands
     gw = soft.coat_w(rig, garment_w(rig, belt - .03, hem, split=True), belt, js.get("coat_leg", .30))
-    cw, tw, lw, aw = sk.weights(gw), torso_w(rig), leg_w(rig), soft.arm_t(rig)
+    cw, tw, lw, aw = gw if apron else sk.weights(gw), torso_w(rig), leg_w(rig), soft.arm_t(rig)
     side = np.where(P[:, 0] > 0, 1.0, -1.0)
     M = P * np.stack([side, 0 * side + 1, 0 * side + 1], 1)          # both sides seen as the left one
     Nm = N * np.stack([side, 0 * side + 1, 0 * side + 1], 1)
@@ -622,6 +629,10 @@ def adopt(name, st, wear=None, sim=None, **more):
     sf = _chains(["scarf_%d" % (i + 1) for i in range(4)], sc[:4], sc[4])
     how = dict({q: (lambda i: cw(P[i])) for q in CLOTH}, body=body, head=face, hair=hair, hands=arm, cape=over, scarf_back=lambda i: sf(P[i]), braid=(lambda i: br(P[i])) if "braid" in js else hair,
                hat=hat, beard=lambda i: {"head": 1.0}, scarf_front=lambda i: cw(P[i]) if P[i][1] < belt - .02 else wmix(tw(P[i] * [.5, 1, 1]), {"neck": 1.0}, .4 * float(xf.sm(nk[1] - .06, nk[1] + .02, P[i][1]))))
+    if apron:                                        # one cloth across the front: between the two chains it goes over from one to the other
+        al, ar = (_chains([bone_name(c, i) for i in range(2)], c["joints"], c["tip"]) for c in apron)
+        ax, ay = apron[0]["joints"][0][:2]
+        how["coat_l"] = lambda i: wmix({"hips": 1.0}, wmix(ar(P[i] * [0, 1, 1] - [ax, 0, 0]), al(P[i] * [0, 1, 1] + [ax, 0, 0]), float(xf.sm(-ax, ax, P[i][0]))), float(xf.sm(ay + .012, ay - .02, P[i][1])))
     ix = {b: i for i, b in enumerate(rig.names)}
     W, n_ = np.zeros((nV, len(ix))), np.zeros(nV)
     for q in has:
@@ -939,3 +950,49 @@ def tor():
               gait=dict(walk=dict(arm=(0, 30), roll=3, bob=.022, clean=1, lean=6), run=dict(arm=(2, 46), lean=12), sprint=dict(lean=20, arm=(4, 62))))
     return adopt("tor", st, wear, reach=.6, thigh_r=.095, shin_r=.085, sim=dict(scarf=dict(k=34.0, k2=55.0, damp=8.0, drag=.5, quad=.07, flut=.4, r=.03, limit=65, hits=("legs",))),
                  sit_coat={"coat.fwd": 82, "coat.side": 20, "coat.back": 52}, dead_coat={"coat.side": 14, "coat.fwd": -4, "coat.back": -15, "coat.back2": -8})
+
+
+# ================================================================== SOREN
+def soren():
+    """1.74 m, the lodge keeper: broad, short-legged, pleased with it. Sleeves rolled, waistcoat open over the jersey, and an apron that hangs free before the thighs on
+    the two front chains. The sheet leaves off the towel and the apron's strings; he has them from us: the towel over the belt at his right hip, the bow behind."""
+    LINEN, RED, TAPE = sh("#E9E4DC"), sh("#B5483C"), sh("#B08E74")
+
+    def wear(S, rig, cast, k):
+        # the towel: four folds that lie over the apron's right edge, stiff across, so it swings with the apron and never folds into it
+        rows = [.915, .872, .800, .720, .610, .575, .560, .545, .530, .490]
+        low = {y: cast.ring(-42, max(y, .43))[2] for y in rows}
+        fz = lambda y: float(np.interp(y, *zip(*sorted([(q[1], q[2]) for q in (rig.J["skirt_fr_1"], rig.J["skirt_fr_2"], rig.tips.get("skirt_fr", rig.J["skirt_fr_2"] - [0, .2, 0]))])))) + .020
+        T = Sculpt()
+        g = np.zeros((len(rows), 5, 3))
+        for i, y in enumerate(rows):
+            for j in range(5):
+                x, yy = -.135 - .033 * j - .02 * max(0, .80 - y) * j / 4, y - (.020 if j > 2 else 0) * (y < .62)
+                h = cast.front(x, max(yy, .735))[0]
+                g[i, j] = [x, yy, max(fz(yy), h[2] + .012 if abs(h[0] - x) < .01 else -1) + (.011 if j % 2 else 0) * min(1, i / 3)]
+        T.sheet(g, lambda i, j: RED if i in (5, 7) else dk(LINEN, .07) if j % 2 else LINEN, .008, ref=(0, .7, 0), w=lambda p: wmix({"hips": 1.0}, low[min(rows, key=lambda y: abs(y - p[1]))], float(xf.sm(.90, .80, p[1]))), top=True, inner=dk(LINEN, .14))
+        S.add(T)
+        # the strings run back under the belt and are tied in the middle
+        kw = {"hips": .75, "coat_b_1": .25}
+        m = Sculpt()
+        strap(m, cast, [(a, .876) for a in range(57, 304, 19)], .024, .006, TAPE, .004, edge=lt(TAPE, .16))
+        S.add(m)
+        q = cast.ring(180, .872, .014)[0]
+        for s in (1, -1):
+            S.clump([q, q + [s * .040, .026, -.018], q + [s * .076, -.004, -.006]], [.020, .050, .016], [.008, .016, .008], (0, 0, -1), TAPE, kw)
+            S.clump([q, q + [s * .016, -.080, -.018], q + [s * .036, -.185, -.022]], [.024, .040, .034], [.007, .009, .007], (0, 0, -1), lt(TAPE, .06), kw)
+        S.block(q + [0, 0, -.006], (.030, .028, .022), dk(TAPE, .1), None, .005, w=kw)
+    st = dict(tempo=.98, heavy=.8, leg_r=.05, sit_r=.125, stance={"aB.abd": 22, "chest.pitch": -4, "spine.pitch": -3, "fB.x": .02, "fB.yaw": 10}, idle={"aL.abd": 24, "aR.abd": 22, "chest.pitch": -4, "spine.pitch": -3, "h.x": -.04, "fB.yaw": 12, "head.pitch": -2},
+              gait=dict(walk=dict(sway=.055, roll=5, clean=-1, lean=1, abd=22, track=.3), run=dict(abd=26, clean=2, lean=6, elbow=(66, 18)), sprint=dict(abd=26, clean=5, lean=11)))
+
+    def more(rig, S, st, cl, only):
+        q = np.array([S.v[i] for i in {int(i) for f, p in zip(S.f, S.rest["piece"]) if p == "coat_l" for i in f[0]}])
+        c = [rig.J["skirt_fl_1"], rig.J["skirt_fl_2"], [0, .40, rig.J["skirt_fl_2"][2]]]
+        q = q[(q[:, 1] < c[0][1] - .03)]
+        lie = q[:, 2] - np.interp(q[:, 1], [p[1] for p in c[::-1]], [p[2] for p in c[::-1]])
+        xs = np.linspace(0, .20, 9)
+        zs = [np.percentile(lie[np.abs(np.abs(q[:, 0]) - x) < .02], 30) for x in xs]
+        print("apron lies at", np.round(zs, 3))
+        clearance.apron(rig, S, cl, (.20, .27), lambda x: np.where(x < -.20, .012, np.interp(np.abs(x), xs, zs)), gap=.012)
+    st["more"] = more
+    return adopt("soren", st, wear, thigh_r=.100, shin_r=.100, sit_coat={"coat.fwd": 30, "coat.back": 38}, dead_coat={"coat.side": 14, "coat.fwd": -6, "coat.back": -13, "coat.back2": -8})

@@ -88,6 +88,11 @@ func _with(party: int) -> void:
 		room.lost._since = room.tick - Lost.SHOWN - 1
 		await _ticks(40)
 		check(room.lost.on and room.lost.shown, "after a while the compass helps")
+		people[2].motor.pos = people[0].motor.pos + Vector3(-3, 0.3, 0)
+		await _ticks(40)
+		check(not room.lost.on and told[-1] == ["lost", 0.0, 1.0, 1.0], "three together are enough, and they hear that others are missing %s" % [told[-1]])
+		room.lost.scatter()
+		room.lost._since = room.tick
 		room.lost._since = room.tick - Lost.LONGEST - 1
 		await _ticks(40)
 		check(not room.lost.on, "and it never lasts for ever")

@@ -5,7 +5,7 @@ import random
 import numpy as np
 import placement as PL
 from botany import spike
-from wo import light, palette as P, world as W
+from wo import light, palette as P, wide, world as W
 from wo.glb import Glb
 from wo.mesh import Mesh
 from wo.noise import sstep
@@ -257,12 +257,95 @@ def gorge():
     return out
 
 
+def at_rim(a, e):
+    """The same for the mountains round the wide land."""
+    c, s = math.cos(a), math.sin(a)
+    k = (abs(c) ** 7 + abs(s) ** 7) ** (1 / 7)
+    r = (e - float(wide.rim(c * 100.0, s * 100.0)) + 100.0 * k) / k
+    return np.array([c * r, s * r])
+
+
+def far_columns():
+    """The foot of the mountains at 400 m: half as many stones to the hundred metres, and larger, because they are seen from further away."""
+    rnd = random.Random(9143)
+    g = lambda q: float(wide.height(q[0], q[1]))
+    out, a, left = [], -math.pi, 0
+    while a < math.pi:
+        if left <= 0:
+            left, stone, swell = rnd.randint(3, 6), rnd.choice(STONE), rnd.uniform(.80, 1.15)
+        left -= 1
+        w = rnd.uniform(19.0, 36.0)
+        p, q = at_rim(a, 0), at_rim(a + .01, 0)
+        speed = np.linalg.norm(q - p) / .01
+        mid = a + w / speed / 2
+        n0, n1 = at_rim(a, 0), at_rim(a + w / speed, 0)
+        u = (n1 - n0) / np.linalg.norm(n1 - n0)
+        a += w / speed * .95
+        c = at_rim(mid, rnd.uniform(6, 11))
+        if float(wide.pressure(*at_rim(mid, 4))) > .05 or float(wide.fjord_sd(*c)) < w / 2 + 4 or float(wide.glacier(*c)[0]) > .02 or float(wide.route_field(*c)[0]) < w / 2 + 6:
+            continue
+        foot, crest = g(at_rim(mid, -3)), g(at_rim(mid, 27))
+        tall = crest - foot
+        if tall < 12 or math.sin(5 * mid + .8) + .6 * math.sin(13 * mid) > .62:          # in between there are long bare slopes of rock and snow
+            continue
+        out.append((c, u, w * 1.12, rnd.uniform(11, 16), foot - 3, foot + tall * rnd.uniform(.66, 1.10) * swell, stone))
+        if rnd.random() < .72:
+            fw = w * rnd.uniform(.42, .72)
+            c = at_rim(mid + rnd.uniform(-.3, .3) * w / speed, rnd.uniform(.5, 3.5))
+            out.append((c, u, fw, rnd.uniform(9, 12), g(at_rim(mid, -2)) - 3, foot + tall * rnd.uniform(.20, .62) * swell, stone))
+    # the plateau's sheer sides
+    cx, cz = wide.MESA
+    s, stone = -2.05, rnd.choice(STONE)          # east is 0, south is positive; the ramp lies to the west
+    while s < 2.05:
+        d = np.array([math.cos(s), math.sin(s)])
+        out_ = next((q for q in np.arange(30, 110, 1.0) if g(d * q + [cx, cz]) < 47 - 7), None)
+        w = rnd.uniform(9, 17)
+        if out_ is None:
+            s += .1
+            continue
+        s += w / out_ * .93
+        if rnd.random() < .35:
+            stone = rnd.choice(STONE)
+        c = np.array([cx, cz]) + d * (out_ + rnd.uniform(1.5, 3.5))
+        foot = min(g(c + d * k) for k in (4, 7, 10))
+        if 47 - foot < 9 or float(wide.route_field(*c)[0]) < 10 + w / 2 or np.min([math.hypot(c[0] - q[0], c[1] - q[1]) for q in wide.STARTS]) < 14 + w / 2:
+            continue
+        u = np.array([-d[1], d[0]])
+        out.append((c, u, w * 1.1, 9.0, foot - 2, 47 + rnd.uniform(-3.5, .6), stone, d))
+        if rnd.random() < .6:
+            out.append((c + d * rnd.uniform(3, 5) + u * rnd.uniform(-3, 3), u, w * rnd.uniform(.4, .7), 7.0, foot - 2, foot + (47 - foot) * rnd.uniform(.25, .7), stone, d))
+    return out
+
+
+def build_far(path, chunks=12):
+    parts, ice = {}, Mesh()
+    for c, u, w, d, y0, y1, stone, *v in far_columns():
+        k = int((math.atan2(c[1], c[0]) + math.pi) / (2 * math.pi) * chunks) % chunks
+        m, r = parts.setdefault(k, (Mesh(), random.Random(700 + k)))
+        m.ice = ice
+        column(m, c, u, w, d, y0, y1, stone, r, *v)
+    g = Glb(GEN)
+    mat = g.material("vertex_paint")
+    n = 0
+    for k in sorted(parts):
+        p, nn, c, t, _ = parts[k][0].bake(dist=9.0, strength=.55, rays=16)
+        g.node("Crags%d-col" % k, mesh=g.mesh("Crags%d" % k, p, nn, c, t, mat))
+        n += len(t)
+    p, nn, c, t, _ = ice.bake(ao=False)
+    g.node("CragIcicles", mesh=g.mesh("CragIcicles", p, nn, c, t, mat))
+    g.save(path)
+    return n + len(t)
+
+
 def build(path):
     parts, ice = {}, Mesh()
     for c, u, w, d, y0, y1, stone, *v in columns() + flanks() + gorge():
         k = int((math.atan2(c[1], c[0]) + math.pi) / (2 * math.pi) * CHUNKS) % CHUNKS
         m, r = parts.setdefault(k, (Mesh(), random.Random(900 + k)))
         m.ice = ice
+        if not v and float(wide.opened(*c)) > .3:          # the wall is gone here; its stones are still thrown for, so that those that stay are the same as ever
+            m = Mesh()
+            m.ice = Mesh()
         column(m, c, u, w, d, y0, y1, stone, r, *v)
     g = Glb(GEN)
     mat = g.material("vertex_paint")

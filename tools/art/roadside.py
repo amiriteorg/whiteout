@@ -8,7 +8,7 @@ from mathutils.bvhtree import BVHTree
 import botany as BO
 import placement as PL
 from kit import COLLIDERS, KIT
-from wo import palette as P, world as W
+from wo import palette as P, wide, world as W
 from wo.glb import Glb
 from wo.gltf_read import load_tris
 from wo.mesh import Mesh, add_box_colliders, add_hulls, convex, ring, rot
@@ -16,13 +16,16 @@ from wo.mesh import Mesh, add_box_colliders, add_hulls, convex, ring, rot
 GEN = "tools/art/roadside.py"
 
 
-def ground_of(terrain_path):
+def ground_of(terrain_path, wide_path=None):
     v, f = load_tris(terrain_path, "Terrain")
+    if wide_path:
+        v2, f2 = load_tris(wide_path, "Wide")
+        v, f = np.concatenate([v, v2]), np.concatenate([np.asarray(f), np.asarray(f2) + len(v)])
     t = BVHTree.FromPolygons([Vector(p) for p in v], [tuple(q) for q in f])
 
     def at(x, z):
         h = t.ray_cast(Vector((x, 400, z)), Vector((0, -1, 0)))
-        y = h[0].y if h[0] is not None else float(W.height(x, z))
+        y = h[0].y if h[0] is not None else float(wide.height(x, z))
         return max(y, 0.0) if W.lake_sd(x, z) < 6 else y
     return at
 
@@ -187,6 +190,8 @@ def fringe(path, terrain_path):
     kinds = [Baked(KIT[k + "_lod"]) for k in ("spruce_a", "spruce_b", "spruce_c")]
     side = {}
     for i, (x, z, yaw, s, _) in enumerate(PL.scatter()["_fringe"]):
+        if float(wide.opened(x, z)) > .02:          # these stood on the wall
+            continue
         k = ("N" if z < 0 else "S") if abs(z) > abs(x) else ("W" if x < 0 else "E")
         side.setdefault(k, []).append(kinds[i * 7 % 3].at(x, at(x, z) - .1, z, yaw, s))
     g = Glb(GEN)

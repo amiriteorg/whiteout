@@ -158,7 +158,7 @@ func _sweeps() -> void:
 func _step_in() -> void:
 	_become(seat, "Boden")
 	_clear()
-	_put(seat, room._ground(Vector3(8, 20, -240), 60.0))
+	_put(seat, room._ground(Vector3(92, 60, 268), 60.0))
 	await _ticks(10)
 	check(not seat.motor.on_ice, "on snow")
 	var from := seat.motor.pos

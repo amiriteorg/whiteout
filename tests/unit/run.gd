@@ -402,6 +402,7 @@ func _case_rules() -> void:
 	c.party_changed(2, 1)
 	check(c.facts.e01.shared, "a leaver's evidence goes to the team")
 	check(c.propose(0, "mira", "diversion", ["e01"]) == "too_early", "no accusation before the board stage")
+	_two_at_the_dials()
 	c.stage = 5
 	c.party_changed(3)
 	c.propose(0, "mira", "diversion", ["e01"])
@@ -422,3 +423,31 @@ func _case_rules() -> void:
 	check(c.outcome == "unsolved" and c.stage_id() == "pass", "three wrong accusations still lead to an ending")
 	var text := JSON.stringify(c.objective())
 	check(not text.contains("culprit") and not text.contains("diversion"), "objectives carry no truth")
+
+
+## The relay wants one person at each dial, never more than two, and doesn't wait for ever.
+func _two_at_the_dials() -> void:
+	for size: int in [1, 2, 5]:
+		var c := _case(size)
+		c._mark("seen:body")
+		c.console("console_a", 4, 0)
+		c.console("console_b", 6, 0)
+		check(c.tokens.has("relay_on") == (size == 1), "%d: both dials set by one person" % size)
+		if size == 1:
+			continue
+		check(c.waits_for_hands(), "%d: a second person is asked for" % size)
+		c.tick_dials(CaseEngine.ONE_HAND - 1.0)
+		check(not c.tokens.has("relay_on"), "%d: for a while" % size)
+		if size == 2:
+			c.tick_dials(1.5)
+			check(c.tokens.has("relay_on"), "then it goes without")
+		else:
+			c.console("console_b", 6, 3)
+			check(c.tokens.has("relay_on"), "two are enough for a party of five")
+	var gone := _case(2)
+	gone._mark("seen:body")
+	gone.console("console_a", 4, 0)
+	gone.console("console_b", 6, 0)
+	gone.party_changed(1, 1)
+	gone.tick_dials(0.02)
+	check(gone.tokens.has("relay_on"), "whoever is left alone doesn't wait for a second person")

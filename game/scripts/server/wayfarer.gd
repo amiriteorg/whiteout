@@ -209,7 +209,7 @@ func _say(seat: Room.Seat, text: String) -> void:
 	if guide.stages.has(stage):
 		var level := mini(seat.orm.get(stage, 0), guide.asks.size() - 1)
 		topics.append(["help", guide.asks[level].label, false])
-	for t: Dictionary in guide.tales:
-		if _known(t):
-			topics.append([t.id, t.label, seat.orm.has("tale:" + t.id)])
+	for t: Dictionary in guide.tales:  # what he has told already isn't offered again
+		if topics.size() < CaseEngine.CHOICES and _known(t) and not seat.orm.has("tale:" + t.id):
+			topics.append([t.id, t.label, false])
 	room.tell(seat, "dlg", {"npc": "orm", "name": guide.name.title, "text": text, "topics": topics})

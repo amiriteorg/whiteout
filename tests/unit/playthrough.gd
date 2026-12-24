@@ -83,6 +83,18 @@ func _run() -> void:
 	var began := Time.get_ticks_msec()
 	_flood(room.world.spawns[0].origin)
 	print("walkable cells: %d (%.0f m2) in %.1f s" % [cells.size(), cells.size() * CELL * CELL, (Time.get_ticks_msec() - began) / 1000.0])
+	var cut_off := []
+	var far := room.world.landmarks.duplicate()
+	for i in room.world.starts.size():
+		far["start %d" % i] = room.world.starts[i].origin
+	for key: String in far:
+		var at := _key(far[key])
+		var near := false
+		for i in 11 * 11 * 3:
+			near = near or cells.has(at + Vector3i(i % 11 - 5, i / 11 % 11 - 5, i / 121 - 1))
+		if not near:
+			cut_off.append(key)
+	check(cut_off.is_empty(), "every landmark and every place somebody lost can wake at can be walked to %s" % [cut_off])
 	for key: String in room.world.spots:
 		_stands[key] = _stand_for(_spot(key))
 		check(_stands[key] != Vector3.INF, "%s can be reached on foot" % key)
@@ -104,11 +116,11 @@ func _story() -> void:
 	await _do(s, "clue_satchel", "examine")
 	await _do(other, "npc_ivar", "talk")
 	await _do(other, "npc_ivar", "ask", "bearing")
-	check(got[other.id].dlg.text.contains("lake is 6"), "Ivar gives the bearing")
+	check(got[other.id].dlg.text.contains("bearing 6"), "Ivar gives the bearing")
 	await _do(s, "clue_cabin", "examine")
 	await _do(s, "npc_runa", "talk")
 	await _do(s, "npc_runa", "ask", "channel")
-	check(got[s.id].dlg.text.begins_with("Four.") and notes[s.id].e01.text.contains("channel 4"), "the journal and Runa agree on the channel")
+	check(got[s.id].dlg.text.contains("channel 4") and notes[s.id].e01.text.contains("channel 4"), "the journal and Runa agree on the channel")
 	await _do(s, "console_a", "set", "4")
 	await _do(other, "console_b", "set", "6")
 	check(room.case.stage_id() == "station_records", "the relay speaks")

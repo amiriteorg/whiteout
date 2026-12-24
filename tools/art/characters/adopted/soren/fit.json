@@ -1,0 +1,7 @@
+{
+ "stand": 1.74,
+ "spine": 0.880, "chest": 1.060, "body_r": 0.200, "legs_at": 0.182, "arms_at": 22, "toe_y": 0.016, "toes_out": 5, "toes_left": 5,
+ "trunk": [0.240, 0.215, 0.000], "sleeve_r": 0.108, "thigh": 0.165, "jaw": 0.35, "smooth": 12, "slim": 0.80, "slim_low": 0.02, "lining": 0.010,
+ "apron": 0.405, "coat_leg": 0.12,
+ "catch": [0, 1.160, 0]
+}

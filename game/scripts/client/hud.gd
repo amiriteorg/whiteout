@@ -454,7 +454,7 @@ func _draw() -> void:
 	_corner_buttons()
 	if prompt != "" and downed_for < 0.0:
 		_prompt()
-	if fond > 0.0 and downed_for < 0.0 and _see(fond_at) != Vector2.INF:
+	if fond > 0.0 and downed_for < 0.0 and Rect2(Vector2.ZERO, size).grow(20.0).has_point(_see(fond_at)):  # at the edge of the view it can be a million pixels away
 		Kinship.heart(self, _see(fond_at), 13.0, fond)
 	if downed_for >= 0.0:
 		_down(middle)
@@ -494,9 +494,10 @@ func found(mate: Dictionary) -> bool:
 func _strip() -> void:
 	var marks: Array[Dictionary] = []
 	if flying:
-		for a in air:
-			if a.distance_to(eye) < 260.0:
-				marks.append({"at": Compass.bearing(eye, a), "kind": &"air", "colour": Color(Look.IVORY, 0.9), "icon": &"rising"})
+		var near := air.filter(func(a: Vector3) -> bool: return a.distance_to(eye) < 260.0)
+		near.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(eye) < b.distance_squared_to(eye))
+		for a: Vector3 in near.slice(0, 8):  # the next few: the wide land has thirty
+			marks.append({"at": Compass.bearing(eye, a), "kind": &"air", "colour": Color(Look.IVORY, 0.9), "icon": &"rising"})
 	for c in clue_marks:
 		marks.append({"at": Compass.bearing(eye, c[0]), "kind": &"clue", "colour": Color(Look.IVORY, minf(c[1], 1.0)), "icon": &"sight"})
 	for m in mates.filter(found):

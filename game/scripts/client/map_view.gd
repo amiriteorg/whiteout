@@ -5,13 +5,15 @@ extends Control
 
 signal waypoint(at: Vector3)  # Vector3.INF takes it away
 
-const HALF := 740.0  # metres from the middle to the edge of the picture
+const HALF := 860.0  # metres from the middle to the edge of the picture
 const TILT := deg_to_rad(-60.0)
 const CELLS := 100
 const FOOT := 62.0  # metres seen around somebody walking, and from the air
 const WING := 125.0
 const NAMES := {"cabin": ["Lake cabin", &"house"], "refuge": ["Lodge", &"house"], "relay": ["Relay station", &"tower"], "archive": ["Observatory", &"peaks"],
-	"pass": ["Mountain pass", &"arch"], "lake": ["The lake", &"wave"], "hamlet": ["Hamlet", &"house"], "woods": ["Birch wood", &"tree"], "bridge": ["Railway bridge", &"arch"]}
+	"pass": ["Mountain pass", &"arch"], "lake": ["The lake", &"wave"], "hamlet": ["Hamlet", &"house"], "woods": ["Birch wood", &"tree"], "bridge": ["Railway bridge", &"arch"],
+	"wreck": ["Ship in the ice", &"flag"], "canyon": ["Blue canyon", &"peaks"], "plateau": ["Bones on the plateau", &"wave"], "farm": ["Far farm", &"house"],
+	"oldwood": ["Golden tree", &"tree"], "stones": ["Giants’ ring", &"person"], "steeple": ["Drowned church", &"tower"]}
 const SITES := {"camp": ["Old camp", &"flag"], "stones": ["Standing stones", &"peaks"], "procession": ["Stone walkers", &"person"], "arch": ["Ruined arch", &"arch"], "house": ["Empty house", &"house"]}
 
 var world: WorldBuilder.World
@@ -109,12 +111,12 @@ func forget() -> void:
 
 ## What this player has uncovered, for the same night after a restart.
 func memory() -> Dictionary:
-	return {"seen": Marshalls.raw_to_base64(_seen.get_data().compress(FileAccess.COMPRESSION_DEFLATE)), "found": found.keys()}
+	return {"half": HALF, "seen": Marshalls.raw_to_base64(_seen.get_data().compress(FileAccess.COMPRESSION_DEFLATE)), "found": found.keys()}
 
 
 func recall(kept: Dictionary) -> void:
 	var seen := Marshalls.base64_to_raw(str(kept.get("seen", ""))).decompress(CELLS * CELLS, FileAccess.COMPRESSION_DEFLATE)
-	if seen.size() == CELLS * CELLS:
+	if seen.size() == CELLS * CELLS and float(kept.get("half", 740.0)) == HALF:  # one kept from a smaller world would lie in the wrong place
 		_seen.set_data(CELLS, CELLS, false, Image.FORMAT_L8, seen)
 		_seen_texture.update(_seen)
 	for key: Variant in kept.get("found", []) if kept.get("found") is Array else []:

@@ -4,8 +4,8 @@ extends RefCounted
 ## Host and clients grow it from the same seed. Every candidate draws the same number of random values whether it is used or
 ## not, so a rounding difference between two machines can at most move one tree, never shift everything after it.
 
-const INNER := 218.0  # the authored valley ends here
-const REACH := 700.0  # beyond this the wind turns you back
+const INNER := 430.0  # the authored land ends here
+const REACH := 820.0  # beyond this the wind turns you back
 const STEP := 9.0  # metres between places a tree may stand
 const CELL := 100.0
 const SITES := ["camp", "stones", "procession", "arch", "house", "stones", "camp", "procession", "arch", "stones", "camp", "house"]

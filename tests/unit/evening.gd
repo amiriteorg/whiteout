@@ -77,8 +77,8 @@ func _run() -> void:
 func _dials() -> void:
 	_at(party[0], "console_a")
 	check(room._act(party[0], "console_a", "set", "4") == "", "the channel is set before anybody has seen Aksel")
-	_at(party[0], "console_b")
-	check(room._act(party[0], "console_b", "set", "6") == "", "and the bearing")
+	_at(party[1], "console_b")
+	check(room._act(party[1], "console_b", "set", "6") == "", "and somebody else the bearing")
 	check(room.case.stage_id() == "find_aksel", "nothing gives the way on away yet")
 	_at(party[1], "body")
 	room._act(party[1], "body", "examine", "")

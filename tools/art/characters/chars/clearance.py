@@ -226,3 +226,81 @@ def clear(rig, S, cl, skip=()):
             c["G"][q + "_1"], c["G"][q + "_2"], c["X"][q + "_2"] = G[q + "_1"], G[q + "_2"], X[q + "_2"]
             c["rot"][q + "_1"] = xf.T(G[rig.parent[q + "_1"]]) @ G[q + "_1"]
             c["rot"][q + "_2"] = xf.T(G[q + "_1"]) @ G[q + "_2"]
+
+
+def apron(rig, S, cl, half, z, gap=.022, top=112):
+    """An apron hangs before both thighs, wider than they are, so a leg must lift it as a board and never slip past its chain. After the springs: for every frame each of the
+    two front chains (from the belt, two bones) is turned forward until no corner of the trousers stands before the cloth. half: x up to which it reaches (left, right);
+    z(x): how much further forward (+) than the chains the cloth lies at x."""
+    J = {k: (rig.J["skirt_f%s_1" % k], rig.J["skirt_f%s_2" % k], next(np.asarray(c["tip"], float) for c in rig.d["trails"] if c["name"] == "skirt_f" + k)) for k in "lr"}
+    ax = J["l"][0][0]
+    ln = [np.linalg.norm(J["l"][i + 1] - J["l"][i]) for i in (0, 1)]
+    r0 = [np.arctan2(*(J["l"][i + 1] - J["l"][i])[[2, 1]] * [1, -1]) for i in (0, 1)]
+    legs = [i for i, w in enumerate(S.w) if sum(v for b, v in w.items() if "_leg_" in b) > .5]
+    V, bones = np.array([S.v[i] for i in legs]), sorted({b for i in legs for b in S.w[i]})
+    W = np.array([[S.w[i].get(b, 0) for b in bones] for i in legs])
+    W /= W.sum(1, keepdims=True)
+    hang = lambda d: np.arctan2(d[..., 2], -d[..., 1])
+    for name, c in cl.items():
+        F = len(c["t"])
+        full = lambda b: np.broadcast_to(c["G"][b], (F, 3, 3))
+        H, X = full("hips"), np.asarray(c["X"]["hips"])
+        P = np.zeros((F, len(V), 3))
+        for i, b in enumerate(bones):
+            j = np.nonzero(W[:, i])[0]
+            P[:, j] += W[j, i][None, :, None] * (np.asarray(c["X"][b])[:, None] + np.einsum("fab,nb->fna", full(b), V[j] - rig.J[b]))
+        P = np.einsum("fba,fnb->fna", H, P - X[:, None])          # as the hips see them
+        A, side = np.zeros((F, 2, 2)), np.zeros((F, 2, 2))          # frame, chain, bone: forward and to the left
+        for i, k in enumerate("lr"):
+            R = np.broadcast_to(c["rot"]["skirt_f%s_1" % k], (F, 3, 3))
+            for b, Q in enumerate((R, R @ np.broadcast_to(c["rot"]["skirt_f%s_2" % k], (F, 3, 3)))):
+                d = xf.mv(Q, np.broadcast_to(xf.unit(J[k][b + 1] - J[k][b]), (F, 3)))
+                A[:, i, b], side[:, i, b] = hang(d), np.clip(np.arcsin(np.clip(d[:, 0], -1, 1)), -.2, .2)
+        A = np.clip(A, -.1, 1.2)
+        o = J["l"][0] - rig.J["hips"]
+        for f in range(F):
+            p = P[f][(P[f, :, 0] < half[0]) & (P[f, :, 0] > -half[1])]
+            t = xf.sm(-ax, ax, p[:, 0])
+            m = z(p[:, 0]) - gap
+            q = p[:, 1:] - o[1:]
+            share = np.stack([t, 1 - t], 1)
+            for b in (0, 1):
+                for _ in range(8):
+                    if b:                            # the second bone begins where the first one ends, at each corner's own share of the two
+                        a = share @ A[f, :, 0]
+                        u = q - np.stack([-np.cos(a), np.sin(a)], 1) * ln[0]
+                    else:
+                        u = q
+                    r = np.linalg.norm(u, axis=1)
+                    on = (r > (.10 if b == 0 else .02)) & (r < ln[b] + .03) & (u[:, 1] > -.05)
+                    want = np.arctan2(u[:, 1], -u[:, 0]) - np.arcsin(np.clip(m / np.maximum(r, 1e-6), -1, 1))
+                    lack = np.where(on & (want < 2.6), want - share @ A[f, :, b], 0)
+                    done = True
+                    for i in (0, 1):
+                        mine = lack * (share[:, i] >= .5)
+                        if len(mine) and mine.max() > .004:
+                            A[f, i, b] += mine.max()
+                            done = False
+                    if done:
+                        break
+                A[f, :, b] = np.maximum(np.minimum(A[f, :, b], np.radians(top)), A[f, ::-1, b].clip(max=np.radians(top)) - .4)
+        n = 2
+        if c["loop"]:
+            w = np.concatenate([A[-2 * n - 1:-1], A, A[1:2 * n + 1]])
+        else:
+            w = np.pad(A, ((2 * n, 2 * n), (0, 0), (0, 0)), mode="edge")
+        w = np.max([w[i:len(w) - 2 * n + i] for i in range(2 * n + 1)], 0)
+        A = np.mean([w[i:len(w) - 2 * n + i] for i in range(2 * n + 1)], 0)
+        for i, k in enumerate("lr"):
+            G = []
+            for b in (0, 1):
+                a, s = -(A[:, i, b] - r0[b]), side[:, i, b]
+                ca, sa, cs, ss, e, n0 = np.cos(a), np.sin(a), np.cos(s), np.sin(s), np.ones(F), np.zeros(F)
+                Rx = np.stack([np.stack([e, n0, n0], 1), np.stack([n0, ca, -sa], 1), np.stack([n0, sa, ca], 1)], 1)
+                G.append(np.stack([np.stack([cs, -ss, n0], 1), np.stack([ss, cs, n0], 1), np.stack([n0, n0, e], 1)], 1) @ Rx)
+            n1, n2 = "skirt_f%s_1" % k, "skirt_f%s_2" % k
+            c["rot"][n1], c["rot"][n2] = G[0], xf.T(G[0]) @ G[1]
+            c["G"][n1], c["G"][n2] = H @ G[0], H @ G[1]
+            c["X"][n1] = X + xf.mv(H, np.broadcast_to(J[k][0] - rig.J["hips"], (F, 3)))
+            c["X"][n2] = c["X"][n1] + xf.mv(c["G"][n1], np.broadcast_to(J[k][1] - J[k][0], (F, 3)))
+        c["rep"]["apron"] = float(np.degrees(A.max()))

@@ -210,6 +210,21 @@ func _places() -> void:
 		_hold(Vector2(0, -1), 0)
 		await create_timer(1.0).timeout
 		await _take("glide", secs)
+	for i in client.world.starts.size() if "starts" in client.world else 0:  # looking about in the wide land
+		if _wants("start_%d" % i):
+			var at: Transform3D = client.world.starts[i]
+			_put(at.origin, at.basis.get_euler().y)
+			_hold(Vector2.ZERO, 0)
+			await create_timer(2.0).timeout
+			await _take("start_%d" % i, secs)
+	if _wants("glide_wide"):
+		_put(Vector3(-60, 95, 190), -0.6)
+		seat.motor.flying = true
+		seat.motor.vel = Vector3(6, 0, -12)
+		client.input.pitch = -0.1
+		_hold(Vector2(0, -1), 0)
+		await create_timer(1.0).timeout
+		await _take("glide_wide", secs)
 	if _wants("fight"):
 		await _fight()
 		await _take("fight", secs)
