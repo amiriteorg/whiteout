@@ -305,11 +305,22 @@ def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0, lee=No
     rime = (.30 * sstep(.34, .64, fu[:, 1]))[:, None]
     rc = rc * (1 - rime) + P.SNOW_DEEP * rime
     seep = sstep(.50, .66, value(c[:, 0], c[:, 2], 7.5, 306)) * sstep(.0, .3, value(c[:, 0], c[:, 2], 45.0, 307)) * sstep(.42, .20, fu[:, 1])
-    seep = (.85 * seep)[:, None]
+    area = ln[:, 0] / 2
+    seep = (.85 * seep * sstep(24, 9, area))[:, None]          # on a face as large as a house it looks like a piece of the cliff that is missing
     rc = rc * (1 - seep) + P.lin("#8CCBDD") * seep
     if frozen is not None:
         k = (.5 + .5 * value(c[:, 0], c[:, 1] * 2.2 + c[:, 2], 7.0, 308))[:, None]
         rc[frozen] = ((P.lin("#6FB3CC") * (1 - k) + P.lin("#A9DCE6") * k) * (.86 + .14 * lit))[frozen]
+    # large planes are not one flat tone: the colour runs on across their corners, the same for every face that meets there
+    big = sstep(18, 70, area)[:, None]
+    run = .5 + .5 * fbm(V[:, 0] + V[:, 2] * .6, V[:, 1] * 1.7 - V[:, 2] * .4, 34.0, 3, 309)
+    rc = np.repeat(rc[:, None, :], 3, 1) * (1 + .34 * (run[F] - .5) * big)[:, :, None]
+    if frozen is not None:
+        low = V[F][:, :, 1].min(1, keepdims=True)
+        up = sstep(-1, 15, V[F][:, :, 1] - np.minimum(low, 0))          # deep blue at the foot, pale where the snow lies on it
+        t = (.85 * big * (frozen[:, None] & rock[:, None]))
+        deep, pale = P.lin("#3F86AE"), P.lin("#D6F0F2")
+        rc = rc * (1 - t)[:, :, None] + (deep * (1 - up)[:, :, None] + pale * up[:, :, None]) * t[:, :, None]
     A = 1 - strength * (1 - ao)
     tint = P.SHADOW / P.SHADOW.max()
     q = (.6 * (1 - A))[:, None]
@@ -319,7 +330,7 @@ def paint(V, F, ao, sv, snow, rock_lim=.64, strength=.75, rock_scale=1.0, lee=No
     half = .62 * fu[:, None, :] + .38 * vn[F]
     half /= np.linalg.norm(half, axis=2, keepdims=True) + 1e-12
     nrm = np.where(rock[:, None, None], half, smooth).reshape(-1, 3)
-    col = np.where(rock[:, None, None], rc[:, None, :], snowf).reshape(-1, 3) * ac[F].reshape(-1, 3)
+    col = np.where(rock[:, None, None], rc, snowf).reshape(-1, 3) * ac[F].reshape(-1, 3)
     return pos, nrm, np.concatenate([np.clip(col, 0, 1), sv[F].reshape(-1, 1)], 1), rock
 
 
