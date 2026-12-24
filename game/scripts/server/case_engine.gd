@@ -27,6 +27,7 @@ var _proposals := 0  # the same accusation put again is a new question
 var hold_left := 0.0
 var outcome := ""
 var party_size := 1
+var here: Array = []  # seat ids of those who are there, in order
 var dials_left := ONE_HAND
 var _set_by := {"channel": -1, "bearing": -1}  # who turned which dial last
 var traces := {}  # floor positions of extra props, never their contents
@@ -51,11 +52,49 @@ func marker(player: int) -> String:
 	if player >= 0 and data.has("sharing") and not needs.is_empty() and needs.all(func(need: String) -> bool:
 		return need.begins_with("team:") and _has_group(need.trim_prefix("team:"), player)):
 		return ""
-	if s.has("via"):
-		for stop: Dictionary in s.via:
-			if not _knows(stop.fact, player):
-				return stop.marker
-	return s.marker
+	if _half(player):
+		return ""
+	return _stop(player).get("marker", s.marker)
+
+
+## The errand this reader is on before the goal itself. A party divides them: nobody is sent for what somebody else is
+## fetching or has found, as long as there is something else to look for.
+func _stop(player: int) -> Dictionary:
+	var missing: Array = data.stages[stage].get("via", []).filter(func(stop: Dictionary) -> bool: return not _knows(stop.fact, player))
+	var unfound := _unfound(missing)
+	if not unfound.is_empty():
+		return unfound[_turn(player) % unfound.size()]
+	return missing[0] if not missing.is_empty() else {}
+
+
+func _unfound(stops: Array) -> Array:
+	return stops.filter(func(stop: Dictionary) -> bool:
+		var gives: Array = data.facts[stop.fact].get("gives", [])
+		return not facts.has(stop.fact) and (gives.is_empty() or not tokens.has_all(gives)))
+
+
+## Everything is found, but in different pockets: this one holds a part, and lacks another's.
+func _half(player: int) -> bool:
+	if player < 0 or here.size() < 2 or not data.has("sharing"):
+		return false
+	var via: Array = data.stages[stage].get("via", [])
+	return via.any(func(stop: Dictionary) -> bool: return _knows(stop.fact, player) and not facts[stop.fact].shared) \
+		and via.any(func(stop: Dictionary) -> bool: return not _knows(stop.fact, player)) and _unfound(via).is_empty()
+
+
+func _turn(player: int) -> int:
+	return maxi(here.find(player), 0)
+
+
+## Who is there to share the work. Whoever has left or put the phone down does nobody's errand.
+func regroup(ids: Array) -> void:
+	if ids == here:
+		return
+	var way := func() -> Array: return ids.map(func(id: int) -> Array: return [marker(id), sought(id)])
+	var before: Array = way.call()
+	here = ids
+	if before != way.call():
+		public.emit("obj", objective())
 
 
 ## The place to look, for the mark on it: whatever this reader still lacks for the goal. Ids only, and only of what can be found now anyway.
@@ -64,9 +103,9 @@ func sought(player: int) -> String:
 		return ""
 	var s: Dictionary = data.stages[stage]
 	var open := open_spots()
-	for stop: Dictionary in s.get("via", []):
-		if not _knows(stop.fact, player):
-			return data.facts[stop.fact].spot if data.facts[stop.fact].spot in open else ""
+	var stop := _stop(player)
+	if not stop.is_empty():
+		return data.facts[stop.fact].spot if data.facts[stop.fact].spot in open else ""
 	for need: String in s.done.get("any", []) + s.done.get("all", []):
 		var what := need.get_slice(":", 1)
 		if need.begins_with("seen:") and what in open:
@@ -87,12 +126,9 @@ func _knows(id: String, player: int) -> bool:
 func objective(player := -1) -> Dictionary:
 	var s: Dictionary = data.stages[stage]
 	var target := marker(player)
-	var text: String = data.sharing.text if target == "" else s.objective
-	for stop: Dictionary in s.get("via", []) if target != "" else []:
-		if not _knows(stop.fact, player):
-			text = stop.text  # one thing at a time: the one the mark is on
-			break
-	return {"stage": s.id, "text": text, "marker": target, "sought": sought(player), "weather": s.weather, "hold": snappedf(hold_left, 0.1),
+	var text: String = data.sharing.text if target == "" else _stop(player).get("text", s.objective)  # one thing at a time: the one the mark is on
+	return {"stage": s.id, "text": text, "marker": target, "sought": sought(player), "split": here.size() > 1 and _unfound(s.get("via", [])).size() > 1,
+		"weather": s.weather, "hold": snappedf(hold_left, 0.1),
 		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome,
 		"open": open_spots(), "traces": traces, "body": data.scenes.has("body")}
 
@@ -227,9 +263,13 @@ func ask(player: int, npc: String, topic: String) -> String:
 		return "unknown"
 	for t: Dictionary in data.npcs[npc].topics:
 		if t.id == topic and _can_ask(t, player):
+			var previous := stage
+			var before := _ways(player)
 			_mark("asked:%s.%s" % [npc, topic])
 			for token: String in t.get("sets", []):
 				_mark(token)
+			if stage == previous:
+				_redirect(before)
 			_dialogue(player, npc, t.text)
 			if t.has("gives"):
 				_grant(player, t.gives)
@@ -246,10 +286,11 @@ func share(player: int, id: String) -> String:
 	return ""
 
 
-## Evidence this player carries and hasn't shown to anybody, or "".
+## Evidence or a key to it this player carries and hasn't shown to anybody, or "".
 func held_by(player: int) -> String:
 	for id: String in facts:
-		if not facts[id].shared and facts[id].holders.has(player) and data.facts[id].has("group"):
+		if not facts[id].shared and facts[id].holders.has(player) and (data.facts[id].has("group") or data.stages.any(func(s: Dictionary) -> bool:
+				return s.get("via", []).any(func(stop: Dictionary) -> bool: return stop.fact == id))):
 			return id
 	return ""
 
@@ -482,7 +523,7 @@ func ice_page(finder: int) -> void:
 
 func _grant(player: int, id: String) -> void:
 	var previous := stage
-	var before := [marker(player), sought(player)]
+	var before := _ways(player)
 	var first := not facts.has(id)
 	if first:
 		facts[id] = {"holders": {}, "shared": false, "finder": player}
@@ -498,8 +539,23 @@ func _grant(player: int, id: String) -> void:
 	elif first:
 		public.emit("found", {"player": player})  # that something was found, never what
 	_advance()
-	if stage == previous and not facts[id].shared and before != [marker(player), sought(player)]:
-		private.emit(player, "obj", objective(player))
+	if stage == previous and not facts[id].shared:
+		_redirect(before)
+
+
+## Where this reader and everybody who shares the work are being sent.
+func _ways(player: int) -> Dictionary:
+	var out := {player: [marker(player), sought(player)]}
+	for id: int in here:
+		out[id] = [marker(id), sought(id)]
+	return out
+
+
+## What one of them finds or hears can be another's errand.
+func _redirect(before: Dictionary) -> void:
+	for id: int in before:
+		if before[id] != [marker(id), sought(id)]:
+			private.emit(id, "obj", objective(id))
 
 
 func _announce(id: String) -> void:

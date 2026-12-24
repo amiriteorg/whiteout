@@ -1276,6 +1276,10 @@ func _show_and_tell() -> void:
 
 
 func _step_case() -> void:
+	if tick % 30 == 0:
+		var there := seats.filter(func(s: Seat) -> bool: return s != null and s.connected and not away(s)).map(func(s: Seat) -> int: return s.id)
+		if not there.is_empty():
+			case.regroup(there)
 	case.tick_hold(Config.DT * _pull())
 	case.tick_dials(Config.DT)
 	_show_and_tell()

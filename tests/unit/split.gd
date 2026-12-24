@@ -1,0 +1,105 @@
+extends SceneTree
+## Two or three share a search: each has a part of their own, they meet again to show each other, and nobody's part is lost with them.
+## tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/split.gd
+
+var checks := 0
+var failures := 0
+var room: Room
+var seats: Array[Room.Seat] = []
+var last := {}
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	failures += int(not ok)
+	print("  ok   " if ok else " FAIL  ", what)
+
+
+func _night(story: String, many: int) -> void:
+	if room != null:
+		room.queue_free()
+		await process_frame
+	seats.clear()
+	last.clear()
+	room = Room.new()
+	room.valley_seed = 77
+	room.case_path = ProjectSettings.globalize_path("res://").path_join("../server_content/cases/%s.json" % story)
+	root.add_child(room)
+	room.send.connect(func(s: Room.Seat, raw: String) -> void:
+		var message := Protocol.parse_server(raw)
+		if message.t == "obj":
+			last[s.id] = message)
+	for i in many:
+		seats.append(room.join("P%d" % i, "", i).seat)
+	await _ticks(40)
+
+
+func _ticks(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _to() -> Array:
+	return seats.map(func(s: Room.Seat) -> String: return last.get(s.id, {}).get("sought", "?"))
+
+
+func _run() -> void:
+	await _night("silent_relay", 1)
+	room.case.examine(0, "body")
+	check(_to() == ["clue_cabin"], "somebody alone does one after the other %s" % [_to()])
+	check(not last[0].get("split", false), "and nobody tells them to divide the work")
+
+	await _night("silent_relay", 2)
+	check(_to() == ["body", "body"], "they look for Aksel together %s" % [_to()])
+	room.case.examine(0, "body")
+	check(_to() == ["clue_cabin", "clue_woods"], "then one reads the journal and one looks for the scarf %s" % [_to()])
+	check(last[0].text != last[1].text and last[1].marker == "woods" and last[1].split, "each is told their own part")
+	room.case.examine(0, "clue_cabin")
+	check(_to() == ["clue_woods", "clue_woods"], "whoever is done first comes to help %s" % [_to()])
+	room.case.examine(1, "clue_woods")
+	check(last[0].stage == "relay" and last[1].marker == "relay", "and both go on")
+
+	await _night("silent_relay", 2)
+	room.case.examine(0, "body")
+	room.case.ask(1, "ivar", "bearing")
+	check(_to() == ["clue_cabin", "clue_cabin"], "nobody is sent for a number that somebody has told them %s" % [_to()])
+
+	await _night("borrowed_light", 3)
+	room.case.examine(0, "clue_bag")
+	check(_to() == ["clue_flags", "clue_woods", "clue_flags"], "three share two parts %s" % [_to()])
+	room.case.examine(1, "clue_woods")
+	check(_to() == ["clue_flags", "clue_flags", "clue_flags"], "what is found is not looked for again %s" % [_to()])
+	room.case.examine(0, "clue_flags")
+	check(last[0].marker == "" and last[1].marker == "" and last[0].text == room.case.data.sharing.text, "with half each they are told to show each other")
+	room.case.share(0, "b01")
+	check(last[1].marker == "hamlet" and last[0].marker == "woods", "whoever has both goes on; the other can still fetch it, should nobody show them")
+	room.case.share(1, "b02")
+	check(range(3).all(func(i: int) -> bool: return last[i].marker == "hamlet"), "all of them, once everything is on the table")
+
+	await _night("borrowed_light", 2)
+	room.case.examine(0, "clue_bag")
+	room.case.examine(0, "clue_flags")
+	room.case.examine(1, "clue_woods")
+	for s in seats:
+		s.motor.pos = room._ground(room.world.landmarks.refuge + Vector3(s.id * 1.2, 3, 3))
+	await _ticks(Room.SHOWING * 2 + 60)
+	check(room.case.facts.b01.shared and room.case.facts.b02.shared, "standing together is enough to show it")
+
+	await _night("borrowed_light", 2)
+	room.case.examine(0, "clue_bag")
+	check(_to() == ["clue_flags", "clue_woods"], "two and two %s" % [_to()])
+	seats[1].still = Room.AWAY + 10
+	await _ticks(40)
+	room.case.examine(0, "clue_flags")
+	check(last[0].sought == "clue_woods", "whoever stays does both")
+	await _night("borrowed_light", 2)
+	room.case.examine(0, "clue_bag")
+	room.drop(seats[0], true)
+	await _ticks(40)
+	check(last[1].sought == "clue_flags", "when one leaves, the other is told at once: %s" % last[1].sought)
+	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
+	quit(1 if failures else 0)

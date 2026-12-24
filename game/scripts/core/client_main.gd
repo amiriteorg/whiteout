@@ -472,6 +472,7 @@ func _clear_room() -> void:
 	_company = {}
 	roster.clear()
 	case_state = {}
+	_shared_out = false
 
 
 ## What was said in one room is nobody's business in the next.
@@ -1639,6 +1640,9 @@ func _process(delta: float) -> void:
 	chatter.touch = input.touch_mode
 	opening.touch = input.touch_mode
 	hud.visible = _started and not opening.visible and not screens.is_open()
+	if hud.visible and not _shared_out and case_state.get("split", false):
+		_shared_out = true
+		hud.toast("You each have your own task. Show each other what you find", 7.0)
 	hud.roof = chatter.foot() / hud.scale.y
 	chatter.ceiling = hud.words_end()
 	chatter.beside = 262.0 if input.touch_mode and not player.downed else 34.0
@@ -2013,6 +2017,7 @@ func _seat(a: Avatar, id: int, mount: int, delta: float, at: Vector3, vel: Vecto
 
 
 var _edge_told := false
+var _shared_out := false  # they have been told that each has a part of the search
 
 
 func _mind_the_edge() -> void:
