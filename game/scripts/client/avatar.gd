@@ -88,6 +88,9 @@ var state := ""
 var frozen := false
 var _caught := 0.0  # seconds left of standing in the moment of a blow
 var _stood := 0.0  # seconds it has been frozen and far away
+var _beat := 1  # its bones move one frame in so many, 0 for not at all
+var _waited := 0.0  # seconds since they last did, and how many frames
+var _missed := 0
 var _diving := 0.0  # seconds since this one threw itself at the ground, blade first; 0 when not
 var blows := 0  # how many this one has struck
 var blow := -1  # which of Weapon.BLOWS the arms are at, -1 for none
@@ -997,6 +1000,45 @@ func _process(delta: float) -> void:
 		_caught -= delta
 		if _caught <= 0.0:
 			_run(not frozen)
+	if tree != null and skeleton != null:
+		_keep_beat(delta)
+
+
+## One frame in how many a body moves that is `away` metres from the eye. A step taken every other frame is a few points on the screen
+## from where this begins. One behind the eye shows at most as a shadow, and one that isn't drawn needs none.
+static func beat_at(away: float, behind: bool, drawn: bool) -> int:
+	if away < 10.0 or away == INF:
+		return 1  # the arms of whoever plays are asked where the shot leaves, seen or not
+	if not drawn:
+		return 0
+	var beat := 1 if away < 34.0 else (2 if away < 70.0 else (3 if away < 120.0 else 5))
+	return maxi(beat, 2) if behind else beat
+
+
+## Animation, feet and springs together are most of what somebody costs who is too far off to see it. The time that was left out is made up for.
+func _keep_beat(delta: float) -> void:
+	var to := global_position - Footing.eye
+	var beat := 1 if Footing.eye == Vector3.INF else beat_at(to.length(), to.dot(Footing.ahead) < 0.0, is_visible_in_tree())
+	if (beat == 1) != (_beat == 1):
+		tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE if beat == 1 else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_IDLE if beat == 1 else Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+		_missed = get_instance_id() % maxi(beat, 1)  # not everybody in the same frame
+	if beat > 0 and _beat == 0:
+		_missed = beat  # back in sight, at once
+	_beat = beat
+	if beat == 1:
+		_waited = 0.0
+		return
+	_waited = minf(_waited + delta, 0.25)
+	_missed += 1
+	if beat == 0 or _missed < beat:
+		return
+	if tree.active:
+		tree.advance(_waited)
+	if skeleton.process_mode != Node.PROCESS_MODE_DISABLED:
+		skeleton.advance(_waited)
+	_waited = 0.0
+	_missed = 0
 
 
 ## A statue out of the wind's sight has nothing left to move: its bones rest too, once they have found the ground.

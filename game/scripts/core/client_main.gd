@@ -1668,6 +1668,7 @@ func _process(delta: float) -> void:
 		rig.orbit(delta, world.landmarks.lake + Vector3(-12, 16, -60), from, _clock)
 	creatures.update(delta, _render_tick(), rig.camera.global_position, player.view_position + Vector3.UP * 1.5 if _started else Vector3.INF)
 	Footing.eye = rig.camera.global_position
+	Footing.ahead = -rig.camera.global_basis.z
 	Footing.wind = sky.wind
 	magic.moving_air(PlayerMotor.moving_air.filter(func(c: Array) -> bool: return c[1] == 13.0))
 	whale.update(_render_tick() / Config.TICK_RATE, sky.now)

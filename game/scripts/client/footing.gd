@@ -16,6 +16,7 @@ var weight := 1.0  # 0 turns the legs off (far away, sitting, in the air)
 
 ## Shared by everyone: where the camera is, what the wind does, and how far away this is still worth its cost.
 static var eye := Vector3.INF
+static var ahead := Vector3.ZERO  # which way it looks
 static var wind := Vector3.ZERO
 static var reach := 30.0
 

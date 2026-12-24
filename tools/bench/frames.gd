@@ -238,12 +238,14 @@ func _places() -> void:
 ## What each part of the picture costs at the lodge and in a fight: leaves one out at a time, with everything back in between.
 func _parts() -> void:
 	_peers()
-	for place: String in ["lodge", "fight"]:
+	for place: String in ["lodge", "apart", "fight"]:
 		if not _wants(place):
 			continue
 		if place == "lodge":
 			_lodge(17.0)
 			await create_timer(1.5).timeout
+		elif place == "apart":
+			await _apart()
 		else:
 			await _fight()
 		var people: Array = client.avatars.values() + client.suspects.values()
@@ -367,7 +369,7 @@ func _parts() -> void:
 			"beasts moving": func() -> Callable: return stop_.call(client.creatures.get_children().filter(func(n: Node) -> bool: return not n in foes)),
 			"valley": func() -> Callable: return hide_.call([client.world.root]),
 		}
-		print("COUNT ", JSON.stringify({"at": place, "people": people.filter(func(n: Node) -> bool: return n.visible).size(), "foes": foes.filter(func(n: Node) -> bool: return n.visible).size(), "of": foes.size(),
+		print("COUNT ", JSON.stringify({"at": place, "away": people.map(func(n: Node3D) -> int: return int(minf(n.global_position.distance_to(client.rig.camera.global_position), 999.0))), "people": people.filter(func(n: Node) -> bool: return n.visible).size(), "foes": foes.filter(func(n: Node) -> bool: return n.visible).size(), "of": foes.size(),
 			"beasts": client.creatures.get_children().filter(func(n: Node) -> bool: return not n in foes and n.visible).size(), "of_beasts": client.creatures.get_child_count() - foes.size()}))
 		for part: String in parts:
 			if o.has("parts") and not part in String(o.parts).split(","):
@@ -471,6 +473,21 @@ func _put(at: Vector3, yaw: float) -> void:
 	client.input.yaw = yaw
 	client.input.pitch = -0.08
 	client.rig.snap()
+
+
+## The party spread over the valley, the way it is when it wakes: ahead at 45, 90 and 150 metres, and one at 300.
+func _apart() -> void:
+	_put(Vector3(78, 0, 40), 0.6)
+	for i in range(1, PEERS + 1):
+		var s: Room.Seat = room.seats[i]
+		if s != null:
+			var spot := Vector3.INF
+			for turn: float in [0.6, 0.9, 0.3, 1.2, 0.0]:
+				for up: float in [90.0, 60.0, 30.0, 10.0]:
+					if spot == Vector3.INF:
+						spot = room._ground(seat.motor.pos + Vector3.FORWARD.rotated(Vector3.UP, turn) * [45.0, 90.0, 150.0, 300.0][(i - 1) % 4] + Vector3.UP * up)
+			s.motor.pos = spot
+	await create_timer(1.5).timeout
 
 
 func _lodge(far: float) -> void:
