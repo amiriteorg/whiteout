@@ -92,3 +92,4 @@ func _wake() -> void:
 	seat.downed_until = room.tick + 1
 	while not seat.alive():
 		await physics_frame
+	seat.woke = 0  # being hurt less for a while after it is another matter: see wounds.gd
