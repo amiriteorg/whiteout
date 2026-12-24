@@ -1817,7 +1817,7 @@ func _broadcast_as(type: String, fields: Dictionary) -> void:
 	var written := {}
 	for s in seats:
 		if s != null and s.connected:
-			if type == "obj" and case.marker(s.id) != fields.marker:
+			if type == "obj" and [case.marker(s.id), case.sought(s.id)] != [fields.marker, fields.sought]:
 				tell(s, type, case.objective(s.id))
 				continue
 			if not written.has(s.lang):

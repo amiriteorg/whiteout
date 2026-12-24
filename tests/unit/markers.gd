@@ -38,11 +38,15 @@ func _run() -> void:
 		marks[key] = Vector3(layout.landmarks[key][0], layout.landmarks[key][1], layout.landmarks[key][2])
 	var body := Vector3(layout.spots.body[0], layout.spots.body[1], layout.spots.body[2])
 	var client: GDScript = load("res://scripts/core/client_main.gd")
-	var looking: Array = client.goal_at("cabin", marks, layout.spots, ["body", "clue_journal"])
+	var looking: Array = client.goal_at("cabin", "body", marks, layout.spots)
 	ok = _tell(looking[0].distance_to(body) < 0.1, "while he isn't found the mark is on Aksel, not on the cabin") and ok
-	ok = _tell(client.goal_at("cabin", marks, layout.spots, ["clue_journal"])[0] == marks.cabin, "once he is found the cabin is the cabin again") and ok
-	ok = _tell(client.goal_at("relay", marks, layout.spots, ["body"])[0] == marks.relay, "a goal somewhere else stays where it is") and ok
-	ok = _tell(client.goal_at("", marks, layout.spots, ["body"])[0] == Vector3.INF, "no goal, no mark") and ok
+	ok = _tell(client.goal_at("cabin", "", marks, layout.spots)[0] == marks.cabin, "with nothing to find there the mark is on the cabin") and ok
+	ok = _tell(client.goal_at("relay", "body", marks, layout.spots)[0] == marks.relay, "something far from the goal doesn't pull the mark away") and ok
+	ok = _tell(client.goal_at("", "body", marks, layout.spots)[0] == Vector3.INF, "no goal, no mark") and ok
+	var second: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../server_content/cases/borrowed_light.json")))
+	var hung: Array = second.traces.clue_flags  # the host puts it on the ground when the night begins
+	var flags: Array = client.goal_at("bridge", "clue_flags", marks, {"clue_flags": [hung[0], marks.bridge.y, hung[1], hung[2]]})
+	ok = _tell(flags[0].distance_to(marks.bridge) > 24.0 and flags[1] <= 14.0, "the flags are marked until their own glimmer is bright, not the bridge 29 m away") and ok
 	hud.mates.clear()
 	hud.marker = Vector3(0, 0, -10)
 	hud.marker_close = looking[1]
@@ -50,7 +54,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	ok = _tell("10 m" in hud.labels, "ten metres from him the mark is still there %s" % [hud.labels]) and ok
-	hud.marker_close = client.goal_at("relay", marks, layout.spots, [])[1]
+	hud.marker_close = client.goal_at("relay", "", marks, layout.spots)[1]
 	hud.queue_redraw()
 	await process_frame
 	await process_frame

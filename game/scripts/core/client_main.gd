@@ -1250,21 +1250,21 @@ func _go_under() -> void:
 	_mark_goal()
 
 
-## Where the goal is, and how near somebody has to be before the mark on it goes out. Somebody who has to be found is marked themselves:
-## the house they lie beside only leads people to the house.
-static func goal_at(marker: String, landmarks: Dictionary, spots: Dictionary, open: Array) -> Array:
+## Where the goal is, and how near somebody has to be before the mark on it goes out. What has to be found is marked itself, until its own
+## glimmer is bright, or until they stand beside him if it is somebody: the house he lies by only leads people to the house.
+static func goal_at(marker: String, sought: String, landmarks: Dictionary, spots: Dictionary) -> Array:
 	if not landmarks.has(marker):
 		return [Vector3.INF, 18.0]
 	var at: Vector3 = landmarks[marker]
-	if "body" in open and spots.has("body"):
-		var lies := Vector3(spots.body[0], spots.body[1], spots.body[2])
+	if spots.has(sought):
+		var lies := Vector3(spots[sought][0], spots[sought][1], spots[sought][2])
 		if lies.distance_to(at) < 40.0:
-			return [lies, 4.0]
+			return [lies, 4.0 if sought == "body" else 10.0]
 	return [at, 18.0]
 
 
 func _mark_goal() -> void:
-	var goal := goal_at(case_state.get("marker", ""), world.landmarks, world.spots, open_spots)
+	var goal := goal_at(case_state.get("marker", ""), case_state.get("sought", ""), world.landmarks, world.spots)
 	map.goal = goal[0]
 	hud.marker_close = goal[1]
 	hud.marker = Vector3.INF if goal[0] == Vector3.INF or hud.lost or sky.under else goal[0] + Vector3.UP * (5.0 if goal[1] > 10.0 else 2.2)

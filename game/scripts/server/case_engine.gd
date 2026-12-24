@@ -53,17 +53,42 @@ func marker(player: int) -> String:
 		return ""
 	if s.has("via"):
 		for stop: Dictionary in s.via:
-			var known: Dictionary = facts.get(stop.fact, {})
-			if known.is_empty() or not (known.shared or known.holders.has(player)):
+			if not _knows(stop.fact, player):
 				return stop.marker
 	return s.marker
+
+
+## The place to look, for the mark on it: whatever this reader still lacks for the goal. Ids only, and only of what can be found now anyway.
+func sought(player: int) -> String:
+	if marker(player) == "":
+		return ""
+	var s: Dictionary = data.stages[stage]
+	var open := open_spots()
+	for stop: Dictionary in s.get("via", []):
+		if not _knows(stop.fact, player):
+			return data.facts[stop.fact].spot if data.facts[stop.fact].spot in open else ""
+	for need: String in s.done.get("any", []) + s.done.get("all", []):
+		var what := need.get_slice(":", 1)
+		if need.begins_with("seen:") and what in open:
+			return what
+		if tokens.has(need) or need.begins_with("team:") and _has_group(what, player):
+			continue
+		for id: String in data.facts:
+			var f: Dictionary = data.facts[id]
+			if f.spot in open and not _knows(id, player) and (need in f.get("gives", []) or need.begins_with("team:") and f.get("group", "") == what):
+				return f.spot
+	return ""
+
+
+func _knows(id: String, player: int) -> bool:
+	return facts.has(id) and (facts[id].shared or facts[id].holders.has(player))
 
 
 func objective(player := -1) -> Dictionary:
 	var s: Dictionary = data.stages[stage]
 	var target := marker(player)
 	var text: String = data.sharing.text if target == "" else s.objective
-	return {"stage": s.id, "text": text, "marker": target, "weather": s.weather, "hold": snappedf(hold_left, 0.1),
+	return {"stage": s.id, "text": text, "marker": target, "sought": sought(player), "weather": s.weather, "hold": snappedf(hold_left, 0.1),
 		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome,
 		"open": open_spots(), "traces": traces, "body": data.scenes.has("body")}
 
@@ -453,7 +478,7 @@ func ice_page(finder: int) -> void:
 
 func _grant(player: int, id: String) -> void:
 	var previous := stage
-	var before := marker(player)
+	var before := [marker(player), sought(player)]
 	var first := not facts.has(id)
 	if first:
 		facts[id] = {"holders": {}, "shared": false, "finder": player}
@@ -469,7 +494,7 @@ func _grant(player: int, id: String) -> void:
 	elif first:
 		public.emit("found", {"player": player})  # that something was found, never what
 	_advance()
-	if stage == previous and not facts[id].shared and before != marker(player):
+	if stage == previous and not facts[id].shared and before != [marker(player), sought(player)]:
 		private.emit(player, "obj", objective(player))
 
 

@@ -83,10 +83,16 @@ func _stages() -> void:
 		check(_last(one, "hint").is_empty(), stage + " has no repeated nag")
 
 
+## The place a player's own mark is on: a thing to find, or nothing but the landmark.
+func _seen(seat: Room.Seat) -> String:
+	return _last(seat).get("sought", "?")
+
+
 func _cabin() -> void:
 	var c := room.case
+	check(c.objective(one.id).get("sought", "?") == "body", "the first mark is on Aksel himself")
 	c.examine(one.id, "body")
-	check(_last(one).marker == "cabin", "the first search starts back at the cabin")
+	check(_last(one).marker == "cabin" and _seen(one) == "clue_cabin", "the first search starts back at the cabin, at the journal")
 	room.guide.step()
 	room.tick += Wayfarer.STUCK - 1
 	c.examine(one.id, "clue_kindling")
@@ -96,6 +102,7 @@ func _cabin() -> void:
 	check(_last(one, "hint").get("text") == c.data.guide.stages.his_last_day.nudge.text, "optional reading cannot postpone help with the search")
 	c.examine(one.id, "clue_cabin")
 	check(_last(one).marker == "woods" and _last(two).marker == "cabin", "only the reader knows where to look next")
+	check(_seen(one) == "clue_woods" and _seen(two) == "clue_cabin", "and each of them is shown the very place")
 	room.baseline(one)
 	room.baseline(two)
 	check(_last(one).marker == "woods" and _last(two).marker == "cabin", "both directions survive a reconnect")
@@ -107,8 +114,10 @@ func _cabin() -> void:
 	c.console("console_b", 6)
 	c.examine(one.id, "clue_relay_a")
 	check(_last(one).marker == "relay", "one record alone still needs the other")
+	check(_seen(one) == "clue_relay_b" and _seen(two) == "clue_relay_a", "one is shown the record that is missing, the other the first of them")
 	c.examine(one.id, "clue_relay_b", "force")
 	check(_last(one).marker == "" and _last(one).text.contains("rucksack"), "both private records call for sharing")
+	check(_seen(one) == "", "and nothing is left to be shown")
 	c.share(one.id, "e02")
 	check(_last(one).marker == "" and _last(two).marker == "relay", "only one holder has both records")
 	c.share(one.id, "e03")
@@ -119,6 +128,7 @@ func _bridge() -> void:
 	var c := room.case
 	c.examine(one.id, "clue_bag")
 	check(_last(one).marker == "bridge", "the first stop is still the bridge")
+	check(_seen(one) == "clue_flags", "the flags themselves are shown, they hang 29 m from the bridge")
 	room.guide.step()
 	room.tick += Wayfarer.STUCK
 	room.guide.step()
