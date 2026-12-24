@@ -85,6 +85,10 @@ func _hits() -> void:
 			var marked := false
 			var hits := 0
 			for again in 3:
+				for i in 1200:  # a trial that starts while they are still coming back can hit nothing either
+					if seat.connected and client.net.state == NetClient.State.JOINED:
+						break
+					await _frames(1)
 				var lost := dropped
 				_become(who)
 				_place()
