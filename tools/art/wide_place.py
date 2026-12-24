@@ -71,6 +71,33 @@ def _free(x, z, pad):
     return ok
 
 
+def meadows(out, kept):
+    """The open snowfields: dry grass in drifts of a dozen or two, with a dwarf birch or some berries among it, thick in the middle and thin at the hem.
+    Its own dice, so that nothing that already stands somewhere moves. None of it is solid, and grass is drawn only close by."""
+    r = np.random.RandomState(4471)
+    hearts = []
+    for x, z in r.uniform(-372, 372, (9000, 2)):
+        if len(hearts) >= 380:
+            break
+        if max(abs(x), abs(z)) > 205 and all(math.hypot(x - a, z - b) > 15 for a, b in hearts) and bool(_free(np.array([x]), np.array([z]), -2.5)[0]):
+            hearts.append((x, z))
+    trees = [(a, b) for a, b, g in kept if g >= 1.0]
+    for cx, cz in hearts:
+        n, wide, lie = int(r.randint(8, 20)), r.uniform(4, 11), r.uniform(0, PI)          # longer one way, as the wind has sown it
+        a, d = r.uniform(0, 2 * PI, n * 2), wide * r.uniform(0, 1, n * 2) ** .7
+        u, w = d * np.cos(a), d * np.sin(a) * .5
+        x, z = cx + u * math.cos(lie) - w * math.sin(lie), cz + u * math.sin(lie) + w * math.cos(lie)
+        what, size, turn = r.uniform(0, 1, n * 2), r.uniform(.75, 1.35, n * 2), r.uniform(0, 2 * PI, n * 2)
+        ok, k = _free(x, z, -2.8), 0
+        for i in np.where(ok)[0]:
+            if k >= n:
+                break
+            if any(math.hypot(x[i] - q[0], z[i] - q[1]) < 1.0 for q in trees):
+                continue
+            out["grass_tuft" if what[i] < .74 else "shrub_a" if what[i] < .89 else "berry_a"].append((float(x[i]), float(z[i]), float(turn[i]), float(size[i])))
+            k += 1
+
+
 def scatter():
     """model: [(x, z, yaw, scale)] of all that grows or lies."""
     if "wide_scatter" in W._ALL:
@@ -136,6 +163,7 @@ def scatter():
             if any(math.hypot(x[i] - q[0], z[i] - q[1]) < 1.8 for q in D.STARTS) or any(q[0] is not None and math.hypot(x[i] - q[0], z[i] - q[1]) < 7 for q in ((b, c) for _, b, c, *_ in statics())):
                 continue
             k += put(x[i], z[i], 0, .35, "grass_tuft" if u[i] < .74 else "shrub_a" if u[i] < .88 else "berry_a", float(s[i]), True)
+    meadows(out, kept)
     W._ALL["wide_scatter"] = out
     print("wide land:", {k: len(v) for k, v in out.items()})
     return out
