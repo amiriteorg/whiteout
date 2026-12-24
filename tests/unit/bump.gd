@@ -309,6 +309,9 @@ func _resident(room: Room) -> void:
 	for h in room.hostiles:
 		h.damage(9999, -1)
 	for r in room.residents:
+		r.pos = r.post  # they stroll: one in fourteen was out on a walk already, further from their post than this allows
+		r.act = Resident.Act.WORK
+		r.timer = 60.0
 		seat.motor = PlayerMotor.MotorState.new()
 		seat.motor.pos = r.pos + Vector3(0.1, 0.05, 0.0)
 		for i in 90:
