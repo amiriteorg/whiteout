@@ -243,7 +243,8 @@ func _leave() -> void:
 		await _go(seat, _at("extract"), 4.0)
 	for i in 120:
 		await _tick()
-	check(not ended.is_empty() and ended.outcome == "solved", "and the party leaves with the truth")
+	check(not ended.is_empty() and ended.outcome == "solved", "and the party leaves with the truth (%s; flames %d, put out by %s; the First %d; through the gate %s)" % [
+			ended.get("outcome", "still there"), room.seven.lit, room.seven.out, room.first.state, seats.map(func(s: Room.Seat) -> bool: return s.escaped)])
 	check(_taken.is_empty() and _longest < 60 * 90, "whoever was shut in got out within a minute and a half (longest %d s)" % (_longest / 60))
 	print("played %d:%02d, walked %.0f m; downs %s, falls %s" % [ticks / 3600, ticks / 60 % 60, walked,
 		seats.map(func(x: Room.Seat) -> int: return x.stats.downs), seats.map(func(x: Room.Seat) -> int: return x.stats.falls)])
