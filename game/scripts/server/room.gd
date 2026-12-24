@@ -992,6 +992,8 @@ func _populate_spirits(n: int) -> void:
 		if world.paths.manta_far.size() > 2:
 			var far := Spirit.new(n + _born, "manta", [0, 0, 0, 0.0], luck)
 			_born += 1
+			far.spec = far.spec.duplicate()
+			far.spec.view = 260.0  # nobody in the old valley is told of them, so they cost its players nothing
 			far.path = world.paths.manta_far
 			far._leg = (i * far.path.size()) / 2
 			far.pos = far.path[far._leg]
