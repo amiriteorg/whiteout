@@ -11,7 +11,7 @@ const PINCHES: Array[Vector3] = [
 	Vector3(-146.16, 21.4, -53.94), Vector3(1.94, 12.06, -160.08), Vector3(2.88, 11.73, -160.4), Vector3(171.1, 29.2, -141.2),
 	Vector3(-85.8, 3.4, -18.4), Vector3(-92.33, 6.05, 37.54), Vector3(-97.15, 7.71, 35.82), Vector3(30.17, 12.44, 120.61),
 	Vector3(-127.75, 3.9, -82.22), Vector3(-65.59, 21.8, -110.08), Vector3(114.65, 5.21, -51.76), Vector3(-95.04, 10.03, -19.33),
-	Vector3(-95.85, 10.27, -18.39), Vector3(-148.85, 51.5, 190.1),
+	Vector3(-95.85, 10.27, -18.39), Vector3(-148.85, 51.5, 190.1), Vector3(-84.04, 11.99, 109.04),
 	Vector3(-86.09, 3.5, -17.59), Vector3(-92.79, 6.38, 36.81), Vector3(-98.02, 7.78, 35.91), Vector3(16.4, 15.56, 140.9),
 	Vector3(140.33, 15.73, -94.37), Vector3(98.7, 37.49, -124.32), Vector3(142.36, 7.03, -50.76), Vector3(-309.62, 11.01, -47.17),
 	Vector3(78.35, 47.3, -181.75), Vector3(-376.9, 58.4, 87.7), Vector3(-353.25, 68.59, 357.26), Vector3(181.9, 28.5, -111.4),
@@ -19,7 +19,7 @@ const PINCHES: Array[Vector3] = [
 ]
 ## Bent, leaning and broken things, that no box fits: what is drawn is what one bumps into. Each is a single mesh of at most 3300 triangles.
 ## The far fall keeps its boxes as well: they fill the pockets between its icicles, where somebody would be caught.
-const AS_DRAWN := ["bones", "wreck", "old_tree", "steeple", "giants"]
+const AS_DRAWN := ["bones", "wreck", "old_tree", "steeple", "giants", "glacier_front"]
 ## Decks and porches of bare planks (tools/art/structures.py), as boxes round what stands on them. Rooms are in Lamps.ROOMS.
 const BOARDS := {
 	"lodge": [AABB(Vector3(-4.8, 0.1, 3.3), Vector3(9.6, 0.9, 2.7)), AABB(Vector3(-1.45, -0.4, 6.0), Vector3(2.9, 0.9, 1.15))],

@@ -239,6 +239,19 @@
    "material_override": "res://assets/materials/paint.tres"
   },
   {
+   "id": "glacier_front",
+   "path": "game/assets/models/glacier_front.glb",
+   "generator": "tools/art/glacier_front.py",
+   "creator": "WHITEOUT world_art, procedural geometry written for this project",
+   "licence": "Original work, owned by the project",
+   "source": null,
+   "sha256": "b37f80b8aac5e02b0360c154d286f17b3f02909f5f2b4752d77224144c9bf6ed",
+   "bytes": 171072,
+   "triangles": 3405,
+   "materials": 1,
+   "material_override": "res://assets/materials/paint.tres"
+  },
+  {
    "id": "falls",
    "path": "game/assets/models/falls.glb",
    "generator": "tools/art/falls.py",
@@ -1624,8 +1637,8 @@
    "creator": "WHITEOUT world_art, procedural geometry written for this project",
    "licence": "Original work, owned by the project",
    "source": null,
-   "sha256": "7824f9e9986d3a319d0951bf744fc115fc202111994ba8a1be9fed047b256d6d",
-   "bytes": 485360
+   "sha256": "ad47eb81c8b3bbd0ab7e3b897893ed2ba1fcb7bf2d5eb14b8509721aa37344fb",
+   "bytes": 485422
   }
  ]
 }

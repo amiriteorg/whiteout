@@ -27,7 +27,7 @@ def spot(at, off, yaw=0.0):
 
 def statics():
     """(model, x, z, yaw, height or None, scale)."""
-    out = [("far_fall", None, None, 0, None, 1.0)]
+    out = [("far_fall", None, None, 0, None, 1.0), ("glacier_front", None, None, 0, None, 1.0)]
     out += [(m, x, z, yaw, y, 1.0) for m, (x, z, yaw, y) in FP.WHERE.items()]
     f = (FARM[0], FARM[1], 0.0)
     for m, dx, dz in (("hamlet_house_a", 10.5, 7.5), ("hamlet_house_b", -11.5, 6.5), ("hamlet_house_b", 5.0, -13.0)):

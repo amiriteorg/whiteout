@@ -54,6 +54,7 @@ step("ice_arch", lambda: importlib.import_module("falls").build_arch(mp("ice_arc
 step("viaduct", lambda: importlib.import_module("viaduct").build(mp("viaduct"), mp("terrain")))
 fp = importlib.import_module("far_places")
 step("far_fall", lambda: fp.far_fall(mp("far_fall"), importlib.import_module("roadside").ground_of(mp("terrain"), mp("wide"))))
+step("glacier_front", lambda: importlib.import_module("glacier_front").build(mp("glacier_front"), importlib.import_module("roadside").ground_of(mp("terrain"), mp("wide"))))
 for n in fp.MAKE:
     step(n, lambda: fp.build(n, mp(n)))
 step("floes", lambda: importlib.import_module("floes").build(mp("floes")))
