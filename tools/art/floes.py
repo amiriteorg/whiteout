@@ -61,7 +61,7 @@ def places():
     return out
 
 
-def slab(p, x, z, r, h, tilt=0.0, base=0.0, solid=True):
+def one_slab(p, x, z, r, h, tilt=0.0, base=0.0, solid=True):
     """One floe: a broken outline, emerald sides that catch light, a pale rim, and snow with a soft edge."""
     rnd = p.rnd
     n = 7 if r > 2 else 5
@@ -124,16 +124,71 @@ def lead(p, water):
         water.m.add_f(f if np.cross(b - a, d - a)[1] > 0 else f[::-1], WATER, 0)
 
 
+WIDE = .85          # a person is .64 m across: between two floes there is room for one, or whoever runs at the gap is caught in it
+
+
+def between(a, b):
+    """From outline a to outline b the shortest way, and how far that is. 0 where they overlap."""
+    near = (1e9, None)
+    for p, q, sign in ((a, b, 1), (b, a, -1)):
+        for v in p:
+            for c, d in zip(q, np.roll(q, -1, 0)):
+                on = c + (d - c) * np.clip(np.dot(v - c, d - c) / np.dot(d - c, d - c), 0, 1)
+                far = np.linalg.norm(on - v)
+                if far < near[0]:
+                    near = (far, (on - v) * sign)
+        if any(inside(v[0], v[1], [tuple(c) for c in q]) for v in p):
+            mid = b.mean(0) - a.mean(0)
+            return mid / np.linalg.norm(mid) * .01, 0.0
+    return near[1], near[0]
+
+
+def spread(p, slabs):
+    """Moves the lesser of two floes away from the other until somebody fits between them. What is drawn and what is solid go together."""
+    moved = {}
+    for _ in range(60):
+        worst = None
+        for i, (_, n, r) in enumerate(slabs):
+            for j in range(i):
+                a, b = (np.asarray(p.hulls[k][0])[:, (0, 2)] for k in (slabs[j][1], n))
+                a, b = a[:len(a) // 2], b[:len(b) // 2]
+                if np.linalg.norm(a.mean(0) - b.mean(0)) > 9:
+                    continue
+                way, far = between(a, b)
+                if far < WIDE - .001 and (worst is None or far < worst[0]):
+                    worst = (far, way / np.linalg.norm(way), i if r <= slabs[j][2] else j, i)
+        if worst is None:
+            print("floes moved apart", len(moved), "by at most %.2f m" % max(np.linalg.norm(v) for v in moved.values()))
+            return
+        far, way, k, i = worst
+        by = way * (WIDE - far + .02) * (1 if k == i else -1)
+        step = np.array([by[0], 0, by[1]])
+        (lo, hi), n, _ = slabs[k]
+        for t in range(lo, hi):
+            p.m.v[t] = p.m.v[t] + step
+        p.hulls[n] = (p.hulls[n][0] + step, p.hulls[n][1])
+        moved[k] = moved.get(k, 0) + step
+    raise AssertionError("the floes don't come apart")
+
+
 def build(path):
     p, water = Part(977), Part(1)
     at = places()
+    slabs = []          # [vertices from, to], number of the hull, radius
+
+    def slab(p, x, z, r, *rest):
+        lo = len(p.m.v)
+        one_slab(p, x, z, r, *rest)
+        slabs.append(((lo, len(p.m.v)), len(p.hulls) - 1, r))
+
     for x, z, r in at:
         big = r > 2
         slab(p, x, z, r, p.rnd.uniform(.40, .60) if big else p.rnd.uniform(.30, .46), 1.6 if big else 5.0)
     lead(p, water)
     for x, z, r in ((74.8, 5.4, 1.25), (73.6, .2, .9), (72.6, -5.4, 1.35), (73.3, -12.6, 1.0), (74.6, -8.6, .55), (74.9, 9.2, .7), (71.2, -1.6, .5)):          # adrift
-        slab(p, x, z, r, .16, 1.5)
+        one_slab(p, x, z, r, .16, 1.5)
     for x, z, r, h in ((66.6, 3.4, 1.9, .5), (67.0, -11.2, 1.7, .42), (79.0, -5.6, 1.45, .4), (70.0, 9.6, 1.35, .36), (68.6, -17.8, 1.4, .4), (65.2, -3.2, .8, .3), (77.6, -12.4, .8, .3), (65.0, 6.2, .7, .3)):          # pushed up beside it
         slab(p, x, z, r, h, 4.0)
+    spread(p, slabs)
     print("floes", len(at), "along the shore; triangles", p.m.tris(), "water", water.m.tris())
     return write(path, [("Floes", p, (0, 0, 0)), ("Lead", water, (0, 0, 0))], GEN, ao=False)

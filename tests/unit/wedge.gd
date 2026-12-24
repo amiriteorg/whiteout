@@ -67,7 +67,8 @@ func _run() -> void:
 	# There was a way out, but half of all directions went nowhere: inside the bare edge of a cliff, where a bot stood until its game was over,
 	# and between a trunk and the rock behind it. Along a plain wall it is five of sixteen at most, in a corner of two things seven.
 	for q: Array in [[Vector3(77.66, 37.62, -120.57), 5], [Vector3(93.94, 41.43, -175.45), 5], [Vector3(149.71, 3.96, 59.09), 5], [Vector3(-79.95, 6.07, 45.62), 5],
-			[Vector3(-158.68, 10.48, -68.61), 5], [Vector3(-152.17, 17.64, 108.36), 5], [Vector3(344.93, 38.57, -31.66), 5], [Vector3(-85.65, 3.79, -16.67), 7]]:
+			[Vector3(-158.68, 10.48, -68.61), 5], [Vector3(-152.17, 17.64, 108.36), 5], [Vector3(344.93, 38.57, -31.66), 5], [Vector3(-85.65, 3.79, -16.67), 7],
+			[Vector3(-11.7822, 0.2079, 42.0296), 5]]:  # the last: between two floes on the way over the lake, where one bot in nine was caught
 		var shut := 0
 		for d in 16:
 			shut += int(_goes(body, q[0], TAU * d / 16.0) < 0.4)
