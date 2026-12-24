@@ -26,6 +26,7 @@ var _stuck := {}
 var _held := {}  # seat id -> [where they last had to leap, how often in a row]
 var _duels := {}  # [seat id, hostile] -> [its health when last hurt, since when, leave it alone until]
 var _last := {}
+var _aiding := {}  # seat id -> whom they are on their way to help up, or -1
 var _taken := {}  # seat id -> when the ring closed on them
 var _longest := 0  # ticks anybody sat in it
 var _capsule := CapsuleShape3D.new()
@@ -246,7 +247,7 @@ func _leave() -> void:
 	check(not ended.is_empty() and ended.outcome == "solved", "and the party leaves with the truth (%s; flames %d, put out by %s; the First %d; through the gate %s)" % [
 			ended.get("outcome", "still there"), room.seven.lit, room.seven.out, room.first.state, seats.map(func(s: Room.Seat) -> bool: return s.escaped)])
 	check(_taken.is_empty() and _longest < 60 * 90, "whoever was shut in got out within a minute and a half (longest %d s)" % (_longest / 60))
-	print("played %d:%02d, walked %.0f m; downs %s, falls %s" % [ticks / 3600, ticks / 60 % 60, walked,
+	print("played %d:%02d, walked %.0f m; flames left %d; knocked out %s, fell %s" % [ticks / 3600, ticks / 60 % 60, walked, room.seven.lit,
 		seats.map(func(x: Room.Seat) -> int: return x.stats.downs), seats.map(func(x: Room.Seat) -> int: return x.stats.falls)])
 
 
@@ -291,6 +292,16 @@ func _walk(seat: Room.Seat, to: Vector3) -> void:
 		return
 	if _break_out(seat) or _fight(seat, 16.0):
 		return
+	var friend := _fallen(seat)
+	if _aiding.get(seat.id, -1) != (friend.id if friend != null else -1):
+		_aiding[seat.id] = friend.id if friend != null else -1
+		_paths.erase(seat.id)
+	if friend != null:
+		to = friend.motor.pos
+		if pos.distance_to(to) < 1.6:
+			_send(seat, Vector2.ZERO, seat.yaw, 0.0, 0)
+			room.act(seat, 1, str(friend.id), "revive", "")
+			return
 	var path: PackedVector3Array = _paths.get(seat.id, PackedVector3Array())
 	if path.is_empty() or path[0].distance_to(pos) > 6.0:
 		path = nav.get_point_path(nav.get_closest_point(pos), nav.get_closest_point(to))
@@ -319,8 +330,21 @@ func _walk(seat: Room.Seat, to: Vector3) -> void:
 	_send(seat, Vector2(0, -1), yaw, 0.0, buttons)
 
 
+## A friend on the ground whom this one is the nearest to help, or null: a family doesn't walk on.
+func _fallen(seat: Room.Seat) -> Room.Seat:
+	for other in seats:
+		if other.alive() or room.caller.holds(other):
+			continue
+		var far := seat.motor.pos.distance_to(other.motor.pos)
+		if far < 45.0 and not seats.any(func(s: Room.Seat) -> bool: return s != seat and s.alive() and not room.caller.holds(s) and s.motor.pos.distance_to(other.motor.pos) < far):
+			return other
+	return null
+
+
 func _defend(seat: Room.Seat) -> void:
-	if not _break_out(seat) and not _fight(seat, 40.0):
+	if _fallen(seat) != null:
+		_walk(seat, seat.motor.pos)
+	elif not _break_out(seat) and not _fight(seat, 40.0):
 		_send(seat, Vector2.ZERO, seat.yaw + 0.03, 0.0, 0)
 
 
