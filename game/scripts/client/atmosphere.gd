@@ -76,6 +76,7 @@ const FEAR_LAMPS := Vector2(9.0, 30.0)  # metres from it: out, and untouched
 const SQUALL_SPEED := 17.0  # metres a second; Room uses the same number
 const SQUALL_START := -700.0
 const SQUALL_DEEP := 420.0
+const SQUALL_THICK := 0.055  # density a metre
 
 var wind := Vector3.ZERO
 var snow := 0.0
@@ -258,7 +259,7 @@ func update(delta: float) -> void:
 			inside = smoothstep(-25.0, 30.0, front - here) * (1.0 - smoothstep(SQUALL_DEEP - 60.0, SQUALL_DEEP + 10.0, front - here))
 		wind = wind.lerp(Vector3(_squall_way.x, 0, _squall_way.y) * 15.0, inside)
 		snow = lerpf(snow, 1.0, inside)
-		RenderingServer.global_shader_parameter_set("squall", Vector4(_squall_way.x, _squall_way.y, front, 0.055))
+		RenderingServer.global_shader_parameter_set("squall", Vector4(_squall_way.x, _squall_way.y, front, SQUALL_THICK * _torn()))
 		if front > -SQUALL_START + SQUALL_DEEP:
 			_squall_age = -1.0
 			RenderingServer.global_shader_parameter_set("squall", Vector4(1, 0, -99999.0, 0))
@@ -314,6 +315,12 @@ func darkness() -> float:
 func squall(way: Vector2, age := 0.0) -> void:
 	_squall_way = way.normalized()
 	_squall_age = age
+
+
+## A squall comes in gusts: every six or seven seconds it tears open, and what is out there stands in it for a moment.
+func _torn() -> float:
+	var gust := 0.5 + 0.5 * sin(_clock * 0.94 + 1.3 * sin(_clock * 0.37))
+	return 1.0 - 0.84 * smoothstep(0.35, 0.95, gust)
 
 
 ## How much of a place's own air there is where the camera stands, for each of PLACES.

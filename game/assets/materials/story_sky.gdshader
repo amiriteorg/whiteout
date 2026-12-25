@@ -148,7 +148,10 @@ void sky() {
 		float ragged = vn(vec2(atan(d.x, -d.z) * 9.0 + TIME * 0.05, y * 6.0 - TIME * 0.12)) * 0.6 + vn(vec2(atan(d.x, -d.z) * 24.0, y * 15.0 - TIME * 0.3)) * 0.4;
 		float hidden = (gap > 0.0 || within) ? smoothstep(top * (0.65 + 0.6 * ragged), top * (0.25 + 0.4 * ragged), y) : 0.0;
 		vec3 wall = mix(air_tone(d), vec3(0.80, 0.84, 0.90), 0.45 * (1.0 - to_sun_dark.w));
-		c = mix(c, wall * (0.90 + 0.14 * ragged), hidden * (within ? 0.97 : 0.94));
+		// From within it is torn: curtains of snow with the sky behind them, more of it the thinner the gust (squall.w).
+		float thin = within ? 1.0 - smoothstep(0.018, 0.055, squall.w) : 0.0;
+		hidden *= within ? 0.97 - 0.75 * thin * smoothstep(0.05, 0.45, y + 0.3 * (0.5 - ragged)) : 0.94;
+		c = mix(c, wall * (0.90 + 0.14 * ragged), hidden);
 	}
 	COLOR = c;
 }
