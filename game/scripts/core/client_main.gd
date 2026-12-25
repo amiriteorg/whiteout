@@ -562,8 +562,12 @@ func _on_message(m: Dictionary) -> void:
 			_release_for_ui()
 			screens.find(m)
 		"read":
-			_release_for_ui()
-			screens.read(m.title, m.text)
+			if m.get("passing", false):  # come upon on the way: nobody who runs or flies is stopped by it
+				hud.caption(m.text, clampf(String(m.text).length() * 0.075, 6.0, 12.0), m.title)
+				screens.overheard(m.title, m.text)
+			else:
+				_release_for_ui()
+				screens.read(m.title, m.text)
 			sound.ui("bell", -10.0)
 		"lock":
 			_release_for_ui()
@@ -1269,9 +1273,23 @@ static func goal_at(marker: String, sought: String, landmarks: Dictionary, spots
 func _mark_goal() -> void:
 	var goal := goal_at(case_state.get("marker", ""), case_state.get("sought", ""), world.landmarks, world.spots)
 	map.goal = goal[0]
-	hud.marker_close = goal[1]
-	hud.marker = Vector3.INF if goal[0] == Vector3.INF or hud.lost or sky.under else goal[0] + Vector3.UP * (5.0 if goal[1] > 10.0 else 2.2)
+	_goal_close = goal[1]
+	_lead()
 
+
+## The mark on the goal. With a wall in between it is on the door: somebody who doesn't know the house runs into the wall.
+func _lead() -> void:
+	hud.marker = Vector3.INF
+	hud.marker_door = false
+	if map.goal == Vector3.INF or hud.lost or sky.under:
+		return
+	var door := Lamps.door(world.rooms, player.view_position + Vector3.UP, map.goal + Vector3.UP * 0.4)
+	hud.marker_door = door != Vector3.INF
+	hud.marker = door + Vector3.UP * 1.5 if hud.marker_door else map.goal + Vector3.UP * (5.0 if _goal_close > 10.0 else 2.2)
+	hud.marker_close = 0.5 if hud.marker_door else _goal_close
+
+
+var _goal_close := 18.0
 
 const LOST := "Find the others. They’re out here somewhere"
 
@@ -1673,6 +1691,7 @@ func _process(delta: float) -> void:
 	fx.update(delta)
 	if _started and player.ready_to_play:
 		player.update_view(delta)
+		_lead()
 		_aim_assist(delta)
 		_look_on(delta)
 		if opening.visible:

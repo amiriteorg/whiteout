@@ -425,7 +425,7 @@ func _memory_and_secret() -> void:
 	await _ticks(15)
 	check(room.secrets[0].found, "standing on it finds it")
 	var got := texts.filter(func(m: Dictionary) -> bool: return m.t == "read")
-	check(got.size() == 1 and got[0].to == seat.id, "and only the finder reads it")
+	check(got.size() == 1 and got[0].to == seat.id and got[0].passing, "and only the finder reads it, in passing")
 	room.animals.clear()
 	room.secrets.clear()
 

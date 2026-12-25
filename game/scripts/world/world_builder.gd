@@ -139,11 +139,12 @@ static func build(parent: Node, visual: bool) -> World:
 			for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 				if mesh.visibility_range_end == 0.0:
 					mesh.visibility_range_end = FAINT
+		if Lamps.ROOMS.has(item.model):
+			world.rooms.append([at, Lamps.ROOMS[item.model]])
 		if visual:
 			Lamps.add(world.root, item.model, node, at, world.lamps)
 			if Lamps.ROOMS.has(item.model):
 				var room: Array = Lamps.ROOMS[item.model]
-				world.rooms.append([at, room])
 				world.boards.append([at, AABB(Vector3(-room[0], -0.2, -room[1]), Vector3(room[0] * 2.0, 1.4, room[1] * 2.0))])
 			for box: AABB in BOARDS.get(item.model, []):
 				world.boards.append([at, box])

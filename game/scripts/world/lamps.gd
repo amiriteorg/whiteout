@@ -5,12 +5,13 @@ class_name Lamps
 const MERGE := 3.4  # glowing faces closer than this share a light
 const COLOUR := Color(1.0, 0.75, 0.12)
 const ROOM_COLOUR := Color(1.0, 0.62, 0.3)
-## Rooms with a ceiling (tools/art/structures.py): [half its width, half its depth, height of the ceiling, the lamps hung from it].
+## Rooms with a ceiling (tools/art/structures.py): [half its width, half its depth, height of the ceiling, the lamps hung from it, how far to the
+## side the middle of its door is]. Every door is in the +z wall.
 ## In them it is lamplight at any time of day.
 const ROOMS := {
-	"cabin": [3.3, 2.9, 3.4, [Vector3(-0.6, 2.3, 0)]], "storage_office": [4.0, 2.8, 3.4, [Vector3(0.6, 2.3, -0.2)]],
-	"relay_station": [6.6, 3.7, 3.8, [Vector3(-2.0, 2.6, -0.8), Vector3(2.4, 2.6, -0.8)]],
-	"observatory": [4.4, 4.3, 4.4, [Vector3(-1.6, 2.7, 0.8), Vector3(1.8, 2.7, 0.4)]],
+	"cabin": [3.3, 2.9, 3.4, [Vector3(-0.6, 2.3, 0)], -1.45], "storage_office": [4.0, 2.8, 3.4, [Vector3(0.6, 2.3, -0.2)], 0.5],
+	"relay_station": [6.6, 3.7, 3.8, [Vector3(-2.0, 2.6, -0.8), Vector3(2.4, 2.6, -0.8)], 0.0],
+	"observatory": [4.4, 4.3, 4.4, [Vector3(-1.6, 2.7, 0.8), Vector3(1.8, 2.7, 0.4)], 0.0],
 }
 
 ## Where something burns that is more than a lit pane (Hearths draws it): [its foot, what it is, its size]. A fourth: how far round it and how high
@@ -24,10 +25,26 @@ const FLAMES := {
 ## Whether `eye` is in one of the rooms, given as [where the model stands, the room].
 static func indoors(rooms: Array[Array], eye: Vector3) -> bool:
 	for r: Array in rooms:
-		var here: Vector3 = (r[0] as Transform3D).affine_inverse() * eye
-		if absf(here.x) < r[1][0] and absf(here.z) < r[1][1] and here.y > -0.5 and here.y < r[1][2]:
+		if _in(r, eye):
 			return true
 	return false
+
+
+static func _in(r: Array, eye: Vector3) -> bool:
+	var here: Vector3 = (r[0] as Transform3D).affine_inverse() * eye
+	return absf(here.x) < r[1][0] and absf(here.z) < r[1][1] and here.y > -0.5 and here.y < r[1][2]
+
+
+## The door that has to be gone through first to get from `eye` to `goal`, or INF: just beyond its threshold, on the side they are going to.
+static func door(rooms: Array[Array], eye: Vector3, goal: Vector3) -> Vector3:
+	var next := Vector3.INF
+	for r: Array in rooms:
+		var here := _in(r, eye)
+		if here != _in(r, goal):
+			next = (r[0] as Transform3D) * Vector3(r[1][4], 0.0, r[1][1] + (1.2 if here else -0.4))
+			if here:
+				return next  # out of this one before into the other
+	return next
 
 
 ## Adds the lights for one placed model. `at`: where it stands.

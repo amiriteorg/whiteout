@@ -16,7 +16,7 @@ class Walker extends Bot:
 
 	func drive(input: InputHub, delta: float) -> void:
 		var me: Vector3 = client.player.motor.pos
-		var goal: Vector3 = client.map.goal
+		var goal: Vector3 = client.hud.marker - Vector3.UP * 1.5 if client.hud.marker_door else client.map.goal
 		if goal == Vector3.INF or busy:
 			input.move = Vector2.ZERO
 			return

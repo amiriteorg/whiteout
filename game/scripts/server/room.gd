@@ -1067,7 +1067,7 @@ func _step_secrets() -> void:
 				secrets[i].found = true
 				var count := secrets.filter(func(x: Dictionary) -> bool: return x.found).size()
 				events.append(["secret", s.id, count, secrets.size()])
-				tell(s, "read", {"title": secrets[i].title, "text": secrets[i].text})
+				tell(s, "read", {"title": secrets[i].title, "text": secrets[i].text, "passing": true})
 				break
 
 

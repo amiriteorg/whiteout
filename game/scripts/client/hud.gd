@@ -47,6 +47,7 @@ var fond := -1.0  # how far an animal has come to trust them, or -1
 var fond_at := Vector3.INF
 var marker := Vector3.INF
 var marker_close := 18.0  # nearer than this the mark goes out
+var marker_door := false  # it is on the door they have to go through first
 var marker_name := ""
 var waypoints: Array[Dictionary] = []  # {"at", "name", "mine"}
 var pings: Array[Dictionary] = []  # {"at", "kind", "name", "left"}
@@ -864,7 +865,7 @@ func _places(middle: Vector2) -> void:
 		return  # the compass has it
 	_pen.draw_circle(at, 18.0, Color(Look.INK, 0.45 * a))
 	Icons.diamond(_pen, at, 11.0, Color(Look.AMBER, a), true)
-	_centred(at + Vector2(0, 29), "%d m" % int(eye.distance_to(marker)), Look.sans_bold, 14, Color(Look.IVORY, a))
+	_centred(at + Vector2(0, 29), tr("Door") if marker_door and eye.distance_to(marker) < 12.0 else "%d m" % int(eye.distance_to(marker)), Look.sans_bold, 14, Color(Look.IVORY, a))
 
 
 ## A mark somebody made. It stays at the edge of the view when the thing itself is outside it.

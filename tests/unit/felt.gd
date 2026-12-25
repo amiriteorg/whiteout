@@ -73,6 +73,7 @@ func _run() -> void:
 	await _hits()
 	await _warnings()
 	await _prints()
+	await _found()
 	paced = true
 	await _saddles()
 	await _watched()
@@ -158,6 +159,19 @@ func _prints() -> void:
 	h.global_position = room._ground(open + Vector3(12, 6, 12))
 	await _frames(60)
 	check(client.fx._next_print == from, "what is put somewhere else leaves none")
+
+
+## What lies by the way is told while they go on, and can be read again.
+func _found() -> void:
+	_place()
+	await _joined()
+	client.screens.close()
+	room.tell(seat, "read", {"title": "A knot", "text": "Somebody tied this.", "passing": true})
+	for i in 300:
+		await _frames(1)
+		if client.hud._caption == "Somebody tied this.":
+			break
+	check(client.hud._caption == "Somebody tied this." and not client.screens.is_open() and client.screens.history[-1] == ["A knot", "Somebody tied this."], "a find by the way doesn't stop anybody, and stays in the history")
 
 
 ## An animal is got onto, not cut to: the figure and the camera cover the way there, and the animal stays where it is.
