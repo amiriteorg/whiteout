@@ -781,7 +781,9 @@ func _on_snapshot(m: Dictionary) -> void:
 		if not tracks.has(id):
 			tracks[id] = Track.new()
 		_ensure_avatar(id)
-		tracks[id].push(tick, Vector3(row[1], row[2], row[3]), row[7], [Vector3(row[4], row[5], row[6]), float(row[8]), int(row[9]), int(row[11]), float(row[12]), float(row[13])])
+		var before: Array = tracks[id].samples.back() if not tracks[id].samples.is_empty() else []
+		var mounts := not before.is_empty() and Beasts.from_flags(before[3][2]) == 0 and Beasts.from_flags(int(row[9])) != 0
+		tracks[id].push(tick, Vector3(row[1], row[2], row[3]), row[7], [Vector3(row[4], row[5], row[6]), float(row[8]), int(row[9]), int(row[11]), float(row[12]), float(row[13])], mounts)
 	player.downed = not living
 	player.reconcile(int(m.a), m.me, m.wp)
 	hud.team_hint(magic.team_hint(m.get("team", ""), int(m.k)))

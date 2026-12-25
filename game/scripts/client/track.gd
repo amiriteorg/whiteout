@@ -7,10 +7,11 @@ const KEEP := 14
 var samples: Array[Array] = []
 
 
-func push(tick: float, pos: Vector3, yaw: float, extra: Array) -> void:
+## `cut`: it didn't go there, it was put there, so there is nothing to see in between.
+func push(tick: float, pos: Vector3, yaw: float, extra: Array, cut := false) -> void:
 	if not samples.is_empty() and tick <= samples[-1][0]:
 		return
-	samples.append([tick, pos, yaw, extra])
+	samples.append([tick, pos, yaw, extra, cut])
 	if samples.size() > KEEP:
 		samples.pop_front()
 
@@ -29,8 +30,9 @@ func at(tick: float) -> Array:
 			var span: float = b[0] - a[0]
 			var t := minf((tick - a[0]) / span, 1.0 + 12.0 / span)
 			var gap: float = a[1].distance_to(b[1])
-			if gap > 9.0:  # respawn or teleport: don't slide across the map
+			var jumps: bool = gap > 9.0 or b[4]  # respawn or teleport: don't slide across the map
+			if jumps:
 				t = 1.0 if t >= 1.0 else 0.0
 			return [a[1].lerp(b[1], t), lerp_angle(a[2], b[2], minf(t, 1.0)), (b if t >= 0.5 else a)[3],
-				(b[1] - a[1]) / (span * Config.DT) if gap <= 9.0 and t < 1.0 + 11.9 / span else Vector3.ZERO]
+				(b[1] - a[1]) / (span * Config.DT) if not jumps and t < 1.0 + 11.9 / span else Vector3.ZERO]
 	return []

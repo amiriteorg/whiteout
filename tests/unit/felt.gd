@@ -30,6 +30,8 @@ var ears := Ears.new()
 var hand := Held.new()
 var open := Vector3.ZERO
 var dropped := 0
+var paced := false  # no faster than a clock on the wall, so that the host doesn't hang up
+var _last := 0
 var checks := 0
 var failures := 0
 
@@ -71,7 +73,9 @@ func _run() -> void:
 	await _hits()
 	await _warnings()
 	await _prints()
+	paced = true
 	await _saddles()
+	await _watched()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -86,10 +90,7 @@ func _hits() -> void:
 			var marked := false
 			var hits := 0
 			for again in 3:
-				for i in 1200:  # a trial that starts while they are still coming back can hit nothing either
-					if seat.connected and client.net.state == NetClient.State.JOINED:
-						break
-					await _frames(1)
+				await _joined()
 				var lost := dropped
 				_become(who)
 				_place()
@@ -172,6 +173,7 @@ func _saddles() -> void:
 		var drop := 0.0
 		var sat := false
 		for again in 3:
+			await _joined()
 			var lost := dropped
 			room._unseat(seat)
 			room.animals.clear()
@@ -223,14 +225,68 @@ func _saddles() -> void:
 		check(beast < 0.8, "and the %s waits where it is (%.2f m)" % [case[0], beast])
 
 
+## The same, seen by somebody who stands beside it.
+func _watched() -> void:
+	room.animals.clear()
+	var other: Room.Seat = room.join("Kira", "", 2).seat
+	_place()
+	for case: Array in [["elk", 2.8], ["manta", 7.5]]:
+		var body := 0.0
+		var beast := 0.0
+		for again in 3:
+			await _joined()
+			var lost := dropped
+			room._unseat(other)
+			other.motor = PlayerMotor.MotorState.new()
+			other.motor.who = other.look
+			other.motor.pos = room._ground(open + Vector3(3, 20, -8), 40.0)
+			var a := Spirit.new(9100 + again + int(case[1]) * 10, case[0], [open.x, open.y, open.z, 0.0], RandomNumberGenerator.new())
+			a.pos = room._ground(other.motor.pos + Vector3(case[1], 20, 0), 40.0) + Vector3.UP * (2.0 if case[0] == "manta" else 0.0)
+			a.state = Animal.State.LOOK
+			a.trust[other.id] = 1.0
+			room.animals.assign([a])
+			for i in 600:
+				if not client.creatures.animals.has(a.id):
+					client.creatures._add_animal(a.id, case[0])
+				await _frames(1)
+				if i > 60 and client.creatures.animals[a.id].node.visible and client.avatars.has(other.id) and client.avatars[other.id].visible:
+					break
+			body = 0.0
+			beast = 0.0
+			var was := _hips(client.avatars[other.id])
+			var stood: Vector3 = client.creatures.animals[a.id].node.position
+			for i in 150:
+				if other.motor.mount == 0 and i % 20 == 0:
+					room.act(other, 1, str(a.id), "ride", "")
+				await _frames(1)
+				body = maxf(body, _hips(client.avatars[other.id]).distance_to(was))
+				beast = maxf(beast, client.creatures.animals[a.id].node.position.distance_to(stood))
+				was = _hips(client.avatars[other.id])
+				stood = client.creatures.animals[a.id].node.position
+			if dropped == lost:
+				break
+		check(client.avatars[other.id].steed != null and body < 1.2 and beast < 0.8, "others see them leap onto the %s: %.2f m in a frame at most, and it waits (%.2f m)" % [case[0], body, beast])
+
+
 func _hips(a: Avatar) -> Vector3:
 	return a.skeleton.global_transform * a.skeleton.get_bone_global_pose(a._hips).origin
+
+
+## A trial that starts while they are still coming back says nothing.
+func _joined() -> void:
+	for i in 1200:
+		if seat.connected and client.net.state == NetClient.State.JOINED:
+			return
+		await _frames(1)
 
 
 func _frames(n: int) -> void:
 	for i in n:
 		seat.hp = 1000
 		await process_frame
+		if paced:
+			OS.delay_usec(clampi(16667 - (Time.get_ticks_usec() - _last), 0, 16667))
+			_last = Time.get_ticks_usec()
 
 
 func _become(i: int) -> void:
