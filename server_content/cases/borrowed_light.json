@@ -591,9 +591,9 @@
     {
       "id": "ink",
       "stat": "found",
-      "goal": 3,
-      "title": "First reader",
-      "text": "Find three clues before anyone else does."
+      "goal": 2,
+      "title": "Close reader",
+      "text": "Find two clues yourself."
     }
   ],
   "npcs": {

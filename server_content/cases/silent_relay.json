@@ -217,7 +217,7 @@
     {"id": "wind", "text": "Fly 1,500 metres on the wind.", "stat": "flown", "goal": 1500, "title": "Windborne"},
     {"id": "quiet", "text": "Walk up to a wild animal without scaring it.", "stat": "befriended", "goal": 1, "title": "Quiet Hands"},
     {"id": "brave", "text": "Bring down five Still Ones.", "stat": "downs", "goal": 5, "title": "The One Who Looked"},
-    {"id": "nose", "text": "Be the first to find three pieces of evidence.", "stat": "found", "goal": 3, "title": "Cold Eye"}
+    {"id": "nose", "text": "Find two pieces of evidence yourself.", "stat": "found", "goal": 2, "title": "Cold Eye"}
   ],
   "echoes": {
     "lake_edge": {"text": "One person walks out onto the ice and stops. The others were already standing there.",
