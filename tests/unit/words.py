@@ -10,7 +10,7 @@ for path in sorted(glob.glob(root + "/server_content/cases/*.json")):
     case = json.load(open(path)); there = path[:-5] + ".da.json"
     if not os.path.exists(there): fail("no Danish for " + os.path.basename(path)); continue
     danish = json.load(open(there)); said = set()
-    READ = {"title", "text", "objective", "alone", "label", "wrong_suspect", "wrong_motive", "solved", "unsolved"}
+    READ = {"title", "text", "objective", "alone", "bring", "label", "wrong_suspect", "wrong_motive", "solved", "unsolved"}
     def walk(v, key=""):
         if isinstance(v, dict):
             for k, x in v.items(): walk(x, "text" if key in ("suspects", "motives", "hints") else k)

@@ -61,7 +61,11 @@ func _stages() -> void:
 		var nudge: String = words.get("nudge", {}).get("text", "")
 		check(room.world.landmarks.has(c.objective().marker), stage + " points to a real place")
 		check(not nudge.is_empty() and words.get("help", []).size() == 3, stage + " has three replies and a timed hint")
-		for goal: Dictionary in [{"text": c.data.stages[index].objective}, {"text": c.data.stages[index].get("alone", c.data.stages[index].objective)}] + c.data.stages[index].get("via", []):
+		var ahead := []
+		for which: String in ["text", "bring"]:
+			if c.data.stages[index].get("ahead", {}).has(which):
+				ahead.append({"text": c.data.stages[index].ahead[which]})
+		for goal: Dictionary in [{"text": c.data.stages[index].objective}, {"text": c.data.stages[index].get("alone", c.data.stages[index].objective)}] + c.data.stages[index].get("via", []) + ahead:
 			var danish := str(room.company.said_in("da", goal.text))
 			check(maxi(goal.text.length(), danish.length()) <= 82 and danish != goal.text, stage + " is said in a line or two: " + goal.text)
 		if nudge.is_empty():
@@ -121,7 +125,7 @@ func _cabin() -> void:
 	check(_last(one).marker == "relay", "both numbers lead to the relay")
 	c.console("console_a", 4)
 	c.console("console_b", 6)
-	check(_seen(one) == "clue_relay_a" and _seen(two) == "clue_relay_b" and _last(two).text.contains("radioskuffen"), "one reads the manifest while the other is at the drawer")
+	check(_seen(two) == "clue_relay_a" and _seen(one) == "clue_relay_b" and _last(one).text.contains("radio drawer"), "whoever has found least chooses first: one reads the manifest while the other is at the drawer")
 	c.examine(one.id, "clue_relay_a")
 	check(_last(one).marker == "relay", "one record alone still needs the other")
 	check(_seen(one) == "clue_relay_b" and _seen(two) == "clue_relay_b", "both are shown the record that is missing")

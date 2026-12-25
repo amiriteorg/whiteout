@@ -143,9 +143,9 @@ func _run() -> void:
 
 	await _night("borrowed_light", 3)
 	room.case.examine(0, "clue_bag")
-	check(_to() == ["clue_flags", "clue_woods", "clue_flags"], "three share two parts %s" % [_to()])
+	check(_to() == ["clue_flags", "clue_woods", "clue_storage"], "three share two parts, and one goes ahead to the book %s" % [_to()])
 	room.case.examine(1, "clue_woods")
-	check(_to() == ["clue_flags", "clue_flags", "clue_flags"], "what is found is not looked for again %s" % [_to()])
+	check(_to() == ["clue_flags", "clue_flags", "clue_storage"], "what is found is not looked for again %s" % [_to()])
 	room.case.examine(0, "clue_flags")
 	check(last[0].marker == "" and last[1].marker == "" and last[0].text == room.case.data.sharing.text, "with half each they are told to show each other")
 	room.case.share(0, "b01")
@@ -160,6 +160,49 @@ func _run() -> void:
 	check(last[1].marker == "", "half each, before the book is open")
 	room.case._grant(2, "b03")
 	check(last[1].marker != "" and last[2].marker == "", "once somebody has the page, only that one is told to show something")
+
+	await _night("borrowed_light", 5)
+	room.case.tokens["seen:clue_bag"] = true
+	for id: String in ["b01", "b02", "b03"]:
+		room.case._grant(0, id)
+		room.case.share(0, id)
+	room.case.stage = 2
+	room.case.public.emit("obj", room.case.objective())
+	var stage: Dictionary = room.case.data.stages[2]
+	check(_to().count("clue_ridge") == 3 and _to().count("clue_pass") == 2, "five: some fetch the strip, some go ahead to the box %s" % [_to()])
+	check(last[0].sought == "clue_ridge" and last[1].sought == "clue_ridge" and last[2].sought == "clue_pass" and last[0].split, "they are told that each has a part")
+	check(last[2].text == stage.ahead.text and last[2].marker == "pass", "whoever goes ahead is told so, and who brings the rest")
+	room.case.examine(2, "clue_pass", "594")
+	check(not room.case.facts.has("b05"), "the box stays shut without the strip")
+	room.case.examine(1, "clue_ridge")
+	check(last[1].text == stage.ahead.bring and last[1].sought == "clue_pass", "whoever has it hears that somebody is waiting, and where")
+	check(last[2].text == stage.ahead.text and last[2].sought == "clue_pass", "who is waiting is not sent back for it")
+	room.case.share(1, "b04")
+	check(range(5).all(func(i: int) -> bool: return last[i].text == stage.objective and last[i].sought == "clue_pass"), "once it is shown they are all wanted at the box")
+	room.case.examine(2, "clue_pass", "594")
+	check(room.case.facts.has("b05") and room.case.facts.b05.finder == 2, "and whoever waited can open it")
+
+	await _night("borrowed_light", 3)
+	room.case._grant(2, "b03")
+	room.case.share(2, "b03")
+	room.case.stage = 2
+	room.case.regroup([])
+	room.case.regroup([0, 1, 2])
+	room.case._grant(0, "b04")
+	check(room.case.sought(1) == "clue_pass" and room.case.objective(0).text == stage.ahead.bring, "one brings it, one waits %s" % [range(3).map(room.case.sought)])
+	room.case.regroup([1])
+	check(room.case.sought(1) == "clue_ridge", "whoever is left alone waits for nobody")
+
+	await _night("silent_relay", 4)
+	room.case.examine(0, "body")
+	check(_to() == ["clue_satchel", "clue_cabin", "clue_woods", "console_b"], "a fourth goes ahead to the relay %s" % [_to()])
+	await _night("silent_relay", 3)
+	room.case.stage = 3
+	room.case.tokens.relay_on = true
+	room.case._grant(0, "e12")
+	room.case.share(0, "e12")
+	check(_to() == ["clue_archive_a", "clue_relay_a", "clue_relay_b"], "a third reads the archive copy while the drawer is opened %s" % [_to()])
+	check(not str(last).contains("Go ahead to the tape"), "but nobody is sent to the tape yet")
 
 	await _night("borrowed_light", 2)
 	room.case.examine(0, "clue_bag")

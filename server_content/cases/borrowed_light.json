@@ -68,6 +68,7 @@
           "text": "Find the key to the flags in the birch wood."
         }
       ],
+      "ahead": {"marker": "hamlet", "text": "Go ahead to the lamp book in the hamlet. The others find the flags and the key.", "bring": "Show the others the flags and the key, or go on to the lamp book in the hamlet."},
       "weather": "clear",
       "done": {
         "all": [
@@ -86,6 +87,7 @@
           "text": "Find the brass strip by the radio east of the observatory."
         }
       ],
+      "ahead": {"marker": "pass", "text": "Go ahead to the letter box at the pass. The others find the brass strip.", "bring": "Show the others the brass strip, or take it to the letter box at the pass."},
       "weather": "haze",
       "done": {
         "all": [
@@ -131,6 +133,7 @@
           "text": "Ask Ivar in the birch wood about the knocks."
         }
       ],
+      "ahead": {"marker": "refuge", "text": "Go ahead to the pulley box on the lodge porch. The others ask about the knocks.", "bring": "Tell the others about the knocks, or go on to the pulley box on the lodge porch."},
       "weather": "night",
       "done": {
         "all": [

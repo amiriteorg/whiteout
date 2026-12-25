@@ -63,13 +63,13 @@ func marker(player: int) -> String:
 ## fetching or has found, as long as there is something else to look for.
 func _stop(player: int) -> Dictionary:
 	var missing := _errands().filter(func(stop: Dictionary) -> bool: return not _has(stop, player))
-	var unfound := _unfound(missing)
-	if unfound.is_empty():
-		return missing[0] if not missing.is_empty() else {}
+	if missing.is_empty():
+		return {}
 	if not player in here:
-		return unfound[0]
+		var unfound := _unfound(missing)
+		return missing[0] if unfound.is_empty() else unfound[0]
 	_divide()
-	return _errand[player]
+	return _errand.get(player, missing[0])
 
 
 ## What has to be fetched for this goal. A piece that opens something is of no use once that is open.
@@ -77,18 +77,33 @@ func _errands() -> Array:
 	return data.stages[stage].get("via", []).filter(func(stop: Dictionary) -> bool: return not facts.has(stop.get("opens", "")))
 
 
-## Everybody keeps the errand they are on until it is done, whatever the others find meanwhile.
+## From three up somebody can go ahead to where the pieces are wanted, so that not all of them race for the same one.
+## Two stay together.
+func _ahead() -> Dictionary:
+	var stop: Dictionary = data.stages[stage].get("ahead", {})
+	return {} if here.size() < 3 or facts.has(stop.get("fact", "")) else stop
+
+
+## Everybody keeps the errand they are on until it is done, whatever the others find meanwhile. Whoever has found least
+## chooses first.
 func _divide() -> void:
 	var left := _unfound(_errands())
+	var ahead := _ahead()
+	var open := left if ahead.is_empty() else left + [ahead]
 	for id: int in _errand.keys():
-		if not id in here or not _errand[id] in left:
+		if not id in here or not _errand[id] in open:
 			_errand.erase(id)
-	for id: int in here:
-		if _errand.has(id) or left.is_empty():
+	if left.is_empty():
+		return
+	var found := func(id: int) -> int: return facts.values().filter(func(f: Dictionary) -> bool: return f.finder == id).size()
+	var order := here.duplicate()
+	order.sort_custom(func(a: int, b: int) -> bool: return [found.call(a), here.find(a)] < [found.call(b), here.find(b)])
+	for id: int in order:
+		if _errand.has(id):
 			continue
 		var taken := _errand.values()
-		var best: Dictionary = left[0]
-		for stop: Dictionary in left:
+		var best: Dictionary = open[0]
+		for stop: Dictionary in open:
 			if taken.count(stop) < taken.count(best):
 				best = stop
 		_errand[id] = best
@@ -131,7 +146,7 @@ func _turn(player: int) -> int:
 func regroup(ids: Array) -> void:
 	if ids == here:
 		return
-	var way := func() -> Array: return ids.map(func(id: int) -> Array: return [marker(id), sought(id)])
+	var way := func() -> Array: return ids.map(_way)
 	var before: Array = way.call()
 	var company := here.size() > 1 != (ids.size() > 1)  # somebody alone is told so in other words
 	here = ids
@@ -146,7 +161,7 @@ func sought(player: int) -> String:
 	var s: Dictionary = data.stages[stage]
 	var open := open_spots()
 	var stop := _stop(player)
-	if not stop.is_empty():
+	if stop.has("fact"):
 		return _told_by(stop.fact) if data.facts[stop.fact].spot == "" else data.facts[stop.fact].spot if data.facts[stop.fact].spot in open else ""
 	for need: String in s.done.get("any", []) + s.done.get("all", []):
 		var what := need.get_slice(":", 1)
@@ -190,11 +205,40 @@ func _knows(id: String, player: int) -> bool:
 	return facts.has(id) and (facts[id].shared or facts[id].holders.has(player))
 
 
+## One thing at a time: the one the mark is on.
+func _told(player: int) -> String:
+	var s: Dictionary = data.stages[stage]
+	if marker(player) == "":
+		return data.sharing.text
+	var stop := _stop(player)
+	if stop.is_empty() and _awaited(player):
+		return s.ahead.bring
+	return stop.get("text", s.get("alone", s.objective) if here.size() == 1 else s.objective)
+
+
+## Somebody has gone ahead and stands there without what this one has in their rucksack.
+func _awaited(player: int) -> bool:
+	var ahead := _ahead()
+	return ahead.has("bring") and here.any(func(id: int) -> bool: return id != player and _stop(id) == ahead) \
+		and _errands().any(func(stop: Dictionary) -> bool: return facts.keys().any(func(id: String) -> bool:
+			return _same(id, stop) and not facts[id].shared and _knows(id, player)))
+
+
+## Where a player is sent, and in which words.
+func _way(player: int) -> Array:
+	return [marker(player), sought(player), _told(player)]
+
+
+## Not everybody is told the same.
+func differs(player: int, fields: Dictionary) -> bool:
+	return _way(player) != [fields.marker, fields.sought, fields.text]
+
+
 func objective(player := -1) -> Dictionary:
 	var s: Dictionary = data.stages[stage]
-	var target := marker(player)
-	var text: String = data.sharing.text if target == "" else _stop(player).get("text", s.get("alone", s.objective) if here.size() == 1 else s.objective)  # one thing at a time: the one the mark is on
-	return {"stage": s.id, "text": text, "marker": target, "sought": sought(player), "split": here.size() > 1 and _unfound(_errands()).size() > 1,
+	var parts := _unfound(_errands()).size()
+	return {"stage": s.id, "text": _told(player), "marker": marker(player), "sought": sought(player),
+		"split": here.size() > 1 and parts > 0 and parts + int(not _ahead().is_empty()) > 1,
 		"weather": s.weather, "hold": snappedf(hold_left, 0.1),
 		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome,
 		"open": open_spots(), "traces": traces, "body": data.scenes.has("body")}
@@ -612,9 +656,9 @@ func _grant(player: int, id: String) -> void:
 
 ## Where this reader and everybody who shares the work are being sent.
 func _ways(player: int) -> Dictionary:
-	var out := {player: [marker(player), sought(player)]}
+	var out := {player: _way(player)}
 	for id: int in here:
-		out[id] = [marker(id), sought(id)]
+		out[id] = _way(id)
 	return out
 
 
