@@ -124,6 +124,9 @@ var steed: Node3D  # what carries this person; has a bone `seat`
 var _seat: Array = []  # [skeleton, bone] of the steed
 var _leapt_from := Vector3.INF  # where the figure was before it had an animal under it
 var _leap := 0.0  # 1 as it leaves the ground, 0 in the saddle
+var _saddle := Vector3.INF  # where it sat last, until it has come down from there
+var _fall := Vector3.ZERO
+var _down := 0.0  # 1 as it leaves the saddle, 0 on its own feet
 var _hips := -1
 var _lamp: Node3D  # the lantern at the hip, made the first time it is lit
 var _flame: OmniLight3D
@@ -690,7 +693,10 @@ func drive(delta: float, m: Dictionary) -> void:
 	if m.mount != 0 and steed != null:
 		_sit()
 		_climb(delta)
+		_saddle = _pivot.global_position if visible else Vector3.INF
+		_down = 0.0
 	else:
+		_dismount(delta)
 		_leapt_from = _pivot.global_position if visible else Vector3.INF
 		_leap = 1.0
 
@@ -825,6 +831,17 @@ func _sit() -> void:
 	_pivot.global_transform = Transform3D(turn, _pivot.global_position)
 	var hips := _pivot.global_transform.affine_inverse() * (skeleton.global_transform * skeleton.get_bone_global_pose(_hips)).origin
 	_pivot.global_position = at.origin - turn * hips
+
+
+## And off again: they slide down its side, they aren't suddenly standing.
+func _dismount(delta: float) -> void:
+	if _saddle.is_finite():
+		_fall = _saddle - _pivot.global_position
+		_down = 1.0 if _fall.length() < 5.0 else 0.0
+		_saddle = Vector3.INF
+	if _down > 0.0:
+		_down = move_toward(_down, 0.0, delta / 0.24)
+		_pivot.global_position += _fall * smoothstep(0.0, 1.0, _down)
 
 
 ## Up into the saddle in one leap from where they stood, however far off the animal let itself be called.

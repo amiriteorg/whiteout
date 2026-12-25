@@ -169,6 +169,7 @@ func _saddles() -> void:
 		var body := 0.0
 		var eye := 0.0
 		var beast := 0.0
+		var drop := 0.0
 		var sat := false
 		for again in 3:
 			var lost := dropped
@@ -176,12 +177,14 @@ func _saddles() -> void:
 			room.animals.clear()
 			_place()
 			await _frames(60)
-			var a := Spirit.new(9000 + again, case[0], [open.x, open.y, open.z, 0.0], RandomNumberGenerator.new())
+			var a := Spirit.new(9000 + again + int(case[1]) * 10, case[0], [open.x, open.y, open.z, 0.0], RandomNumberGenerator.new())
 			a.pos = room._ground(seat.motor.pos + Vector3(case[1], 20, 0), 40.0) + Vector3.UP * (3.0 if case[0] == "manta" else 0.0)
 			a.state = Animal.State.LOOK
 			a.trust[seat.id] = 1.0
 			room.animals.append(a)
-			for i in 1500:
+			for i in 1500:  # it only hears which animals there are when it joins
+				if not client.creatures.animals.has(a.id):
+					client.creatures._add_animal(a.id, case[0])
 				await _frames(1)
 				if client.creatures.animals.has(a.id) and client.creatures.animals[a.id].node.visible:
 					break
@@ -204,10 +207,19 @@ func _saddles() -> void:
 				saw = client.rig.camera.global_position
 				stood = client.creatures.animals[a.id].node.position
 			sat = figure.steed != null and seat.motor.mount != 0
+			drop = 0.0
+			hand.buttons = Config.B_SLIDE
+			for i in 14:
+				was = _hips(figure)
+				await _frames(1)
+				drop = maxf(drop, _hips(figure).distance_to(was))
+			sat = sat and figure.steed == null
+			hand.buttons = 0
 			if dropped == lost:
 				break
-		check(sat, "somebody gets onto the %s from %.1f m" % case)
+		check(sat, "somebody gets onto the %s from %.1f m, and off" % case)
 		check(body < 1.2 and eye < 2.0, "in a leap: the figure moves %.2f m in a frame at most, the camera %.2f m" % [body, eye])
+		check(drop < 1.2, "and slides down again (%.2f m)" % drop)
 		check(beast < 0.8, "and the %s waits where it is (%.2f m)" % [case[0], beast])
 
 
