@@ -61,7 +61,7 @@ func _stages() -> void:
 		var nudge: String = words.get("nudge", {}).get("text", "")
 		check(room.world.landmarks.has(c.objective().marker), stage + " points to a real place")
 		check(not nudge.is_empty() and words.get("help", []).size() == 3, stage + " has three replies and a timed hint")
-		for goal: Dictionary in [{"text": c.data.stages[index].objective}] + c.data.stages[index].get("via", []):
+		for goal: Dictionary in [{"text": c.data.stages[index].objective}, {"text": c.data.stages[index].get("alone", c.data.stages[index].objective)}] + c.data.stages[index].get("via", []):
 			var danish := str(room.company.said_in("da", goal.text))
 			check(maxi(goal.text.length(), danish.length()) <= 82 and danish != goal.text, stage + " is said in a line or two: " + goal.text)
 		if nudge.is_empty():

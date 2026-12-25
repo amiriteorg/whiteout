@@ -54,7 +54,7 @@
     },
     {
       "id": "flags",
-      "objective": "Open the lamp book in the hamlet, and show the others the page.",
+      "objective": "Open the lamp book in the hamlet, and show the others the page.", "alone": "Open the lamp book in the hamlet.",
       "marker": "hamlet",
       "via": [
         {
@@ -106,7 +106,7 @@
     },
     {
       "id": "station_records",
-      "objective": "Listen to the radio under the dish. Show the others the report.",
+      "objective": "Listen to the radio under the dish. Show the others the report.", "alone": "Listen to the radio under the dish.",
       "marker": "relay",
       "weather": "dusk",
       "done": {
@@ -117,7 +117,7 @@
     },
     {
       "id": "laundry",
-      "objective": "Open the pulley box on the lodge porch, and show the others.",
+      "objective": "Open the pulley box on the lodge porch, and show the others.", "alone": "Open the pulley box on the lodge porch.",
       "marker": "refuge",
       "via": [
         {
@@ -163,7 +163,7 @@
     },
     {
       "id": "hold",
-      "objective": "Two or three turn the winch. The rest keep the Still Ones away.",
+      "objective": "Two or three turn the winch. The rest keep the Still Ones away.", "alone": "Stay by the winch until the gate opens. Keep the Still Ones away.",
       "marker": "pass",
       "weather": "whiteout",
       "done": {
@@ -174,7 +174,7 @@
     },
     {
       "id": "leave",
-      "objective": "The gate at the pass is open. Get everyone through.",
+      "objective": "The gate at the pass is open. Get everyone through.", "alone": "The gate at the pass is open. Go through.",
       "marker": "pass",
       "weather": "lull",
       "done": {

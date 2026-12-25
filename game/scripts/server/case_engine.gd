@@ -133,8 +133,9 @@ func regroup(ids: Array) -> void:
 		return
 	var way := func() -> Array: return ids.map(func(id: int) -> Array: return [marker(id), sought(id)])
 	var before: Array = way.call()
+	var company := here.size() > 1 != (ids.size() > 1)  # somebody alone is told so in other words
 	here = ids
-	if before != way.call():
+	if company or before != way.call():
 		public.emit("obj", objective())
 
 
@@ -192,7 +193,7 @@ func _knows(id: String, player: int) -> bool:
 func objective(player := -1) -> Dictionary:
 	var s: Dictionary = data.stages[stage]
 	var target := marker(player)
-	var text: String = data.sharing.text if target == "" else _stop(player).get("text", s.objective)  # one thing at a time: the one the mark is on
+	var text: String = data.sharing.text if target == "" else _stop(player).get("text", s.get("alone", s.objective) if here.size() == 1 else s.objective)  # one thing at a time: the one the mark is on
 	return {"stage": s.id, "text": text, "marker": target, "sought": sought(player), "split": here.size() > 1 and _unfound(_errands()).size() > 1,
 		"weather": s.weather, "hold": snappedf(hold_left, 0.1),
 		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome,

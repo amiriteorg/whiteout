@@ -124,6 +124,17 @@ func _run() -> void:
 	room.case.stage = 2
 	room.case.console("console_a", 3, 0)
 	check(room.case.sought(0) == "console_b", "somebody alone turns one dial, then the other")
+	for story: String in CaseEngine.STORIES:
+		await _night(story, 2)
+		for i in room.case.data.stages.size():
+			room.case.stage = i
+			room.drop(seats[1], true)
+			await _ticks(40)
+			var words := str(last[0].text)
+			check(not (words.contains("others") or words.contains("each") or words.contains("Two or three") or words.contains("everyone")), "%s/%s, alone: %s" % [story, room.case.stage_id(), words])
+			seats[1] = room.join("P1", "", 1).seat
+			await _ticks(40)
+			check(last[0].text == room.case.objective(0).text and (not room.case.data.stages[i].has("alone") or last[0].text != room.case.data.stages[i].alone), "and with company in the words for a party")
 	await _night("borrowed_light", 2)
 	room.case.stage = 5
 	room.case.regroup([])
