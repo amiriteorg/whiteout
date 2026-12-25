@@ -28,6 +28,7 @@ var room: Room
 var options := {}  # set by a hosting client instead of the command line
 var code := ""
 var failed := false
+var port := 0
 var perf_log := ""
 var _listener := TCPServer.new()
 var _clients: Array[Client] = []
@@ -60,13 +61,14 @@ func _ready() -> void:
 		push_error("no world, or no case at %s" % room.case_path)
 		_give_up()
 		return
-	var port := int(o.get("port", "9080"))
+	port = int(o.get("port", "9080"))
 	var bind: String = o.get("bind", "127.0.0.1")
 	var err := _listener.listen(port, bind)
 	if err != OK:
 		push_error("cannot listen on %s:%d (%s)" % [bind, port, error_string(err)])
 		_give_up()
 		return
+	port = _listener.get_local_port()  # 0 asks the system for one that is free
 	if OS.has_feature("macos") and not options.is_empty() and bind == "*" and port == 9080:
 		# Only a host on this Mac can advertise a room. No seats, tokens or case data in the marker.
 		var file := FileAccess.open(LAN_ROOM, FileAccess.WRITE)

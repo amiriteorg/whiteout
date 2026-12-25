@@ -158,6 +158,8 @@ func guide(input: InputHub, help_near: bool, riding: bool) -> void:
 		remember("move")
 	if input.look_travel > 0.15:
 		remember("look")
+	if flying and not riding and input.move.y > 0.5:
+		remember("land")
 
 
 func tried(req: int, action: String) -> void:
@@ -198,6 +200,8 @@ func tip() -> String:
 		if not touch:
 			return "Move the mouse to look around"
 		return "Swipe on the left to look" if Prefs.on("left_handed") else "Swipe on the right to look"
+	if flying and not _riding and marker != Vector3.INF and eye.distance_to(marker) < 70.0 and _guide.has_section_key("tips", "fly") and not _guide.has_section_key("tips", "land"):
+		return "Pull the stick back to slow down and land" if pad or touch else "Hold S to slow down and land"
 	if blade and flying and not _riding and height > 6.0 and _guide.has_section_key("tips", "fly") and not _guide.has_section_key("tips", "dive"):
 		return pressing("Press %s to dive at the ground", "RT") if pad else "Tap fire to dive at the ground" if touch else "Click to dive at the ground"
 	if _riding or flying or prompt != "":

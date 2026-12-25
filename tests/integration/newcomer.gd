@@ -43,6 +43,16 @@ class Walker extends Bot:
 			var d := foe + Vector3.UP * 1.1 - (client.rig.camera as Camera3D).global_position
 			input.yaw = rotate_toward(input.yaw, atan2(-d.x, -d.z), 6.0 * delta)
 			input.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+			if Weapon.KINDS[client.player.weapon.id()].how == "melee":  # an axe has to be carried there, and a blow seen coming is stepped away from
+				var near := Vector2(foe.x - me.x, foe.z - me.z).length()
+				input.move = Vector2(0, -1) if near > 1.9 else Vector2.ZERO
+				input.pitch = -0.1
+				if near < 2.6 and _shot % 26 == 0:
+					input.press(Config.B_FIRE)
+				if near < 3.2 and _shot % 130 == 0:
+					input.move = Vector2(1, 0)
+					input.press(Config.B_DASH)
+				return
 			input.move = Vector2(0.4, 1) if foe.distance_to(me) < 7.0 else Vector2.ZERO
 			if _shot % 60 < 46:  # a bow has to be let go of
 				input.press(Config.B_FIRE)
@@ -51,8 +61,11 @@ class Walker extends Bot:
 		var up: bool = client.player.motor.flying
 		if up and flat < 14.0 and me.y > goal.y + 6.0:
 			input.press(Config.B_WINGS)
-		if flat < (14.0 if up else 45.0):
+		if flat < (14.0 if up else 45.0) and (flat < 5.0 or goal.y < me.y + 8.0):  # it may be up on a cliff
 			return false
+		if up and flat < 40.0:  # brakes, or it would shoot past what is narrow
+			var pace: Vector3 = client.player.motor.vel
+			input.move = Vector2(0, 1) if Vector2(pace.x, pace.z).length() > 7.0 else Vector2.ZERO
 		var want := goal.y + (22.0 if flat > 60.0 else 5.0)
 		input.pitch = clampf((want - me.y) * 0.03, -0.5, 0.45)
 		if _beat <= 0.0:

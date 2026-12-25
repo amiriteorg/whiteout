@@ -35,6 +35,20 @@ func _run() -> void:
 	hud.guide(input, false, false)
 	Hud.remember("fly")
 	_check(hud.tip() == "", "finished movement stays quiet")
+	hud.flying = true
+	hud.marker = hud.eye + Vector3(0, 0, -200)
+	_check(hud.tip() == "", "nobody far from the goal is told to land")
+	hud.marker = hud.eye + Vector3(0, 0, -40)
+	_check(hud.tip() == "Pull the stick back to slow down and land", "near the goal they hear how")
+	hud._riding = true
+	_check(hud.tip() == "", "an animal lands by itself")
+	hud._riding = false
+	input.move = Vector2(0, 1)
+	hud.guide(input, false, false)
+	_check(hud.tip() == "", "whoever has braked once knows it")
+	input.move = Vector2.ZERO
+	hud.flying = false
+	hud.marker = Vector3.INF
 	hud.prompt = "Examine"
 	hud.tried(8, "examine")
 	hud.answered(8, false)

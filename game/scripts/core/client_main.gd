@@ -297,8 +297,7 @@ func _title(message := "") -> void:
 func _start_host(who: String, look: int, bind: String) -> void:
 	_stop_host()
 	_host = (load("res://scripts/server/server_main.gd") as GDScript).new()
-	var port := PORT if bind == "*" else 20000 + randi() % 20000
-	_host.options = {"port": str(port), "bind": bind, "case": _case_path()}
+	_host.options = {"port": str(PORT if bind == "*" else 0), "bind": bind, "case": _case_path()}
 	if bind == "*" or not options.has("solo"):
 		_host.options["lobby"] = ""
 	if bind == "*":
@@ -314,7 +313,7 @@ func _start_host(who: String, look: int, bind: String) -> void:
 		_title("Couldn't open a room on this device. Is another game already running?")
 		return
 	hosting = bind == "*"
-	_join(who, look, _host.code, "ws://127.0.0.1:%d" % port)
+	_join(who, look, _host.code, "ws://127.0.0.1:%d" % _host.port)
 
 
 ## At once, not at the end of the frame: a new room may want the same port straight away.
