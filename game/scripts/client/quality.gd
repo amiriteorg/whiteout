@@ -24,6 +24,7 @@ var loading := false:  # frames behind the dark say nothing about the game's
 		_clock = 0.0
 var _frames := PackedFloat32Array()
 var _long := PackedFloat32Array()
+var _given := PackedFloat32Array()  # the same frames as the engine tells the game about them, evened out or not
 var _last := 0
 var _clock := 0.0
 var _good := 0.0
@@ -93,6 +94,7 @@ func _process(delta: float) -> void:
 		if ms < 500.0 and not loading:  # a hidden tab is not a slow frame
 			_frames.append(ms)
 			_long.append(ms)
+			_given.append(delta * 1000.0)
 	_last = now
 	_clock += delta
 	_long_clock += delta
@@ -152,10 +154,11 @@ func sample() -> Dictionary:
 	if _long.size() < 10:
 		return {}
 	_long.sort()
+	_given.sort()
 	var n := _long.size()
 	var out := {
 		"n": n, "fps": snappedf(n / _long_clock, 0.1), "p50": snappedf(_long[n / 2], 0.01), "p95": snappedf(_long[int(n * 0.95)], 0.01),
-		"p99": snappedf(_long[int(n * 0.99)], 0.01), "max": snappedf(_long[n - 1], 0.1), "secs": snappedf(_long_clock, 0.1),
+		"p99": snappedf(_long[int(n * 0.99)], 0.01), "max": snappedf(_long[n - 1], 0.1), "given05": snappedf(_given[int(n * 0.05)], 0.01), "given95": snappedf(_given[int(n * 0.95)], 0.01), "secs": snappedf(_long_clock, 0.1),
 		"draws": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		"tris": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 		"vram": snappedf(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0, 0.1),
@@ -163,5 +166,6 @@ func sample() -> Dictionary:
 		"think": snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.01), "tick": snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, 0.01),
 	}
 	_long.clear()
+	_given.clear()
 	_long_clock = 0.0
 	return out

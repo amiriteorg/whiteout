@@ -2796,7 +2796,7 @@ func _keep(s: Dictionary) -> void:
 	_kept += 1
 	s.merge({"t": Time.get_ticks_msec() / 1000.0, "window": str(DisplayServer.window_get_size()), "safe": str(DisplayServer.get_display_safe_area()),
 		"inset": str(hud.inset), "memory": roundi(OS.get_static_memory_usage() / 1e6), "video": roundi(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1e6),
-		"at": str(player.view_position.round()), "without": options.get("trial", ""), "goal": case_state.get("stage", ""),
+		"hz": roundi(DisplayServer.screen_get_refresh_rate()), "party": roster.size(), "at": str(player.view_position.round()), "without": options.get("trial", ""), "goal": case_state.get("stage", ""),
 		"step": case_state.get("sought", ""), "off": -1 if map.goal == Vector3.INF else roundi(map.goal.distance_to(player.view_position))})
 	var file := FileAccess.open("user://perf.jsonl", FileAccess.WRITE if _kept == 1 else FileAccess.READ_WRITE)
 	file.seek_end()
