@@ -96,8 +96,10 @@ func _cabin() -> void:
 	var c := room.case
 	check(c.objective(one.id).get("sought", "?") == "body", "the first mark is on Aksel himself")
 	c.examine(one.id, "body")
-	check(_last(one).marker == "cabin" and _seen(one) == "clue_cabin", "the first search starts back at the cabin, at the journal")
-	check(_last(two).marker == "woods" and _seen(two) == "clue_woods" and _last(two).text.contains("tørklæde") and not _last(two).text.contains("dagbog"), "while the other looks for the scarf")
+	check(_seen(one) == "clue_satchel" and _last(one).text.contains("tag") and _seen(two) == "clue_cabin", "one takes the tag beside him, the other goes to the cabin")
+	c.examine(one.id, "clue_satchel")
+	check(_last(two).marker == "cabin" and _seen(two) == "clue_cabin" and _last(two).text.contains("dagbog") and not _last(two).text.contains("tørklæde"), "the first search starts back at the cabin, at the journal")
+	check(_last(one).marker == "woods" and _seen(one) == "clue_woods" and _last(one).text.contains("scarf") and not _last(one).text.contains("journal"), "while the other looks for the scarf")
 	room.guide.step()
 	room.tick += Wayfarer.STUCK - 1
 	c.examine(one.id, "clue_kindling")

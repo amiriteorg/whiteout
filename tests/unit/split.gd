@@ -50,16 +50,26 @@ func _to() -> Array:
 func _run() -> void:
 	await _night("silent_relay", 1)
 	room.case.examine(0, "body")
-	check(_to() == ["clue_cabin"], "somebody alone does one after the other %s" % [_to()])
+	var order := []
+	for i in 3:
+		order.append_array(_to())
+		room.case.examine(0, order[-1])
+	check(order == ["clue_satchel", "clue_cabin", "clue_woods"] and last[0].stage == "relay", "somebody alone does one after the other %s" % [order])
 	check(not last[0].get("split", false), "and nobody tells them to divide the work")
+
+	await _night("silent_relay", 3)
+	room.case.examine(0, "body")
+	check(_to() == ["clue_satchel", "clue_cabin", "clue_woods"], "three have an errand each %s" % [_to()])
 
 	await _night("silent_relay", 2)
 	check(_to() == ["body", "body"], "they look for Aksel together %s" % [_to()])
 	room.case.examine(0, "body")
-	check(_to() == ["clue_cabin", "clue_woods"], "then one reads the journal and one looks for the scarf %s" % [_to()])
-	check(last[0].text != last[1].text and last[1].marker == "woods" and last[1].split, "each is told their own part")
-	room.case.examine(0, "clue_cabin")
-	check(_to() == ["clue_woods", "clue_woods"], "whoever is done first comes to help %s" % [_to()])
+	check(_to() == ["clue_satchel", "clue_cabin"], "then one takes the tag and one goes to read the journal %s" % [_to()])
+	check(last[0].text != last[1].text and last[1].marker == "cabin" and last[1].split, "each is told their own part")
+	room.case.examine(0, "clue_satchel")
+	check(_to() == ["clue_woods", "clue_cabin"], "whoever is done first takes the next one, and nobody is turned round on the way %s" % [_to()])
+	room.case.examine(1, "clue_cabin")
+	check(_to() == ["clue_woods", "clue_woods"], "and with nothing else left they help each other %s" % [_to()])
 	room.case.examine(1, "clue_woods")
 	check(last[0].stage == "relay" and last[1].marker == "relay", "and both go on")
 	check(_to() == ["console_a", "console_b"], "a dial each %s" % [_to()])
@@ -77,13 +87,21 @@ func _run() -> void:
 	await _night("silent_relay", 2)
 	room.case.stage = 3
 	room.case.tokens.relay_on = true
+	check(room.case.sought(0) == "clue_satchel" and room.case.sought(1) == "clue_relay_a", "whoever left without the tag is sent back for it")
+	room.case.examine(0, "clue_relay_b", "force")
+	check(range(2).all(func(i: int) -> bool: return room.case.sought(i) != "clue_satchel"), "but not once the drawer has been broken open")
+
+	await _night("silent_relay", 2)
+	room.case.stage = 3
+	room.case.tokens.relay_on = true
+	room.case._grant(1, "e12")
 	room.case.examine(0, "clue_archive_a")
 	check(range(2).all(func(i: int) -> bool: return room.case.sought(i) == "clue_relay_b"), "the archive copy will do for the manifest")
 
 	await _night("silent_relay", 2)
 	room.case.examine(0, "body")
 	room.case.ask(1, "ivar", "bearing")
-	check(_to() == ["clue_cabin", "clue_cabin"], "nobody is sent for a number that somebody has told them %s" % [_to()])
+	check(_to() == ["clue_satchel", "clue_cabin"], "nobody is sent for a number that somebody has told them %s" % [_to()])
 
 	for story: String in CaseEngine.STORIES:
 		await _night(story, 1)
@@ -152,6 +170,8 @@ func _run() -> void:
 	room.case.examine(0, "clue_bag")
 	room.drop(seats[0], true)
 	await _ticks(40)
-	check(last[1].sought == "clue_flags", "when one leaves, the other is told at once: %s" % last[1].sought)
+	check(last[1].sought == "clue_woods", "when one leaves, the other goes on with what they were doing")
+	room.case.examine(1, "clue_woods")
+	check(last[1].sought == "clue_flags", "and then does the part that was left: %s" % last[1].sought)
 	print("%s: %d checks, %d failed" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(1 if failures else 0)

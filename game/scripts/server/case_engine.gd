@@ -29,6 +29,7 @@ var hold_left := 0.0
 var outcome := ""
 var party_size := 1
 var here: Array = []  # seat ids of those who are there, in order
+var _errand := {}  # seat id -> the stop they were sent to
 var dials_left := ONE_HAND
 var _set_by := {"channel": -1, "bearing": -1}  # who turned which dial last
 var traces := {}  # floor positions of extra props, never their contents
@@ -61,11 +62,36 @@ func marker(player: int) -> String:
 ## The errand this reader is on before the goal itself. A party divides them: nobody is sent for what somebody else is
 ## fetching or has found, as long as there is something else to look for.
 func _stop(player: int) -> Dictionary:
-	var missing: Array = data.stages[stage].get("via", []).filter(func(stop: Dictionary) -> bool: return not _has(stop, player))
+	var missing := _errands().filter(func(stop: Dictionary) -> bool: return not _has(stop, player))
 	var unfound := _unfound(missing)
-	if not unfound.is_empty():
-		return unfound[_turn(player) % unfound.size()]
-	return missing[0] if not missing.is_empty() else {}
+	if unfound.is_empty():
+		return missing[0] if not missing.is_empty() else {}
+	if not player in here:
+		return unfound[0]
+	_divide()
+	return _errand[player]
+
+
+## What has to be fetched for this goal. A piece that opens something is of no use once that is open.
+func _errands() -> Array:
+	return data.stages[stage].get("via", []).filter(func(stop: Dictionary) -> bool: return not facts.has(stop.get("opens", "")))
+
+
+## Everybody keeps the errand they are on until it is done, whatever the others find meanwhile.
+func _divide() -> void:
+	var left := _unfound(_errands())
+	for id: int in _errand.keys():
+		if not id in here or not _errand[id] in left:
+			_errand.erase(id)
+	for id: int in here:
+		if _errand.has(id) or left.is_empty():
+			continue
+		var taken := _errand.values()
+		var best: Dictionary = left[0]
+		for stop: Dictionary in left:
+			if taken.count(stop) < taken.count(best):
+				best = stop
+		_errand[id] = best
 
 
 func _unfound(stops: Array) -> Array:
@@ -79,7 +105,7 @@ func _unfound(stops: Array) -> Array:
 func _half(player: int) -> bool:
 	if player < 0 or here.size() < 2 or not data.has("sharing"):
 		return false
-	var via: Array = data.stages[stage].get("via", [])
+	var via := _errands()
 	var part := func(id: String) -> bool: return via.any(func(stop: Dictionary) -> bool: return _same(id, stop))
 	if not _unfound(via).is_empty() or via.all(func(stop: Dictionary) -> bool: return _has(stop, player)):
 		return false
@@ -167,7 +193,7 @@ func objective(player := -1) -> Dictionary:
 	var s: Dictionary = data.stages[stage]
 	var target := marker(player)
 	var text: String = data.sharing.text if target == "" else _stop(player).get("text", s.objective)  # one thing at a time: the one the mark is on
-	return {"stage": s.id, "text": text, "marker": target, "sought": sought(player), "split": here.size() > 1 and _unfound(s.get("via", [])).size() > 1,
+	return {"stage": s.id, "text": text, "marker": target, "sought": sought(player), "split": here.size() > 1 and _unfound(_errands()).size() > 1,
 		"weather": s.weather, "hold": snappedf(hold_left, 0.1),
 		"consoles": consoles.duplicate(), "relay": tokens.has("relay_on"), "outcome": outcome,
 		"open": open_spots(), "traces": traces, "body": data.scenes.has("body")}
