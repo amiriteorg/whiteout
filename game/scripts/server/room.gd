@@ -40,6 +40,7 @@ const BLOCK_COST := 14.0  # breath
 const RING_SPEED := 9.0
 const RING_REACH := 11.0
 
+const PEACE := 22.0  # m; nobody wakes nearer than this to something that is awake
 const GRACE := 4 * Config.TICK_RATE  # after waking at a checkpoint; half of it after a friend's hand
 const SNAG_REACH := 0.6  # m; somebody who has not left this circle has not got anywhere
 const HUNG_LONG := 60  # ticks
@@ -103,6 +104,7 @@ class Seat:
 	var marked_at := -1000
 	var way := Vector3.INF
 	var trail: Array[Vector3] = []  # where they last walked freely, oldest first
+	var calm: Array[Vector3] = []  # where they last stood on the ground with nothing awake around them, oldest first
 	var snag := Vector3.INF  # where they have been since they last got anywhere
 	var hung := 0  # ticks of falling there without coming down
 	var strained := 0  # ticks of pushing there without moving
@@ -589,6 +591,10 @@ func _step_seat(seat: Seat) -> void:
 		for key: String in world.landmarks:
 			if seat.motor.pos.distance_to(world.landmarks[key]) < 16.0:
 				seat.checkpoint = key
+		if seat.motor.grounded and seat.alive() and (seat.calm.is_empty() or seat.calm[-1].distance_to(seat.motor.pos) > 6.0) and _peaceful(seat.motor.pos):
+			seat.calm.append(seat.motor.pos)
+			if seat.calm.size() > 12:
+				seat.calm.pop_front()
 
 
 ## Nobody's evening ends in a crevice. Whoever hangs in one, or has pushed every way without getting
@@ -1607,6 +1613,7 @@ func _restart() -> void:
 		if s == null:
 			continue
 		s.checkpoint = "refuge"
+		s.calm.clear()
 		s.way = Vector3.INF
 		s.escaped = false
 		s.below = false
@@ -1627,6 +1634,31 @@ func _restart() -> void:
 			events.append(["respawn", s.id])
 
 
+## Nobody comes back into the middle of the fight that took them: rather a little way off, where they last had peace.
+func _waking(seat: Seat) -> Vector3:
+	var at := _by_checkpoint(seat)
+	if _peaceful(at):
+		return at
+	for i in range(seat.calm.size() - 1, -1, -1):
+		if seat.calm[i].distance_to(at) < 90.0 and _peaceful(seat.calm[i]) and _fits(seat, seat.calm[i]):
+			return seat.calm[i]
+	for reach: float in [28.0, 36.0, 44.0]:
+		for turn in 12:
+			var out := _ground(at + Vector3.FORWARD.rotated(Vector3.UP, (turn + seat.id * 0.2) * TAU / 12.0) * reach + Vector3.UP * 6.0, 12.0)
+			if out != Vector3.INF and not WorldBuilder.wet(world, out) and _peaceful(out) and _fits(seat, out):
+				return out
+	return at
+
+
+func _peaceful(at: Vector3) -> bool:
+	return not hostiles.any(func(h: Hostile) -> bool:
+		return not h.parked and not h.state in [Hostile.State.STILL, Hostile.State.DOWN, Hostile.State.KNEEL, Hostile.State.HUSHED] and h.global_position.distance_to(at) < PEACE)
+
+
+func _fits(seat: Seat, at: Vector3) -> bool:
+	return not seat.body.test_move(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.3), Vector3.ZERO, null, 0.001, true)
+
+
 ## Room for one of the five beside a landmark: on its own floor, not under it, and in nobody's wall.
 func _by_checkpoint(seat: Seat) -> Vector3:
 	var middle: Vector3 = world.landmarks[seat.checkpoint]
@@ -1634,8 +1666,7 @@ func _by_checkpoint(seat: Seat) -> Vector3:
 	for reach: float in [1.0, 2.0]:
 		for turn in 8:
 			var at := _ground(middle + (beside_it * reach).rotated(Vector3.UP, turn * TAU / 8.0) + Vector3.UP * 2.0, 4.5)
-			if at != Vector3.INF and not WorldBuilder.wet(world, at) \
-					and not seat.body.test_move(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.3), Vector3.ZERO, null, 0.001, true):
+			if at != Vector3.INF and not WorldBuilder.wet(world, at) and _fits(seat, at):
 				return at
 	return middle
 
@@ -1644,7 +1675,7 @@ func _spawn(seat: Seat) -> void:
 	var at := world.spawns[seat.id % world.spawns.size()]
 	var where := at.origin + Vector3.RIGHT * 0.8 * floorf(float(seat.id) / world.spawns.size())
 	if seat.checkpoint != "refuge":
-		where = _by_checkpoint(seat)
+		where = _waking(seat)
 	if seat.below:
 		where = Grotto.arrival(seat.id)
 	_unseat(seat)
