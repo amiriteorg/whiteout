@@ -66,12 +66,12 @@ func _run() -> void:
 	await process_frame
 	ok = _tell("10 m" in hud.labels, "ten metres from him the mark is still there %s" % [hud.labels]) and ok
 	hud.set_objective("Follow the smoke")
-	for wait: float in [0.0, 60.0]:
+	for wait: float in [0.0, 9.5, 10.3, 60.0]:  # also while the big words give way to the small ones
 		hud._objective_age = wait
 		hud.queue_redraw()
 		await process_frame
 		await process_frame
-		ok = _tell(hud.labels.count("Follow the smoke") == 1 and hud._told.has_area(), "%d seconds on, the goal is there to be read" % wait) and ok
+		ok = _tell(hud.labels.count("Follow the smoke") == 1 and hud._told.has_area(), "%.1f seconds on, the goal is there to be read, once" % wait) and ok
 	hud.set_objective("")
 	hud.marker_close = client.goal_at("relay", "", marks, layout.spots)[1]
 	hud.queue_redraw()

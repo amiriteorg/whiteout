@@ -581,9 +581,8 @@ func _party() -> void:
 	var wide := clampf(size.x * 0.5 - NOTICE * 0.5 - 30.0 - (inset.z if flipped else inset.x) - 62.0, 230.0, 380.0)  # the notices stand in the middle
 	if flipped:
 		at.x = size.x - inset.z - 62.0 - wide
-	if a < 1.0:
-		_remind(at, words, minf(wide, 270.0), 1.0 - a)
-	if a <= 0.0:
+	if a <= 0.0:  # one after the other: two sizes of the same words on top of each other can't be read
+		_remind(at, words, minf(wide, 270.0), clampf((_objective_age - 10.0) * 2.0, 0.0, 1.0))
 		return
 	var tall := Look.serif.get_multiline_string_size(words, 0, wide, 23).y
 	var aside := "" if lost else goal  # one thing at a time: first they have to find each other

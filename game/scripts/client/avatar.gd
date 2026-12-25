@@ -123,6 +123,7 @@ var footing: Footing
 var steed: Node3D  # what carries this person; has a bone `seat`
 var _seat: Array = []  # [skeleton, bone] of the steed
 var _leapt_from := Vector3.INF  # where the figure was before it had an animal under it
+var _way := Vector3.ZERO
 var _leap := 0.0  # 1 as it leaves the ground, 0 in the saddle
 var _saddle := Vector3.INF  # where it sat last, until it has come down from there
 var _fall := Vector3.ZERO
@@ -595,7 +596,7 @@ func drive(delta: float, m: Dictionary) -> void:
 	elif m.get("angel", false):
 		next = "dead"  # on their back
 	elif m.mount != 0:
-		next = "ride_fast" if speed > 9.0 else "ride"
+		next = "mount" if _leap > 0.15 and _leapt_from != Vector3.INF else ("ride_fast" if speed > 9.0 else "ride")
 	elif m.get("helps", false):
 		next = "revive"
 	elif m.thread and speed < 0.6:
@@ -848,13 +849,15 @@ func _dismount(delta: float) -> void:
 func _climb(delta: float) -> void:
 	if _leap <= 0.0:
 		return
-	var way := _leapt_from - _pivot.global_position
-	if not _leapt_from.is_finite() or way.length() > LocalPlayer.LEAP:
-		_leap = 0.0
-		return
-	_leap = move_toward(_leap, 0.0, delta / (0.22 + way.length() * 0.018))
+	if _leap == 1.0:
+		_way = _leapt_from - _pivot.global_position  # from here on it goes with the animal, which may be off already
+		if not _leapt_from.is_finite() or _way.length() > LocalPlayer.LEAP:
+			_leap = 0.0
+			return
+	_leap = move_toward(_leap, 0.0, delta / 0.55)
 	var left := smoothstep(0.0, 1.0, _leap)
-	_pivot.global_position += way * left + Vector3.UP * sin(left * PI) * (0.25 + way.length() * 0.06)
+	# Up first and then across, or they would go through its neck.
+	_pivot.global_position += Vector3(_way.x * left, _way.y * pow(left, 4.0), _way.z * left) + Vector3.UP * sin(left * PI) * (0.8 + _way.length() * 0.05)
 
 
 func play_state(next: String, hold := 0.0) -> void:
