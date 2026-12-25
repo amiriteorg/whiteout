@@ -122,6 +122,8 @@ var _fell := 1.0  # the foot that came down last, 1 the right, -1 the left
 var footing: Footing
 var steed: Node3D  # what carries this person; has a bone `seat`
 var _seat: Array = []  # [skeleton, bone] of the steed
+var _leapt_from := Vector3.INF  # where the figure was before it had an animal under it
+var _leap := 0.0  # 1 as it leaves the ground, 0 in the saddle
 var _hips := -1
 var _lamp: Node3D  # the lantern at the hip, made the first time it is lit
 var _flame: OmniLight3D
@@ -687,6 +689,10 @@ func drive(delta: float, m: Dictionary) -> void:
 	footing.weight = 1.0 if next in ["loco", "cast_hold", "talk", "revive"] and visible else 0.0
 	if m.mount != 0 and steed != null:
 		_sit()
+		_climb(delta)
+	else:
+		_leapt_from = _pivot.global_position if visible else Vector3.INF
+		_leap = 1.0
 
 	# A small spring on height gives landings and jumps weight without touching the clips.
 	# A long frame can otherwise turn the spring inside out and invert the skeleton.
@@ -819,6 +825,19 @@ func _sit() -> void:
 	_pivot.global_transform = Transform3D(turn, _pivot.global_position)
 	var hips := _pivot.global_transform.affine_inverse() * (skeleton.global_transform * skeleton.get_bone_global_pose(_hips)).origin
 	_pivot.global_position = at.origin - turn * hips
+
+
+## Up into the saddle in one leap from where they stood, however far off the animal let itself be called.
+func _climb(delta: float) -> void:
+	if _leap <= 0.0:
+		return
+	var way := _leapt_from - _pivot.global_position
+	if not _leapt_from.is_finite() or way.length() > LocalPlayer.LEAP:
+		_leap = 0.0
+		return
+	_leap = move_toward(_leap, 0.0, delta / (0.22 + way.length() * 0.018))
+	var left := smoothstep(0.0, 1.0, _leap)
+	_pivot.global_position += way * left + Vector3.UP * sin(left * PI) * (0.25 + way.length() * 0.06)
 
 
 func play_state(next: String, hold := 0.0) -> void:

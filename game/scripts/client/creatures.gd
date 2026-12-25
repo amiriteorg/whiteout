@@ -409,6 +409,7 @@ func release(rider: int) -> void:
 	for a: Dictionary in animals.values():
 		if a.rider == rider:
 			a.rider = -1
+			a.erase("slip")
 			# What the host said while it was ridden is old. It stands where it was left until there is news, instead of being gone till then.
 			var last: Array = a.track.samples.pop_back() if not a.track.samples.is_empty() else []
 			a.track.samples.clear()
@@ -423,7 +424,10 @@ func carry(a: Dictionary, delta: float, at: Vector3, vel: Vector3, facing: float
 	var node: Node3D = a.node
 	_show(a, true)
 	var turn := angle_difference(node.rotation.y, facing) / maxf(delta, 0.001)
-	node.position = at
+	# It was drawn a moment behind where the host had it. It slides those metres instead of jumping them.
+	var slip: Vector3 = a.get("slip", node.position - at)
+	a.slip = slip.lerp(Vector3.ZERO, 1.0 - exp(-7.0 * delta)) if slip.length() < 8.0 else Vector3.ZERO
+	node.position = at + a.slip
 	node.rotation.y = facing
 	var speed := Vector2(vel.x, vel.z).length()
 	var tilt := 0.0

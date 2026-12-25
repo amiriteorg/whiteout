@@ -6,6 +6,7 @@ signal acted(fx: int)
 signal fired(from: Vector3, dir: Vector3, id: int, power: float)
 
 const MAX_PENDING := 240
+const LEAP := 18.0  # an animal further off than this is not leapt to but simply sat on
 
 var body: CharacterBody3D
 var motor := PlayerMotor.MotorState.new()
@@ -22,6 +23,7 @@ var view_facing := 0.0
 var _previous := Vector3.ZERO
 var _previous_facing := 0.0
 var _error := Vector3.ZERO
+var _climbs := false  # the way into a saddle is a leap, slower than putting a wrong guess right
 var _seq := 0
 var _pending: Array[Array] = []  # [command, motor after it, weapon after it]
 var _outbox: Array = []
@@ -98,6 +100,7 @@ func _settle(ack: int, me: Array, wp: Array) -> void:
 	if trace:
 		print("correction at %d: %s" % [ack, "nothing pending" if predicted.is_empty() else "\n  truth %s %s\n  guess %s %s" % [me, wp, predicted[1].pack(), predicted[2]]])
 	var before := motor.pos
+	var mounts := motor.mount == 0 and truth.mount != 0
 	# A grant can change without another command arriving. Remember the accepted state for repeated acks.
 	_agreed = [[ack], truth.copy(), wp]
 	motor = truth
@@ -108,11 +111,20 @@ func _settle(ack: int, me: Array, wp: Array) -> void:
 		p[2] = weapon.pack()
 	var gap := before - motor.pos
 	corrections += 1
-	worst_correction = maxf(worst_correction, gap.length())
+	# Being lifted into a saddle is the server's news, not a wrong guess, and a sky manta is called from far off.
+	if not mounts:
+		worst_correction = maxf(worst_correction, gap.length())
+	_climbs = mounts or (_climbs and motor.mount != 0)
+	var glides := gap.length() < (LEAP if mounts else 3.0)
 	_previous -= gap
-	_error = _error + gap if gap.length() < 3.0 else Vector3.ZERO
-	if gap.length() >= 3.0:
+	_error = _error + gap if glides else Vector3.ZERO
+	if not glides:
 		_previous = motor.pos
+
+
+## How far the picture still is from where the player really stands. An animal under them is where it is, not where they come from.
+func lag() -> Vector3:
+	return _error
 
 
 ## The slot, what is loaded and what is carried. Timers may differ by nothing that matters for long.
@@ -124,7 +136,8 @@ static func _same_weapon(a: Array, b: Array) -> bool:
 
 
 func update_view(delta: float) -> void:
-	_error = _error.lerp(Vector3.ZERO, 1.0 - exp(-14.0 * delta))
+	_error = _error.lerp(Vector3.ZERO, 1.0 - exp((-7.0 if _climbs else -14.0) * delta))
+	_climbs = _climbs and _error.length() > 0.05
 	var part := Engine.get_physics_interpolation_fraction()
 	view_position = _previous.lerp(motor.pos, part) + _error
 	view_facing = lerp_angle(_previous_facing, motor.facing, part)

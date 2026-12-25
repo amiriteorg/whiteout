@@ -1,6 +1,6 @@
 extends SceneTree
 ## What a fight tells the one who fights, on the real client against its own server: a sound and a marker for every weapon's hit, a sound before
-## every blow, and prints where a Still One walked.
+## every blow, prints where a Still One walked, and the way up onto an animal's back.
 ## tools/godot.sh --headless --path game --fixed-fps 60 -s ../tests/unit/felt.gd -- --solo
 
 const S := Hostile.State
@@ -71,6 +71,7 @@ func _run() -> void:
 	await _hits()
 	await _warnings()
 	await _prints()
+	await _saddles()
 	print("%s %d checks, %d failures" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -156,6 +157,62 @@ func _prints() -> void:
 	h.global_position = room._ground(open + Vector3(12, 6, 12))
 	await _frames(60)
 	check(client.fx._next_print == from, "what is put somewhere else leaves none")
+
+
+## An animal is got onto, not cut to: the figure and the camera cover the way there, and the animal stays where it is.
+func _saddles() -> void:
+	for h in room.hostiles:  # an animal that smells one lets nobody near
+		h.global_position = Vector3(200, 0, 200)
+		h.home = h.global_position
+		h.hushed_until = 1 << 40
+	for case: Array in [["elk", 2.6], ["manta", 11.0]]:
+		var body := 0.0
+		var eye := 0.0
+		var beast := 0.0
+		var sat := false
+		for again in 3:
+			var lost := dropped
+			room._unseat(seat)
+			room.animals.clear()
+			_place()
+			await _frames(60)
+			var a := Spirit.new(9000 + again, case[0], [open.x, open.y, open.z, 0.0], RandomNumberGenerator.new())
+			a.pos = room._ground(seat.motor.pos + Vector3(case[1], 20, 0), 40.0) + Vector3.UP * (3.0 if case[0] == "manta" else 0.0)
+			a.state = Animal.State.LOOK
+			a.trust[seat.id] = 1.0
+			room.animals.append(a)
+			for i in 1500:
+				await _frames(1)
+				if client.creatures.animals.has(a.id) and client.creatures.animals[a.id].node.visible:
+					break
+			await _frames(20)
+			var figure: Avatar = client.avatars[client.me]
+			var was := _hips(figure)
+			var saw: Vector3 = client.rig.camera.global_position
+			var stood: Vector3 = client.creatures.animals[a.id].node.position
+			body = 0.0
+			eye = 0.0
+			beast = 0.0
+			for i in 150:
+				if seat.motor.mount == 0 and i % 20 == 0:
+					room.act(seat, 1, str(a.id), "ride", "")
+				await _frames(1)
+				body = maxf(body, _hips(figure).distance_to(was))
+				eye = maxf(eye, client.rig.camera.global_position.distance_to(saw))
+				beast = maxf(beast, client.creatures.animals[a.id].node.position.distance_to(stood))
+				was = _hips(figure)
+				saw = client.rig.camera.global_position
+				stood = client.creatures.animals[a.id].node.position
+			sat = figure.steed != null and seat.motor.mount != 0
+			if dropped == lost:
+				break
+		check(sat, "somebody gets onto the %s from %.1f m" % case)
+		check(body < 1.2 and eye < 2.0, "in a leap: the figure moves %.2f m in a frame at most, the camera %.2f m" % [body, eye])
+		check(beast < 0.8, "and the %s waits where it is (%.2f m)" % [case[0], beast])
+
+
+func _hips(a: Avatar) -> Vector3:
+	return a.skeleton.global_transform * a.skeleton.get_bone_global_pose(a._hips).origin
 
 
 func _frames(n: int) -> void:

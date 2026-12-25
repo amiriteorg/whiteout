@@ -1884,7 +1884,7 @@ func _update_avatars(delta: float) -> void:
 		a.position = player.view_position
 		var tends := tending.place(me, a.position, player.view_facing, m.vel, _tended(me, a.position, m.vel), delta)
 		a.position = tends[0]
-		_seat(a, me, m.mount, delta, a.position, m.vel, player.view_facing, m.grounded, m.flying)
+		_seat(a, me, m.mount, delta, a.position - player.lag(), m.vel, player.view_facing, m.grounded, m.flying)
 		magic.skim(me, a.position, m.vel, m.skim, sky.darkness())
 		a.drive(delta, {"vel": tends[2], "facing": tends[1], "helps": tends[3], "turn": m.turn, "grounded": m.grounded or m.coyote > 3, "sliding": m.sliding, "flying": m.flying,
 			"windrun": m.windrun, "dash": m.dash > 0, "aiming": input.aiming(), "downed": player.downed, "pitch": input.pitch, "flaring": m.flaring,

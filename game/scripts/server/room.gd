@@ -1225,7 +1225,7 @@ func beside(seat: Seat, offset: Vector3, animal: Animal = null) -> Vector3:
 
 ## Puts whatever they were riding down beside them.
 func _unseat(seat: Seat) -> void:
-	if seat.steed == null:
+	if seat.steed == null or not is_inside_tree():  # the game is being closed: there is no snow left to be put down on
 		return
 	var steed := seat.steed
 	seat.steed = null
