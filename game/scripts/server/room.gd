@@ -1288,6 +1288,7 @@ func _step_case() -> void:
 			case.regroup(there)
 	case.tick_hold(Config.DT * _pull())
 	case.tick_dials(Config.DT)
+	case.tick_errands(Config.DT)
 	_show_and_tell()
 	case.tick_ballot(Config.DT)
 	if case.waiting_cue == "windows":

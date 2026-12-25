@@ -11,6 +11,7 @@ const STORIES := ["silent_relay", "borrowed_light"]
 const HOLD_SECONDS := 70.0
 const CHOICES := 3  # questions offered at a time
 const ONE_HAND := 40.0  # seconds the dials take to turn for somebody who has set both, though there are others to help
+const PATIENCE := 120.0  # seconds without a find before somebody who waits is sent to help
 const BALLOT_SECONDS := 90.0
 const PLACES := {"solved": "board", "winch": "lift", "gate_open": "lift", "escaped": "extract"}  # where a goal is reached that is no clue
 
@@ -30,6 +31,8 @@ var outcome := ""
 var party_size := 1
 var here: Array = []  # seat ids of those who are there, in order
 var _errand := {}  # seat id -> the stop they were sent to
+var _waited := 0.0  # seconds since anything was found
+var _waited_at := []
 var dials_left := ONE_HAND
 var _set_by := {"channel": -1, "bearing": -1}  # who turned which dial last
 var traces := {}  # floor positions of extra props, never their contents
@@ -81,32 +84,72 @@ func _errands() -> Array:
 ## Two stay together.
 func _ahead() -> Dictionary:
 	var stop: Dictionary = data.stages[stage].get("ahead", {})
-	return {} if here.size() < 3 or facts.has(stop.get("fact", "")) else stop
+	if here.size() < 3:
+		return {}
+	return stop.get("then", {}) if facts.has(stop.get("fact", "")) else stop
 
 
 ## Everybody keeps the errand they are on until it is done, whatever the others find meanwhile. Whoever has found least
-## chooses first.
+## chooses first. Two on one errand is a race that the same one wins every time, so each has their own and the rest go ahead.
 func _divide() -> void:
 	var left := _unfound(_errands())
 	var ahead := _ahead()
 	var open := left if ahead.is_empty() else left + [ahead]
 	for id: int in _errand.keys():
-		if not id in here or not _errand[id] in open:
+		if id in here and not ahead.is_empty() and _errand[id].get("then", {}) == ahead:
+			_errand[id] = ahead
+		elif not id in here or not _errand[id] in open:
 			_errand.erase(id)
 	if left.is_empty():
+		for id: int in here:
+			if ahead.has("bring") and not _errand.has(id):
+				_errand[id] = ahead  # it is found, and on its way: nobody goes back for it
 		return
-	var found := func(id: int) -> int: return facts.values().filter(func(f: Dictionary) -> bool: return f.finder == id).size()
-	var order := here.duplicate()
-	order.sort_custom(func(a: int, b: int) -> bool: return [found.call(a), here.find(a)] < [found.call(b), here.find(b)])
-	for id: int in order:
+	for id: int in _least_first():
 		if _errand.has(id):
 			continue
 		var taken := _errand.values()
-		var best: Dictionary = open[0]
-		for stop: Dictionary in open:
-			if taken.count(stop) < taken.count(best):
-				best = stop
+		var best := _least_taken(left)
+		if best in taken and not ahead.is_empty() and taken.count(ahead) < ahead.get("most", here.size()):
+			best = ahead
 		_errand[id] = best
+
+
+func _least_taken(stops: Array) -> Dictionary:
+	var taken := _errand.values()
+	var best: Dictionary = stops[0]
+	for stop: Dictionary in stops:
+		if taken.count(stop) < taken.count(best):
+			best = stop
+	return best
+
+
+## Those who are there, whoever has found least before the others.
+func _least_first() -> Array:
+	var found := func(id: int) -> int: return facts.values().filter(func(f: Dictionary) -> bool: return f.finder == id).size()
+	var order := here.duplicate()
+	order.sort_custom(func(a: int, b: int) -> bool: return [found.call(a), here.find(a)] < [found.call(b), here.find(b)])
+	return order
+
+
+## Somebody may have wandered off with the only errand that is left. Those who wait for them are sent to help, one at a time.
+func tick_errands(delta: float) -> void:
+	var now := [stage, facts.size()]
+	_waited = _waited + delta if now == _waited_at else 0.0
+	_waited_at = now
+	if _waited < PATIENCE:
+		return
+	_waited = 0.0
+	var ahead := _ahead()
+	var left := _unfound(_errands())
+	if ahead.is_empty() or left.is_empty():
+		return
+	for id: int in _least_first():
+		if _errand.get(id, {}) == ahead:
+			var before := _ways(id)
+			_errand[id] = _least_taken(left)
+			_redirect(before)
+			return
 
 
 func _unfound(stops: Array) -> Array:
@@ -161,6 +204,8 @@ func sought(player: int) -> String:
 	var s: Dictionary = data.stages[stage]
 	var open := open_spots()
 	var stop := _stop(player)
+	if stop.has("spot"):
+		return stop.spot if stop.spot in open else ""
 	if stop.has("fact"):
 		return _told_by(stop.fact) if data.facts[stop.fact].spot == "" else data.facts[stop.fact].spot if data.facts[stop.fact].spot in open else ""
 	for need: String in s.done.get("any", []) + s.done.get("all", []):
